@@ -62,6 +62,19 @@ test("result summary uses singular words for one issue or one project", () => {
   assert.equal(t("summary.matchProject", { n: 4, issues: "4", projects: "1" }), "<strong>4</strong> issues in <strong>1</strong> project match.");
 });
 
+test("other locales use singular project words in the one-project summary", () => {
+  const one = (locale, n) => loadI18n(locale).t("summary.matchProject", { n, issues: String(n), projects: "1" });
+  assert.equal(one("de", 1), "<strong>1</strong> Issue in <strong>1</strong> Projekt entspricht den Filtern.");
+  assert.equal(one("de", 3), "<strong>3</strong> Issues in <strong>1</strong> Projekt entsprechen den Filtern.");
+  assert.equal(one("fr", 1), "<strong>1</strong> issue dans <strong>1</strong> projet correspond.");
+  assert.equal(one("pl", 1), "Pasuje <strong>1</strong> zgłoszenie w <strong>1</strong> projekcie.");
+  assert.equal(one("pl", 3), "Pasują <strong>3</strong> zgłoszenia w <strong>1</strong> projekcie.");
+  assert.equal(one("pl", 5), "Pasuje <strong>5</strong> zgłoszeń w <strong>1</strong> projekcie.");
+  for (const locale of ["it", "uk", "es", "hi", "pt"]) {
+    assert.notEqual(one(locale, 1), loadI18n(locale).t("summary.match", { issues: "1", projects: "1" }), locale);
+  }
+});
+
 test("unsupported locales fall back to English", () => {
   const i18n = loadI18n("sw");
   assert.equal(i18n.locale, "en");
