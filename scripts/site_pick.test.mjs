@@ -26,6 +26,10 @@ test("a fresh, quiet issue in a project that merges fast gets the good signals",
   assert.deepEqual(keys(signals(issue(), repo(), NOW)), ["pick.mergeDay", "pick.quiet", "pick.fresh"]);
 });
 
+test("an issue with a closed PR is not called quiet even without comments", () => {
+  assert.deepEqual(keys(signals(issue({ closed_pr: true }), repo(), NOW)), ["pick.mergeDay", "pick.fresh"]);
+});
+
 test("busy threads and stalled projects are flagged as warnings", () => {
   const out = signals(issue({ comments: 12, created: "2026-06-01" }), repo({ external_prs: stalled }), NOW);
   assert.deepEqual(keys(out), ["pick.busy", "pick.stalls"]);

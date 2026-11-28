@@ -31,7 +31,8 @@
     if (health?.kind === "merges" && health.hours <= 72) {
       out.push({ key: health.hours <= 24 ? "pick.mergeDay" : "pick.mergeDays", tone: "good", values: {} });
     }
-    if (issue.comments === 0) out.push({ key: "pick.quiet", tone: "good", values: {} });
+    // A closed linked PR means someone already tried, so "nobody's on it" would contradict the badge.
+    if (issue.comments === 0 && !issue.closed_pr) out.push({ key: "pick.quiet", tone: "good", values: {} });
     if (age <= 14) out.push({ key: "pick.fresh", tone: "good", values: {} });
     if (issue.comments >= 8) out.push({ key: "pick.busy", tone: "warn", values: {} });
     if (health?.kind === "stalls") out.push({ key: "pick.stalls", tone: "warn", values: {} });
