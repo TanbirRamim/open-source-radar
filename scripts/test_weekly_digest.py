@@ -92,6 +92,10 @@ class WeeklyDigestTests(unittest.TestCase):
         self.assertTrue(wd.readable_title("[docs] Read the FAQ"))
         self.assertFalse(wd.readable_title("[docs] See the FAQ"))
 
+    def test_tags_in_the_middle_do_not_pad_the_length(self):
+        self.assertFalse(wd.readable_title("Fix [a] [b] [c] typo"))
+        self.assertTrue(wd.readable_title("Fix [ui] the login typo"))
+
     def test_skips_template_and_bot_titles(self):
         self.assertFalse(wd.readable_title("[ACTION]"))
         self.assertFalse(wd.readable_title("Link Checker Report"))
