@@ -102,6 +102,14 @@ class WeeklyDigestTests(unittest.TestCase):
         expected_label = r"Crash in \[path\] C:" + chr(92) * 2
         self.assertIn(f"[{expected_label}](https://github.com/b/big/issues/2)", body)
 
+    def test_backticks_in_titles_are_escaped(self):
+        self.assertEqual(wd.escape("Support `--flag] x"), r"Support \`--flag\] x")
+        item = issue("b/big", 2)
+        item["title"] = "Handle `foo](bar` in config"
+        payload = self.payload([item], {"b/big": repo(1234)})
+        _, body = wd.render(wd.pick(payload, TODAY), payload, TODAY)
+        self.assertIn(r"[Handle \`foo\](bar\` in config](https://github.com/b/big/issues/2)", body)
+
     def test_render(self):
         payload = self.payload([issue("b/big", 2)], {"b/big": repo(1234)})
         title, body = wd.render(wd.pick(payload, TODAY), payload, TODAY)

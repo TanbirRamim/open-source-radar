@@ -33,8 +33,10 @@ def readable_title(title: str) -> bool:
 
 
 def escape(title: str) -> str:
+    # Backslashes first so the ones added below aren't doubled. A backtick would open a code span
+    # that swallows the closing bracket, so it gets escaped along with the brackets.
     escaped = title.replace("\\", "\\\\")
-    return re.sub(r"([\[\]])", r"\\\1", escaped)
+    return re.sub(r"([\[\]`])", r"\\\1", escaped)
 
 
 def merges_outside_prs(repo: dict) -> bool:
