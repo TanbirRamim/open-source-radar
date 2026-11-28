@@ -290,7 +290,8 @@
 
     const projectCount = new Set(filtered.map((issue) => issue.repo)).size;
     summary.innerHTML = filtered.length
-      ? t("summary.match", {
+      ? t(projectCount === 1 ? "summary.matchProject" : "summary.match", {
+        n: filtered.length,
         issues: numberFormat.format(filtered.length),
         projects: numberFormat.format(projectCount),
       })

@@ -42,7 +42,7 @@ const dynamicKeys = [
   "issue.oneComment", "issue.onlyAria", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
   "pick.quiet", "pick.stalls", "issue.searchLabel", "load.error", "more", "query.copied",
   "repo.forks", "repo.guide", "repo.openMany", "repo.openOne", "repo.showAll", "repo.stars",
-  "summary.match", "time.days", "time.months", "time.openedPrefix", "time.pushedPrefix", "time.today",
+  "summary.match", "summary.matchProject", "time.days", "time.months", "time.openedPrefix", "time.pushedPrefix", "time.today",
   "time.updatedPrefix", "time.year", "time.years", "time.yesterday", "title.issue", "title.issues",
 ];
 
@@ -54,6 +54,12 @@ test("every locale defines every site message", () => {
     assert.equal(i18n.locale, locale);
     for (const key of keys) assert.notEqual(i18n.t(key), key, `${locale} is missing ${key}`);
   }
+});
+
+test("result summary uses singular words for one issue or one project", () => {
+  const { t } = loadI18n("en");
+  assert.equal(t("summary.matchProject", { n: 1, issues: "1", projects: "1" }), "<strong>1</strong> issue in <strong>1</strong> project matches.");
+  assert.equal(t("summary.matchProject", { n: 4, issues: "4", projects: "1" }), "<strong>4</strong> issues in <strong>1</strong> project match.");
 });
 
 test("unsupported locales fall back to English", () => {
