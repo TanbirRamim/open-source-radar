@@ -115,6 +115,9 @@ class WeeklyDigestTests(unittest.TestCase):
 
     def test_backticks_in_titles_are_escaped(self):
         self.assertEqual(wd.escape("Support `--flag] x"), r"Support \`--flag\] x")
+
+    def test_angle_brackets_in_titles_are_escaped(self):
+        self.assertEqual(wd.escape("Support <details> tags"), r"Support \<details> tags")
         item = issue("b/big", 2)
         item["title"] = "Handle `foo](bar` in config"
         payload = self.payload([item], {"b/big": repo(1234)})

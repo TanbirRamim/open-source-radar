@@ -35,9 +35,10 @@ def readable_title(title: str) -> bool:
 
 def escape(title: str) -> str:
     # Backslashes first so the ones added below aren't doubled. A backtick would open a code span
-    # that swallows the closing bracket, so it gets escaped along with the brackets.
+    # that swallows the closing bracket, so it gets escaped along with the brackets. A "<" would
+    # start raw HTML that GitHub strips, so "Support <details> tags" would lose a word.
     escaped = title.replace("\\", "\\\\")
-    return re.sub(r"([\[\]`])", r"\\\1", escaped)
+    return re.sub(r"([\[\]`<])", r"\\\1", escaped)
 
 
 def merges_outside_prs(repo: dict) -> bool:
