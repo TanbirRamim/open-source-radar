@@ -2820,7 +2820,8 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn(
             '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/beginner/cpp/">', page
         )
-        self.assertIn('property="og:description" content="1 open, unclaimed good first issues in C++', page)
+        self.assertIn('property="og:description" content="1 open, unclaimed good first issue in C++ from 1 active project.', page)
+        self.assertIn("1 open, unclaimed issue labeled for newcomers in 1 active C++ project.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
         self.assertNotIn("Hard one", page)
         data = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])
@@ -2850,6 +2851,7 @@ class GsocPageTests(unittest.TestCase):
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(count, 1)
         self.assertIn("Doc typo", page)
+        self.assertIn("1 open, unclaimed issue labeled for newcomers in 1 active", page)
         self.assertNotIn("Not GSoC", page)
         self.assertNotIn("Hard", page)
         self.assertNotIn("RSS feed", page)

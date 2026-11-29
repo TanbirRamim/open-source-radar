@@ -1310,8 +1310,10 @@ def _write_beginner_page(
     live = f"{SITE_URL}?{urllib.parse.urlencode(live_params)}"
     name = html.escape(label)
     title = f"Beginner {name} issues for your first open source contribution"
+    issue_word = "issue" if len(items) == 1 else "issues"
+    project_word = "project" if projects == 1 else "projects"
     description = html.escape(
-        f"{len(items)} open, unclaimed good first issues in {label} from {projects} active projects. "
+        f"{len(items)} open, unclaimed good first {issue_word} in {label} from {projects} active {project_word}. "
         "Updated twice a day.",
         quote=True,
     )
@@ -1380,8 +1382,8 @@ def _write_beginner_page(
         '  <main class="wrap">',
         '    <section class="hero">',
         f"      <h1>Beginner {name} issues</h1>",
-        f'      <p class="lede">{len(items)} open, unclaimed issues labeled for newcomers in {projects} '
-        f"active {name} projects. Updated {updated} UTC.</p>",
+        f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
+        f"active {name} {project_word}. Updated {updated} UTC.</p>",
         f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
         + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'
