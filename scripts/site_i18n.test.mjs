@@ -290,3 +290,14 @@ test("translated first-pr pages link their own guide chapters", () => {
     }
   }
 });
+
+test("footer translate link lands on the guide's translation progress heading", () => {
+  const link = indexSource.match(/href="[^"]*guide\/README\.md#([\w-]+)"\s+data-i18n="footer\.translate"/);
+  assert.ok(link, "footer has a translate link into guide/README.md");
+  const guide = readFileSync(new URL("../guide/README.md", import.meta.url), "utf8");
+  const anchors = [...guide.matchAll(/^#{1,6} (.+)$/gm)]
+    .map((match) => match[1].trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-"));
+  assert.ok(anchors.includes(link[1]), `guide/README.md has no heading for #${link[1]}`);
+  const afterHeading = guide.slice(guide.indexOf("## Translations"));
+  assert.ok(afterHeading.indexOf("translation-progress:start") < 400, "progress table sits right under the heading");
+});

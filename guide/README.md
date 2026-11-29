@@ -4,6 +4,8 @@ A practical path from "I want to contribute" to "my pull request got merged", wr
 
 Read it in order the first time. Each chapter ends with a short checklist you can come back to.
 
+## Translations
+
 Translations, and how much of each is done (the rest falls back to English):
 
 <!-- translation-progress:start -->
