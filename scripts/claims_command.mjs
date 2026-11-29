@@ -33,3 +33,12 @@ export const findCommand = (text) => {
 };
 
 export const isStale = (times, now, days) => Math.max(0, ...times) <= now - days * 86400e3;
+
+// Timestamps that count as a claimer still working on the issue: their own
+// comments, and the moments they (not someone else, like the owner) were assigned.
+export const claimActivity = (comments, events, claimers) => [
+  ...comments.filter((c) => claimers.includes(c.user?.login)).map((c) => Date.parse(c.created_at)),
+  ...events
+    .filter((e) => e.event === "assigned" && claimers.includes(e.assignee?.login))
+    .map((e) => Date.parse(e.created_at)),
+];

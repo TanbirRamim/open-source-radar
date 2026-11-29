@@ -98,7 +98,7 @@ jobs:
             const { owner, repo } = context.repo;
             const days = Number(process.env.STALE_DAYS);
             const now = Date.now();
-            const { isStale } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/claims_command.mjs`);
+            const { isStale, claimActivity } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/claims_command.mjs`);
             const issues = await github.paginate(github.rest.issues.listForRepo, {
               owner, repo, state: "open", assignee: "*", per_page: 100,
             });
@@ -117,10 +117,7 @@ jobs:
               const events = await github.paginate(github.rest.issues.listEvents, {
                 owner, repo, issue_number: issue.number, per_page: 100,
               });
-              const times = [
-                ...comments.filter((c) => claimers.includes(c.user.login)).map((c) => Date.parse(c.created_at)),
-                ...events.filter((e) => e.event === "assigned").map((e) => Date.parse(e.created_at)),
-              ];
+              const times = claimActivity(comments, events, claimers);
               if (!isStale(times, now, days)) continue;
               await github.rest.issues.removeAssignees({ owner, repo, issue_number: issue.number, assignees: claimers });
               await github.rest.issues.createComment({

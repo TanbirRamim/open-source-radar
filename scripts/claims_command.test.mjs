@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findCommand, isStale } from "./claims_command.mjs";
+import { claimActivity, findCommand, isStale } from "./claims_command.mjs";
 
 test("findCommand recognizes claim commands on unquoted lines", () => {
   assert.equal(findCommand("/claim"), "/claim");
@@ -74,4 +74,20 @@ test("findCommand accepts commands after closing code fences", () => {
 
 test("findCommand ignores commands inside ~~~ fences too", () => {
   assert.equal(findCommand(["~~~", "/claim", "~~~"].join("\n")), undefined);
+});
+
+test("claimActivity ignores other people's assignments and comments", () => {
+  const comments = [
+    { user: { login: "alice" }, created_at: "2026-01-02T00:00:00Z" },
+    { user: { login: "owner" }, created_at: "2026-01-20T00:00:00Z" },
+  ];
+  const events = [
+    { event: "assigned", assignee: { login: "alice" }, created_at: "2026-01-01T00:00:00Z" },
+    { event: "assigned", assignee: { login: "owner" }, created_at: "2026-01-21T00:00:00Z" },
+    { event: "labeled", created_at: "2026-01-22T00:00:00Z" },
+  ];
+  assert.deepEqual(claimActivity(comments, events, ["alice"]), [
+    Date.parse("2026-01-02T00:00:00Z"),
+    Date.parse("2026-01-01T00:00:00Z"),
+  ]);
 });
