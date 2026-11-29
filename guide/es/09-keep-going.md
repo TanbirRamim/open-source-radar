@@ -54,6 +54,6 @@ Cuando publiques un proyecto propio, aplica lo que hizo que otros proyectos fuer
 - [ ] Tengo una lista de mis contribuciones aceptadas, con sus enlaces.
 - [ ] Sé a qué programas de mentoría o remunerados podría presentarme.
 
-Volver al [índice de la guía](../README.md) · Encontrar tu próximo issue en el [índice de issues](../../README.md).
+Volver al [índice de la guía](README.md) · Encontrar tu próximo issue en el [índice de issues](../../issues/README.md).
 
 Siguiente: [Cómo leer una base de código](10-reading-a-codebase.md)

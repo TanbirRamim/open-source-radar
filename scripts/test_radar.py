@@ -2423,6 +2423,18 @@ class GuideChapterNavigationTests(unittest.TestCase):
                         f"{chapter.name} should link to chapter {chapter_number + 1:02d}, but links to {target}.",
                     )
 
+    def test_translated_chapters_link_their_own_index(self):
+        guide_dir = Path(__file__).resolve().parent.parent / "guide"
+        # A translated chapter's "back to the index" line should stay in its language
+        # and point at issues/README.md, not the English guide or the repo root.
+        wrong = {(guide_dir / "README.md").resolve(), (guide_dir.parent / "README.md").resolve()}
+        for chapter in sorted(guide_dir.glob("*/[0-9][0-9]-*.md")):
+            text = chapter.read_text(encoding="utf-8")
+            for target in re.findall(r"\]\(([^)#\s]*README\.md)\)", text):
+                with self.subTest(chapter=f"{chapter.parent.name}/{chapter.name}", target=target):
+                    resolved = (chapter.parent / target).resolve()
+                    self.assertNotIn(resolved, wrong)
+
 
 class FeedControlCharTests(unittest.TestCase):
     def test_control_chars_in_title_and_labels_keep_feed_parseable(self):
