@@ -2820,7 +2820,9 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn(
             '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/beginner/cpp/">', page
         )
-        self.assertIn('property="og:description" content="1 open, unclaimed good first issue in C++ from 1 active project.', page)
+        self.assertIn(
+            'property="og:description" content="1 open, unclaimed good first issue in C++ from 1 active project.', page
+        )
         self.assertIn("1 open, unclaimed issue labeled for newcomers in 1 active C++ project.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
         self.assertNotIn("Hard one", page)
