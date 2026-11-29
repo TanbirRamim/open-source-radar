@@ -34,10 +34,12 @@ class TaskAutopilotTests(unittest.TestCase):
                 "01-why-contribute.md",
                 "02-setup.md",
                 "glossary.md",
+                "faq.md",
                 "bn/02-setup.md",
                 "es/01-why-contribute.md",
                 "es/02-setup.md",
                 "es/glossary.md",
+                "es/faq.md",
             ],
         )
 
@@ -49,16 +51,25 @@ class TaskAutopilotTests(unittest.TestCase):
             ap.title_for("05-first-pull-request.md", "Bengali"), "Translate chapter 5 (first pull request) to Bengali"
         )
         self.assertEqual(ap.title_for("glossary.md", "Hindi"), "Translate the glossary to Hindi")
+        self.assertEqual(ap.title_for("faq.md", "Bengali"), "Translate the FAQ to Bengali")
 
     def test_missing_translations_take_turns_between_languages(self):
         self.assertEqual(
             ap.missing_translations(self.root),
-            [("bn", "01-why-contribute.md"), ("bn", "glossary.md")],
+            [("bn", "01-why-contribute.md"), ("bn", "glossary.md"), ("bn", "faq.md")],
         )
         guide(self.root, ["uk/README.md"])
         self.assertEqual(
-            ap.missing_translations(self.root)[:3],
-            [("bn", "01-why-contribute.md"), ("uk", "01-why-contribute.md"), ("bn", "glossary.md")],
+            ap.missing_translations(self.root),
+            [
+                ("bn", "01-why-contribute.md"),
+                ("uk", "01-why-contribute.md"),
+                ("bn", "glossary.md"),
+                ("uk", "02-setup.md"),
+                ("bn", "faq.md"),
+                ("uk", "glossary.md"),
+                ("uk", "faq.md"),
+            ],
         )
 
     def test_languages_without_a_folder_get_nothing(self):
@@ -84,12 +95,13 @@ class TaskAutopilotTests(unittest.TestCase):
 
     def test_claimed_issues_do_not_count_as_free(self):
         issues = [gfi(f"taken {n}", assignee=True) for n in range(10)]
-        self.assertEqual(len(ap.plan(issues, self.root)), 2)
+        self.assertEqual(len(ap.plan(issues, self.root)), 3)
 
     def test_existing_issue_by_title_or_path_is_not_duplicated(self):
         issues = [
             gfi("Translate chapter 1 (why contribute) to Bengali", assignee=True),
             gfi("Bengali glossary", body="Create `guide/bn/glossary.md` translated from ..."),
+            gfi("Translate the FAQ to Bengali", assignee=True),
         ]
         self.assertEqual(ap.plan(issues, self.root), [])
 

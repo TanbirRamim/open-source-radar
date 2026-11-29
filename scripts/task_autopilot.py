@@ -50,12 +50,14 @@ LANGUAGES = {
 def chapters(root: Path = ROOT) -> list[str]:
     """English guide pages that can be translated, in reading order."""
     pages = sorted(p.name for p in (root / "guide").glob("[0-9][0-9]-*.md"))
-    return [*pages, "glossary.md"]
+    return [*pages, "glossary.md", "faq.md"]
 
 
 def title_for(page: str, language: str) -> str:
     if page == "glossary.md":
         return f"Translate the glossary to {language}"
+    if page == "faq.md":
+        return f"Translate the FAQ to {language}"
     number, _, rest = page.removesuffix(".md").partition("-")
     return f"Translate chapter {int(number)} ({rest.replace('-', ' ')}) to {language}"
 
