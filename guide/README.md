@@ -4,7 +4,21 @@ A practical path from "I want to contribute" to "my pull request got merged", wr
 
 Read it in order the first time. Each chapter ends with a short checklist you can come back to.
 
-Translations: [हिंदी (Hindi)](hi/README.md), chapters 1 and 3 to 10 and the glossary. [Español (Spanish)](es/README.md), all chapters (1 to 10). [Português (Portuguese)](pt-BR/README.md), all chapters (1 to 10). [বাংলা (Bengali)](bn/README.md), chapters 2 to 4, 6, 7, 9 and 10 and the glossary so far. [Tiếng Việt (Vietnamese)](vi/README.md), chapters 1 to 4 so far. [Italiano (Italian)](it/README.md), chapters 1 to 8 so far. [Polski (Polish)](pl/README.md), chapters 1 to 4 so far. [العربية (Arabic)](ar/README.md), chapters 1 to 4 so far. [Srpski (Serbian)](sr/README.md), chapter 1 so far.
+Translations, and how much of each is done (the rest falls back to English):
+
+<!-- translation-progress:start -->
+| Language | Translated | Still in English |
+| --- | --- | --- |
+| [Español (Spanish)](es/README.md) | 12 of 12 pages (100%) | nothing |
+| [Português (Portuguese)](pt-BR/README.md) | 12 of 12 pages (100%) | nothing |
+| [हिंदी (Hindi)](hi/README.md) | 10 of 12 pages (83%) | 2, FAQ |
+| [বাংলা (Bengali)](bn/README.md) | 8 of 12 pages (67%) | 1, 5, 8, FAQ |
+| [Italiano (Italian)](it/README.md) | 8 of 12 pages (67%) | 9, 10, glossary, FAQ |
+| [العربية (Arabic)](ar/README.md) | 4 of 12 pages (33%) | 5, 6, 7, 8, 9, 10, glossary, FAQ |
+| [Polski (Polish)](pl/README.md) | 4 of 12 pages (33%) | 5, 6, 7, 8, 9, 10, glossary, FAQ |
+| [Tiếng Việt (Vietnamese)](vi/README.md) | 4 of 12 pages (33%) | 5, 6, 7, 8, 9, 10, glossary, FAQ |
+| [Srpski (Serbian)](sr/README.md) | 1 of 12 pages (8%) | 2, 3, 4, 5, 6, 7, 8, 9, 10, glossary, FAQ |
+<!-- translation-progress:end -->
 
 | # | Chapter | You will learn |
 | --- | --- | --- |
