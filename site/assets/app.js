@@ -640,7 +640,19 @@
       applyFilters();
     }, 0));
 
+    const shortcuts = document.getElementById("shortcuts");
+    document.getElementById("shortcuts-open").addEventListener("click", () => shortcuts.showModal());
+
     document.addEventListener("keydown", (event) => {
+      if (
+        event.key === "?" &&
+        !shortcuts.open &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
+      ) {
+        event.preventDefault();
+        shortcuts.showModal();
+      }
+
       if (
         event.key === "/" &&
         !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)

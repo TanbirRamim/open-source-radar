@@ -281,9 +281,20 @@
           href="https://github.com/TanbirRamim">GitHub</a>)</li>
       <li data-i18n-html="footer.star"><a href="https://github.com/TanbirRamim/open-source-radar">Star it on GitHub</a>
         if it helped you</li>
+      <li><button type="button" class="link-button" id="shortcuts-open" data-i18n="shortcuts.title">Keyboard shortcuts</button></li>
       <li data-i18n="footer.license">MIT licensed</li>
     </ul>
   </footer>
+
+  <dialog class="shortcuts" id="shortcuts" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title" data-i18n="shortcuts.title">Keyboard shortcuts</h2>
+    <dl>
+      <dt><kbd>/</kbd></dt><dd data-i18n="shortcuts.search">Jump to the search box</dd>
+      <dt><kbd>Esc</kbd></dt><dd data-i18n="shortcuts.clear">Clear the search, press again to leave it</dd>
+      <dt><kbd>?</kbd></dt><dd data-i18n="shortcuts.help">Show this list</dd>
+    </dl>
+    <form method="dialog"><button class="link-button" data-i18n="shortcuts.close">Close</button></form>
+  </dialog>
 
   <template id="issue-template">
     <li class="issue">

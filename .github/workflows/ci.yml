@@ -53,6 +53,8 @@ jobs:
         run: node --test scripts/site_load_error.test.mjs
       - name: Share link test
         run: node --test scripts/site_share.test.mjs
+      - name: Shortcuts dialog test
+        run: node --test scripts/site_shortcuts.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test

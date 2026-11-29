@@ -737,3 +737,10 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .table-scroll th, .table-scroll td { padding: 6px 10px; text-align: left; white-space: nowrap; }
 
 .share-view { margin: -0.25rem 0 0.75rem; font-size: 0.9rem; }
+
+.shortcuts { max-width: 26rem; border: 1px solid var(--rule); border-radius: 10px; padding: 1.25rem 1.5rem; background: var(--surface); color: var(--ink); }
+.shortcuts::backdrop { background: rgb(0 0 0 / 0.4); }
+.shortcuts h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+.shortcuts dl { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; margin: 0 0 1rem; }
+.shortcuts dd { margin: 0; }
+.shortcuts kbd { font-family: "JetBrains Mono", monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.4em; }
