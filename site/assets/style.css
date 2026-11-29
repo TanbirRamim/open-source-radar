@@ -542,7 +542,11 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 .badges li.ai-restricted a { background: var(--warn-wash); border-color: transparent; color: var(--warn); }
 
 @media (max-width: 40rem) {
-  .issue { grid-template-columns: minmax(0, 1fr); }
+  /* Phones: the desktop title size turns long titles into 4-5 line walls,
+     and the wide meta gaps push stars/language/dates onto three rows. */
+  .issue { grid-template-columns: minmax(0, 1fr); padding-block: 0.85rem; }
+  .issue-title { font-size: 1.08rem; line-height: 1.3; }
+  .issue-meta { gap: 0.1rem 0.7rem; }
   .issue-side { flex-direction: row; flex-wrap: wrap; align-items: center; text-align: left; }
   .badges { justify-content: flex-start; }
 }

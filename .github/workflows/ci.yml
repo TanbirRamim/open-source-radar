@@ -57,6 +57,8 @@ jobs:
         run: node --test scripts/site_shortcuts.test.mjs
       - name: First PR checklist test
         run: node --test scripts/site_first_pr.test.mjs
+      - name: Mobile issue cards test
+        run: node --test scripts/site_mobile_cards.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test
