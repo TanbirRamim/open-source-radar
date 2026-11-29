@@ -72,6 +72,11 @@ class TaskAutopilotTests(unittest.TestCase):
             ],
         )
 
+    def test_extra_pages_need_an_english_source(self):
+        (self.root / "guide" / "faq.md").unlink()
+        self.assertEqual(ap.chapters(self.root), ["01-why-contribute.md", "02-setup.md", "glossary.md"])
+        self.assertNotIn(("bn", "faq.md"), ap.missing_translations(self.root))
+
     def test_languages_without_a_folder_get_nothing(self):
         self.assertNotIn("vi", {folder for folder, _ in ap.missing_translations(self.root)})
 

@@ -50,7 +50,8 @@ LANGUAGES = {
 def chapters(root: Path = ROOT) -> list[str]:
     """English guide pages that can be translated, in reading order."""
     pages = sorted(p.name for p in (root / "guide").glob("[0-9][0-9]-*.md"))
-    return [*pages, "glossary.md", "faq.md"]
+    # Extra pages go last, and only when the English source exists (no issue can say "translate X" otherwise).
+    return [*pages, *(page for page in ("glossary.md", "faq.md") if (root / "guide" / page).exists())]
 
 
 def title_for(page: str, language: str) -> str:
