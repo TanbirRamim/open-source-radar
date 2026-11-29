@@ -70,6 +70,11 @@ class TaskAutopilotTests(unittest.TestCase):
         self.assertIn(("ar", "01-why-contribute.md"), missing)
         self.assertIn(("sr", "01-why-contribute.md"), missing)
 
+    def test_every_real_guide_folder_is_registered(self):
+        # A translation folder missing from LANGUAGES silently gets no issues (that's how ar and sr were missed).
+        folders = {p.name for p in (ap.ROOT / "guide").iterdir() if p.is_dir()}
+        self.assertEqual(folders - set(ap.LANGUAGES), set())
+
     def test_opens_only_enough_to_reach_the_minimum(self):
         guide(self.root, ["uk/README.md"])
         issues = [gfi(f"free {n}") for n in range(ap.MIN_FREE - 1)]
