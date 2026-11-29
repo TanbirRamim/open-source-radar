@@ -7,7 +7,7 @@
   const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pt: "pt-BR" };
   const GLOSSARY_URL = "https://github.com/TanbirRamim/open-source-radar/blob/main/guide/" +
     (GLOSSARY_FOLDERS[locale] ? `${GLOSSARY_FOLDERS[locale]}/` : "") + "glossary.md";
-  const { signals: pickSignals, bestBets, demoteStalled } = window.RadarPick;
+  const { signals: pickSignals, bestBets, demoteStalled, mergesFast } = window.RadarPick;
   const PAGE_SIZE = 50;
   const CONTRIBUTING_PATHS = new Set([
     "CONTRIBUTING.md",
@@ -217,10 +217,11 @@
     return true;
   }
 
-  function matchesSignal(issue, signal) {
+  function matchesSignal(issue, repo, signal) {
     if (signal === "no-comments") return issue.comments === 0;
     if (signal === "maintainer-replied") return issue.maintainer_replied === true;
     if (signal === "no-closed-pr") return !issue.closed_pr;
+    if (signal === "merges-fast") return mergesFast(repo);
     return true;
   }
 
@@ -243,7 +244,7 @@
       if (values.level && issue.level !== values.level) return false;
       if (activityCutoff !== null && !(new Date(issue.updated + "T00:00:00Z").getTime() >= activityCutoff)) return false;
       if (values.rules && !matchesRules(repo, values.rules)) return false;
-      if (values.signal && !matchesSignal(issue, values.signal)) return false;
+      if (values.signal && !matchesSignal(issue, repo, values.signal)) return false;
       if (values.repo && issue.repo !== values.repo) return false;
       if (words.length) {
         const haystack = fold(`${issue.title} ${issue.repo} ${issue.labels.join(" ")} ${repo.description} ${licenseName(repo)}`);

@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { signals, score, bestBets, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, signals, score, bestBets, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -76,4 +76,23 @@ test("stalled projects sink to the end of the list, everything else keeps its or
   const repos = { "a/one": repo(), "b/stuck": repo({ external_prs: stalled }), "c/new": repo({ external_prs: undefined }) };
   const list = [issue({ repo: "b/stuck", number: 1 }), issue({ repo: "a/one", number: 2 }), issue({ repo: "c/new", number: 3 }), issue({ repo: "b/stuck", number: 4 })];
   assert.deepEqual([...demoteStalled(list, repos)].map((item) => item.number), [2, 3, 1, 4]);
+});
+
+test("the merges-fast filter uses the same 3-day bar as the chip", () => {
+  const fast = { merged_in_window: 4, created_in_window: 5, median_time_to_merge_hours: 40 };
+  assert.equal(mergesFast(repo({ external_prs: fast })), true);
+  assert.equal(mergesFast(repo({ external_prs: { ...fast, median_time_to_merge_hours: 100 } })), false);
+  assert.equal(mergesFast(repo({ external_prs: { ...fast, capped: true } })), false);
+  assert.equal(mergesFast(repo({ external_prs: stalled })), false);
+  assert.equal(mergesFast(repo({ external_prs: undefined })), false);
+});
+
+test("the signal filter offers merges-fast and every locale labels it", () => {
+  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  assert.match(html, /<option value="merges-fast" data-i18n="filters.mergesFast">/);
+  assert.match(app, /signal === "merges-fast"\) return mergesFast\(repo\)/);
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  assert.equal([...i18n.matchAll(/"filters\.mergesFast": "/g)].length, locales);
 });

@@ -23,12 +23,18 @@
     return null;
   }
 
+  // The same bar as the "usually merged within 3 days" chip, so the filter and the chip agree.
+  function mergesFast(repo) {
+    const health = mergeHealth(repo);
+    return health?.kind === "merges" && health.hours <= 72;
+  }
+
   // Signals, best first. Each is { key, tone: "good" | "warn", values }.
   function signals(issue, repo, now = Date.now()) {
     const out = [];
     const age = ageDays(issue.created, now);
     const health = mergeHealth(repo);
-    if (health?.kind === "merges" && health.hours <= 72) {
+    if (mergesFast(repo)) {
       out.push({ key: health.hours <= 24 ? "pick.mergeDay" : "pick.mergeDays", tone: "good", values: {} });
     }
     // A closed linked PR means someone already tried, so "nobody's on it" would contradict the badge.
@@ -92,7 +98,7 @@
     return keep.concat(stalled);
   }
 
-  const api = { signals, score, bestBets, mergeHealth, demoteStalled };
+  const api = { mergesFast, signals, score, bestBets, mergeHealth, demoteStalled };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();
