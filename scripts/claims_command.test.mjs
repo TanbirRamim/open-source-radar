@@ -20,6 +20,13 @@ test("findCommand ignores quoted lines and comments without a command", () => {
   assert.equal(findCommand("I would like to help"), undefined);
 });
 
+test("findCommand only matches the whole command word", () => {
+  assert.equal(findCommand("/claimed by someone already?"), undefined);
+  assert.equal(findCommand("/claims are free here"), undefined);
+  assert.equal(findCommand("/unclaimed-issues"), undefined);
+  assert.equal(findCommand("/claim."), "/claim.");
+});
+
 test("isStale treats an issue with no activity as stale", () => {
   assert.equal(isStale([], 8 * 86400e3, 7), true);
 });

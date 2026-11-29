@@ -23,10 +23,8 @@ export const findCommand = (text) => {
     const command = line.replace(/^(@[\w-]+[\s,:]*)+/, "");
 
     // Find valid claim or unclaim command
-    if (
-      command.startsWith("/claim") ||
-      command.startsWith("/unclaim")
-    ) {
+    // Whole word only, so "/claimed" or "/claims" in passing doesn't assign anyone.
+    if (/^\/(un)?claim(?![\w-])/.test(command)) {
       return command;
     }
   }
