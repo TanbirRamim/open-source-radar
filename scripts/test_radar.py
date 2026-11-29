@@ -2342,6 +2342,19 @@ class SiteStylesheetTests(unittest.TestCase):
         self.assertEqual(sorted(used - defined), [])
 
 
+class StartHereLiveRegionTests(unittest.TestCase):
+    """The start-here empty message sits inside the live region, so screen readers hear it."""
+
+    def test_start_empty_is_announced(self):
+        html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+        block = re.search(r'<div class="start-picks"([^>]*)>(.*?)</div>', html, re.S)
+        self.assertIsNotNone(block)
+        self.assertIn('aria-live="polite"', block.group(1))
+        self.assertIn('id="start-list"', block.group(2))
+        self.assertIn('id="start-empty"', block.group(2))
+        self.assertNotIn("aria-live", block.group(2))
+
+
 class GuideChapterNavigationTests(unittest.TestCase):
     """Tests that every numbered guide chapter ends with a valid navigation link."""
 
