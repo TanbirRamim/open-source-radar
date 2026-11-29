@@ -92,7 +92,7 @@ def body_for(folder: str, page: str, language: str, root: Path = ROOT) -> str:
         "point to the English files (`../05-first-pull-request.md` and so on), links to the repo root need "
         "`../../`",
         f"- Add the page to the table in `guide/{folder}/README.md`",
-        "- Update the chapter list in `guide/README.md`",
+        "- Run `python3 scripts/guide_progress.py --write` to update the progress table in `guide/README.md`",
     ]
     prev = previous_chapter(page, root)
     # Only when that chapter is already translated; otherwise the "next" link lives in the English file.
