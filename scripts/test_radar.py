@@ -2924,3 +2924,12 @@ class ReadmeFactsTests(unittest.TestCase):
         )
         quickstarts = [p for p in (root / "languages").glob("*.md") if p.name != "README.md"]
         self.assertIn(f"[quickstarts for {len(quickstarts)} languages](languages/README.md)", readme)
+
+    def test_contributing_claim_rules_match_claims_workflow(self):
+        root = Path(__file__).resolve().parent.parent
+        workflow = (root / ".github" / "workflows" / "claims.yml").read_text(encoding="utf-8")
+        contributing = (root / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        max_claims = re.search(r'MAX_CLAIMS: "(\d+)"', workflow).group(1)
+        stale_days = re.search(r'STALE_DAYS: "(\d+)"', workflow).group(1)
+        self.assertIn(f"You can hold {max_claims} issues at a time", contributing)
+        self.assertIn(f"no pull request or update for {stale_days} days frees up", contributing)
