@@ -44,7 +44,7 @@ jobs:
           ruff check scripts
           ruff format --check scripts
       - name: Website script syntax
-        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js
+        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js
       - name: Website pick tests
         run: node --test scripts/site_pick.test.mjs
       - name: Website localization tests
@@ -55,6 +55,8 @@ jobs:
         run: node --test scripts/site_share.test.mjs
       - name: Shortcuts dialog test
         run: node --test scripts/site_shortcuts.test.mjs
+      - name: First PR checklist test
+        run: node --test scripts/site_first_pr.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test

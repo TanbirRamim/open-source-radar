@@ -1,0 +1,89 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const html = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
+const script = readFileSync(new URL("../site/assets/first-pr.js", import.meta.url), "utf8");
+const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+
+// Tiny DOM stand-in: enough for first-pr.js (querySelector, prepend, classList, events).
+function el(id, tag = "li") {
+  const listeners = {};
+  const classes = new Set();
+  return {
+    id, tag, hidden: tag === "p" || tag === "button", textContent: "", children: [], attrs: {},
+    classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) },
+    setAttribute(k, v) { this.attrs[k] = v; },
+    prepend(child) { this.children.unshift(child); },
+    querySelector() { return this.strong; },
+    addEventListener(type, fn) { listeners[type] = fn; },
+    fire(type) { listeners[type]?.(); },
+  };
+}
+
+function boot(storage) {
+  const ids = [...html.matchAll(/<li id="([a-z]+)"/g)].map((m) => m[1]);
+  const steps = ids.map((id) => {
+    const step = el(id);
+    step.strong = { ...el(id + "-title", "strong"), textContent: id };
+    return step;
+  });
+  const nodes = { "first-pr-progress": el("p", "p"), "first-pr-count": el("c", "span"), "first-pr-reset": el("r", "button") };
+  const document = {
+    querySelectorAll: () => steps,
+    getElementById: (id) => nodes[id],
+    createElement: () => { const b = el("box", "input"); b.checked = false; return b; },
+  };
+  vm.runInNewContext(script, { window: {}, document, localStorage: storage, JSON });
+  return { steps, nodes, box: (i) => steps[i].strong.children[0] };
+}
+
+function memoryStorage() {
+  const data = {};
+  return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = String(v); } };
+}
+
+test("page has the progress line and loads the script after i18n", () => {
+  assert.match(html, /id="first-pr-progress" hidden/);
+  assert.ok(html.indexOf("i18n.js") < html.indexOf("first-pr.js"));
+});
+
+test("ticking a step is remembered across visits and reset clears it", () => {
+  const storage = memoryStorage();
+  let page = boot(storage);
+  assert.equal(page.nodes["first-pr-progress"].hidden, false);
+  assert.equal(page.steps.length, 7);
+  assert.equal(page.nodes["first-pr-reset"].hidden, true);
+  page.box(0).checked = true;
+  page.box(0).fire("change");
+  page.box(2).checked = true;
+  page.box(2).fire("change");
+  assert.deepEqual(JSON.parse(storage.data["radar-first-pr-done"]), ["claim", "fork"]);
+
+  page = boot(storage);
+  assert.equal(page.box(0).checked, true);
+  assert.equal(page.box(1).checked, false);
+  assert.ok(page.steps[2].classList.contains("done"));
+  assert.equal(page.nodes["first-pr-count"].textContent, "firstPr.progress");
+  assert.equal(page.nodes["first-pr-reset"].hidden, false);
+
+  page.nodes["first-pr-reset"].fire("click");
+  assert.equal(storage.data["radar-first-pr-done"], "[]");
+  assert.equal(page.box(0).checked, false);
+});
+
+test("broken or blocked storage doesn't break the page", () => {
+  const page = boot({ getItem: () => "{not json", setItem: () => { throw new Error("quota"); } });
+  page.box(1).checked = true;
+  page.box(1).fire("change");
+  assert.ok(page.steps[1].classList.contains("done"));
+});
+
+test("every locale with the first-pr page translates the checklist", () => {
+  const pages = [...i18n.matchAll(/"firstPr\.title": "/g)].length;
+  for (const key of ["progress", "reset", "stepDone"]) {
+    assert.equal([...i18n.matchAll(new RegExp(`"firstPr\\.${key}": "`, "g"))].length, pages, key);
+  }
+  assert.match(i18n, /"firstPr\.progress": "\{done\} of \{total\} steps done"/);
+});
