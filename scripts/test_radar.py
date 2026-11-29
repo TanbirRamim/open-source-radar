@@ -2907,3 +2907,20 @@ class StatsSnapshotTests(unittest.TestCase):
         self.assertEqual(snapshot["median_age_days"], 30)
         self.assertEqual(snapshot["by_language"][0]["opened_last_30_days"], 2)
         self.assertEqual(snapshot["maintainer_replied_share"], 0.333)
+
+
+class ReadmeFactsTests(unittest.TestCase):
+    def test_readme_discovery_numbers_match_config(self):
+        import tomllib
+
+        root = Path(__file__).resolve().parent.parent
+        config = tomllib.loads((root / "scripts" / "config.toml").read_text(encoding="utf-8"))
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        discovery = config["discovery"]
+        self.assertIn(
+            f"in {len(config['languages'])} languages with at least {discovery['min_stars']} stars, "
+            f"commits in the last {discovery['pushed_within_days']} days",
+            readme,
+        )
+        quickstarts = [p for p in (root / "languages").glob("*.md") if p.name != "README.md"]
+        self.assertIn(f"[quickstarts for {len(quickstarts)} languages](languages/README.md)", readme)
