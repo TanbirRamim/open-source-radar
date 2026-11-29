@@ -254,7 +254,12 @@ test("the 24 Pull Requests banner keeps both links in every locale", () => {
 });
 
 const firstPrSource = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
-const firstPrKeys = [...firstPrSource.matchAll(/data-i18n(?:-html|-content)?="([^"]+)"/g)].map((match) => match[1]);
+const firstPrScript = readFileSync(new URL("../site/assets/first-pr.js", import.meta.url), "utf8");
+// The checklist script adds its own strings (progress line, start over), so count those too.
+const firstPrKeys = [
+  ...[...firstPrSource.matchAll(/data-i18n(?:-html|-content)?="([^"]+)"/g)].map((match) => match[1]),
+  ...[...firstPrScript.matchAll(/t\("(firstPr\.[^"]+)"/g)].map((match) => match[1]),
+];
 
 test("first-pr locales are all or nothing", () => {
   const { messages } = loadI18n("en");
