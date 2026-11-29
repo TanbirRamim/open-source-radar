@@ -233,7 +233,8 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
         for query in discovery_queries(language, config, today):
             for page in range(1, pages + 1):
                 result = github.search_repositories(query, page)
-                items = result.get("items", [])
+                # Search can answer with null or no items on secondary rate limits; treat it as an empty page.
+                items = (result or {}).get("items") or []
                 for item in items:
                     found.setdefault(item["full_name"], {"stars": item["stargazers_count"]})
                 if len(items) < 100:
@@ -244,6 +245,13 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
                 continue
             repos.setdefault(full_name, {"language": language, "stars": info["stars"]})
         log(f"{language}: {len(ranked)} repositories")
+    if not repos:
+        # Every search came back empty (rate limit or API hiccup): keep the previous list instead of wiping it.
+        previous = read_json(REPOS_PATH, None)
+        if previous:
+            log("discovery found no repositories; keeping the existing data/repos.json")
+            return previous
+        raise SystemExit("discovery found no repositories and there is no data/repos.json to fall back on.")
     payload = {"discovered_at": now_utc().isoformat(timespec="seconds"), "repos": repos}
     write_json(REPOS_PATH, payload)
     log(f"discovered {len(repos)} repositories")

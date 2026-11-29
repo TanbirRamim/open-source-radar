@@ -1424,6 +1424,26 @@ class DiscoverTests(unittest.TestCase):
         # 2 languages x 2 queries, one page each because the first page had fewer than 100 items
         self.assertEqual(len(github.calls), 4)
 
+    def test_discover_keeps_existing_repos_when_search_returns_nothing(self):
+        class FakeGitHub:
+            def search_repositories(self, query, page):
+                return {"items": None} if "good-first" in query else {}
+
+        config = {
+            "discovery": {"min_stars": 500, "pushed_within_days": 60, "repos_per_language": 5, "pages_per_query": 2},
+            "languages": {"Python": "python"},
+            "exclude": {"repositories": []},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            repos_path = Path(tmp) / "repos.json"
+            repos_path.write_text('{"repos": {"owner/kept": {}}}', encoding="utf-8")
+            with patch.object(radar, "REPOS_PATH", repos_path):
+                self.assertEqual(radar.discover(FakeGitHub(), config), {"repos": {"owner/kept": {}}})
+                repos_path.unlink()
+                with self.assertRaises(SystemExit):
+                    radar.discover(FakeGitHub(), config)
+            self.assertFalse(repos_path.exists())
+
 
 class ChunkedTests(unittest.TestCase):
     def test_chunked_empty_list(self):
