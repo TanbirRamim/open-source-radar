@@ -2423,6 +2423,24 @@ class GuideChapterNavigationTests(unittest.TestCase):
                         f"{chapter.name} should link to chapter {chapter_number + 1:02d}, but links to {target}.",
                     )
 
+    def test_translated_pages_are_listed_in_their_language_readme(self):
+        guide_dir = Path(__file__).resolve().parent.parent / "guide"
+        # A translated page only helps readers if the language index links to it,
+        # not to the English original.
+        for readme in sorted(guide_dir.glob("*/README.md")):
+            index = readme.read_text(encoding="utf-8")
+            lang = readme.parent.name
+            for page in sorted(readme.parent.glob("*.md")):
+                if page.name == "README.md":
+                    continue
+                with self.subTest(page=f"{lang}/{page.name}"):
+                    self.assertIn(
+                        f"]({page.name})",
+                        index,
+                        f"\n\nguide/{lang}/{page.name} is translated but guide/{lang}/README.md doesn't link to it. "
+                        f"Point its row in the table at ]({page.name}) (no ../) so readers find it.\n",
+                    )
+
     def test_translated_chapters_link_their_own_index(self):
         guide_dir = Path(__file__).resolve().parent.parent / "guide"
         # A translated chapter's "back to the index" line should stay in its language
