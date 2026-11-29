@@ -857,6 +857,15 @@ def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *
     )
 
 
+# XML 1.0 forbids most C0 control characters; ElementTree writes them as-is,
+# so one stray \x0b in an issue title would make the whole feed unparseable.
+_XML_ILLEGAL_CHARS = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def _xml_text(value: str) -> str:
+    return _XML_ILLEGAL_CHARS.sub("", value)
+
+
 def _build_rss_tree(
     title: str,
     slug: str,
@@ -891,12 +900,12 @@ def _build_rss_tree(
 
     for issue in items[:50]:
         item = ET.SubElement(channel, "item")
-        ET.SubElement(item, "title").text = issue["title"]
+        ET.SubElement(item, "title").text = _xml_text(issue["title"])
         ET.SubElement(item, "link").text = issue["url"]
         ET.SubElement(item, "guid", {"isPermaLink": "true"}).text = issue["url"]
         created = dt.datetime.fromisoformat(issue["created"]).replace(tzinfo=dt.UTC)
         ET.SubElement(item, "pubDate").text = format_datetime(created)
-        labels = issue.get("labels", [])
+        labels = [_xml_text(label) for label in issue.get("labels", [])]
         description = f"{issue['repo']} · {format_stars(repositories[issue['repo']]['stars'])} stars"
         if labels:
             description += f" · {', '.join(labels)}"

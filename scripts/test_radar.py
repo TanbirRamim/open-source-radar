@@ -2404,6 +2404,34 @@ class GuideChapterNavigationTests(unittest.TestCase):
                     )
 
 
+class FeedControlCharTests(unittest.TestCase):
+    def test_control_chars_in_title_and_labels_keep_feed_parseable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            original_root = radar.ROOT
+            radar.ROOT = Path(tmp)
+            try:
+                repositories = {"owner/repo": {"language": "Python", "stars": 10, "buckets": []}}
+                issues = [
+                    {
+                        "repo": "owner/repo",
+                        "level": "beginner",
+                        "title": "Fix\x0b tab\tand \x1bescape",
+                        "url": "https://github.com/owner/repo/issues/1",
+                        "created": "2026-11-20",
+                        "labels": ["good\x08 first issue"],
+                    }
+                ]
+                radar.render_language_feeds(
+                    {"Python": "python"}, repositories, issues, "2026-11-29T12:00:00+00:00", {"topics": {}}
+                )
+                root = ET.parse(Path(tmp) / "site" / "feeds" / "python.xml").getroot()
+                item = root.find("./channel/item")
+                self.assertEqual(item.findtext("title"), "Fix tab\tand escape")
+                self.assertEqual(item.findtext("category"), "good first issue")
+            finally:
+                radar.ROOT = original_root
+
+
 class TopicRssFeedTests(unittest.TestCase):
     def test_topic_feed_urls_and_items(self):
         fake_issue = {
