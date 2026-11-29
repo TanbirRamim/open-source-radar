@@ -2474,6 +2474,11 @@ class SitemapTests(unittest.TestCase):
 
 
 class TopicPageTests(unittest.TestCase):
+    def test_sitemap_skips_search_urls_for_languages_with_a_static_page(self):
+        slugs = {"C++": "cpp", "Python": "python", "Elm": "elm"}
+        self.assertEqual(radar.query_only_languages({"C++", "Python", "Elm"}, slugs, ["cpp", "python"]), ["Elm"])
+        self.assertEqual(radar.query_only_languages({"Odd"}, slugs, ["cpp"]), ["Odd"])
+
     def test_writes_topic_page_with_topic_links_and_sitemap_entry(self):
         import tempfile
 

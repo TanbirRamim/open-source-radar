@@ -1183,7 +1183,7 @@ def render(config: dict[str, Any]) -> None:
     stats = render_stats_page(repositories, issues, generated_at)
     stats_months = render_stats_archive() if stats else []
     render_sitemap(
-        sorted(feed_languages),
+        query_only_languages(feed_languages, languages, page_slugs),
         generated_at,
         page_slugs,
         topic_page_slugs,
@@ -1851,6 +1851,16 @@ def render_stats_archive() -> list[str]:
         path.write_text("\n".join(page), encoding="utf-8")
         previous = snap
     return months
+
+
+def query_only_languages(names: Iterable[str], slugs: dict[str, str], page_slugs: Iterable[str]) -> list[str]:
+    """Languages that need a ?language= search URL in the sitemap because they have no static page.
+
+    The home page's canonical is the root URL, so a filtered search that duplicates a
+    beginner/<slug>/ page only competes with it in search results.
+    """
+    written = set(page_slugs)
+    return sorted(name for name in names if slugs.get(name) not in written)
 
 
 def render_sitemap(
