@@ -49,6 +49,8 @@ jobs:
         run: node --test scripts/site_pick.test.mjs
       - name: Website localization tests
         run: node --test scripts/site_i18n.test.mjs
+      - name: Website load error test
+        run: node --test scripts/site_load_error.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test

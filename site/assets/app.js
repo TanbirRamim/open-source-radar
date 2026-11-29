@@ -560,13 +560,23 @@
 
   // ---- Boot ----------------------------------------------------------------------------------
 
+  const loadFailed = document.getElementById("load-failed");
+  const loadRetry = document.getElementById("load-retry");
+  loadRetry.addEventListener("click", () => {
+    loadFailed.hidden = true;
+    summary.textContent = t("summary.loading");
+    boot();
+  });
+
   async function boot() {
     try {
       const response = await fetch("data/issues.json", { cache: "no-cache" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
     } catch (error) {
+      // A flaky connection should not be a dead end: offer a retry and the static lists on GitHub.
       summary.textContent = t("load.error");
+      loadFailed.hidden = false;
       return;
     }
 

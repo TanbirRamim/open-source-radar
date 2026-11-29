@@ -170,6 +170,8 @@
       "more": "Show {shown} more of {remaining}",
       "more.initial": "Show more issues",
       "load.error": "The issue list could not be loaded. Reload the page, or browse the lists on GitHub.",
+      "load.retry": "Try again",
+      "load.browse": "Browse the lists on GitHub",
       "footer.updated": "Issues collected from the GitHub API on {date} UTC. The list refreshes every 12 hours.",
     },
     it: {
@@ -323,6 +325,8 @@
       "more": "Mostra altri {shown} di {remaining}",
       "more.initial": "Mostra altri problemi",
       "load.error": "Impossibile caricare l'elenco dei problemi. Ricarica la pagina oppure consulta gli elenchi su GitHub.",
+      "load.retry": "Riprova",
+      "load.browse": "Sfoglia gli elenchi su GitHub",
       "footer.updated": "Problemi raccolti dall'API di GitHub il {date} UTC. L'elenco si aggiorna ogni 12 ore.",
     },
     uk: {
@@ -476,6 +480,8 @@
       "more": "Показати ще {shown} з {remaining}",
       "more.initial": "Показати більше issue",
       "load.error": "Не вдалося завантажити список issue. Перезавантажте сторінку або перегляньте списки на GitHub.",
+      "load.retry": "Спробувати ще раз",
+      "load.browse": "Переглянути списки на GitHub",
       "footer.updated": "Issue зібрано з GitHub API {date} UTC. Список оновлюється кожні 12 годин.",
     },
     vi: {
@@ -629,6 +635,8 @@
       "more": "Hiển thị thêm {shown} trong số {remaining} mục",
       "more.initial": "Hiển thị thêm vấn đề",
       "load.error": "Không thể tải danh sách vấn đề. Hãy tải lại trang hoặc xem danh sách trên GitHub.",
+      "load.retry": "Thử lại",
+      "load.browse": "Xem danh sách trên GitHub",
       "footer.updated": "Các vấn đề được thu thập từ GitHub API vào {date} UTC. Danh sách được cập nhật mỗi 12 giờ.",
     },
     tr: {
@@ -782,6 +790,8 @@
       "more": "Kalan {remaining} kayıttan {shown} tane daha göster",
       "more.initial": "Daha fazla issue göster",
       "load.error": "Issue listesi yüklenemedi. Sayfayı yenileyin veya listelere GitHub üzerinden göz atın.",
+      "load.retry": "Tekrar dene",
+      "load.browse": "Listelere GitHub'da göz at",
       "footer.updated": "Issue'lar {date} UTC tarihinde GitHub API'sinden toplandı. Liste 12 saatte bir güncellenir.",
     },
     es: {
@@ -951,6 +961,8 @@
       "more": "Mostrar {shown} más de {remaining}",
       "more.initial": "Mostrar más issues",
       "load.error": "No se pudo cargar la lista de issues. Recarga la página o consulta las listas en GitHub.",
+      "load.retry": "Reintentar",
+      "load.browse": "Ver las listas en GitHub",
       "footer.updated": "Issues obtenidos de la API de GitHub el {date} UTC. La lista se actualiza cada 12 horas.",
     },
     hi: {
@@ -1120,6 +1132,8 @@
       "more": "{remaining} में से {shown} और दिखाएँ",
       "more.initial": "और issues दिखाएँ",
       "load.error": "Issues की सूची लोड नहीं हो सकी। पेज को पुनः लोड करें, या GitHub पर सूचियों को ब्राउज़ करें।",
+      "load.retry": "फिर से कोशिश करें",
+      "load.browse": "GitHub पर सूचियाँ देखें",
       "footer.updated": "Issues {date} UTC को GitHub API से एकत्र किए गए। सूची हर 12 घंटे में रिफ्रेश होती है।",
     },
     pt: {
@@ -1289,6 +1303,8 @@
       "more": "Mostrar mais {shown} de {remaining}",
       "more.initial": "Mostrar mais issues",
       "load.error": "Não foi possível carregar a lista de issues. Recarregue a página ou consulte as listas no GitHub.",
+      "load.retry": "Tentar de novo",
+      "load.browse": "Ver as listas no GitHub",
       "footer.updated": "Issues coletadas da API do GitHub em {date} UTC. A lista é atualizada a cada 12 horas.",
     },
     de: {
@@ -1442,6 +1458,8 @@
       "more": "{shown} weitere von {remaining} anzeigen",
       "more.initial": "Weitere Issues anzeigen",
       "load.error": "Die Issue-Liste konnte nicht geladen werden. Lade die Seite neu oder durchsuche die Listen auf GitHub.",
+      "load.retry": "Erneut versuchen",
+      "load.browse": "Listen auf GitHub ansehen",
       "footer.updated": "Issues wurden am {date} UTC über die GitHub-API gesammelt. Die Liste wird alle 12 Stunden aktualisiert.",
     },
     fr: {
@@ -1595,6 +1613,8 @@
       "more": "Afficher encore {shown} sur {remaining}",
       "more.initial": "Afficher plus d'issues",
       "load.error": "La liste des issues n'a pas pu être chargée. Rechargez la page ou consultez les listes sur GitHub.",
+      "load.retry": "Réessayer",
+      "load.browse": "Voir les listes sur GitHub",
       "footer.updated": "Issues collectées depuis l'API GitHub le {date} UTC. La liste est actualisée toutes les 12 heures.",
     },
     ja: {
@@ -1748,6 +1768,8 @@
       "more": "残り{remaining}件のうち{shown}件をさらに表示",
       "more.initial": "さらにIssueを表示",
       "load.error": "Issue一覧を読み込めませんでした。ページを再読み込みするか、GitHubで一覧を確認してください。",
+      "load.retry": "再試行",
+      "load.browse": "GitHubで一覧を見る",
       "footer.updated": "Issueは{date} UTCにGitHub APIから収集されました。一覧は12時間ごとに更新されます。",
     },
     bn: {
@@ -1917,6 +1939,8 @@
       "more": "{remaining} এর মধ্যে {shown} আরও দেখান",
       "more.initial": "আরও issues দেখান",
       "load.error": "issue তালিকাটি লোড করা যায়নি। পৃষ্ঠাটি পুনরায় লোড করুন, অথবা GitHub-এ তালিকাগুলি দেখুন।",
+      "load.retry": "আবার চেষ্টা করুন",
+      "load.browse": "GitHub-এ তালিকাগুলি দেখুন",
       "footer.updated": "Issues {date} UTC-তে GitHub API থেকে সংগ্রহ করা হয়েছে। তালিকাটি প্রতি ১২ ঘণ্টায় হালনাগাদ হয়।",
     },
     ko: {
@@ -2070,6 +2094,8 @@
       "more": "{remaining}개 중 {shown}개 더 보기",
       "more.initial": "이슈 더 보기",
       "load.error": "이슈 목록을 로드할 수 없습니다. 페이지를 새로 고치거나 GitHub에서 목록을 확인하세요.",
+      "load.retry": "다시 시도",
+      "load.browse": "GitHub에서 목록 보기",
       "footer.updated": "이슈는 {date} UTC에 GitHub API에서 수집되었습니다. 목록은 12시간마다 새로 고쳐집니다.",
     },
     zh: {
@@ -2223,6 +2249,8 @@
       "more": "显示剩余 {remaining} 个中的 {shown} 个",
       "more.initial": "显示更多 Issue",
       "load.error": "无法加载 Issue 列表。请重新加载页面，或在 GitHub 上浏览这些列表。",
+      "load.retry": "重试",
+      "load.browse": "在 GitHub 上浏览列表",
       "footer.updated": "Issue 于 {date} UTC 从 GitHub API 收集。列表每 12 小时刷新一次。",
     },
     id: {
@@ -2376,6 +2404,8 @@
       "more": "Tampilkan {shown} lagi dari {remaining}",
       "more.initial": "Tampilkan lebih banyak issue",
       "load.error": "Daftar issue tidak dapat dimuat. Muat ulang halaman atau jelajahi daftar tersebut di GitHub.",
+      "load.retry": "Coba lagi",
+      "load.browse": "Lihat daftar di GitHub",
       "footer.updated": "Issue dikumpulkan dari GitHub API pada {date} UTC. Daftar diperbarui setiap 12 jam.",
     },
 
@@ -2530,6 +2560,8 @@
       "more": "แสดงเพิ่มเติม {shown} จาก {remaining}",
       "more.initial": "แสดง Issue เพิ่มเติม",
       "load.error": "ไม่สามารถโหลดรายการ Issue ได้ โปรดรีโหลดหน้า หรือเรียกดูรายการบน GitHub",
+      "load.retry": "ลองอีกครั้ง",
+      "load.browse": "ดูรายการบน GitHub",
       "footer.updated": "รวบรวม Issue จาก GitHub API เมื่อ {date} UTC รายการจะรีเฟรชทุก 12 ชั่วโมง",
     },
 
@@ -2684,6 +2716,8 @@
       "more": "Pokaż jeszcze {shown} z {remaining}",
       "more.initial": "Pokaż więcej zgłoszeń",
       "load.error": "Nie udało się załadować listy zgłoszeń. Odśwież stronę lub przeglądaj listy w GitHub.",
+      "load.retry": "Spróbuj ponownie",
+      "load.browse": "Przeglądaj listy na GitHub",
       "footer.updated": "Zgłoszenia pobrano z API GitHub dnia {date} o godzinie UTC. Lista odświeża się co 12 godzin.",
     },
   };
