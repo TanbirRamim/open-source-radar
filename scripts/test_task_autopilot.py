@@ -64,6 +64,12 @@ class TaskAutopilotTests(unittest.TestCase):
     def test_languages_without_a_folder_get_nothing(self):
         self.assertNotIn("vi", {folder for folder, _ in ap.missing_translations(self.root)})
 
+    def test_new_arabic_and_serbian_guide_folders_are_eligible(self):
+        guide(self.root, ["ar/README.md", "sr/README.md"])
+        missing = ap.missing_translations(self.root)
+        self.assertIn(("ar", "01-why-contribute.md"), missing)
+        self.assertIn(("sr", "01-why-contribute.md"), missing)
+
     def test_opens_only_enough_to_reach_the_minimum(self):
         guide(self.root, ["uk/README.md"])
         issues = [gfi(f"free {n}") for n in range(ap.MIN_FREE - 1)]

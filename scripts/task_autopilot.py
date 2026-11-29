@@ -26,6 +26,7 @@ LABEL = "good first issue"
 # Guide folders and the name used in issue titles. A folder only gets issues once it exists, so a new
 # language starts with a hand-written "start the guide" issue.
 LANGUAGES = {
+    "ar": "Arabic",
     "bn": "Bengali",
     "de": "German",
     "es": "Spanish",
@@ -37,6 +38,7 @@ LANGUAGES = {
     "ko": "Korean",
     "pl": "Polish",
     "pt-BR": "Portuguese",
+    "sr": "Serbian",
     "th": "Thai",
     "tr": "Turkish",
     "uk": "Ukrainian",
