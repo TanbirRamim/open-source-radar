@@ -266,6 +266,7 @@ Thank you to everyone who has made the radar better:
 - [@sulimanxo0](https://github.com/sulimanxo0): the Arabic translation of chapter 4 ([#526](https://github.com/TanbirRamim/open-source-radar/pull/526))
 - [@henrivalle](https://github.com/henrivalle): escaped backslashes in digest links and tests for the digest title length ([#541](https://github.com/TanbirRamim/open-source-radar/pull/541), [#540](https://github.com/TanbirRamim/open-source-radar/pull/540))
 - [@Phantom6Paradise7](https://github.com/Phantom6Paradise7): next-link and guide README steps in autopilot issues ([#543](https://github.com/TanbirRamim/open-source-radar/pull/543))
+- [@Shivam-Jha007](https://github.com/Shivam-Jha007): the Bengali translation of guide chapter 9 ([#571](https://github.com/TanbirRamim/open-source-radar/pull/571))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 
