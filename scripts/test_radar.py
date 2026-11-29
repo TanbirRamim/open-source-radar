@@ -2433,7 +2433,29 @@ class GuideChapterNavigationTests(unittest.TestCase):
             for target in re.findall(r"\]\(([^)#\s]*README\.md)\)", text):
                 with self.subTest(chapter=f"{chapter.parent.name}/{chapter.name}", target=target):
                     resolved = (chapter.parent / target).resolve()
-                    self.assertNotIn(resolved, wrong)
+                    self.assertNotIn(resolved, wrong, msg=index_link_hint(chapter, target, guide_dir))
+
+    def test_index_link_hint_tells_contributor_the_fix(self):
+        guide_dir = Path("/repo/guide")
+        hint = index_link_hint(guide_dir / "bn" / "09-keep-going.md", "../README.md", guide_dir)
+        self.assertIn("guide/bn/09-keep-going.md", hint)
+        self.assertIn("](../README.md)", hint)
+        self.assertIn("English guide index", hint)
+        self.assertIn("](README.md)", hint)
+        root_hint = index_link_hint(guide_dir / "bn" / "09-keep-going.md", "../../README.md", guide_dir)
+        self.assertIn("repo root README", root_hint)
+
+
+def index_link_hint(chapter, target, guide_dir):
+    """Explain a wrong index link in a translated chapter in contributor-friendly words."""
+    lang = chapter.parent.name
+    english_index = (guide_dir / "README.md").resolve()
+    where = "English guide index" if (chapter.parent / target).resolve() == english_index else "repo root README"
+    return (
+        f"\n\nguide/{lang}/{chapter.name} links to ]({target}), which is the {where}. "
+        f"Translated chapters should point back to their own language's index, guide/{lang}/README.md. "
+        f"Change the link to ](README.md) and this check will pass.\n"
+    )
 
 
 class FeedControlCharTests(unittest.TestCase):
