@@ -1620,7 +1620,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         f"      <li>A maintainer has replied on {round(100 * replied / len(beginner))}% of them.</li>",
         "    </ul>",
         heading("languages", "Languages with the most free beginner issues"),
-        "    <table>",
+        '    <div class="table-scroll"><table>',
         "      <tr><th>Language</th><th>Issues</th><th>Median age</th><th>Opened in last 30 days</th></tr>",
     ]
     for language, language_ages in languages:
@@ -1632,13 +1632,13 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
             + cell(sum(a <= 30 for a in language_ages))
             + "</tr>"
         )
-    page.append("    </table>")
+    page.append("    </table></div>")
     if welcoming:
         page += [
             heading("welcoming-projects", "Projects that merge outside contributors"),
             f"    <p>Projects with free beginner issues and at least {STATS_MIN_EXTERNAL_PRS} PRs from people "
             "outside the team in the last 90 days, sorted by how many of those got merged.</p>",
-            "    <table>",
+            '    <div class="table-scroll"><table>',
             "      <tr><th>Project</th><th>Merged</th><th>Median time to merge</th><th>Free beginner issues</th></tr>",
         ]
         for name, count, ext in welcoming:
@@ -1650,7 +1650,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
                 + cell(count)
                 + "</tr>"
             )
-        page.append("    </table>")
+        page.append("    </table></div>")
     snapshot = build_stats_snapshot(
         generated_at, url, beginner, beginner_counts, by_language, median_age, fresh, replied, languages, welcoming
     )
@@ -1830,7 +1830,7 @@ def render_stats_archive() -> list[str]:
             f"      <li>A maintainer had replied on {round(100 * snap['maintainer_replied_share'])}% of them.</li>",
             "    </ul>",
             "    <h2>Languages</h2>",
-            "    <table>",
+            '    <div class="table-scroll"><table>',
             "      <tr><th>Language</th><th>Issues</th><th>Median age</th></tr>",
         ]
         for row in snap["by_language"]:
@@ -1841,11 +1841,11 @@ def render_stats_archive() -> list[str]:
                 + cell(f"{row['median_age_days']} days")
                 + "</tr>"
             )
-        page.append("    </table>")
+        page.append("    </table></div>")
         if snap["welcoming_projects"]:
             page += [
                 "    <h2>Projects that merged outside contributors</h2>",
-                "    <table>",
+                '    <div class="table-scroll"><table>',
                 "      <tr><th>Project</th><th>Merged</th><th>Free beginner issues</th></tr>",
             ]
             for row in snap["welcoming_projects"]:
@@ -1856,7 +1856,7 @@ def render_stats_archive() -> list[str]:
                     + cell(row["free_beginner_issues"])
                     + "</tr>"
                 )
-            page.append("    </table>")
+            page.append("    </table></div>")
         page += [
             f'    <p class="muted">Raw numbers: <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/'
             f'data/stats/{month}.json">data/stats/{month}.json</a>.</p>',

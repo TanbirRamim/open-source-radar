@@ -730,3 +730,8 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .first-pr { padding-block: 1rem 4rem; max-width: 46rem; }
 .first-pr-steps li { margin-bottom: 1rem; }
 .first-pr-stuck h2 { font-family: var(--font-display); font-size: var(--step-1); }
+
+/* stats tables: scroll sideways on narrow screens instead of widening the page */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll table { border-collapse: collapse; min-width: 100%; }
+.table-scroll th, .table-scroll td { padding: 6px 10px; text-align: left; white-space: nowrap; }

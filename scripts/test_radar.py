@@ -2630,6 +2630,8 @@ class StatsPageTests(unittest.TestCase):
         self.assertIn('<time datetime="2026-11-08T10:00:00Z">2026-11-08 10:00 UTC</time>', page)
         self.assertIn('content="5 free beginner issues in 3 languages. Half are older than', page)
         self.assertIn("Most are in Go.", page)
+        self.assertEqual(page.count("<table>"), page.count('<div class="table-scroll"><table>'))
+        self.assertEqual(page.count("</table></div>"), 2)
         self.assertIn('<link rel="alternate" type="application/json" href="stats.json">', page)
         self.assertEqual(snapshot["beginner_issues"], 5)
         self.assertEqual(snapshot["languages"], 3)
