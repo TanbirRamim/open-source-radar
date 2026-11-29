@@ -735,3 +735,5 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll table { border-collapse: collapse; min-width: 100%; }
 .table-scroll th, .table-scroll td { padding: 6px 10px; text-align: left; white-space: nowrap; }
+
+.share-view { margin: -0.25rem 0 0.75rem; font-size: 0.9rem; }

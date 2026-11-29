@@ -31,6 +31,9 @@
   const queryLink = document.getElementById("query-link");
   const queryCopy = document.getElementById("query-copy");
   const queryCopyStatus = document.getElementById("copy-status");
+  const shareView = document.getElementById("share-view");
+  const shareLink = document.getElementById("share-link");
+  const shareStatus = document.getElementById("share-status");
   const updated = document.getElementById("updated");
   const languageFeed = document.getElementById("language-feed");
   const languageFeedLink = document.getElementById("language-feed-link");
@@ -288,6 +291,7 @@
         : `${countLabel} · Open Source Radar`;
     }
 
+    shareView.hidden = !hasFilter;
     const projectCount = new Set(filtered.map((issue) => issue.repo)).size;
     summary.innerHTML = filtered.length
       ? t(projectCount === 1 ? "summary.matchProject" : "summary.match", {
@@ -686,6 +690,23 @@
       }, 1500);
     });
   }
+
+  // Filters already live in the URL; this just makes "send this view to a friend" one click.
+  let shareTimer = null;
+  shareLink.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+    } catch (error) {
+      return;
+    }
+    shareLink.textContent = t("share.copied");
+    shareStatus.textContent = t("share.copied");
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => {
+      shareLink.textContent = t("share.copy");
+      shareStatus.textContent = "";
+    }, 1500);
+  });
 
   boot();
 })();
