@@ -2963,6 +2963,18 @@ class LanguagePageTests(unittest.TestCase):
         self.assertLess(page.index("</ul>"), page.index("Showing the newest"))
         self.assertNotIn("Showing the newest", render(3))
 
+    def test_skip_link_is_first_in_body_and_targets_main(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": "One", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        body = page.split("<body>", 1)[1].lstrip()
+        self.assertTrue(body.startswith('<a class="skip" href="#main">Skip to content</a>'))
+        self.assertIn('<main class="wrap" id="main">', page)
+
     def test_breadcrumb_links_back_above_the_list(self):
         import tempfile
 
