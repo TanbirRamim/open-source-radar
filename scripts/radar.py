@@ -882,6 +882,7 @@ def _build_rss_tree(
     generated_at: str,
     feed_url_prefix: str,
     page_url_segment: str,
+    channel_link: str | None = None,
 ) -> ET.ElementTree:
     """Build an RSS tree for one feed (shared by language and topic feeds).
 
@@ -901,9 +902,10 @@ def _build_rss_tree(
             "type": "application/rss+xml",
         },
     )
-    ET.SubElement(
-        channel, "link"
-    ).text = f"https://github.com/TanbirRamim/open-source-radar/blob/main/issues/{page_url_segment}/{slug}.md"
+    ET.SubElement(channel, "link").text = (
+        channel_link
+        or f"https://github.com/TanbirRamim/open-source-radar/blob/main/issues/{page_url_segment}/{slug}.md"
+    )
     ET.SubElement(channel, "description").text = f"Recently created beginner-friendly issues for {title}."
 
     for issue in items[:50]:
@@ -949,7 +951,9 @@ def render_language_feeds(
         for slug in config["topics"]
     }
 
-    feeds = [(language, f"{slug}.xml", language_issues[language]) for language, slug in languages.items()]
+    # One feed across every language, so the home page can offer a single subscribe link.
+    feeds = [("All", "all.xml", beginner)]
+    feeds += [(language, f"{slug}.xml", language_issues[language]) for language, slug in languages.items()]
     feeds += [(b["title"], f"topics/{slug}.xml", topic_issues[slug]) for slug, b in config["topics"].items()]
     autodiscovery_links = [
         f'  <link rel="alternate" type="application/rss+xml" '
@@ -997,9 +1001,21 @@ def render_language_feeds(
         '      <p class="lede">Subscribe to RSS feeds by language or topic to discover new '
         "beginner-friendly open source issues. Copy a feed link into your RSS or feed reader "
         "to subscribe.</p>",
+        f'      <p><a href="all.xml">All beginner issues ({len(beginner)})</a>, newest first, every language.</p>',
         "      <h2>Feeds by language</h2>",
         "      <ul>",
     ]
+
+    _build_rss_tree(
+        title="All",
+        slug="all",
+        items=beginner,
+        repositories=repositories,
+        generated_at=generated_at,
+        feed_url_prefix="",
+        page_url_segment="",
+        channel_link=SITE_URL,
+    ).write(feeds_dir / "all.xml", encoding="utf-8", xml_declaration=True)
 
     for language, slug in languages.items():
         beginner_issues = language_issues[language]

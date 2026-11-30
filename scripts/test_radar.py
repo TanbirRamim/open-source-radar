@@ -2001,6 +2001,58 @@ class LanguageFeedTests(unittest.TestCase):
             finally:
                 radar.ROOT = original_root
 
+    def test_all_languages_feed_and_home_autodiscovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            original_root = radar.ROOT
+            radar.ROOT = Path(tmp)
+            try:
+                repositories = {
+                    "owner/py": {"language": "Python", "stars": 10},
+                    "owner/js": {"language": "JavaScript", "stars": 20},
+                }
+                issues = [
+                    {
+                        "repo": "owner/py",
+                        "level": "beginner",
+                        "title": "Old",
+                        "url": "https://github.com/owner/py/issues/1",
+                        "created": "2026-09-20",
+                    },
+                    {
+                        "repo": "owner/js",
+                        "level": "beginner",
+                        "title": "New",
+                        "url": "https://github.com/owner/js/issues/2",
+                        "created": "2026-09-22",
+                    },
+                    {
+                        "repo": "owner/js",
+                        "level": "intermediate",
+                        "title": "Skip",
+                        "url": "https://github.com/owner/js/issues/3",
+                        "created": "2026-09-23",
+                    },
+                ]
+                radar.render_language_feeds(
+                    {"Python": "python", "JavaScript": "javascript"},
+                    repositories,
+                    issues,
+                    "2026-10-04T12:00:00+00:00",
+                    {"topics": {}},
+                )
+                feeds = Path(tmp) / "site" / "feeds"
+                root = ET.parse(feeds / "all.xml").getroot()
+                self.assertEqual([i.findtext("title") for i in root.findall("./channel/item")], ["New", "Old"])
+                self.assertEqual(root.findtext("./channel/link"), radar.SITE_URL)
+                index = (feeds / "index.html").read_text(encoding="utf-8")
+                self.assertIn('<a href="all.xml">All beginner issues (2)</a>', index)
+                self.assertIn('href="all.xml"', index.split("</head>")[0])
+            finally:
+                radar.ROOT = original_root
+        home = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('type="application/rss+xml"', home.split("</head>")[0])
+        self.assertIn('href="feeds/all.xml"', home)
+
     def test_render_topic_feeds_in_index(self):
         with tempfile.TemporaryDirectory() as tmp:
             original_root = radar.ROOT
