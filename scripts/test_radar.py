@@ -2828,6 +2828,24 @@ class BeginnerHubTests(unittest.TestCase):
 
 
 class LanguagePageTests(unittest.TestCase):
+    def test_issues_from_the_last_week_are_tagged_new(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": created, "title": title, "url": f"https://x/{n}"}
+            for n, (created, title) in enumerate([("2026-11-28", "Fresh one"), ("2026-11-10", "Old one")])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        rows = {line for line in page.splitlines() if "<li><a" in line}
+        fresh = next(row for row in rows if "Fresh one" in row)
+        old = next(row for row in rows if "Old one" in row)
+        self.assertIn('<span class="new-tag">new</span>', fresh)
+        self.assertNotIn("new-tag", old)
+        self.assertIn("in 1 active Rust project, 1 opened this week. Updated", page)
+
     def test_writes_crawlable_page_and_sitemap_entry(self):
         import tempfile
 
@@ -2865,7 +2883,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn(
             'property="og:description" content="1 open, unclaimed good first issue in C++ from 1 active project.', page
         )
-        self.assertIn("1 open, unclaimed issue labeled for newcomers in 1 active C++ project.", page)
+        self.assertIn("newcomers in 1 active C++ project, 1 opened this week.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
         self.assertNotIn("Hard one", page)
         data = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])

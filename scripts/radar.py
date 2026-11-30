@@ -1312,6 +1312,10 @@ def _write_beginner_page(
     title = f"Beginner {name} issues for your first open source contribution"
     issue_word = "issue" if len(items) == 1 else "issues"
     project_word = "project" if projects == 1 else "projects"
+    # Issues opened in the last week get a "new" tag, so returning visitors spot what changed.
+    generated = dt.datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
+    week_ago = (generated - dt.timedelta(days=7)).date().isoformat()
+    fresh = sum(issue["created"] >= week_ago for issue in items)
     description = html.escape(
         f"{len(items)} open, unclaimed good first {issue_word} in {label} from {projects} active {project_word}. "
         "Updated twice a day.",
@@ -1319,7 +1323,9 @@ def _write_beginner_page(
     )
     rows = [
         f'      <li><a href="{html.escape(issue["url"], quote=True)}">{html.escape(issue["title"])}</a> '
-        f'<span class="muted">{html.escape(issue["repo"])}, opened {issue["created"]}</span></li>'
+        f'<span class="muted">{html.escape(issue["repo"])}, opened {issue["created"]}</span>'
+        + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")
+        + "</li>"
         for issue in items[:LANGUAGE_PAGE_LIMIT]
     ]
     structured = {
@@ -1383,7 +1389,9 @@ def _write_beginner_page(
         '    <section class="hero">',
         f"      <h1>Beginner {name} issues</h1>",
         f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
-        f"active {name} {project_word}. Updated {updated} UTC.</p>",
+        f"active {name} {project_word}"
+        + (f", {fresh} opened this week" if fresh else "")
+        + f". Updated {updated} UTC.</p>",
         f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
         + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'

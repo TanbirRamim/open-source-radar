@@ -753,3 +753,16 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .shortcuts kbd { font-family: "JetBrains Mono", monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.4em; }
 .empty-hints p { font-size: inherit; color: var(--ink-soft); }
 .empty-hints ul { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+
+/* Static /beginner/<slug>/ pages: issues opened in the last 7 days. */
+.new-tag {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  border-radius: 5px;
+  background: var(--teal-strong);
+  color: var(--paper, #fff);
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: 0.1em;
+}
