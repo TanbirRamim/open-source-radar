@@ -2943,6 +2943,26 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn('opened <time datetime="2026-11-28">2 days ago</time>', fresh)
         self.assertIn('opened <time datetime="2026-11-10">2 weeks ago</time>', old)
 
+    def test_truncated_page_says_how_many_are_shown(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+
+        def render(count):
+            issues = [
+                {"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": f"T{n}", "url": f"https://x/{n}"}
+                for n in range(count)
+            ]
+            with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+                radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+                return (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+
+        page = render(radar.LANGUAGE_PAGE_LIMIT + 13)
+        self.assertIn(f"Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {radar.LANGUAGE_PAGE_LIMIT + 13}.", page)
+        self.assertIn(f">See all {radar.LANGUAGE_PAGE_LIMIT + 13} on the live site</a>", page)
+        self.assertLess(page.index("</ul>"), page.index("Showing the newest"))
+        self.assertNotIn("Showing the newest", render(3))
+
     def test_breadcrumb_links_back_above_the_list(self):
         import tempfile
 

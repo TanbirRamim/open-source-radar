@@ -1476,6 +1476,15 @@ def _write_beginner_page(
         "    <ul>",
         *rows,
         "    </ul>",
+        # Pages cap at 50 rows; say so, or readers think the lede count is wrong.
+        *(
+            [
+                f'    <p class="muted">Showing the newest {LANGUAGE_PAGE_LIMIT} of {len(items)}. '
+                f'<a href="{html.escape(live, quote=True)}">See all {len(items)} on the live site</a>.</p>'
+            ]
+            if len(items) > LANGUAGE_PAGE_LIMIT
+            else []
+        ),
         f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a></p>',
         "  </main>",
         "</body>",
