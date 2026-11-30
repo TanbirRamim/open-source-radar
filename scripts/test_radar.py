@@ -2910,6 +2910,28 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIsNotNone(lede)
         self.assertEqual(int(lede.group(1)), tags)
 
+    def test_long_titles_are_shortened_with_full_tooltip(self):
+        import tempfile
+
+        long = "Support <custom> renderers " + "and more options " * 12
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": "2026-11-20", "title": title, "url": f"https://x/{n}"}
+            for n, title in enumerate([long, "Short one"])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        rows = [line for line in page.splitlines() if "<li><a" in line]
+        long_row = next(row for row in rows if "custom" in row)
+        short_row = next(row for row in rows if "Short one" in row)
+        shown = long_row.split('">', 1)[1].split("</a>", 1)[0]
+        self.assertTrue(shown.endswith("…"))
+        self.assertLessEqual(len(radar.html.unescape(shown)), radar.BEGINNER_TITLE_MAX)
+        self.assertIn(f'title="{radar.html.escape(" ".join(long.split()), quote=True)}"', long_row)
+        self.assertNotIn("title=", short_row)
+        self.assertIn('"name": "Support <custom> renderers and more', page)
+
     def test_age_words_reads_plainly(self):
         today = radar.dt.date(2026, 11, 30)
         cases = {

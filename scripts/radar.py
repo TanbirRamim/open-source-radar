@@ -1324,6 +1324,20 @@ def _age_words(created: str, today: dt.date) -> str:
     return "1 year ago" if years == 1 else f"{years} years ago"
 
 
+BEGINNER_TITLE_MAX = 100
+
+
+def _short_title(title: str) -> str:
+    """Cut titles over BEGINNER_TITLE_MAX chars at a word boundary so one row doesn't fill the screen."""
+    title = " ".join(title.split())
+    if len(title) <= BEGINNER_TITLE_MAX:
+        return title
+    cut = title[: BEGINNER_TITLE_MAX - 1]
+    if " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip(" ,;:-(") + "…"
+
+
 def _write_beginner_page(
     rel: str,
     label: str,
@@ -1355,7 +1369,13 @@ def _write_beginner_page(
         quote=True,
     )
     rows = [
-        f'      <li><a href="{html.escape(issue["url"], quote=True)}">{html.escape(issue["title"])}</a> '
+        f'      <li><a href="{html.escape(issue["url"], quote=True)}"'
+        + (
+            f' title="{html.escape(" ".join(issue["title"].split()), quote=True)}"'
+            if _short_title(issue["title"]) != " ".join(issue["title"].split())
+            else ""
+        )
+        + f">{html.escape(_short_title(issue['title']))}</a> "
         f'<span class="muted">{html.escape(issue["repo"])}, opened '
         f'<time datetime="{issue["created"]}">{_age_words(issue["created"], generated.date())}</time></span>'
         + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")
