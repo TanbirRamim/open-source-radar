@@ -65,6 +65,8 @@ jobs:
         run: node --test scripts/site_start_how.test.mjs
       - name: Long title clamp tests
         run: node --test scripts/site_long_titles.test.mjs
+      - name: Glossary footer link test
+        run: node --test scripts/site_glossary_link.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test
