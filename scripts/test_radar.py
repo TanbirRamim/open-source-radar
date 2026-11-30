@@ -2891,6 +2891,21 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn('opened <time datetime="2026-11-28">2 days ago</time>', fresh)
         self.assertIn('opened <time datetime="2026-11-10">2 weeks ago</time>', old)
 
+    def test_breadcrumb_links_back_above_the_list(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": "One", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        crumbs = next(line for line in page.splitlines() if 'class="crumbs"' in line)
+        self.assertLess(page.index('class="crumbs"'), page.index("<ul>"))
+        self.assertIn('<a href="../../">Open Source Radar</a>', crumbs)
+        self.assertIn('<a href="../../beginner/">Beginner issues</a>', crumbs)
+        self.assertIn('<span aria-current="page">Rust</span>', crumbs)
+        self.assertIn('"position": 2, "name": "Beginner issues"', page)
+
     def test_lede_count_matches_new_tags_past_the_row_limit(self):
         import re
         import tempfile
@@ -2992,7 +3007,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertEqual(data["mainEntity"]["numberOfItems"], 1)
         self.assertEqual(data["mainEntity"]["itemListElement"][0]["url"], "https://github.com/a/b/issues/1")
         self.assertEqual(data["mainEntity"]["itemListElement"][0]["name"], "Fix <docs>")
-        self.assertEqual(data["breadcrumb"]["itemListElement"][1]["item"], data["url"])
+        self.assertEqual(data["breadcrumb"]["itemListElement"][-1]["item"], data["url"])
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/cpp/</loc>", sitemap)
 
 

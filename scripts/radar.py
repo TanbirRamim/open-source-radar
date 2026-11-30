@@ -1393,7 +1393,8 @@ def _write_beginner_page(
             "@type": "BreadcrumbList",
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Open Source Radar", "item": SITE_URL},
-                {"@type": "ListItem", "position": 2, "name": f"Beginner {label} issues", "item": url},
+                {"@type": "ListItem", "position": 2, "name": "Beginner issues", "item": f"{SITE_URL}beginner/"},
+                {"@type": "ListItem", "position": 3, "name": f"Beginner {label} issues", "item": url},
             ],
         },
         "mainEntity": {
@@ -1440,6 +1441,11 @@ def _write_beginner_page(
         "</head>",
         "<body>",
         '  <main class="wrap">',
+        # The way back used to sit only under the 50 rows; put it on top too.
+        '    <nav class="crumbs" aria-label="Breadcrumb">'
+        f'<a href="{up}">Open Source Radar</a> <span aria-hidden="true">›</span> '
+        f'<a href="{up}beginner/">Beginner issues</a> <span aria-hidden="true">›</span> '
+        f'<span aria-current="page">{name}</span></nav>',
         '    <section class="hero">',
         f"      <h1>Beginner {name} issues</h1>",
         f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
