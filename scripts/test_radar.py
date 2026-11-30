@@ -1919,6 +1919,21 @@ class LanguageFeedTests(unittest.TestCase):
                     index_html,
                 )
                 self.assertIn('localStorage.getItem("radar-theme")', index_html)
+                # A shared /feeds/ link gets a real preview, not just the page title.
+                feed_count = index_html.count('rel="alternate" type="application/rss+xml"')
+                self.assertGreater(feed_count, 0)
+                self.assertIn(
+                    '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/feeds/">', index_html
+                )
+                self.assertIn(
+                    f'<meta property="og:description" content="{feed_count} RSS feeds of beginner-friendly',
+                    index_html,
+                )
+                self.assertIn(
+                    '<meta property="og:url" content="https://tanbirramim.github.io/open-source-radar/feeds/">',
+                    index_html,
+                )
+                self.assertIn('<meta name="twitter:card" content="summary_large_image">', index_html)
                 # The index shows the same build time as the feeds' lastBuildDate.
                 self.assertIn("<p>Updated 2026-10-04 12:00 UTC.</p>", index_html)
                 # Languages with beginner issues get a link with a count.

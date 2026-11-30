@@ -958,6 +958,14 @@ def render_language_feeds(
         if items
     ]
 
+    # Share previews (Slack, Mastodon, X) need their own description and URL; without them
+    # a pasted /feeds/ link showed only the bare "RSS feeds" title.
+    feed_count = sum(1 for _, _, items in feeds if items)
+    feed_url = f"{SITE_URL}feeds/"
+    feed_description = (
+        f"{feed_count} RSS feeds of beginner-friendly open source issues, one per language and topic. "
+        "Paste a feed link into any RSS reader to see new good first issues as they open."
+    )
     feed_index = [
         "<!doctype html>",
         '<html lang="en">',
@@ -966,7 +974,15 @@ def render_language_feeds(
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <link rel="stylesheet" href="../assets/style.css">',
-        "  <title>RSS feeds</title>",
+        "  <title>Beginner issue RSS feeds · Open Source Radar</title>",
+        f'  <meta name="description" content="{feed_description}">',
+        f'  <link rel="canonical" href="{feed_url}">',
+        '  <meta property="og:title" content="Beginner issue RSS feeds">',
+        f'  <meta property="og:description" content="{feed_description}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:url" content="{feed_url}">',
+        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        '  <meta name="twitter:card" content="summary_large_image">',
         # Apply the light/dark choice saved by the main site, like site/index.html does.
         "  <script>",
         '    try { const t = localStorage.getItem("radar-theme"); '
