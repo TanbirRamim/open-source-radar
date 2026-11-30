@@ -1291,6 +1291,23 @@ def render_gsoc_page(owners: Iterable[str], issues: list[dict[str, Any]], genera
     return len(items)
 
 
+def _age_words(created: str, today: dt.date) -> str:
+    """Plain-words age for static pages: "today", "yesterday", "5 days ago", "3 weeks ago", "2 months ago"."""
+    days = max((today - dt.date.fromisoformat(created[:10])).days, 0)
+    if days == 0:
+        return "today"
+    if days == 1:
+        return "yesterday"
+    if days < 14:
+        return f"{days} days ago"
+    if days < 60:
+        return f"{days // 7} weeks ago"
+    if days < 365:
+        return f"{min(days // 30, 11)} months ago"
+    years = days // 365
+    return "1 year ago" if years == 1 else f"{years} years ago"
+
+
 def _write_beginner_page(
     rel: str,
     label: str,
@@ -1323,7 +1340,8 @@ def _write_beginner_page(
     )
     rows = [
         f'      <li><a href="{html.escape(issue["url"], quote=True)}">{html.escape(issue["title"])}</a> '
-        f'<span class="muted">{html.escape(issue["repo"])}, opened {issue["created"]}</span>'
+        f'<span class="muted">{html.escape(issue["repo"])}, opened '
+        f'<time datetime="{issue["created"]}">{_age_words(issue["created"], generated.date())}</time></span>'
         + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")
         + "</li>"
         for issue in items[:LANGUAGE_PAGE_LIMIT]

@@ -2858,6 +2858,23 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn('<span class="new-tag">new</span>', fresh)
         self.assertNotIn("new-tag", old)
         self.assertIn("in 1 active Rust project, 1 opened this week. Updated", page)
+        self.assertIn('opened <time datetime="2026-11-28">2 days ago</time>', fresh)
+        self.assertIn('opened <time datetime="2026-11-10">2 weeks ago</time>', old)
+
+    def test_age_words_reads_plainly(self):
+        today = radar.dt.date(2026, 11, 30)
+        cases = {
+            "2026-11-30": "today",
+            "2026-11-29": "yesterday",
+            "2026-11-17": "13 days ago",
+            "2026-11-16": "2 weeks ago",
+            "2026-09-01": "3 months ago",
+            "2025-12-01": "11 months ago",
+            "2024-11-01": "2 years ago",
+            "2026-12-02": "today",
+        }
+        for created, words in cases.items():
+            self.assertEqual(radar._age_words(created, today), words, created)
 
     def test_writes_crawlable_page_and_sitemap_entry(self):
         import tempfile
