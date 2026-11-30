@@ -766,3 +766,8 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
   font-weight: 600;
   vertical-align: 0.1em;
 }
+
+.start-how {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+}
