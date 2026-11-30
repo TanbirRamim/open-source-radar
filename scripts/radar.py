@@ -1424,7 +1424,7 @@ def _write_beginner_page(
         f"      <h1>Beginner {name} issues</h1>",
         f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
         f"active {name} {project_word}"
-        + (f", {fresh} opened this week" if fresh else "")
+        + (f", {fresh} opened in the last 7 days" if fresh else "")
         + f". Updated {updated} UTC.</p>",
         f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")

@@ -2872,9 +2872,28 @@ class LanguagePageTests(unittest.TestCase):
         old = next(row for row in rows if "Old one" in row)
         self.assertIn('<span class="new-tag">new</span>', fresh)
         self.assertNotIn("new-tag", old)
-        self.assertIn("in 1 active Rust project, 1 opened this week. Updated", page)
+        self.assertIn("in 1 active Rust project, 1 opened in the last 7 days. Updated", page)
         self.assertIn('opened <time datetime="2026-11-28">2 days ago</time>', fresh)
         self.assertIn('opened <time datetime="2026-11-10">2 weeks ago</time>', old)
+
+    def test_lede_count_matches_new_tags_past_the_row_limit(self):
+        import re
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        limit = radar.LANGUAGE_PAGE_LIMIT
+        dates = ["2026-11-29"] * 3 + ["2026-10-01"] * (limit - 3) + ["2026-11-28"] * 4
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": created, "title": f"Issue {n}", "url": f"https://x/{n}"}
+            for n, created in enumerate(dates)
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        tags = page.count('<span class="new-tag">new</span>')
+        lede = re.search(r", (\d+) opened in the last 7 days\.", page)
+        self.assertIsNotNone(lede)
+        self.assertEqual(int(lede.group(1)), tags)
 
     def test_age_words_reads_plainly(self):
         today = radar.dt.date(2026, 11, 30)
@@ -2928,7 +2947,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn(
             'property="og:description" content="1 open, unclaimed good first issue in C++ from 1 active project.', page
         )
-        self.assertIn("newcomers in 1 active C++ project, 1 opened this week.", page)
+        self.assertIn("newcomers in 1 active C++ project, 1 opened in the last 7 days.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
         self.assertNotIn("Hard one", page)
         data = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])
