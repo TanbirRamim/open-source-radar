@@ -1966,6 +1966,8 @@ def render_projects(
         "detected automatically "
         "from contribution files. [What these mean](../guide/06-rules-before-you-start.md).",
         "",
+        '<a name="languages"></a>',
+        "",
         "## Languages",
         "",
         " · ".join(f"[{language} ({len(entries)})](#{anchors[language]})" for language, entries in ordered),
@@ -1978,7 +1980,7 @@ def render_projects(
         lines += [
             f"## {language}",
             "",
-            f"{len(entries)} projects{issues_link}",
+            f"{len(entries)} projects{issues_link} · [back to languages](#languages)",
             "",
             "| Project | Stars | Open issues | Beginner | Rules | What it is |",
             "| --- | ---: | ---: | ---: | --- | --- |",

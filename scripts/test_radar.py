@@ -971,6 +971,19 @@ class ProjectsPageTests(unittest.TestCase):
                 self.assertIn(f"[{language} (1)](#language-{slug})", page)
                 self.assertIn(f'<a name="language-{slug}"></a>\n\n## {language}\n', page)
 
+    def test_every_language_section_links_back_to_the_language_list(self):
+        repositories = {
+            f"owner/{slug}": {"url": f"https://x/{slug}", "language": language, "stars": 1, "open_count": 1}
+            for language, slug in (("Go", "go"), ("Rust", "rust"))
+        }
+        config = {"languages": {"Go": "go", "Rust": "rust"}}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_projects(repositories, [], config, "2026-09-13T00:00:00+00:00")
+            page = (Path(tmp) / "projects" / "README.md").read_text(encoding="utf-8")
+        self.assertIn('<a name="languages"></a>\n\n## Languages\n', page)
+        self.assertEqual(page.count("· [back to languages](#languages)"), 2)
+        self.assertIn("1 projects · [open issues](../issues/by-language/go.md) · [back to languages](#languages)", page)
+
     def test_unconfigured_languages_get_distinct_anchors(self):
         repositories = {
             f"owner/{n}": {"url": f"https://github.com/owner/{n}", "language": language, "stars": 1, "open_count": 1}

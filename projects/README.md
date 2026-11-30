@@ -6,6 +6,8 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 **Rules column:** ⚠️ AI restricted · 🤖 disclose AI use · 📄 AI policy · ✍️ CLA · 🔏 DCO, detected automatically from contribution files. [What these mean](../guide/06-rules-before-you-start.md).
 
+<a name="languages"></a>
+
 ## Languages
 
 [C++ (98)](#language-cpp) · [Rust (85)](#language-rust) · [TypeScript (82)](#language-typescript) · [Go (81)](#language-go) · [C# (80)](#language-csharp) · [Java (77)](#language-java) · [Python (74)](#language-python) · [Kotlin (70)](#language-kotlin) · [JavaScript (63)](#language-javascript) · [Swift (54)](#language-swift) · [C (52)](#language-c) · [Shell (52)](#language-shell) · [PHP (42)](#language-php) · [Dart (32)](#language-dart) · [HTML (29)](#language-html) · [Ruby (27)](#language-ruby) · [Scala (17)](#language-scala) · [Julia (15)](#language-julia) · [Lua (11)](#language-lua) · [Vue (10)](#language-vue) · [Clojure (9)](#language-clojure) · [PowerShell (8)](#language-powershell) · [Jupyter Notebook (8)](#language-jupyter) · [Nix (7)](#language-nix) · [Haskell (6)](#language-haskell) · [OCaml (6)](#language-ocaml) · [Zig (5)](#language-zig) · [Elixir (5)](#language-elixir) · [CSS (3)](#language-css) · [Perl (3)](#language-perl) · [R (3)](#language-r) · [Erlang (2)](#language-erlang) · [Solidity (1)](#language-solidity)
@@ -14,7 +16,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## C++
 
-98 projects · [open issues](../issues/by-language/cpp.md)
+98 projects · [open issues](../issues/by-language/cpp.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -121,7 +123,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Rust
 
-85 projects · [open issues](../issues/by-language/rust.md)
+85 projects · [open issues](../issues/by-language/rust.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -215,7 +217,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## TypeScript
 
-82 projects · [open issues](../issues/by-language/typescript.md)
+82 projects · [open issues](../issues/by-language/typescript.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -306,7 +308,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Go
 
-81 projects · [open issues](../issues/by-language/go.md)
+81 projects · [open issues](../issues/by-language/go.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -396,7 +398,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## C#
 
-80 projects · [open issues](../issues/by-language/csharp.md)
+80 projects · [open issues](../issues/by-language/csharp.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -485,7 +487,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Java
 
-77 projects · [open issues](../issues/by-language/java.md)
+77 projects · [open issues](../issues/by-language/java.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -571,7 +573,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Python
 
-74 projects · [open issues](../issues/by-language/python.md)
+74 projects · [open issues](../issues/by-language/python.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -654,7 +656,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Kotlin
 
-70 projects · [open issues](../issues/by-language/kotlin.md)
+70 projects · [open issues](../issues/by-language/kotlin.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -733,7 +735,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## JavaScript
 
-63 projects · [open issues](../issues/by-language/javascript.md)
+63 projects · [open issues](../issues/by-language/javascript.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -805,7 +807,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Swift
 
-54 projects · [open issues](../issues/by-language/swift.md)
+54 projects · [open issues](../issues/by-language/swift.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -868,7 +870,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## C
 
-52 projects · [open issues](../issues/by-language/c.md)
+52 projects · [open issues](../issues/by-language/c.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -929,7 +931,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Shell
 
-52 projects · [open issues](../issues/by-language/shell.md)
+52 projects · [open issues](../issues/by-language/shell.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -990,7 +992,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## PHP
 
-42 projects · [open issues](../issues/by-language/php.md)
+42 projects · [open issues](../issues/by-language/php.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1041,7 +1043,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Dart
 
-32 projects · [open issues](../issues/by-language/dart.md)
+32 projects · [open issues](../issues/by-language/dart.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1082,7 +1084,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## HTML
 
-29 projects · [open issues](../issues/by-language/html.md)
+29 projects · [open issues](../issues/by-language/html.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1120,7 +1122,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Ruby
 
-27 projects · [open issues](../issues/by-language/ruby.md)
+27 projects · [open issues](../issues/by-language/ruby.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1156,7 +1158,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Scala
 
-17 projects · [open issues](../issues/by-language/scala.md)
+17 projects · [open issues](../issues/by-language/scala.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1182,7 +1184,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Julia
 
-15 projects · [open issues](../issues/by-language/julia.md)
+15 projects · [open issues](../issues/by-language/julia.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1206,7 +1208,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Lua
 
-11 projects · [open issues](../issues/by-language/lua.md)
+11 projects · [open issues](../issues/by-language/lua.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1226,7 +1228,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Vue
 
-10 projects · [open issues](../issues/by-language/vue.md)
+10 projects · [open issues](../issues/by-language/vue.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1245,7 +1247,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Clojure
 
-9 projects · [open issues](../issues/by-language/clojure.md)
+9 projects · [open issues](../issues/by-language/clojure.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1263,7 +1265,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## PowerShell
 
-8 projects · [open issues](../issues/by-language/powershell.md)
+8 projects · [open issues](../issues/by-language/powershell.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1280,7 +1282,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Jupyter Notebook
 
-8 projects · [open issues](../issues/by-language/jupyter.md)
+8 projects · [open issues](../issues/by-language/jupyter.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1297,7 +1299,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Nix
 
-7 projects · [open issues](../issues/by-language/nix.md)
+7 projects · [open issues](../issues/by-language/nix.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1313,7 +1315,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Haskell
 
-6 projects · [open issues](../issues/by-language/haskell.md)
+6 projects · [open issues](../issues/by-language/haskell.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1328,7 +1330,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## OCaml
 
-6 projects · [open issues](../issues/by-language/ocaml.md)
+6 projects · [open issues](../issues/by-language/ocaml.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1343,7 +1345,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Zig
 
-5 projects · [open issues](../issues/by-language/zig.md)
+5 projects · [open issues](../issues/by-language/zig.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1357,7 +1359,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Elixir
 
-5 projects · [open issues](../issues/by-language/elixir.md)
+5 projects · [open issues](../issues/by-language/elixir.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1371,7 +1373,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## CSS
 
-3 projects · [open issues](../issues/by-language/css.md)
+3 projects · [open issues](../issues/by-language/css.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1383,7 +1385,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Perl
 
-3 projects · [open issues](../issues/by-language/perl.md)
+3 projects · [open issues](../issues/by-language/perl.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1395,7 +1397,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## R
 
-3 projects · [open issues](../issues/by-language/r.md)
+3 projects · [open issues](../issues/by-language/r.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1407,7 +1409,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Erlang
 
-2 projects · [open issues](../issues/by-language/erlang.md)
+2 projects · [open issues](../issues/by-language/erlang.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1418,7 +1420,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Solidity
 
-1 projects · [open issues](../issues/by-language/solidity.md)
+1 projects · [open issues](../issues/by-language/solidity.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
