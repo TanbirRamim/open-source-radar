@@ -69,6 +69,8 @@ jobs:
         run: node --test scripts/site_glossary_link.test.mjs
       - name: Badge contrast test
         run: node --test scripts/site_contrast.test.mjs
+      - name: 404 page test
+        run: node --test scripts/site_404.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test
