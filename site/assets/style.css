@@ -58,6 +58,7 @@
   --teal-strong: #0A5F57;
   --amber: #C2710C;
   --amber-wash: #FBE9D1;
+  --amber-ink: #8F5205;
   --warn: #9F2F1F;
   --warn-wash: #F6DDD8;
   --focus: #1D6FD8;
@@ -86,6 +87,7 @@
     --teal-strong: #8CE6DA;
     --amber: #F0A94B;
     --amber-wash: #3A2A14;
+    --amber-ink: #F0A94B;
     --warn: #F29A89;
     --warn-wash: #3B1F1A;
     --focus: #7FB3FF;
@@ -103,6 +105,7 @@
   --teal-strong: #8CE6DA;
   --amber: #F0A94B;
   --amber-wash: #3A2A14;
+  --amber-ink: #F0A94B;
   --warn: #F29A89;
   --warn-wash: #3B1F1A;
   --focus: #7FB3FF;
@@ -518,7 +521,7 @@ a:hover { text-decoration-thickness: 2px; }
   font-weight: 700;
   white-space: nowrap;
 }
-.level.beginner { background: var(--amber-wash); color: var(--amber); }
+.level.beginner { background: var(--amber-wash); color: var(--amber-ink); }
 .level.help-wanted { border: 1px solid var(--rule); color: var(--ink-soft); }
 a.level { text-decoration: none; }
 a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
