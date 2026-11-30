@@ -1822,6 +1822,16 @@ class RenderSmokeTests(unittest.TestCase):
             # Docs has no beginner issues and retired-topic is not configured, so only AI is linked.
             self.assertEqual(site_data["topic_feed_slugs"], ["ai"])
 
+            # Every page with a share image asks for the large card, so links don't show a tiny thumbnail.
+            pages = sorted((root / "site").rglob("*.html")) + sorted(
+                (Path(__file__).parent.parent / "site").glob("*/index.html")
+            )
+            self.assertIn(root / "site" / "beginner" / "index.html", pages)
+            for page in pages:
+                text = page.read_text(encoding="utf-8")
+                if 'property="og:image"' in text:
+                    self.assertIn('<meta name="twitter:card" content="summary_large_image">', text, page)
+
 
 class LanguageFeedTests(unittest.TestCase):
     def test_render_language_feeds(self):
