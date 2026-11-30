@@ -789,3 +789,28 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
   border: 1px solid var(--rule);
   border-radius: 8px;
 }
+
+/* Print: always light ink on white (a dark theme would print pale text), and drop the
+   controls so a printed issue list or first-PR checklist is just the content. */
+@media print {
+  :root:not([data-theme="x"]),
+  :root[data-theme="dark"] {
+    --paper: #FFFFFF;
+    --surface: #FFFFFF;
+    --ink: #000000;
+    --ink-soft: #333333;
+    --rule: #999999;
+    --teal: #0A5F57;
+    --teal-strong: #0A5F57;
+    --amber-wash: #FFFFFF;
+    --amber-ink: #000000;
+    --warn-wash: #FFFFFF;
+    color-scheme: light;
+  }
+  .skip, .site-nav, .filters-shell, .query, .share-view, .more, .start-form,
+  .only-repo, .theme-toggle, .locale-picker, .first-pr-progress, .footer-links,
+  dialog { display: none !important; }
+  .issue { break-inside: avoid; }
+  .issue-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+  .issue-title::after { content: " (" attr(href) ")"; font-size: var(--step--1); color: var(--ink-soft); word-break: break-all; }
+}

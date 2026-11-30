@@ -73,6 +73,8 @@ jobs:
         run: node --test scripts/site_404.test.mjs
       - name: No-JS fallback test
         run: node --test scripts/site_noscript.test.mjs
+      - name: Print styles test
+        run: node --test scripts/site_print.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test
