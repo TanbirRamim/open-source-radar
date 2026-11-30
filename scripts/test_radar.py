@@ -2761,6 +2761,11 @@ class StatsArchiveTests(unittest.TestCase):
             archived = json.loads((Path(tmp) / "data" / "stats" / "2026-11.json").read_text(encoding="utf-8"))
             page = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
             latest = (Path(tmp) / "site" / "stats" / "index.html").read_text(encoding="utf-8")
+            # month archives are shared too, so each one needs the large card next to its share image
+            for month in months:
+                month_page = (Path(tmp) / "site" / "stats" / month / "index.html").read_text(encoding="utf-8")
+                self.assertIn('property="og:image"', month_page, month)
+                self.assertIn('<meta name="twitter:card" content="summary_large_image">', month_page, month)
             radar.render_sitemap([], "2026-11-20T10:00:00Z", stats=True, stats_months=months)
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(months, ["2026-10", "2026-11"])
