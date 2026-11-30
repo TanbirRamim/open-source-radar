@@ -493,6 +493,7 @@
     num.className = "num";
     num.textContent = ` #${issue.number}`;
     title.append(num);
+    title.title = `${issue.title} #${issue.number}`;
 
     const repoLink = node.querySelector(".repo");
     repoLink.href = repo.url;

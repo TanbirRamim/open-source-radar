@@ -444,6 +444,13 @@ a:hover { text-decoration-thickness: 2px; }
   text-decoration: none;
   font-variation-settings: "opsz" 24;
   overflow-wrap: anywhere;
+  /* Some titles are 180-250 chars (pasted error paths); cap them at three
+     lines so one issue can't eat the screen. Full text is in the tooltip. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 .issue-title:hover { text-decoration: underline; color: var(--teal-strong); }
 .issue-title .num { color: var(--ink-soft); font-weight: 500; }
