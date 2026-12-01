@@ -3045,6 +3045,7 @@ class BeginnerHubTests(unittest.TestCase):
             hub = (Path(tmp) / "site" / "beginner" / "index.html").read_text(encoding="utf-8")
         self.assertIn('<h2 id="new">New this week <a class="anchor" href="#new"', hub)
         self.assertIn("Fresh &lt;one&gt;", hub)
+        self.assertIn('<a href="https://github.com/a/b">a/b</a>, opened 2026-11-07', hub)
         self.assertNotIn("Old one", hub)
         self.assertNotIn("Hard one", hub)
         # The hub's stamp is a <time> like the language and topic pages it links to.
