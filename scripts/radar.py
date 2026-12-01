@@ -1439,7 +1439,7 @@ def _write_beginner_page(
     # Nobody has replied yet, so these are the least likely to be taken already.
     quiet = sum(not issue.get("comments") for issue in items)
     description = html.escape(
-        f"{len(items)} open, unclaimed good first {issue_word} in {label} from {projects} active {project_word}. "
+        f"{len(items)} open, unclaimed good first {issue_word} from {projects} active {label} {project_word}. "
         "Updated twice a day.",
         quote=True,
     )
