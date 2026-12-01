@@ -600,6 +600,16 @@ class BotCommentTests(unittest.TestCase):
             with self.subTest(login=login):
                 self.assertTrue(radar.is_bot_comment({"author": {"__typename": "User", "login": login}}))
 
+    def test_a_bare_bot_suffix_counts_too(self):
+        # Symfony's carsonbot is a plain User account, so a bare "bot" ending has to count. That also
+        # catches the odd person named like talbot, which is the trade-off: their claim just isn't seen.
+        for login in ("carsonbot", "talbot"):
+            with self.subTest(login=login):
+                self.assertTrue(radar.is_bot_comment({"author": {"__typename": "User", "login": login}}))
+
+    def test_a_missing_login_is_not_a_bot(self):
+        self.assertFalse(radar.is_bot_comment({"author": {"__typename": "User", "login": None}}))
+
     def test_a_person_is_not_a_bot(self):
         self.assertFalse(radar.is_bot_comment({"author": {"__typename": "User", "login": "octocat"}}))
 
