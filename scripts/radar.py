@@ -887,7 +887,8 @@ def _build_rss_tree(
     """Build an RSS tree for one feed (shared by language and topic feeds).
 
     `feed_url_prefix` is "" for language feeds and "topics/" for topic feeds.
-    `page_url_segment` is "by-language" or "by-topic" for the channel link.
+    `page_url_segment` is "by-language" or "by-topic" for the fallback channel link, used when
+    no static beginner page exists (empty feeds keep pointing at the markdown list).
     """
     rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
@@ -1036,6 +1037,7 @@ def render_language_feeds(
             generated_at=generated_at,
             feed_url_prefix="",
             page_url_segment="by-language",
+            channel_link=f"{SITE_URL}beginner/{slug}/" if beginner_issues else None,
         )
         tree.write(
             feeds_dir / f"{slug}.xml",
@@ -1060,6 +1062,7 @@ def render_language_feeds(
             generated_at=generated_at,
             feed_url_prefix="topics/",
             page_url_segment="by-topic",
+            channel_link=f"{SITE_URL}beginner/topic/{slug}/" if subset else None,
         )
         tree.write(topics_dir / f"{slug}.xml", encoding="utf-8", xml_declaration=True)
 

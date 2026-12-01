@@ -1914,6 +1914,17 @@ class LanguageFeedTests(unittest.TestCase):
                     ["good first issue", "docs & examples"],
                 )
 
+                # Feeds with issues link to their static beginner page; empty ones fall back to GitHub.
+                self.assertEqual(
+                    root.findtext("./channel/link"),
+                    "https://tanbirramim.github.io/open-source-radar/beginner/python/",
+                )
+                erlang = ET.parse(Path(tmp) / "site" / "feeds" / "erlang.xml").getroot()
+                self.assertEqual(
+                    erlang.findtext("./channel/link"),
+                    "https://github.com/TanbirRamim/open-source-radar/blob/main/issues/by-language/erlang.md",
+                )
+
                 # An issue without labels gets no trailing separator and no categories.
                 js_item = ET.parse(Path(tmp) / "site" / "feeds" / "javascript.xml").getroot().find("./channel/item")
                 self.assertEqual(js_item.findtext("description"), "owner/js-repo · 900 stars")
@@ -2106,7 +2117,7 @@ class LanguageFeedTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     channel.findtext("link"),
-                    "https://github.com/TanbirRamim/open-source-radar/blob/main/issues/by-topic/ai-ml.md",
+                    "https://tanbirramim.github.io/open-source-radar/beginner/topic/ai-ml/",
                 )
                 self.assertEqual(channel.findtext("lastBuildDate"), "Sun, 04 Oct 2026 12:00:00 +0000")
                 self.assertEqual(channel.findtext("item/description"), "owner/repo · 100 stars")
