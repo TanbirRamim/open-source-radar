@@ -2999,6 +2999,18 @@ class LanguagePageTests(unittest.TestCase):
         self.assertTrue(body.startswith('<a class="skip" href="#main">Skip to content</a>'))
         self.assertIn('<main class="wrap" id="main">', page)
 
+    def test_static_pages_carry_theme_color_and_manifest(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": "One", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">', page)
+        self.assertIn('<meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">', page)
+        self.assertIn('<link rel="manifest" href="../../manifest.webmanifest">', page)
+
     def test_breadcrumb_links_back_above_the_list(self):
         import tempfile
 
