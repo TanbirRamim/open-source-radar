@@ -6,13 +6,13 @@ import { claimActivity, findCommand, isStale } from "./claims_command.mjs";
 test("findCommand recognizes claim commands on unquoted lines", () => {
   assert.equal(findCommand("/claim"), "/claim");
   assert.equal(findCommand("hi\n/claim"), "/claim");
-  assert.equal(findCommand("/unclaim thanks"), "/unclaim thanks");
+  assert.equal(findCommand("/unclaim thanks"), "/unclaim");
 });
 
 test("findCommand allows leading @mentions before the command", () => {
   assert.equal(findCommand("@TanbirRamim /claim"), "/claim");
   assert.equal(findCommand("@a, @b-c: /unclaim"), "/unclaim");
-  assert.equal(findCommand("@someone please /claim"), undefined);
+  assert.equal(findCommand("@someone please /claim"), "/claim");
 });
 
 test("findCommand ignores quoted lines and comments without a command", () => {
@@ -24,7 +24,9 @@ test("findCommand only matches the whole command word", () => {
   assert.equal(findCommand("/claimed by someone already?"), undefined);
   assert.equal(findCommand("/claims are free here"), undefined);
   assert.equal(findCommand("/unclaimed-issues"), undefined);
-  assert.equal(findCommand("/claim."), "/claim.");
+  assert.equal(findCommand("/claim."), "/claim");
+  assert.equal(findCommand("hi /claims and /claimed"), undefined);
+  assert.equal(findCommand("see docs/claim or /claim-bot"), undefined);
 });
 
 test("isStale treats an issue with no activity as stale", () => {
@@ -90,4 +92,11 @@ test("claimActivity ignores other people's assignments and comments", () => {
     Date.parse("2026-01-02T00:00:00Z"),
     Date.parse("2026-01-01T00:00:00Z"),
   ]);
+});
+
+test("findCommand finds the command anywhere in a line", () => {
+  assert.equal(findCommand("hi, can i work on this? /claim"), "/claim");
+  assert.equal(findCommand("can't finish it, sorry /unclaim"), "/unclaim");
+  assert.equal(findCommand("I'd like this (/claim)"), "/claim");
+  assert.equal(findCommand("just type `/claim` to take it"), undefined);
 });
