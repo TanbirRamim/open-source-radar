@@ -2005,7 +2005,11 @@ class LanguageFeedTests(unittest.TestCase):
                 )
                 self.assertIn('<meta name="twitter:card" content="summary_large_image">', index_html)
                 # The index shows the same build time as the feeds' lastBuildDate.
-                self.assertIn("<p>Updated 2026-10-04 12:00 UTC.</p>", index_html)
+                # The time carries the full generated_at, so it is machine readable like the rest of the site.
+                self.assertIn(
+                    '<p>Updated <time datetime="2026-10-04T12:00:00+00:00">2026-10-04 12:00 UTC</time>.</p>',
+                    index_html,
+                )
                 # Languages with beginner issues get a link with a count.
                 self.assertIn('<li><a href="python.xml">Python (1)</a></li>', index_html)
                 self.assertIn('<li><a href="javascript.xml">JavaScript (1)</a></li>', index_html)
