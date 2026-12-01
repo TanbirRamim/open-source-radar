@@ -30,6 +30,12 @@
     box.setAttribute("aria-label", `${t("firstPr.stepDone")}: ${title}`);
     box.checked = done.has(step.id);
     (step.querySelector("strong") ?? step).prepend(box);
+    const link = document.createElement("a");
+    link.className = "step-link";
+    link.href = `#${step.id}`;
+    link.textContent = "#";
+    link.setAttribute("aria-label", `${t("firstPr.stepLink")}: ${title}`);
+    step.append(link);
     box.addEventListener("change", () => {
       if (box.checked) done.add(step.id); else done.delete(step.id);
       save(done);

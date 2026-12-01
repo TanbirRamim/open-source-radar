@@ -16,6 +16,7 @@ function el(id, tag = "li") {
     classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) },
     setAttribute(k, v) { this.attrs[k] = v; },
     prepend(child) { this.children.unshift(child); },
+    append(child) { this.children.push(child); },
     querySelector() { return this.strong; },
     addEventListener(type, fn) { listeners[type] = fn; },
     fire(type) { listeners[type]?.(); },
@@ -36,7 +37,7 @@ function boot(storage) {
     createElement: () => { const b = el("box", "input"); b.checked = false; return b; },
   };
   vm.runInNewContext(script, { window: {}, document, localStorage: storage, JSON });
-  return { steps, nodes, box: (i) => steps[i].strong.children[0] };
+  return { steps, nodes, box: (i) => steps[i].strong.children[0], link: (i) => steps[i].children.at(-1) };
 }
 
 function memoryStorage() {
@@ -82,8 +83,18 @@ test("broken or blocked storage doesn't break the page", () => {
 
 test("every locale with the first-pr page translates the checklist", () => {
   const pages = [...i18n.matchAll(/"firstPr\.title": "/g)].length;
-  for (const key of ["progress", "reset", "stepDone"]) {
+  for (const key of ["progress", "reset", "stepDone", "stepLink"]) {
     assert.equal([...i18n.matchAll(new RegExp(`"firstPr\\.${key}": "`, "g"))].length, pages, key);
   }
   assert.match(i18n, /"firstPr\.progress": "\{done\} of \{total\} steps done"/);
+});
+
+test("each step gets a # link to its own anchor so it can be shared", () => {
+  const page = boot(memoryStorage());
+  page.steps.forEach((step, i) => {
+    const link = page.link(i);
+    assert.equal(link.className, "step-link");
+    assert.equal(link.href, `#${step.id}`);
+    assert.equal(link.attrs["aria-label"], `firstPr.stepLink: ${step.id}`);
+  });
 });
