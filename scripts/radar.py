@@ -1428,6 +1428,8 @@ def _write_beginner_page(
     projects = len({issue["repo"] for issue in items})
     url = f"{SITE_URL}{rel}"
     live = f"{SITE_URL}?{urllib.parse.urlencode(live_params)}"
+    # The live site filters by language or topic only, so a page without one (GSoC) can't link to "these".
+    filterable = "language" in live_params or "topic" in live_params
     name = html.escape(label)
     title = f"Beginner {name} issues for your first open source contribution"
     issue_word = "issue" if len(items) == 1 else "issues"
@@ -1535,7 +1537,8 @@ def _write_beginner_page(
         + (f", {quiet} with no comments yet" if quiet else "")
         + (f", {fresh} opened in the last 7 days" if fresh else "")
         + f". Updated {updated_time(generated_at)}.</p>",
-        f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
+        "      <p>"
+        + (f'<a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · ' if filterable else "")
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
         + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'
         "First contribution guide</a>"
@@ -1553,8 +1556,13 @@ def _write_beginner_page(
         # Pages cap at 50 rows; say so, or readers think the lede count is wrong.
         *(
             [
-                f'    <p class="muted">Showing the newest {LANGUAGE_PAGE_LIMIT} of {len(items)}. '
-                f'<a href="{html.escape(live, quote=True)}">See all {len(items)} on the live site</a>.</p>'
+                f'    <p class="muted">Showing the newest {LANGUAGE_PAGE_LIMIT} of {len(items)}.'
+                + (
+                    f' <a href="{html.escape(live, quote=True)}">See all {len(items)} on the live site</a>.'
+                    if filterable
+                    else ""
+                )
+                + "</p>"
             ]
             if len(items) > LANGUAGE_PAGE_LIMIT
             else []

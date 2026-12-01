@@ -3454,6 +3454,26 @@ class GsocPageTests(unittest.TestCase):
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/gsoc/</loc>", sitemap)
         self.assertIn(f"<loc>{radar.SITE_URL}beginner/</loc>", sitemap)
 
+    def test_gsoc_page_has_no_live_site_links(self):
+        issues = [
+            {
+                "repo": "julialang/julia",
+                "level": "beginner",
+                "created": "2026-11-07",
+                "title": f"Issue {n}",
+                "url": f"u{n}",
+            }
+            for n in range(radar.LANGUAGE_PAGE_LIMIT + 1)
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_gsoc_page(["julialang"], issues, "2026-11-08T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "gsoc" / "index.html").read_text(encoding="utf-8")
+        total = radar.LANGUAGE_PAGE_LIMIT + 1
+        self.assertNotIn('?level=beginner"', page)
+        self.assertNotIn("Filter these on the live site", page)
+        self.assertIn(f'<p class="muted">Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {total}.</p>', page)
+        self.assertIn('<p><a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">', page)
+
     def test_no_gsoc_page_without_matches(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             self.assertEqual(radar.render_gsoc_page(["nobody"], [], "2026-11-08T10:00:00Z"), 0)
