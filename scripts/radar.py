@@ -1367,7 +1367,7 @@ def render_gsoc_page(owners: Iterable[str], issues: list[dict[str, Any]], genera
     wanted = {owner.lower() for owner in owners}
     items = [i for i in issues if i["level"] == "beginner" and i["repo"].split("/")[0].lower() in wanted]
     if not _write_beginner_page(
-        "beginner/gsoc/", "Google Summer of Code org", items, {"level": "beginner"}, None, generated_at
+        "beginner/gsoc/", "Google Summer of Code", items, {"level": "beginner"}, None, generated_at
     ):
         return 0
     return len(items)

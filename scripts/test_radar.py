@@ -3450,6 +3450,8 @@ class GsocPageTests(unittest.TestCase):
         self.assertNotIn("Hard", page)
         self.assertNotIn("RSS feed", page)
         self.assertIn('<a href="../../">Open Source Radar</a>', page)
+        self.assertIn('<span aria-current="page">Google Summer of Code</span></nav>', page)
+        self.assertIn("<h1>Beginner Google Summer of Code issues</h1>", page)
         self.assertIn('<a href="gsoc/">Projects from recent GSoC orgs <span class="muted">1 issue</span></a>', hub)
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/gsoc/</loc>", sitemap)
         self.assertIn(f"<loc>{radar.SITE_URL}beginner/</loc>", sitemap)
