@@ -1559,6 +1559,13 @@ NEW_THIS_WEEK_LIMIT = 15
 NEW_THIS_WEEK_PER_REPO = 2
 
 
+def section_heading(anchor: str, text: str) -> str:
+    """An h2 with a stable id and a hover # link, named for screen readers by its section."""
+    label = html.escape(f"Link to the {text} section", quote=True)
+    link = f'<a class="anchor" href="#{anchor}" aria-label="{label}">#</a>'
+    return f'    <h2 id="{anchor}">{html.escape(text)} {link}</h2>'
+
+
 def render_beginner_hub(
     languages: dict[str, str],
     topics: dict[str, str],
@@ -1597,10 +1604,6 @@ def render_beginner_hub(
     description = (
         f"Open, unclaimed beginner issues in {len(languages)} languages and {len(topics)} topics, updated twice a day."
     )
-
-    def heading(anchor: str, text: str) -> str:
-        link = f'<a class="anchor" href="#{anchor}" aria-label="Link to this section">#</a>'
-        return f'    <h2 id="{anchor}">{html.escape(text)} {link}</h2>'
 
     page = [
         "<!doctype html>",
@@ -1654,7 +1657,7 @@ def render_beginner_hub(
         if len(fresh) == NEW_THIS_WEEK_LIMIT:
             break
     if fresh:
-        page += [heading("new", "New this week"), "    <ul>"]
+        page += [section_heading("new", "New this week"), "    <ul>"]
         page += [
             f'      <li><a href="{html.escape(i["url"], quote=True)}">{html.escape(i["title"])}</a> '
             f'<span class="muted">{html.escape(i["repo"])}, opened {i["created"]}</span></li>'
@@ -1664,7 +1667,7 @@ def render_beginner_hub(
 
     if language_entries:
         page += [
-            heading("languages", "By language"),
+            section_heading("languages", "By language"),
             "    <ul>",
             *links(language_entries),
             "    </ul>",
@@ -1672,7 +1675,7 @@ def render_beginner_hub(
 
     if topic_entries:
         page += [
-            heading("topics", "By topic"),
+            section_heading("topics", "By topic"),
             "    <ul>",
             *links(topic_entries),
             "    </ul>",
@@ -1680,7 +1683,7 @@ def render_beginner_hub(
 
     if gsoc_count:
         page += [
-            heading("gsoc", "Google Summer of Code"),
+            section_heading("gsoc", "Google Summer of Code"),
             "    <ul>",
             *links([("gsoc/", "Projects from recent GSoC orgs", gsoc_count)]),
             "    </ul>",
@@ -1756,10 +1759,6 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         f"Half are older than {median_age} days, {fresh} opened in the last 30 days.{top}"
     )
 
-    def heading(anchor: str, text: str) -> str:
-        link = f'<a class="anchor" href="#{anchor}" aria-label="Link to this section">#</a>'
-        return f'    <h2 id="{anchor}">{html.escape(text)} {link}</h2>'
-
     page = [
         "<!doctype html>",
         '<html lang="en">',
@@ -1801,14 +1800,14 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         "Radar rescans twice a day, so the numbers move.</p>",
         '      <p><a href="../">Search the issues</a> · <a href="../beginner/">By language and topic</a></p>',
         "    </section>",
-        heading("short-version", "The short version"),
+        section_heading("short-version", "The short version"),
         "    <ul>",
         f"      <li>{len(beginner)} beginner issues are open with nobody assigned, "
         f"in {len(by_language)} languages.</li>",
         f"      <li>Half of them are older than {median_age} days. {fresh} were opened in the last 30 days.</li>",
         f"      <li>A maintainer has replied on {round(100 * replied / len(beginner))}% of them.</li>",
         "    </ul>",
-        heading("languages", "Languages with the most free beginner issues"),
+        section_heading("languages", "Languages with the most free beginner issues"),
         '    <div class="table-scroll"><table>',
         "      <tr><th>Language</th><th>Issues</th><th>Median age</th><th>Opened in last 30 days</th></tr>",
     ]
@@ -1824,7 +1823,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
     page.append("    </table></div>")
     if welcoming:
         page += [
-            heading("welcoming-projects", "Projects that merge outside contributors"),
+            section_heading("welcoming-projects", "Projects that merge outside contributors"),
             f"    <p>Projects with free beginner issues and at least {STATS_MIN_EXTERNAL_PRS} PRs from people "
             "outside the team in the last 90 days, sorted by how many of those got merged.</p>",
             '    <div class="table-scroll"><table>',
@@ -1846,14 +1845,14 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
     archive = save_stats_snapshot(snapshot)
     if archive:
         page += [
-            heading("monthly", "Monthly snapshots"),
+            section_heading("monthly", "Monthly snapshots"),
             "    <p>One scan a month is kept as it was, so you can compare months or link to one.</p>",
             "    <ul>",
         ]
         page += [f'      <li><a href="{m}/">{html.escape(month_label(m))}</a></li>' for m in reversed(archive)]
         page.append("    </ul>")
     page += [
-        heading("method", "How this is counted"),
+        section_heading("method", "How this is counted"),
         '    <p class="muted">Beginner issues are open issues with a newcomer label (good first issue and similar), '
         "no assignee, no open or merged PR linked and no recent claim comment, from active projects Radar "
         "scans twice a day. Ages are for issues "
