@@ -851,6 +851,11 @@ def _quickstart_file(slug: str) -> str | None:
     return f"{name}.md" if (ROOT / "languages" / f"{name}.md").exists() else None
 
 
+def updated_time(generated_at: str) -> str:
+    """The build time as a <time> element: full ISO value for machines, "YYYY-MM-DD HH:MM UTC" for people."""
+    return f'<time datetime="{html.escape(generated_at, quote=True)}">{generated_at[:16].replace("T", " ")} UTC</time>'
+
+
 def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *, legend: bool = True) -> str:
     return (
         f"# {title}\n\n"
@@ -1084,8 +1089,7 @@ def render_language_feeds(
     feed_index.extend(
         [
             "      </ul>",
-            f'      <p>Updated <time datetime="{html.escape(generated_at, quote=True)}">'
-            f"{generated_at[:16].replace('T', ' ')} UTC</time>.</p>",
+            f"      <p>Updated {updated_time(generated_at)}.</p>",
             "    </section>",
             '    <p><a href="../">← Back to Open Source Radar</a></p>',
             "  </main>",
@@ -1770,7 +1774,6 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         return f"{value:.0f} h" if value < 48 else f"{value / 24:.0f} days"
 
     url = f"{SITE_URL}stats/"
-    stamp = generated_at[:16].replace("T", " ")
     month = today.strftime("%B %Y")
     title = f"State of beginner issues, {month}"
     description = (
@@ -1819,8 +1822,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         '    <section class="hero">',
         f"      <h1>{html.escape(title)}</h1>",
         f'      <p class="lede">{html.escape(description)}</p>',
-        f'      <p class="muted">Last updated <time datetime="{html.escape(generated_at, quote=True)}">'
-        f"{stamp} UTC</time>. "
+        f'      <p class="muted">Last updated {updated_time(generated_at)}. '
         "Radar rescans twice a day, so the numbers move.</p>",
         '      <p><a href="../">Search the issues</a> · <a href="../beginner/">By language and topic</a></p>',
         "    </section>",

@@ -1186,6 +1186,18 @@ class ShortTitleTests(unittest.TestCase):
         self.assertEqual(len(short), radar.BEGINNER_TITLE_MAX)
 
 
+class UpdatedTimeTests(unittest.TestCase):
+    def test_the_datetime_is_the_full_iso_value_and_the_text_is_short(self):
+        for generated_at in ("2026-12-01T08:32:13+00:00", "2026-11-30T10:00:00Z"):
+            with self.subTest(generated_at=generated_at):
+                stamp = radar.updated_time(generated_at)
+                value = stamp.split('datetime="', 1)[1].split('"', 1)[0]
+                self.assertEqual(value, generated_at)
+                # Must stay valid ISO 8601 with an offset, or the attribute means nothing to a parser.
+                self.assertIsNotNone(dt.datetime.fromisoformat(value).tzinfo)
+                self.assertTrue(stamp.endswith(f">{generated_at[:10]} {generated_at[11:16]} UTC</time>"))
+
+
 class SafetyTests(unittest.TestCase):
     config: ClassVar[dict] = {"exclude": {"repositories": ["Some/Repo", "whole-org/*"]}}
 
