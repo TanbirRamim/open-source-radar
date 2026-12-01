@@ -271,7 +271,7 @@ Thank you to everyone who has made the radar better:
 - [@jonpaz7](https://github.com/jonpaz7): theme-color tags on the first PR page ([#619](https://github.com/TanbirRamim/open-source-radar/pull/619))
 - [@TanmayGaidhani](https://github.com/TanmayGaidhani): Hindi translation of the newcomer FAQ ([#626](https://github.com/TanbirRamim/open-source-radar/pull/626))
 - [@20vaidehiv-lgtm](https://github.com/20vaidehiv-lgtm): # anchor links on the beginner hub headings ([#629](https://github.com/TanbirRamim/open-source-radar/pull/629))
-- [@abedinm](https://github.com/abedinm): `<time>` stamps on the feed index and beginner pages, and tests for `is_bot_comment` and `_short_title` ([#634](https://github.com/TanbirRamim/open-source-radar/pull/634), [#635](https://github.com/TanbirRamim/open-source-radar/pull/635), [#636](https://github.com/TanbirRamim/open-source-radar/pull/636), [#637](https://github.com/TanbirRamim/open-source-radar/pull/637))
+- [@abedinm](https://github.com/abedinm): `<time>` stamps on the feed index and beginner pages, and tests for `is_bot_comment`, `_short_title` and `_comment_words`, and the stamp on stats snapshots ([#634](https://github.com/TanbirRamim/open-source-radar/pull/634), [#635](https://github.com/TanbirRamim/open-source-radar/pull/635), [#636](https://github.com/TanbirRamim/open-source-radar/pull/636), [#637](https://github.com/TanbirRamim/open-source-radar/pull/637), [#641](https://github.com/TanbirRamim/open-source-radar/pull/641), [#642](https://github.com/TanbirRamim/open-source-radar/pull/642))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 
