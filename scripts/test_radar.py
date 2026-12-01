@@ -2909,6 +2909,9 @@ class StatsArchiveTests(unittest.TestCase):
         self.assertEqual(archived["url"], "https://tanbirramim.github.io/open-source-radar/stats/2026-11/")
         self.assertIn("State of beginner issues, November 2026", page)
         self.assertIn("2 free beginner issues (+1 since October 2026)", page)
+        # the stamp is the first scan of the month, not the later one that left the archive alone
+        self.assertIn('Taken <time datetime="2026-11-03T10:00:00Z">2026-11-03 10:00 UTC</time>.', page)
+        self.assertNotIn("2026-11-20", page)
         self.assertIn('rel="canonical" href="https://tanbirramim.github.io/open-source-radar/stats/2026-11/"', page)
         self.assertIn('<li><a href="2026-11/">November 2026</a></li>', latest)
         self.assertLess(latest.index("2026-11/"), latest.index("2026-10/"))
