@@ -3493,6 +3493,15 @@ class QuickstartFileTests(unittest.TestCase):
             self.assertEqual(radar._quickstart_file("css"), "html-css.md")
             self.assertIsNone(radar._quickstart_file("rust"))
 
+    def test_alias_without_its_target_file_is_none(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            (Path(tmp) / "languages").mkdir()
+            (Path(tmp) / "languages" / "css.md").write_text("# CSS\n", encoding="utf-8")
+
+            # css maps to html-css.md, so a stray css.md must not be picked up.
+            self.assertIsNone(radar._quickstart_file("css"))
+            self.assertEqual(radar.quickstart_link("CSS", "css"), "")
+
 
 class ReadmeFactsTests(unittest.TestCase):
     def test_readme_discovery_numbers_match_config(self):

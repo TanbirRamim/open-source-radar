@@ -839,10 +839,8 @@ QUICKSTART_ALIASES = {"html": "html-css", "css": "html-css"}
 
 def quickstart_link(language: str, slug: str) -> str:
     """Link to languages/<slug>.md from an issue page, or "" when there is no quickstart."""
-    name = QUICKSTART_ALIASES.get(slug, slug)
-    if not (ROOT / "languages" / f"{name}.md").exists():
-        return ""
-    return f"[{language} quickstart](../../languages/{name}.md)"
+    filename = _quickstart_file(slug)
+    return f"[{language} quickstart](../../languages/{filename})" if filename else ""
 
 
 def _quickstart_file(slug: str) -> str | None:
