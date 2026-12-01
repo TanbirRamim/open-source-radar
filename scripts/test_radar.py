@@ -3481,6 +3481,19 @@ class XmlTextTests(unittest.TestCase):
         self.assertEqual(ET.fromstring(ET.tostring(element)).text, cleaned)
 
 
+class QuickstartFileTests(unittest.TestCase):
+    def test_plain_alias_and_missing_slug(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            languages = Path(tmp) / "languages"
+            languages.mkdir()
+            (languages / "python.md").write_text("# Python\n", encoding="utf-8")
+            (languages / "html-css.md").write_text("# HTML\n", encoding="utf-8")
+
+            self.assertEqual(radar._quickstart_file("python"), "python.md")
+            self.assertEqual(radar._quickstart_file("css"), "html-css.md")
+            self.assertIsNone(radar._quickstart_file("rust"))
+
+
 class ReadmeFactsTests(unittest.TestCase):
     def test_readme_discovery_numbers_match_config(self):
         import tomllib
