@@ -3,52 +3,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const html = readFileSync(
-  new URL("../site/first-pr/index.html", import.meta.url),
-  "utf8",
-);
-const script = readFileSync(
-  new URL("../site/assets/first-pr.js", import.meta.url),
-  "utf8",
-);
-const i18n = readFileSync(
-  new URL("../site/assets/i18n.js", import.meta.url),
-  "utf8",
-);
+const html = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
+const script = readFileSync(new URL("../site/assets/first-pr.js", import.meta.url), "utf8");
+const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
 
 // Tiny DOM stand-in: enough for first-pr.js (querySelector, prepend, classList, events).
 function el(id, tag = "li") {
   const listeners = {};
   const classes = new Set();
   return {
-    id,
-    tag,
-    hidden: tag === "p" || tag === "button",
-    textContent: "",
-    children: [],
-    attrs: {},
-    classList: {
-      toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)),
-      contains: (c) => classes.has(c),
-    },
-    setAttribute(k, v) {
-      this.attrs[k] = v;
-    },
-    prepend(child) {
-      this.children.unshift(child);
-    },
-    append(child) {
-      this.children.push(child);
-    },
-    querySelector() {
-      return this.strong;
-    },
-    addEventListener(type, fn) {
-      listeners[type] = fn;
-    },
-    fire(type) {
-      listeners[type]?.();
-    },
+    id, tag, hidden: tag === "p" || tag === "button", textContent: "", children: [], attrs: {},
+    classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) },
+    setAttribute(k, v) { this.attrs[k] = v; },
+    prepend(child) { this.children.unshift(child); },
+    append(child) { this.children.push(child); },
+    querySelector() { return this.strong; },
+    addEventListener(type, fn) { listeners[type] = fn; },
+    fire(type) { listeners[type]?.(); },
   };
 }
 
@@ -59,43 +30,19 @@ function boot(storage) {
     step.strong = { ...el(id + "-title", "strong"), textContent: id };
     return step;
   });
-  const nodes = {
-    "first-pr-progress": el("p", "p"),
-    "first-pr-count": el("c", "span"),
-    "first-pr-reset": el("r", "button"),
-  };
+  const nodes = { "first-pr-progress": el("p", "p"), "first-pr-count": el("c", "span"), "first-pr-reset": el("r", "button") };
   const document = {
     querySelectorAll: () => steps,
     getElementById: (id) => nodes[id],
-    createElement: () => {
-      const b = el("box", "input");
-      b.checked = false;
-      return b;
-    },
+    createElement: () => { const b = el("box", "input"); b.checked = false; return b; },
   };
-  vm.runInNewContext(script, {
-    window: {},
-    document,
-    localStorage: storage,
-    JSON,
-  });
-  return {
-    steps,
-    nodes,
-    box: (i) => steps[i].strong.children[0],
-    link: (i) => steps[i].children.at(-1),
-  };
+  vm.runInNewContext(script, { window: {}, document, localStorage: storage, JSON });
+  return { steps, nodes, box: (i) => steps[i].strong.children[0], link: (i) => steps[i].children.at(-1) };
 }
 
 function memoryStorage() {
   const data = {};
-  return {
-    data,
-    getItem: (k) => data[k] ?? null,
-    setItem: (k, v) => {
-      data[k] = String(v);
-    },
-  };
+  return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = String(v); } };
 }
 
 test("page has the progress line and loads the script after i18n", () => {
@@ -113,10 +60,7 @@ test("ticking a step is remembered across visits and reset clears it", () => {
   page.box(0).fire("change");
   page.box(2).checked = true;
   page.box(2).fire("change");
-  assert.deepEqual(JSON.parse(storage.data["radar-first-pr-done"]), [
-    "claim",
-    "fork",
-  ]);
+  assert.deepEqual(JSON.parse(storage.data["radar-first-pr-done"]), ["claim", "fork"]);
 
   page = boot(storage);
   assert.equal(page.box(0).checked, true);
@@ -131,12 +75,7 @@ test("ticking a step is remembered across visits and reset clears it", () => {
 });
 
 test("broken or blocked storage doesn't break the page", () => {
-  const page = boot({
-    getItem: () => "{not json",
-    setItem: () => {
-      throw new Error("quota");
-    },
-  });
+  const page = boot({ getItem: () => "{not json", setItem: () => { throw new Error("quota"); } });
   page.box(1).checked = true;
   page.box(1).fire("change");
   assert.ok(page.steps[1].classList.contains("done"));
@@ -145,11 +84,7 @@ test("broken or blocked storage doesn't break the page", () => {
 test("every locale with the first-pr page translates the checklist", () => {
   const pages = [...i18n.matchAll(/"firstPr\.title": "/g)].length;
   for (const key of ["progress", "reset", "stepDone", "stepLink"]) {
-    assert.equal(
-      [...i18n.matchAll(new RegExp(`"firstPr\\.${key}": "`, "g"))].length,
-      pages,
-      key,
-    );
+    assert.equal([...i18n.matchAll(new RegExp(`"firstPr\\.${key}": "`, "g"))].length, pages, key);
   }
   assert.match(i18n, /"firstPr\.progress": "\{done\} of \{total\} steps done"/);
 });
@@ -164,13 +99,12 @@ test("each step gets a # link to its own anchor so it can be shared", () => {
   });
 });
 
-test("page includes light and dark theme-color meta tags", () => {
-  assert.match(
-    html,
-    /<meta\b[\s\S]*?\bname="theme-color"[\s\S]*?\bprefers-color-scheme:\s*light\b[\s\S]*?\/?>/,
-  );
-  assert.match(
-    html,
-    /<meta\b[\s\S]*?\bname="theme-color"[\s\S]*?\bprefers-color-scheme:\s*dark\b[\s\S]*?\/?>/,
-  );
+test("theme-color tags match the home page so the bar color can't drift", () => {
+  const home = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const themeColors = (page) => [...page.matchAll(/<meta name="theme-color"[^>]*>/g)].map((m) => m[0]);
+  const expected = themeColors(home);
+  assert.equal(expected.length, 2, "home page should have a light and a dark theme-color");
+  assert.ok(expected.some((tag) => tag.includes("prefers-color-scheme: light")));
+  assert.ok(expected.some((tag) => tag.includes("prefers-color-scheme: dark")));
+  assert.deepEqual(themeColors(html), expected);
 });
