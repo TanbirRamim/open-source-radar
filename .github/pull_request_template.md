@@ -1,8 +1,5 @@
-<!-- What does this change, and why? A few sentences is plenty. -->
+Add robots.txt generation
 
-Closes #
+This change generates a robots.txt file alongside the sitemap during site rendering. It allows all user agents to access the site and includes the sitemap URL to help search engines discover it.
 
-- [ ] I didn't edit generated files (`issues/by-*`, `data/`, `site/data/`, the README stats block).
-- [ ] For pipeline changes, `python3 -m unittest discover scripts` (Python 3.11+), `ruff check scripts` and `ruff format --check scripts` pass.
-
-<!-- Thanks for contributing! If the radar was useful to you, a star helps other newcomers find it. Totally optional, it has nothing to do with reviews or merging. -->
+Closes #612
