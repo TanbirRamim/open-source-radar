@@ -1237,7 +1237,7 @@ def render(config: dict[str, Any]) -> None:
     topic_page_slugs = render_topic_pages(
         {slug: config["topics"][slug]["title"] for slug in feed_topic_slugs}, repositories, issues, generated_at
     )
-    gsoc_count = render_gsoc_page(config.get("gsoc", {}).get("owners", []), issues, generated_at)
+    gsoc_count = render_gsoc_page(config.get("gsoc", {}).get("owners", []), issues, generated_at, repositories)
     render_beginner_hub(
         {slug: language for language, slug in languages.items() if slug in page_slugs},
         {slug: config["topics"][slug]["title"] for slug in topic_page_slugs},
@@ -1316,6 +1316,7 @@ def render_language_pages(
             generated_at,
             ("Other languages", [(name, s) for name, s in siblings if s != slug]),
             _quickstart_file(slug),
+            {name: repo["stars"] for name, repo in repositories.items() if "stars" in repo},
         ):
             written.append(slug)
     return written
@@ -1352,12 +1353,18 @@ def render_topic_pages(
             f"topics/{slug}.xml",
             generated_at,
             ("Other topics", [(name, s) for name, s in siblings if s != slug]),
+            stars={name: repo["stars"] for name, repo in repositories.items() if "stars" in repo},
         ):
             written.append(slug)
     return written
 
 
-def render_gsoc_page(owners: Iterable[str], issues: list[dict[str, Any]], generated_at: str) -> int:
+def render_gsoc_page(
+    owners: Iterable[str],
+    issues: list[dict[str, Any]],
+    generated_at: str,
+    repositories: dict[str, Any] | None = None,
+) -> int:
     """Write site/beginner/gsoc/index.html: beginner issues from recent Google Summer of Code orgs.
 
     ``owners`` is the GitHub owner list from config.toml [gsoc]. GSoC applicants are told to
@@ -1366,7 +1373,10 @@ def render_gsoc_page(owners: Iterable[str], issues: list[dict[str, Any]], genera
     """
     wanted = {owner.lower() for owner in owners}
     items = [i for i in issues if i["level"] == "beginner" and i["repo"].split("/")[0].lower() in wanted]
-    if not _write_beginner_page("beginner/gsoc/", "Google Summer of Code", items, None, None, generated_at):
+    stars = {name: repo["stars"] for name, repo in (repositories or {}).items() if "stars" in repo}
+    if not _write_beginner_page(
+        "beginner/gsoc/", "Google Summer of Code", items, None, None, generated_at, stars=stars
+    ):
         return 0
     return len(items)
 
@@ -1412,12 +1422,15 @@ def _write_beginner_page(
     generated_at: str,
     related: tuple[str, list[tuple[str, str]]] | None = None,
     quickstart: str | None = None,
+    stars: dict[str, int] | None = None,
 ) -> bool:
     """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
 
     ``related`` is (heading, [(label, slug), ...]) for sibling pages under the same parent folder,
     so a reader can hop from Python to Go without going back to the hub. Labels carry the issue count.
     ``quickstart`` is a languages/<name>.md file name to link next to the guide.
+    ``stars`` maps repo name to star count, shown after the repo link so readers can tell
+    a big, busy project from a small one before they click.
     ``live_params`` is the live site query that shows the same issues, or None if there is none.
     """
     if not items:
@@ -1452,7 +1465,9 @@ def _write_beginner_page(
         )
         + f">{html.escape(_short_title(issue['title']))}</a> "
         f'<span class="muted"><a href="https://github.com/{html.escape(issue["repo"], quote=True)}">'
-        f"{html.escape(issue['repo'])}</a>, opened "
+        f"{html.escape(issue['repo'])}</a>, "
+        + (f"{format_stars(stars[issue['repo']])} stars, " if stars and issue["repo"] in stars else "")
+        + "opened "
         f'<time datetime="{issue["created"]}">{_age_words(issue["created"], generated.date())}</time>, '
         f"{_comment_words(issue.get('comments', 0))}</span>"
         + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")

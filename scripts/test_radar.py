@@ -3259,6 +3259,32 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn("</time>, 7 comments</span>", rows["Busy"])
         self.assertIn('<span class="muted"><a href="https://github.com/a/b">a/b</a>, opened', rows["Quiet"])
 
+    def test_rows_show_repo_stars(self):
+        import tempfile
+
+        repositories = {
+            "a/b": {"language": "Rust", "buckets": [], "stars": 28140},
+            "c/d": {"language": "Rust", "buckets": []},
+        }
+        issues = [
+            {
+                "repo": repo,
+                "title": title,
+                "url": f"https://github.com/{repo}/issues/{n}",
+                "level": "beginner",
+                "created": "2026-11-20",
+                "updated": "2026-11-29",
+                "comments": 0,
+            }
+            for n, (repo, title) in enumerate([("a/b", "Starred"), ("c/d", "Unknown")])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        rows = {t: next(line for line in page.splitlines() if f">{t}</a>" in line) for t in ("Starred", "Unknown")}
+        self.assertIn(">a/b</a>, 28.1k stars, opened <time", rows["Starred"])
+        self.assertIn(">c/d</a>, opened <time", rows["Unknown"])
+
     def test_truncated_page_says_how_many_are_shown(self):
         import tempfile
 
