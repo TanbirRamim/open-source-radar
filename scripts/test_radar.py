@@ -1898,6 +1898,14 @@ class RenderSmokeTests(unittest.TestCase):
             self.assertIn("**Legend:**", topic_page)
             self.assertTrue((root / "projects" / "README.md").exists())
             self.assertTrue((root / "site" / "feeds" / "python.xml").exists())
+
+            generated_pages = sorted((root / "site").rglob("*.html"))
+            self.assertGreater(len(generated_pages), 3)
+            for page in generated_pages:
+                with self.subTest(page=page.relative_to(root).as_posix()):
+                    match = re.search(r"<title>(.*?)</title>", page.read_text(encoding="utf-8"))
+                    self.assertIsNotNone(match)
+                    self.assertTrue(match.group(1).endswith(" | Open Source Radar"), match.group(1))
             self.assertTrue((root / "issues" / "by-topic" / "ai.md").exists())
             site_data = json.loads(site_data_path.read_text(encoding="utf-8"))
             self.assertEqual(site_data["repositories"]["owner/repo"]["contributing"], ".github/CONTRIBUTING.md")
