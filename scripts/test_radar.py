@@ -1209,6 +1209,10 @@ class CommentWordsTests(unittest.TestCase):
         self.assertEqual(radar._comment_words(2), "2 comments")
         self.assertEqual(radar._comment_words(37), "37 comments")
 
+    def test_null_count_reads_as_untouched(self):
+        # the page reads issue.get("comments", 0), which is None when the key is there but null
+        self.assertEqual(radar._comment_words(None), "no comments yet")
+
 
 class SafetyTests(unittest.TestCase):
     config: ClassVar[dict] = {"exclude": {"repositories": ["Some/Repo", "whole-org/*"]}}
