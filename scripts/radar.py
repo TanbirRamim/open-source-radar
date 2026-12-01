@@ -845,6 +845,12 @@ def quickstart_link(language: str, slug: str) -> str:
     return f"[{language} quickstart](../../languages/{name}.md)"
 
 
+def _quickstart_file(slug: str) -> str | None:
+    """languages/<name>.md for a language slug, or None when there is no quickstart."""
+    name = QUICKSTART_ALIASES.get(slug, slug)
+    return f"{name}.md" if (ROOT / "languages" / f"{name}.md").exists() else None
+
+
 def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *, legend: bool = True) -> str:
     return (
         f"# {title}\n\n"
@@ -1304,6 +1310,7 @@ def render_language_pages(
             f"{slug}.xml",
             generated_at,
             ("Other languages", [(name, s) for name, s in siblings if s != slug]),
+            _quickstart_file(slug),
         ):
             written.append(slug)
     return written
@@ -1396,11 +1403,13 @@ def _write_beginner_page(
     feed: str | None,
     generated_at: str,
     related: tuple[str, list[tuple[str, str]]] | None = None,
+    quickstart: str | None = None,
 ) -> bool:
     """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
 
     ``related`` is (heading, [(label, slug), ...]) for sibling pages under the same parent folder,
     so a reader can hop from Python to Go without going back to the hub. Labels carry the issue count.
+    ``quickstart`` is a languages/<name>.md file name to link next to the guide.
     """
     if not items:
         return False
@@ -1517,7 +1526,14 @@ def _write_beginner_page(
         f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
         + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'
-        "First contribution guide</a></p>",
+        "First contribution guide</a>"
+        + (
+            f' · <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/languages/{quickstart}">'
+            f"{name} quickstart</a>"
+            if quickstart
+            else ""
+        )
+        + "</p>",
         "    </section>",
         "    <ul>",
         *rows,

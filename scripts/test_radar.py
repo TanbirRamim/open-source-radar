@@ -2967,6 +2967,27 @@ class BeginnerHubTests(unittest.TestCase):
 
 
 class LanguagePageTests(unittest.TestCase):
+    def test_language_pages_link_the_quickstart_when_there_is_one(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}, "c/d": {"language": "Go", "buckets": []}}
+        issues = [
+            {"repo": r, "level": "beginner", "created": "2026-11-20", "title": "T", "url": f"https://x/{r}"}
+            for r in repositories
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            (Path(tmp) / "languages").mkdir()
+            (Path(tmp) / "languages" / "rust.md").write_text("# Rust\n", encoding="utf-8")
+            radar.render_language_pages({"Rust": "rust", "Go": "go"}, repositories, issues, "2026-11-30T10:00:00Z")
+            rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            go = (Path(tmp) / "site" / "beginner" / "go" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(
+            '<a href="https://github.com/TanbirRamim/open-source-radar/blob/main/languages/rust.md">'
+            "Rust quickstart</a>",
+            rust,
+        )
+        self.assertNotIn("quickstart", go)
+
     def test_issues_from_the_last_week_are_tagged_new(self):
         import tempfile
 
