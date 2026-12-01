@@ -2943,6 +2943,28 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn('opened <time datetime="2026-11-28">2 days ago</time>', fresh)
         self.assertIn('opened <time datetime="2026-11-10">2 weeks ago</time>', old)
 
+    def test_pages_link_sibling_languages_and_topics(self):
+        import tempfile
+
+        repositories = {
+            "a/b": {"language": "Rust", "buckets": ["cli"]},
+            "c/d": {"language": "Go", "buckets": ["web"]},
+        }
+        issues = [
+            {"repo": r, "level": "beginner", "created": "2026-11-20", "title": "T", "url": f"https://x/{r}"}
+            for r in repositories
+        ]
+        languages = {"Rust": "rust", "Go": "go", "C#": "csharp"}
+        topics = {"cli": "CLI tools", "web": "Web", "empty": "Empty"}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages(languages, repositories, issues, "2026-11-30T10:00:00Z")
+            radar.render_topic_pages(topics, repositories, issues, "2026-11-30T10:00:00Z")
+            rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            cli = (Path(tmp) / "site" / "beginner" / "topic" / "cli" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('aria-label="Other languages"><p>Other languages: <a href="../go/">Go</a></p></nav>', rust)
+        self.assertNotIn("csharp", rust)  # no page for a language without issues
+        self.assertIn('aria-label="Other topics"><p>Other topics: <a href="../web/">Web</a></p></nav>', cli)
+
     def test_rows_show_comment_count(self):
         import tempfile
 

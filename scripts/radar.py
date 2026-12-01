@@ -1281,19 +1281,24 @@ def render_language_pages(
     links. Returns the slugs written, for the sitemap.
     """
     written = []
-    for language, slug in sorted(languages.items()):
-        items = [
+    pages = {
+        language: [
             issue
             for issue in issues
             if issue["level"] == "beginner" and repositories[issue["repo"]]["language"] == language
         ]
+        for language in languages
+    }
+    siblings = [(language, languages[language]) for language in sorted(pages) if pages[language]]
+    for language, slug in sorted(languages.items()):
         if _write_beginner_page(
             f"beginner/{slug}/",
             language,
-            items,
+            pages[language],
             {"language": language, "level": "beginner"},
             f"{slug}.xml",
             generated_at,
+            ("Other languages", [(name, s) for name, s in siblings if s != slug]),
         ):
             written.append(slug)
     return written
@@ -1310,17 +1315,22 @@ def render_topic_pages(
     ``topics`` maps a configured topic slug to its title. Returns the slugs written.
     """
     written = []
-    for slug, title in sorted(topics.items()):
-        items = [
+    pages = {
+        slug: [
             issue for issue in issues if issue["level"] == "beginner" and slug in repositories[issue["repo"]]["buckets"]
         ]
+        for slug in topics
+    }
+    siblings = [(topics[slug], slug) for slug in sorted(pages) if pages[slug]]
+    for slug, title in sorted(topics.items()):
         if _write_beginner_page(
             f"beginner/topic/{slug}/",
             title,
-            items,
+            pages[slug],
             {"topic": slug, "level": "beginner"},
             f"topics/{slug}.xml",
             generated_at,
+            ("Other topics", [(name, s) for name, s in siblings if s != slug]),
         ):
             written.append(slug)
     return written
@@ -1380,8 +1390,13 @@ def _write_beginner_page(
     live_params: dict[str, str],
     feed: str | None,
     generated_at: str,
+    related: tuple[str, list[tuple[str, str]]] | None = None,
 ) -> bool:
-    """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty."""
+    """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
+
+    ``related`` is (heading, [(label, slug), ...]) for sibling pages under the same parent folder,
+    so a reader can hop from Python to Go without going back to the hub.
+    """
     if not items:
         return False
     items = sorted(items, key=lambda issue: issue["created"], reverse=True)
@@ -1509,6 +1524,17 @@ def _write_beginner_page(
                 f'<a href="{html.escape(live, quote=True)}">See all {len(items)} on the live site</a>.</p>'
             ]
             if len(items) > LANGUAGE_PAGE_LIMIT
+            else []
+        ),
+        *(
+            [
+                f'    <nav class="muted" aria-label="{related[0]}"><p>{related[0]}: '
+                + " · ".join(
+                    f'<a href="../{html.escape(s, quote=True)}/">{html.escape(name)}</a>' for name, s in related[1]
+                )
+                + "</p></nav>"
+            ]
+            if related and related[1]
             else []
         ),
         f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a></p>',
