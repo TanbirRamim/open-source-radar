@@ -591,6 +591,24 @@ class RecentlyClaimedTests(unittest.TestCase):
         self.assertTrue(radar.issue_is_available(quoted_issue, SINCE, CLAIM_SINCE))
 
 
+class BotCommentTests(unittest.TestCase):
+    def test_a_bot_account_is_a_bot(self):
+        self.assertTrue(radar.is_bot_comment({"author": {"__typename": "Bot", "login": "github-actions"}}))
+
+    def test_a_bot_suffix_in_the_login_is_a_bot_in_any_case(self):
+        for login in ("renovate[bot]", "Renovate[BOT]", "stale-bot", "mergify-Bot"):
+            with self.subTest(login=login):
+                self.assertTrue(radar.is_bot_comment({"author": {"__typename": "User", "login": login}}))
+
+    def test_a_person_is_not_a_bot(self):
+        self.assertFalse(radar.is_bot_comment({"author": {"__typename": "User", "login": "octocat"}}))
+
+    def test_a_deleted_account_is_not_a_bot(self):
+        # GitHub returns author null for a comment whose account was deleted.
+        self.assertFalse(radar.is_bot_comment({"author": None}))
+        self.assertFalse(radar.is_bot_comment({}))
+
+
 class PolicyRefreshTests(unittest.TestCase):
     cutoff = dt.datetime(2026, 10, 15, tzinfo=dt.UTC)
 
