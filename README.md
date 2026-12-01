@@ -270,6 +270,7 @@ Thank you to everyone who has made the radar better:
 - [@bhargavi17507](https://github.com/bhargavi17507): `robots.txt` that points crawlers to the sitemap ([#612](https://github.com/TanbirRamim/open-source-radar/pull/612))
 - [@jonpaz7](https://github.com/jonpaz7): theme-color tags on the first PR page ([#619](https://github.com/TanbirRamim/open-source-radar/pull/619))
 - [@TanmayGaidhani](https://github.com/TanmayGaidhani): Hindi translation of the newcomer FAQ ([#626](https://github.com/TanbirRamim/open-source-radar/pull/626))
+- [@20vaidehiv-lgtm](https://github.com/20vaidehiv-lgtm): # anchor links on the beginner hub headings ([#629](https://github.com/TanbirRamim/open-source-radar/pull/629))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 
