@@ -268,6 +268,7 @@ Thank you to everyone who has made the radar better:
 - [@Phantom6Paradise7](https://github.com/Phantom6Paradise7): next-link and guide README steps in autopilot issues ([#543](https://github.com/TanbirRamim/open-source-radar/pull/543))
 - [@Shivam-Jha007](https://github.com/Shivam-Jha007): the Bengali translation of guide chapter 9 ([#571](https://github.com/TanbirRamim/open-source-radar/pull/571))
 - [@bhargavi17507](https://github.com/bhargavi17507): `robots.txt` that points crawlers to the sitemap ([#612](https://github.com/TanbirRamim/open-source-radar/pull/612))
+- [@jonpaz7](https://github.com/jonpaz7): theme-color tags on the first PR page ([#619](https://github.com/TanbirRamim/open-source-radar/pull/619))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 
