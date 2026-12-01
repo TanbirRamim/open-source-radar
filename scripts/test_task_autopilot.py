@@ -144,3 +144,28 @@ class TaskAutopilotTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuideProgressTests(unittest.TestCase):
+    def test_table_counts_pages_and_lists_missing_ones(self):
+        import guide_progress as gp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            guide(
+                root, ["01-a.md", "02-b.md", "glossary.md", "es/01-a.md", "es/02-b.md", "es/glossary.md", "pl/02-b.md"]
+            )
+            table = gp.render_table(root)
+        rows = table.splitlines()[2:]
+        self.assertEqual(len(rows), 2)
+        self.assertIn("[Español (Spanish)](es/README.md) | 3 of 3 pages (100%) | nothing |", rows[0])
+        self.assertIn("[Polski (Polish)](pl/README.md) | 1 of 3 pages (33%) | 1, glossary |", rows[1])
+
+    def test_guide_readme_table_is_up_to_date(self):
+        import guide_progress as gp
+
+        path = ap.ROOT / "guide" / "README.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual(
+            text, gp.updated_readme(text), "translation table is stale: run python3 scripts/guide_progress.py --write"
+        )

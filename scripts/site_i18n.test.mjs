@@ -47,7 +47,7 @@ function localeSelectValues() {
 
 const dynamicKeys = [
   "badge.aiDisclose", "badge.aiPolicy", "badge.aiRestricted", "badge.closedPr", "badge.dco",
-  "badge.guide", "feed.language", "feed.quickstart", "feed.topic", "footer.updated", "issue.beginner", "issue.comments",
+  "badge.guide", "empty.drop", "feed.language", "feed.quickstart", "feed.topic", "footer.updated", "issue.beginner", "issue.comments",
   "issue.helpWanted", "issue.maintainerReplied", "issue.maintainerRepliedTitle", "issue.moreLabels",
   "issue.oneComment", "issue.onlyAria", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
   "pick.quiet", "pick.stalls", "issue.searchLabel", "load.error", "more", "query.copied",
@@ -254,7 +254,12 @@ test("the 24 Pull Requests banner keeps both links in every locale", () => {
 });
 
 const firstPrSource = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
-const firstPrKeys = [...firstPrSource.matchAll(/data-i18n(?:-html|-content)?="([^"]+)"/g)].map((match) => match[1]);
+const firstPrScript = readFileSync(new URL("../site/assets/first-pr.js", import.meta.url), "utf8");
+// The checklist script adds its own strings (progress line, start over), so count those too.
+const firstPrKeys = [
+  ...[...firstPrSource.matchAll(/data-i18n(?:-html|-content)?="([^"]+)"/g)].map((match) => match[1]),
+  ...[...firstPrScript.matchAll(/t\("(firstPr\.[^"]+)"/g)].map((match) => match[1]),
+];
 
 test("first-pr locales are all or nothing", () => {
   const { messages } = loadI18n("en");
@@ -289,4 +294,15 @@ test("translated first-pr pages link their own guide chapters", () => {
       }
     }
   }
+});
+
+test("footer translate link lands on the guide's translation progress heading", () => {
+  const link = indexSource.match(/href="[^"]*guide\/README\.md#([\w-]+)"\s+data-i18n="footer\.translate"/);
+  assert.ok(link, "footer has a translate link into guide/README.md");
+  const guide = readFileSync(new URL("../guide/README.md", import.meta.url), "utf8");
+  const anchors = [...guide.matchAll(/^#{1,6} (.+)$/gm)]
+    .map((match) => match[1].trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-"));
+  assert.ok(anchors.includes(link[1]), `guide/README.md has no heading for #${link[1]}`);
+  const afterHeading = guide.slice(guide.indexOf("## Translations"));
+  assert.ok(afterHeading.indexOf("translation-progress:start") < 400, "progress table sits right under the heading");
 });

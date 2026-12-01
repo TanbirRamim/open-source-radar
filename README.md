@@ -25,11 +25,11 @@ New here? Start with the [beginner hub](https://tanbirramim.github.io/open-sourc
 ## Right now on the radar
 
 <!-- RADAR:STATS:START -->
-**3,274** open issues · **1,176** labeled for beginners · **1,112** active projects · updated 2026-11-29 15:10 UTC
+**3,293** open issues · **1,184** labeled for beginners · **1,111** active projects · updated 2026-12-01 08:32 UTC
 
-**Languages:** [C++](issues/by-language/cpp.md) (315) · [TypeScript](issues/by-language/typescript.md) (283) · [C#](issues/by-language/csharp.md) (281) · [Go](issues/by-language/go.md) (273) · [Rust](issues/by-language/rust.md) (265) · [Java](issues/by-language/java.md) (246) · [Python](issues/by-language/python.md) (237) · [Kotlin](issues/by-language/kotlin.md) (196) · [JavaScript](issues/by-language/javascript.md) (158) · [C](issues/by-language/c.md) (140) · [PHP](issues/by-language/php.md) (128) · [Swift](issues/by-language/swift.md) (105) · [all languages](issues/README.md#by-language)
+**Languages:** [C++](issues/by-language/cpp.md) (319) · [Go](issues/by-language/go.md) (289) · [C#](issues/by-language/csharp.md) (283) · [TypeScript](issues/by-language/typescript.md) (275) · [Rust](issues/by-language/rust.md) (252) · [Java](issues/by-language/java.md) (239) · [Python](issues/by-language/python.md) (234) · [Kotlin](issues/by-language/kotlin.md) (194) · [JavaScript](issues/by-language/javascript.md) (163) · [C](issues/by-language/c.md) (159) · [PHP](issues/by-language/php.md) (137) · [Swift](issues/by-language/swift.md) (103) · [all languages](issues/README.md#by-language)
 
-**Topics:** [Mobile and desktop apps](issues/by-topic/mobile.md) (594) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (430) · [AI and machine learning](issues/by-topic/ai-ml.md) (402) · [Developer tools](issues/by-topic/devtools.md) (381) · [Data and databases](issues/by-topic/data.md) (299) · [Web development](issues/by-topic/web.md) (250) · [Security and privacy](issues/by-topic/security.md) (248) · [Systems and embedded](issues/by-topic/systems.md) (183) · [Games and graphics](issues/by-topic/games-graphics.md) (174) · [Documentation and education](issues/by-topic/docs-education.md) (75) · [Science and research](issues/by-topic/science.md) (71) · [Finance and Web3](issues/by-topic/finance-web3.md) (45) · [Accessibility](issues/by-topic/accessibility.md) (10) · [Robotics](issues/by-topic/robotics.md) (8)
+**Topics:** [Mobile and desktop apps](issues/by-topic/mobile.md) (594) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (454) · [AI and machine learning](issues/by-topic/ai-ml.md) (386) · [Developer tools](issues/by-topic/devtools.md) (354) · [Data and databases](issues/by-topic/data.md) (294) · [Web development](issues/by-topic/web.md) (258) · [Security and privacy](issues/by-topic/security.md) (257) · [Systems and embedded](issues/by-topic/systems.md) (185) · [Games and graphics](issues/by-topic/games-graphics.md) (173) · [Documentation and education](issues/by-topic/docs-education.md) (78) · [Science and research](issues/by-topic/science.md) (78) · [Finance and Web3](issues/by-topic/finance-web3.md) (44) · [Accessibility](issues/by-topic/accessibility.md) (10) · [Robotics](issues/by-topic/robotics.md) (9)
 <!-- RADAR:STATS:END -->
 
 ## Using the website
@@ -267,6 +267,8 @@ Thank you to everyone who has made the radar better:
 - [@henrivalle](https://github.com/henrivalle): escaped backslashes in digest links and tests for the digest title length ([#541](https://github.com/TanbirRamim/open-source-radar/pull/541), [#540](https://github.com/TanbirRamim/open-source-radar/pull/540))
 - [@Phantom6Paradise7](https://github.com/Phantom6Paradise7): next-link and guide README steps in autopilot issues ([#543](https://github.com/TanbirRamim/open-source-radar/pull/543))
 - [@Shivam-Jha007](https://github.com/Shivam-Jha007): the Bengali translation of guide chapter 9 ([#571](https://github.com/TanbirRamim/open-source-radar/pull/571))
+- [@bhargavi17507](https://github.com/bhargavi17507): `robots.txt` that points crawlers to the sitemap ([#612](https://github.com/TanbirRamim/open-source-radar/pull/612))
+- [@jonpaz7](https://github.com/jonpaz7): theme-color tags on the first PR page ([#619](https://github.com/TanbirRamim/open-source-radar/pull/619))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 

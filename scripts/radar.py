@@ -845,6 +845,12 @@ def quickstart_link(language: str, slug: str) -> str:
     return f"[{language} quickstart](../../languages/{name}.md)"
 
 
+def _quickstart_file(slug: str) -> str | None:
+    """languages/<name>.md for a language slug, or None when there is no quickstart."""
+    name = QUICKSTART_ALIASES.get(slug, slug)
+    return f"{name}.md" if (ROOT / "languages" / f"{name}.md").exists() else None
+
+
 def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *, legend: bool = True) -> str:
     return (
         f"# {title}\n\n"
@@ -882,11 +888,13 @@ def _build_rss_tree(
     generated_at: str,
     feed_url_prefix: str,
     page_url_segment: str,
+    channel_link: str | None = None,
 ) -> ET.ElementTree:
     """Build an RSS tree for one feed (shared by language and topic feeds).
 
     `feed_url_prefix` is "" for language feeds and "topics/" for topic feeds.
-    `page_url_segment` is "by-language" or "by-topic" for the channel link.
+    `page_url_segment` is "by-language" or "by-topic" for the fallback channel link, used when
+    no static beginner page exists (empty feeds keep pointing at the markdown list).
     """
     rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
@@ -901,9 +909,10 @@ def _build_rss_tree(
             "type": "application/rss+xml",
         },
     )
-    ET.SubElement(
-        channel, "link"
-    ).text = f"https://github.com/TanbirRamim/open-source-radar/blob/main/issues/{page_url_segment}/{slug}.md"
+    ET.SubElement(channel, "link").text = (
+        channel_link
+        or f"https://github.com/TanbirRamim/open-source-radar/blob/main/issues/{page_url_segment}/{slug}.md"
+    )
     ET.SubElement(channel, "description").text = f"Recently created beginner-friendly issues for {title}."
 
     for issue in items[:50]:
@@ -949,7 +958,9 @@ def render_language_feeds(
         for slug in config["topics"]
     }
 
-    feeds = [(language, f"{slug}.xml", language_issues[language]) for language, slug in languages.items()]
+    # One feed across every language, so the home page can offer a single subscribe link.
+    feeds = [("All", "all.xml", beginner)]
+    feeds += [(language, f"{slug}.xml", language_issues[language]) for language, slug in languages.items()]
     feeds += [(b["title"], f"topics/{slug}.xml", topic_issues[slug]) for slug, b in config["topics"].items()]
     autodiscovery_links = [
         f'  <link rel="alternate" type="application/rss+xml" '
@@ -958,6 +969,14 @@ def render_language_feeds(
         if items
     ]
 
+    # Share previews (Slack, Mastodon, X) need their own description and URL; without them
+    # a pasted /feeds/ link showed only the bare "RSS feeds" title.
+    feed_count = sum(1 for _, _, items in feeds if items)
+    feed_url = f"{SITE_URL}feeds/"
+    feed_description = (
+        f"{feed_count} RSS feeds of beginner-friendly open source issues, one per language and topic. "
+        "Paste a feed link into any RSS reader to see new good first issues as they open."
+    )
     feed_index = [
         "<!doctype html>",
         '<html lang="en">',
@@ -965,8 +984,20 @@ def render_language_feeds(
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
+        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
+        '  <link rel="manifest" href="../manifest.webmanifest">',
         '  <link rel="stylesheet" href="../assets/style.css">',
-        "  <title>RSS feeds</title>",
+        "  <title>Beginner issue RSS feeds · Open Source Radar</title>",
+        f'  <meta name="description" content="{feed_description}">',
+        f'  <link rel="canonical" href="{feed_url}">',
+        '  <meta property="og:title" content="Beginner issue RSS feeds">',
+        f'  <meta property="og:description" content="{feed_description}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:url" content="{feed_url}">',
+        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
+        '  <meta name="twitter:card" content="summary_large_image">',
         # Apply the light/dark choice saved by the main site, like site/index.html does.
         "  <script>",
         '    try { const t = localStorage.getItem("radar-theme"); '
@@ -975,15 +1006,28 @@ def render_language_feeds(
         *autodiscovery_links,
         "</head>",
         "<body>",
-        '  <main class="wrap">',
+        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <main class="wrap" id="main">',
         '    <section class="hero">',
         "      <h1>Beginner issue RSS feeds</h1>",
         '      <p class="lede">Subscribe to RSS feeds by language or topic to discover new '
         "beginner-friendly open source issues. Copy a feed link into your RSS or feed reader "
         "to subscribe.</p>",
+        f'      <p><a href="all.xml">All beginner issues ({len(beginner)})</a>, newest first, every language.</p>',
         "      <h2>Feeds by language</h2>",
         "      <ul>",
     ]
+
+    _build_rss_tree(
+        title="All",
+        slug="all",
+        items=beginner,
+        repositories=repositories,
+        generated_at=generated_at,
+        feed_url_prefix="",
+        page_url_segment="",
+        channel_link=SITE_URL,
+    ).write(feeds_dir / "all.xml", encoding="utf-8", xml_declaration=True)
 
     for language, slug in languages.items():
         beginner_issues = language_issues[language]
@@ -999,6 +1043,7 @@ def render_language_feeds(
             generated_at=generated_at,
             feed_url_prefix="",
             page_url_segment="by-language",
+            channel_link=f"{SITE_URL}beginner/{slug}/" if beginner_issues else None,
         )
         tree.write(
             feeds_dir / f"{slug}.xml",
@@ -1023,6 +1068,7 @@ def render_language_feeds(
             generated_at=generated_at,
             feed_url_prefix="topics/",
             page_url_segment="by-topic",
+            channel_link=f"{SITE_URL}beginner/topic/{slug}/" if subset else None,
         )
         tree.write(topics_dir / f"{slug}.xml", encoding="utf-8", xml_declaration=True)
 
@@ -1212,9 +1258,23 @@ def render(config: dict[str, Any]) -> None:
 
 
 SITE_URL = "https://tanbirramim.github.io/open-source-radar/"
+# Size and alt text of assets/og.png, so link previews render the large card
+# straight away on every generated page (the home page has these too).
+OG_IMAGE_META = (
+    '  <meta property="og:image:width" content="1280">',
+    '  <meta property="og:image:height" content="640">',
+    '  <meta property="og:image:alt" content="Open Source Radar: find an open source issue you can start today.">',
+)
 
 
 LANGUAGE_PAGE_LIMIT = 50
+
+
+def _comment_words(count: int) -> str:
+    """'no comments yet', '1 comment' or 'N comments', so newcomers can spot untouched issues."""
+    if not count:
+        return "no comments yet"
+    return "1 comment" if count == 1 else f"{count} comments"
 
 
 def render_language_pages(
@@ -1230,19 +1290,27 @@ def render_language_pages(
     links. Returns the slugs written, for the sitemap.
     """
     written = []
-    for language, slug in sorted(languages.items()):
-        items = [
+    pages = {
+        language: [
             issue
             for issue in issues
             if issue["level"] == "beginner" and repositories[issue["repo"]]["language"] == language
         ]
+        for language in languages
+    }
+    siblings = [
+        (f"{language} ({len(pages[language])})", languages[language]) for language in sorted(pages) if pages[language]
+    ]
+    for language, slug in sorted(languages.items()):
         if _write_beginner_page(
             f"beginner/{slug}/",
             language,
-            items,
+            pages[language],
             {"language": language, "level": "beginner"},
             f"{slug}.xml",
             generated_at,
+            ("Other languages", [(name, s) for name, s in siblings if s != slug]),
+            _quickstart_file(slug),
         ):
             written.append(slug)
     return written
@@ -1259,17 +1327,22 @@ def render_topic_pages(
     ``topics`` maps a configured topic slug to its title. Returns the slugs written.
     """
     written = []
-    for slug, title in sorted(topics.items()):
-        items = [
+    pages = {
+        slug: [
             issue for issue in issues if issue["level"] == "beginner" and slug in repositories[issue["repo"]]["buckets"]
         ]
+        for slug in topics
+    }
+    siblings = [(f"{topics[slug]} ({len(pages[slug])})", slug) for slug in sorted(pages) if pages[slug]]
+    for slug, title in sorted(topics.items()):
         if _write_beginner_page(
             f"beginner/topic/{slug}/",
             title,
-            items,
+            pages[slug],
             {"topic": slug, "level": "beginner"},
             f"topics/{slug}.xml",
             generated_at,
+            ("Other topics", [(name, s) for name, s in siblings if s != slug]),
         ):
             written.append(slug)
     return written
@@ -1291,6 +1364,37 @@ def render_gsoc_page(owners: Iterable[str], issues: list[dict[str, Any]], genera
     return len(items)
 
 
+def _age_words(created: str, today: dt.date) -> str:
+    """Plain-words age for static pages: "today", "yesterday", "5 days ago", "3 weeks ago", "2 months ago"."""
+    days = max((today - dt.date.fromisoformat(created[:10])).days, 0)
+    if days == 0:
+        return "today"
+    if days == 1:
+        return "yesterday"
+    if days < 14:
+        return f"{days} days ago"
+    if days < 60:
+        return f"{days // 7} weeks ago"
+    if days < 365:
+        return f"{min(days // 30, 11)} months ago"
+    years = days // 365
+    return "1 year ago" if years == 1 else f"{years} years ago"
+
+
+BEGINNER_TITLE_MAX = 100
+
+
+def _short_title(title: str) -> str:
+    """Cut titles over BEGINNER_TITLE_MAX chars at a word boundary so one row doesn't fill the screen."""
+    title = " ".join(title.split())
+    if len(title) <= BEGINNER_TITLE_MAX:
+        return title
+    cut = title[: BEGINNER_TITLE_MAX - 1]
+    if " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip(" ,;:-(") + "…"
+
+
 def _write_beginner_page(
     rel: str,
     label: str,
@@ -1298,8 +1402,15 @@ def _write_beginner_page(
     live_params: dict[str, str],
     feed: str | None,
     generated_at: str,
+    related: tuple[str, list[tuple[str, str]]] | None = None,
+    quickstart: str | None = None,
 ) -> bool:
-    """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty."""
+    """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
+
+    ``related`` is (heading, [(label, slug), ...]) for sibling pages under the same parent folder,
+    so a reader can hop from Python to Go without going back to the hub. Labels carry the issue count.
+    ``quickstart`` is a languages/<name>.md file name to link next to the guide.
+    """
     if not items:
         return False
     items = sorted(items, key=lambda issue: issue["created"], reverse=True)
@@ -1312,14 +1423,29 @@ def _write_beginner_page(
     title = f"Beginner {name} issues for your first open source contribution"
     issue_word = "issue" if len(items) == 1 else "issues"
     project_word = "project" if projects == 1 else "projects"
+    # Issues opened in the last week get a "new" tag, so returning visitors spot what changed.
+    generated = dt.datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
+    week_ago = (generated - dt.timedelta(days=7)).date().isoformat()
+    fresh = sum(issue["created"] >= week_ago for issue in items)
     description = html.escape(
         f"{len(items)} open, unclaimed good first {issue_word} in {label} from {projects} active {project_word}. "
         "Updated twice a day.",
         quote=True,
     )
     rows = [
-        f'      <li><a href="{html.escape(issue["url"], quote=True)}">{html.escape(issue["title"])}</a> '
-        f'<span class="muted">{html.escape(issue["repo"])}, opened {issue["created"]}</span></li>'
+        f'      <li><a href="{html.escape(issue["url"], quote=True)}"'
+        + (
+            f' title="{html.escape(" ".join(issue["title"].split()), quote=True)}"'
+            if _short_title(issue["title"]) != " ".join(issue["title"].split())
+            else ""
+        )
+        + f">{html.escape(_short_title(issue['title']))}</a> "
+        f'<span class="muted"><a href="https://github.com/{html.escape(issue["repo"], quote=True)}">'
+        f"{html.escape(issue['repo'])}</a>, opened "
+        f'<time datetime="{issue["created"]}">{_age_words(issue["created"], generated.date())}</time>, '
+        f"{_comment_words(issue.get('comments', 0))}</span>"
+        + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")
+        + "</li>"
         for issue in items[:LANGUAGE_PAGE_LIMIT]
     ]
     structured = {
@@ -1333,7 +1459,8 @@ def _write_beginner_page(
             "@type": "BreadcrumbList",
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Open Source Radar", "item": SITE_URL},
-                {"@type": "ListItem", "position": 2, "name": f"Beginner {label} issues", "item": url},
+                {"@type": "ListItem", "position": 2, "name": "Beginner issues", "item": f"{SITE_URL}beginner/"},
+                {"@type": "ListItem", "position": 3, "name": f"Beginner {label} issues", "item": url},
             ],
         },
         "mainEntity": {
@@ -1361,6 +1488,7 @@ def _write_beginner_page(
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
         *(
             [
@@ -1371,6 +1499,9 @@ def _write_beginner_page(
             else []
         ),
         f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
+        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
+        f'  <link rel="manifest" href="{up}manifest.webmanifest">',
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
         f'  <script type="application/ld+json">{json_ld}</script>',
         "  <script>",
@@ -1379,19 +1510,54 @@ def _write_beginner_page(
         "  </script>",
         "</head>",
         "<body>",
-        '  <main class="wrap">',
+        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <main class="wrap" id="main">',
+        # The way back used to sit only under the 50 rows; put it on top too.
+        '    <nav class="crumbs" aria-label="Breadcrumb">'
+        f'<a href="{up}">Open Source Radar</a> <span aria-hidden="true">›</span> '
+        f'<a href="{up}beginner/">Beginner issues</a> <span aria-hidden="true">›</span> '
+        f'<span aria-current="page">{name}</span></nav>',
         '    <section class="hero">',
         f"      <h1>Beginner {name} issues</h1>",
         f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
-        f"active {name} {project_word}. Updated {updated} UTC.</p>",
+        f"active {name} {project_word}"
+        + (f", {fresh} opened in the last 7 days" if fresh else "")
+        + f". Updated {updated} UTC.</p>",
         f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
         + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'
-        "First contribution guide</a></p>",
+        "First contribution guide</a>"
+        + (
+            f' · <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/languages/{quickstart}">'
+            f"{name} quickstart</a>"
+            if quickstart
+            else ""
+        )
+        + "</p>",
         "    </section>",
         "    <ul>",
         *rows,
         "    </ul>",
+        # Pages cap at 50 rows; say so, or readers think the lede count is wrong.
+        *(
+            [
+                f'    <p class="muted">Showing the newest {LANGUAGE_PAGE_LIMIT} of {len(items)}. '
+                f'<a href="{html.escape(live, quote=True)}">See all {len(items)} on the live site</a>.</p>'
+            ]
+            if len(items) > LANGUAGE_PAGE_LIMIT
+            else []
+        ),
+        *(
+            [
+                f'    <nav class="muted" aria-label="{related[0]}"><p>{related[0]}: '
+                + " · ".join(
+                    f'<a href="../{html.escape(s, quote=True)}/">{html.escape(name)}</a>' for name, s in related[1]
+                )
+                + "</p></nav>"
+            ]
+            if related and related[1]
+            else []
+        ),
         f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a></p>',
         "  </main>",
         "</body>",
@@ -1405,6 +1571,8 @@ def _write_beginner_page(
 
 
 NEW_THIS_WEEK_LIMIT = 15
+# One busy repo can open a dozen issues in a day; keep the list varied.
+NEW_THIS_WEEK_PER_REPO = 2
 
 
 def render_beginner_hub(
@@ -1459,7 +1627,12 @@ def render_beginner_hub(
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
+        '  <meta name="twitter:card" content="summary_large_image">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
+        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
+        '  <link rel="manifest" href="../manifest.webmanifest">',
         '  <link rel="stylesheet" href="../assets/style.css">',
         "  <script>",
         '    try { const t = localStorage.getItem("radar-theme"); '
@@ -1467,7 +1640,8 @@ def render_beginner_hub(
         "  </script>",
         "</head>",
         "<body>",
-        '  <main class="wrap">',
+        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <main class="wrap" id="main">',
         '    <section class="hero">',
         f"      <h1>{title}</h1>",
         f'      <p class="lede">{description} Updated {generated_at[:16].replace("T", " ")} UTC.</p>',
@@ -1477,11 +1651,19 @@ def render_beginner_hub(
     ]
     # Issues opened in the last 7 days, so returning visitors see what changed.
     week_ago = (iso_to_datetime(generated_at) - dt.timedelta(days=7)).date().isoformat()
-    fresh = sorted(
+    per_repo: dict[str, int] = {}
+    fresh = []
+    for i in sorted(
         (i for i in beginner if i.get("created", "") >= week_ago and i.get("url")),
         key=lambda i: i["created"],
         reverse=True,
-    )[:NEW_THIS_WEEK_LIMIT]
+    ):
+        if per_repo.get(i["repo"], 0) >= NEW_THIS_WEEK_PER_REPO:
+            continue
+        per_repo[i["repo"]] = per_repo.get(i["repo"], 0) + 1
+        fresh.append(i)
+        if len(fresh) == NEW_THIS_WEEK_LIMIT:
+            break
     if fresh:
         page += ['    <h2 id="new">New this week</h2>', "    <ul>"]
         page += [
@@ -1594,8 +1776,12 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         '  <meta property="og:type" content="article">',
         f'  <meta property="og:url" content="{url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
         '  <link rel="alternate" type="application/json" href="stats.json">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
+        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
+        '  <link rel="manifest" href="../manifest.webmanifest">',
         '  <link rel="stylesheet" href="../assets/style.css">',
         "  <script>",
         '    try { const t = localStorage.getItem("radar-theme"); '
@@ -1603,7 +1789,8 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         "  </script>",
         "</head>",
         "<body>",
-        '  <main class="wrap">',
+        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <main class="wrap" id="main">',
         '    <section class="hero">',
         f"      <h1>{html.escape(title)}</h1>",
         f'      <p class="lede">{html.escape(description)}</p>',
@@ -1806,7 +1993,12 @@ def render_stats_archive() -> list[str]:
             '  <meta property="og:type" content="article">',
             f'  <meta property="og:url" content="{url}">',
             f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+            *OG_IMAGE_META,
+            '  <meta name="twitter:card" content="summary_large_image">',
             '  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">',
+            '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
+            '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
+            '  <link rel="manifest" href="../../manifest.webmanifest">',
             '  <link rel="stylesheet" href="../../assets/style.css">',
             "  <script>",
             '    try { const t = localStorage.getItem("radar-theme"); '
@@ -1814,7 +2006,8 @@ def render_stats_archive() -> list[str]:
             "  </script>",
             "</head>",
             "<body>",
-            '  <main class="wrap">',
+            '  <a class="skip" href="#main">Skip to content</a>',
+            '  <main class="wrap" id="main">',
             '    <section class="hero">',
             f"      <h1>{html.escape(title)}</h1>",
             f'      <p class="lede">The {html.escape(label)} snapshot, kept as it was.</p>',
@@ -1918,6 +2111,10 @@ def render_sitemap(
     path = ROOT / "site" / "sitemap.xml"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(ET.tostring(urlset, encoding="utf-8", xml_declaration=True) + b"\n")
+    # robots.txt lets crawlers find the sitemap without a manual submission.
+    (path.parent / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8"
+    )
 
 
 def render_projects(
@@ -1958,6 +2155,8 @@ def render_projects(
         "detected automatically "
         "from contribution files. [What these mean](../guide/06-rules-before-you-start.md).",
         "",
+        '<a name="languages"></a>',
+        "",
         "## Languages",
         "",
         " · ".join(f"[{language} ({len(entries)})](#{anchors[language]})" for language, entries in ordered),
@@ -1970,7 +2169,7 @@ def render_projects(
         lines += [
             f"## {language}",
             "",
-            f"{len(entries)} projects{issues_link}",
+            f"{len(entries)} projects{issues_link} · [back to languages](#languages)",
             "",
             "| Project | Stars | Open issues | Beginner | Rules | What it is |",
             "| --- | ---: | ---: | ---: | --- | --- |",

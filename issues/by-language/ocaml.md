@@ -1,10 +1,10 @@
 # OCaml issues
 
-**23** open issues (14 labeled for beginners) across **6** active OCaml projects.
+**24** open issues (14 labeled for beginners) across **6** active OCaml projects.
 
 [OCaml quickstart](../../languages/ocaml.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/ocaml.xml)
 
-> Updated automatically on **2026-11-29 15:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-01 08:32 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -35,3 +35,4 @@
 | [add 'forbidden_linkall' as an optional field in executable(s) stanza](https://github.com/ocaml/dune/issues/12748) 💬 6 | [ocaml/dune](https://github.com/ocaml/dune) | 1.9k | 🟡 help wanted | 2026-06-05 | 🔏 DCO · [📘 guide](https://github.com/ocaml/dune/blob/HEAD/CONTRIBUTING.md) |
 | [disable auto formatting for specific dune files](https://github.com/ocaml/dune/issues/10862) 💬 1 | [ocaml/dune](https://github.com/ocaml/dune) | 1.9k | 🟡 help wanted | 2026-06-05 | 🔏 DCO · [📘 guide](https://github.com/ocaml/dune/blob/HEAD/CONTRIBUTING.md) |
 | [Detect common typos in metadata and attempt to guess user's intention (or at least print a hint)](https://github.com/ocaml/dune/issues/11561) 💬 12 | [ocaml/dune](https://github.com/ocaml/dune) | 1.9k | 🟢 beginner | 2026-06-05 | 🔏 DCO · [📘 guide](https://github.com/ocaml/dune/blob/HEAD/CONTRIBUTING.md) |
+| [use a custom command to format dune files](https://github.com/ocaml/dune/issues/10863) 💬 3 | [ocaml/dune](https://github.com/ocaml/dune) | 1.9k | 🟡 help wanted | 2026-06-05 | 🔏 DCO · [📘 guide](https://github.com/ocaml/dune/blob/HEAD/CONTRIBUTING.md) |

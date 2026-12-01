@@ -44,7 +44,7 @@ jobs:
           ruff check scripts
           ruff format --check scripts
       - name: Website script syntax
-        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js
+        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js
       - name: Website pick tests
         run: node --test scripts/site_pick.test.mjs
       - name: Website localization tests
@@ -53,6 +53,30 @@ jobs:
         run: node --test scripts/site_load_error.test.mjs
       - name: Share link test
         run: node --test scripts/site_share.test.mjs
+      - name: Shortcuts dialog test
+        run: node --test scripts/site_shortcuts.test.mjs
+      - name: First PR checklist test
+        run: node --test scripts/site_first_pr.test.mjs
+      - name: Mobile issue cards test
+        run: node --test scripts/site_mobile_cards.test.mjs
+      - name: Empty state hints test
+        run: node --test scripts/site_empty_hints.test.mjs
+      - name: Start box how-picks link test
+        run: node --test scripts/site_start_how.test.mjs
+      - name: Long title clamp tests
+        run: node --test scripts/site_long_titles.test.mjs
+      - name: Glossary footer link test
+        run: node --test scripts/site_glossary_link.test.mjs
+      - name: Badge contrast test
+        run: node --test scripts/site_contrast.test.mjs
+      - name: 404 page test
+        run: node --test scripts/site_404.test.mjs
+      - name: No-JS fallback test
+        run: node --test scripts/site_noscript.test.mjs
+      - name: Web app manifest test
+        run: node --test scripts/site_manifest.test.mjs
+      - name: Print styles test
+        run: node --test scripts/site_print.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test

@@ -22,6 +22,7 @@
   <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='none' stroke='%230E7C72' stroke-width='6'/><circle cx='32' cy='32' r='14' fill='none' stroke='%230E7C72' stroke-width='6'/><circle cx='32' cy='32' r='5' fill='%23C2710C'/></svg>">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -31,6 +32,7 @@
   <script>
     try { const t = localStorage.getItem("radar-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
   </script>
+  <link rel="alternate" type="application/rss+xml" title="All beginner issues · Open Source Radar" href="feeds/all.xml">
   <link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/">
   <meta name="author" content="Tanbir Hossain Ramim">
   <script type="application/ld+json">
@@ -149,6 +151,8 @@
               data-i18n="before.readGuide">Read the full contribution guide</a></p>
         </details>
         <p><a class="strong-link" href="first-pr/" data-i18n="start.after">Picked one? Here's what to do next</a></p>
+        <p class="start-how"><a href="https://github.com/TanbirRamim/open-source-radar#how-issues-are-selected"
+            data-i18n="start.how">How does Radar pick these issues?</a></p>
       </section>
 
       <div class="query" role="group" aria-label="Equivalent GitHub search" data-i18n-aria-label="query.label">
@@ -253,8 +257,17 @@
 
     <section class="results wrap" id="results" aria-label="Issues" data-i18n-aria-label="results.label" tabindex="-1">
       <ol class="issue-list" id="issue-list"></ol>
+      <noscript>
+        <p class="noscript-note">The issue search needs JavaScript. Without it you can still browse the
+          <a href="beginner/">beginner issues by language</a> or the
+          <a href="https://github.com/TanbirRamim/open-source-radar/tree/main/issues">issue lists on GitHub</a>.</p>
+      </noscript>
       <div class="empty" id="empty" hidden>
         <p data-i18n="results.empty">No issues match these filters.</p>
+        <div class="empty-hints" id="empty-hints" hidden>
+          <p data-i18n="empty.try">Or drop just one filter:</p>
+          <ul id="empty-hints-list"></ul>
+        </div>
         <button type="button" class="link-button" id="empty-reset" data-i18n="filters.clear">Clear filters</button>
       </div>
       <div class="more" id="more" hidden>
@@ -275,13 +288,28 @@
       <li><a href="feeds/index.html" data-i18n="footer.feeds">Beginner issue RSS feeds</a></li>
       <li><a href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/faq.md"
           data-i18n="footer.faq">Newcomer FAQ</a></li>
+      <li><a href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/glossary.md"
+          data-i18n="footer.glossary">Open source glossary</a></li>
+      <li><a href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md#translations"
+          data-i18n="footer.translate">Help translate the guide</a></li>
       <li data-i18n-html="footer.built">Built by <a href="https://www.tanbirramim.com">Tanbir Hossain Ramim</a> (<a
           href="https://github.com/TanbirRamim">GitHub</a>)</li>
       <li data-i18n-html="footer.star"><a href="https://github.com/TanbirRamim/open-source-radar">Star it on GitHub</a>
         if it helped you</li>
+      <li><button type="button" class="link-button" id="shortcuts-open" data-i18n="shortcuts.title">Keyboard shortcuts</button></li>
       <li data-i18n="footer.license">MIT licensed</li>
     </ul>
   </footer>
+
+  <dialog class="shortcuts" id="shortcuts" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title" data-i18n="shortcuts.title">Keyboard shortcuts</h2>
+    <dl>
+      <dt><kbd>/</kbd></dt><dd data-i18n="shortcuts.search">Jump to the search box</dd>
+      <dt><kbd>Esc</kbd></dt><dd data-i18n="shortcuts.clear">Clear the search, press again to leave it</dd>
+      <dt><kbd>?</kbd></dt><dd data-i18n="shortcuts.help">Show this list</dd>
+    </dl>
+    <form method="dialog"><button class="link-button" data-i18n="shortcuts.close">Close</button></form>
+  </dialog>
 
   <template id="issue-template">
     <li class="issue">

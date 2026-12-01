@@ -1,0 +1,52 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const css = readFileSync(new URL("../site/assets/style.css", import.meta.url), "utf8");
+
+function vars(block) {
+  return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6});/g)].map((m) => [m[1], m[2]]));
+}
+
+const light = vars(css.match(/\n:root \{([^}]*)\}/)[1]);
+const themes = {
+  light,
+  "dark (system)": { ...light, ...vars(css.match(/:root:not\(\[data-theme="light"\]\) \{([^}]*)\}/)[1]) },
+  "dark (toggle)": { ...light, ...vars(css.match(/\n:root\[data-theme="dark"\] \{([^}]*)\}/)[1]) },
+};
+
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function ratio(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// Text colour / background pairs used by the issue badges and signals.
+const pairs = [
+  ["amber-ink", "amber-wash"],
+  ["warn", "warn-wash"],
+  ["ink-soft", "surface"],
+  ["ink-soft", "paper"],
+  ["teal", "surface"],
+  ["ink", "surface"],
+];
+
+for (const [name, palette] of Object.entries(themes)) {
+  test(`badge text meets WCAG AA (4.5:1) in ${name}`, () => {
+    for (const [fg, bg] of pairs) {
+      const r = ratio(palette[fg], palette[bg]);
+      assert.ok(r >= 4.5, `--${fg} on --${bg} is ${r.toFixed(2)}:1`);
+    }
+  });
+}
+
+test("the beginner badge uses the text-safe amber", () => {
+  assert.match(css, /\.level\.beginner \{[^}]*color: var\(--amber-ink\);/);
+});
