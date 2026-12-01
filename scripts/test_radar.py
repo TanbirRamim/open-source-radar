@@ -1198,6 +1198,18 @@ class UpdatedTimeTests(unittest.TestCase):
                 self.assertTrue(stamp.endswith(f">{generated_at[:10]} {generated_at[11:16]} UTC</time>"))
 
 
+class CommentWordsTests(unittest.TestCase):
+    def test_no_comments_reads_as_untouched(self):
+        self.assertEqual(radar._comment_words(0), "no comments yet")
+
+    def test_one_comment_is_singular(self):
+        self.assertEqual(radar._comment_words(1), "1 comment")
+
+    def test_more_comments_are_plural(self):
+        self.assertEqual(radar._comment_words(2), "2 comments")
+        self.assertEqual(radar._comment_words(37), "37 comments")
+
+
 class SafetyTests(unittest.TestCase):
     config: ClassVar[dict] = {"exclude": {"repositories": ["Some/Repo", "whole-org/*"]}}
 
