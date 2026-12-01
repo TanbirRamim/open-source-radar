@@ -26,9 +26,18 @@
       <li><a href="/open-source-radar/">Search all beginner issues</a></li>
       <li><a href="/open-source-radar/beginner/">Browse beginner issues by language</a></li>
       <li><a href="/open-source-radar/first-pr/">Checklist for your first pull request</a></li>
-      <li><a href="https://github.com/TanbirRamim/open-source-radar/issues/new">Tell us about the broken link</a></li>
+      <li><a id="report-link" href="https://github.com/TanbirRamim/open-source-radar/issues/new">Tell us about the broken link</a></li>
     </ul>
   </main>
+  <script>
+    // Prefill the report with the path that 404'd so nobody has to copy it by hand.
+    (function () {
+      const link = document.getElementById("report-link");
+      const path = location.pathname + location.search;
+      const q = new URLSearchParams({ title: "Broken link: " + path, body: "This page 404s: " + location.href + "\n\nI got here from: " + (document.referrer || "(typed it / unknown)") });
+      link.href += "?" + q.toString();
+    })();
+  </script>
 </body>
 
 </html>

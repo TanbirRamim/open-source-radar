@@ -23,3 +23,18 @@ test("404 page links resolve to real site files", () => {
 test("404 page is not indexed", () => {
   assert.match(page, /<meta name="robots" content="noindex">/);
 });
+
+test("404 report link is prefilled with the missing path", () => {
+  const script = page.match(/<script>\s*(\/\/ Prefill[\s\S]*?)<\/script>/)[1];
+  const link = { href: "https://github.com/TanbirRamim/open-source-radar/issues/new" };
+  const location = {
+    pathname: "/open-source-radar/beginner/cobol/",
+    search: "",
+    href: "https://tanbirramim.github.io/open-source-radar/beginner/cobol/",
+  };
+  const document = { getElementById: (id) => (id === "report-link" ? link : null), referrer: "" };
+  new Function("document", "location", script)(document, location);
+  const url = new URL(link.href);
+  assert.equal(url.searchParams.get("title"), "Broken link: /open-source-radar/beginner/cobol/");
+  assert.match(url.searchParams.get("body"), /beginner\/cobol\//);
+});
