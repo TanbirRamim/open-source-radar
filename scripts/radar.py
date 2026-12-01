@@ -1426,7 +1426,6 @@ def _write_beginner_page(
     if not items:
         return False
     items = sorted(items, key=lambda issue: issue["created"], reverse=True)
-    updated = generated_at[:16].replace("T", " ")
     up = "../" * rel.count("/")
     projects = len({issue["repo"] for issue in items})
     url = f"{SITE_URL}{rel}"
@@ -1534,7 +1533,7 @@ def _write_beginner_page(
         f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
         f"active {name} {project_word}"
         + (f", {fresh} opened in the last 7 days" if fresh else "")
-        + f'. Updated <time datetime="{html.escape(generated_at, quote=True)}">{updated} UTC</time>.</p>',
+        + f". Updated {updated_time(generated_at)}.</p>",
         f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
         + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'
@@ -1664,7 +1663,7 @@ def render_beginner_hub(
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         f"      <h1>{title}</h1>",
-        f'      <p class="lede">{description} Updated {generated_at[:16].replace("T", " ")} UTC.</p>',
+        f'      <p class="lede">{description} Updated {updated_time(generated_at)}.</p>',
         '      <p><a href="../">Search everything on the live site</a> · <a href="../feeds/">RSS feeds</a> · '
         '<a href="../stats/">State of beginner issues</a></p>',
         "    </section>",

@@ -3027,6 +3027,8 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertIn("Fresh &lt;one&gt;", hub)
         self.assertNotIn("Old one", hub)
         self.assertNotIn("Hard one", hub)
+        # The hub's stamp is a <time> like the language and topic pages it links to.
+        self.assertIn('Updated <time datetime="2026-11-08T10:00:00Z">2026-11-08 10:00 UTC</time>.</p>', hub)
 
     def test_new_this_week_caps_issues_per_repo(self):
         repositories = {"a/b": {"language": "Go", "buckets": []}, "c/d": {"language": "Go", "buckets": []}}
