@@ -2044,7 +2044,6 @@ def query_only_languages(names: Iterable[str], slugs: dict[str, str], page_slugs
     return sorted(name for name in names if slugs.get(name) not in written)
 
 
-
 def render_sitemap(
     languages: list[str],
     generated_at: str,
@@ -2062,50 +2061,28 @@ def render_sitemap(
     """
     lastmod = generated_at[:10]
     urls = [SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}feeds/"]
-
     if page_slugs or topic_slugs or gsoc:
         urls.append(f"{SITE_URL}beginner/")
-
     urls += [f"{SITE_URL}beginner/{slug}/" for slug in page_slugs]
     urls += [f"{SITE_URL}beginner/topic/{slug}/" for slug in topic_slugs]
-
     if gsoc:
         urls.append(f"{SITE_URL}beginner/gsoc/")
-
     if stats:
         urls.append(f"{SITE_URL}stats/")
         urls += [f"{SITE_URL}stats/{month}/" for month in stats_months]
-
-    urls += [
-        f"{SITE_URL}?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}"
-        for name in languages
-    ]
-
-    urlset = ET.Element(
-        "urlset",
-        {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"},
-    )
-
+    urls += [f"{SITE_URL}?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}" for name in languages]
+    urlset = ET.Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
     for loc in urls:
         url = ET.SubElement(urlset, "url")
         ET.SubElement(url, "loc").text = loc
         ET.SubElement(url, "lastmod").text = lastmod
-
     ET.indent(urlset)
-
     path = ROOT / "site" / "sitemap.xml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(
-        ET.tostring(urlset, encoding="utf-8", xml_declaration=True) + b"\n"
-    )
-
-    # Write robots.txt alongside the sitemap.
-    robots_path = ROOT / "site" / "robots.txt"
-    robots_path.write_text(
-        "User-agent: *\n"
-        "Allow: /\n"
-        f"Sitemap: {SITE_URL}sitemap.xml\n",
-        encoding="utf-8",
+    path.write_bytes(ET.tostring(urlset, encoding="utf-8", xml_declaration=True) + b"\n")
+    # robots.txt lets crawlers find the sitemap without a manual submission.
+    (path.parent / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8"
     )
 
 

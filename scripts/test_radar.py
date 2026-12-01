@@ -2675,6 +2675,13 @@ class SitemapTests(unittest.TestCase):
         )
         self.assertEqual({el.text for el in root.findall("s:url/s:lastmod", ns)}, {"2026-11-06"})
 
+    def test_writes_robots_txt_pointing_at_the_sitemap(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_sitemap([], "2026-11-06T10:00:00Z")
+            lines = (Path(tmp) / "site" / "robots.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines[:2], ["User-agent: *", "Allow: /"])
+        self.assertIn("Sitemap: https://tanbirramim.github.io/open-source-radar/sitemap.xml", lines)
+
 
 class TopicPageTests(unittest.TestCase):
     def test_sitemap_skips_search_urls_for_languages_with_a_static_page(self):
