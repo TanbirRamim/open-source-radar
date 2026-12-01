@@ -1299,7 +1299,9 @@ def render_language_pages(
         for language in languages
     }
     siblings = [
-        (f"{language} ({len(pages[language])})", languages[language]) for language in sorted(pages) if pages[language]
+        (f"{language} ({len(pages[language])})", languages[language])
+        for language in sorted(pages, key=str.lower)
+        if pages[language]
     ]
     for language, slug in sorted(languages.items()):
         if _write_beginner_page(
@@ -1333,7 +1335,11 @@ def render_topic_pages(
         ]
         for slug in topics
     }
-    siblings = [(f"{topics[slug]} ({len(pages[slug])})", slug) for slug in sorted(pages) if pages[slug]]
+    siblings = [
+        (f"{topics[slug]} ({len(pages[slug])})", slug)
+        for slug in sorted(pages, key=lambda s: topics[s].lower())
+        if pages[slug]
+    ]
     for slug, title in sorted(topics.items()):
         if _write_beginner_page(
             f"beginner/topic/{slug}/",

@@ -3059,6 +3059,26 @@ class LanguagePageTests(unittest.TestCase):
         self.assertNotIn("csharp", rust)  # no page for a language without issues
         self.assertIn('aria-label="Other topics"><p>Other topics: <a href="../web/">Web (1)</a></p></nav>', cli)
 
+    def test_sibling_links_sort_like_the_hub(self):
+        import tempfile
+
+        names = {"Clojure": "clojure", "CSS": "css", "C": "c", "Rust": "rust"}
+        repositories = {f"o/{s}": {"language": n, "buckets": [s]} for n, s in names.items()}
+        issues = [
+            {"repo": r, "level": "beginner", "created": "2026-11-20", "title": "T", "url": f"https://x/{r}"}
+            for r in repositories
+        ]
+        topics = {"clojure": "alpha", "css": "Beta", "c": "zeta", "rust": "Gamma"}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages(names, repositories, issues, "2026-11-30T10:00:00Z")
+            radar.render_topic_pages(topics, repositories, issues, "2026-11-30T10:00:00Z")
+            rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            c = (Path(tmp) / "site" / "beginner" / "topic" / "c" / "index.html").read_text(encoding="utf-8")
+        self.assertLess(rust.index(">C (1)<"), rust.index(">Clojure (1)<"))
+        self.assertLess(rust.index(">Clojure (1)<"), rust.index(">CSS (1)<"))
+        self.assertLess(c.index(">alpha (1)<"), c.index(">Beta (1)<"))
+        self.assertLess(c.index(">Beta (1)<"), c.index(">Gamma (1)<"))
+
     def test_rows_show_comment_count(self):
         import tempfile
 
