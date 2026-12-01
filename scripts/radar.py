@@ -1292,7 +1292,9 @@ def render_language_pages(
         ]
         for language in languages
     }
-    siblings = [(language, languages[language]) for language in sorted(pages) if pages[language]]
+    siblings = [
+        (f"{language} ({len(pages[language])})", languages[language]) for language in sorted(pages) if pages[language]
+    ]
     for language, slug in sorted(languages.items()):
         if _write_beginner_page(
             f"beginner/{slug}/",
@@ -1324,7 +1326,7 @@ def render_topic_pages(
         ]
         for slug in topics
     }
-    siblings = [(topics[slug], slug) for slug in sorted(pages) if pages[slug]]
+    siblings = [(f"{topics[slug]} ({len(pages[slug])})", slug) for slug in sorted(pages) if pages[slug]]
     for slug, title in sorted(topics.items()):
         if _write_beginner_page(
             f"beginner/topic/{slug}/",
@@ -1398,7 +1400,7 @@ def _write_beginner_page(
     """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
 
     ``related`` is (heading, [(label, slug), ...]) for sibling pages under the same parent folder,
-    so a reader can hop from Python to Go without going back to the hub.
+    so a reader can hop from Python to Go without going back to the hub. Labels carry the issue count.
     """
     if not items:
         return False

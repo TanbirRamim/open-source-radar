@@ -3005,9 +3005,9 @@ class LanguagePageTests(unittest.TestCase):
             radar.render_topic_pages(topics, repositories, issues, "2026-11-30T10:00:00Z")
             rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
             cli = (Path(tmp) / "site" / "beginner" / "topic" / "cli" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('aria-label="Other languages"><p>Other languages: <a href="../go/">Go</a></p></nav>', rust)
+        self.assertIn('aria-label="Other languages"><p>Other languages: <a href="../go/">Go (1)</a></p></nav>', rust)
         self.assertNotIn("csharp", rust)  # no page for a language without issues
-        self.assertIn('aria-label="Other topics"><p>Other topics: <a href="../web/">Web</a></p></nav>', cli)
+        self.assertIn('aria-label="Other topics"><p>Other topics: <a href="../web/">Web (1)</a></p></nav>', cli)
 
     def test_rows_show_comment_count(self):
         import tempfile
