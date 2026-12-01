@@ -1137,6 +1137,25 @@ class ShortenTests(unittest.TestCase):
         self.assertEqual(radar.shorten("word " * 10, 12), "word word w…")
 
 
+class ShortTitleTests(unittest.TestCase):
+    def test_a_title_up_to_the_limit_is_kept_with_its_spaces_collapsed(self):
+        self.assertEqual(radar._short_title("  Fix   the\nbutton "), "Fix the button")
+        self.assertEqual(radar._short_title("x" * radar.BEGINNER_TITLE_MAX), "x" * radar.BEGINNER_TITLE_MAX)
+
+    def test_a_long_title_is_cut_at_a_word_boundary(self):
+        # 30 words of 4 letters: the first 99 characters end inside word 20, so 19 words are kept.
+        self.assertEqual(radar._short_title("word " * 30), "word " * 18 + "word…")
+
+    def test_punctuation_left_at_the_cut_is_dropped(self):
+        title = "x" * 90 + ", (" + "y" * 20
+        self.assertEqual(radar._short_title(title), "x" * 90 + "…")
+
+    def test_one_long_word_is_cut_hard(self):
+        short = radar._short_title("z" * 150)
+        self.assertEqual(short, "z" * (radar.BEGINNER_TITLE_MAX - 1) + "…")
+        self.assertEqual(len(short), radar.BEGINNER_TITLE_MAX)
+
+
 class SafetyTests(unittest.TestCase):
     config: ClassVar[dict] = {"exclude": {"repositories": ["Some/Repo", "whole-org/*"]}}
 
