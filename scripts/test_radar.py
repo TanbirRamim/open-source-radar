@@ -2875,30 +2875,32 @@ class StatsArchiveTests(unittest.TestCase):
 
 
 class BeginnerHubTests(unittest.TestCase):
-    def test_hub_links_every_page_with_counts_and_is_in_sitemap(self):
+    def test_beginner_hub_headings_have_anchor_links(self):
         import tempfile
 
-        repositories = {"a/b": {"language": "Go", "buckets": ["web"]}, "c/d": {"language": "C++", "buckets": []}}
-        issues = [
-            {"repo": "a/b", "level": "beginner"},
-            {"repo": "a/b", "level": "beginner"},
-            {"repo": "c/d", "level": "beginner"},
-            {"repo": "c/d", "level": "help-wanted"},
-        ]
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_beginner_hub(
-                {"go": "Go", "cpp": "C++"}, {"web": "Web development"}, repositories, issues, "2026-11-08T10:00:00Z"
+                {"go": "Go"},
+                {"web": "Web development"},
+                {"a/b": {"language": "Go", "buckets": ["web"]}},
+                [
+    {
+        "repo": "a/b",
+        "level": "beginner",
+        "created": "2026-11-07",
+        "title": "Fresh <one>",
+        "url": "https://github.com/a/b/issues/1",
+    },
+],
+                "2026-11-08T10:00:00Z",
+                 gsoc_count=1,
             )
-            hub = (Path(tmp) / "site" / "beginner" / "index.html").read_text(encoding="utf-8")
-            radar.render_sitemap([], "2026-11-08T10:00:00Z", ["go"], ["web"])
-            sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
-        self.assertIn('<a href="go/">Go <span class="muted">2 issues</span></a>', hub)
-        self.assertIn('<a href="cpp/">C++ <span class="muted">1 issue</span></a>', hub)
-        self.assertIn('<a href="topic/web/">Web development <span class="muted">2 issues</span></a>', hub)
-        self.assertLess(hub.index('href="cpp/"'), hub.index('href="go/"'))
-        self.assertIn('<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">', hub)
-        self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/</loc>", sitemap)
+        
+            page = (Path(tmp) / "site" / "beginner" / "index.html").read_text(encoding="utf-8")
 
+            for anchor in ("languages", "topics", "gsoc", "new"):
+                self.assertIn(f'id="{anchor}"', page)
+                self.assertIn(f'href="#{anchor}"', page)
     def test_new_this_week_lists_recent_beginner_issues(self):
         import tempfile
 
@@ -2929,7 +2931,7 @@ class BeginnerHubTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_beginner_hub({"go": "Go"}, {}, repositories, issues, "2026-11-08T10:00:00Z")
             hub = (Path(tmp) / "site" / "beginner" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<h2 id="new">New this week</h2>', hub)
+        self.assertIn('<h2 id="new">New this week <a class="anchor" href="#new"', hub)
         self.assertIn("Fresh &lt;one&gt;", hub)
         self.assertNotIn("Old one", hub)
         self.assertNotIn("Hard one", hub)

@@ -1597,6 +1597,11 @@ def render_beginner_hub(
     description = (
         f"Open, unclaimed beginner issues in {len(languages)} languages and {len(topics)} topics, updated twice a day."
     )
+
+    def heading(anchor: str, text: str) -> str:
+        link = f'<a class="anchor" href="#{anchor}" aria-label="Link to this section">#</a>'
+        return f'    <h2 id="{anchor}">{html.escape(text)} {link}</h2>'
+
     page = [
         "<!doctype html>",
         '<html lang="en">',
@@ -1649,20 +1654,33 @@ def render_beginner_hub(
         if len(fresh) == NEW_THIS_WEEK_LIMIT:
             break
     if fresh:
-        page += ['    <h2 id="new">New this week</h2>', "    <ul>"]
+        page += [heading("new", "New this week"), "    <ul>"]
         page += [
             f'      <li><a href="{html.escape(i["url"], quote=True)}">{html.escape(i["title"])}</a> '
             f'<span class="muted">{html.escape(i["repo"])}, opened {i["created"]}</span></li>'
             for i in fresh
         ]
         page += ["    </ul>"]
+
     if language_entries:
-        page += ["    <h2>By language</h2>", "    <ul>", *links(language_entries), "    </ul>"]
+        page += [
+            heading("languages", "By language"),
+            "    <ul>",
+            *links(language_entries),
+            "    </ul>",
+        ]
+
     if topic_entries:
-        page += ["    <h2>By topic</h2>", "    <ul>", *links(topic_entries), "    </ul>"]
+        page += [
+            heading("topics", "By topic"),
+            "    <ul>",
+            *links(topic_entries),
+            "    </ul>",
+        ]
+
     if gsoc_count:
         page += [
-            "    <h2>Google Summer of Code</h2>",
+            heading("gsoc", "Google Summer of Code"),
             "    <ul>",
             *links([("gsoc/", "Projects from recent GSoC orgs", gsoc_count)]),
             "    </ul>",
