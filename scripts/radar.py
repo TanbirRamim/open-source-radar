@@ -991,7 +991,7 @@ def render_language_feeds(
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
         '  <link rel="manifest" href="../manifest.webmanifest">',
         '  <link rel="stylesheet" href="../assets/style.css">',
-        "  <title>Beginner issue RSS feeds · Open Source Radar</title>",
+        "  <title>Beginner issue RSS feeds | Open Source Radar</title>",
         f'  <meta name="description" content="{feed_description}">',
         f'  <link rel="canonical" href="{feed_url}">',
         '  <meta property="og:title" content="Beginner issue RSS feeds">',

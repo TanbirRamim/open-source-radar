@@ -2025,6 +2025,7 @@ class LanguageFeedTests(unittest.TestCase):
 
                 index_html = index.read_text(encoding="utf-8")
 
+                self.assertIn("<title>Beginner issue RSS feeds | Open Source Radar</title>", index_html)
                 self.assertIn(
                     '<link rel="stylesheet" href="../assets/style.css">',
                     index_html,
