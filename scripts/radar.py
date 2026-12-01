@@ -1553,6 +1553,8 @@ def _write_beginner_page(
 
 
 NEW_THIS_WEEK_LIMIT = 15
+# One busy repo can open a dozen issues in a day; keep the list varied.
+NEW_THIS_WEEK_PER_REPO = 2
 
 
 def render_beginner_hub(
@@ -1631,11 +1633,19 @@ def render_beginner_hub(
     ]
     # Issues opened in the last 7 days, so returning visitors see what changed.
     week_ago = (iso_to_datetime(generated_at) - dt.timedelta(days=7)).date().isoformat()
-    fresh = sorted(
+    per_repo: dict[str, int] = {}
+    fresh = []
+    for i in sorted(
         (i for i in beginner if i.get("created", "") >= week_ago and i.get("url")),
         key=lambda i: i["created"],
         reverse=True,
-    )[:NEW_THIS_WEEK_LIMIT]
+    ):
+        if per_repo.get(i["repo"], 0) >= NEW_THIS_WEEK_PER_REPO:
+            continue
+        per_repo[i["repo"]] = per_repo.get(i["repo"], 0) + 1
+        fresh.append(i)
+        if len(fresh) == NEW_THIS_WEEK_LIMIT:
+            break
     if fresh:
         page += ['    <h2 id="new">New this week</h2>', "    <ul>"]
         page += [

@@ -2934,6 +2934,32 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertNotIn("Old one", hub)
         self.assertNotIn("Hard one", hub)
 
+    def test_new_this_week_caps_issues_per_repo(self):
+        repositories = {"a/b": {"language": "Go", "buckets": []}, "c/d": {"language": "Go", "buckets": []}}
+        issues = [
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-07",
+                "title": f"Busy {n}",
+                "url": f"https://github.com/a/b/issues/{n}",
+            }
+            for n in range(5)
+        ] + [
+            {
+                "repo": "c/d",
+                "level": "beginner",
+                "created": "2026-11-02",
+                "title": "Quiet one",
+                "url": "https://github.com/c/d/issues/1",
+            }
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_beginner_hub({"go": "Go"}, {}, repositories, issues, "2026-11-08T10:00:00Z")
+            hub = (Path(tmp) / "site" / "beginner" / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(hub.count("Busy "), radar.NEW_THIS_WEEK_PER_REPO)
+        self.assertIn("Quiet one", hub)
+
     def test_no_hub_without_pages(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_beginner_hub({}, {}, {}, [], "2026-11-08T10:00:00Z")
