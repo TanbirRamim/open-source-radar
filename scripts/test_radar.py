@@ -2965,6 +2965,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn("</time>, no comments yet</span>", rows["Quiet"])
         self.assertIn("</time>, 1 comment</span>", rows["Single"])
         self.assertIn("</time>, 7 comments</span>", rows["Busy"])
+        self.assertIn('<span class="muted"><a href="https://github.com/a/b">a/b</a>, opened', rows["Quiet"])
 
     def test_truncated_page_says_how_many_are_shown(self):
         import tempfile

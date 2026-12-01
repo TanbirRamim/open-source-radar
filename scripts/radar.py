@@ -1400,7 +1400,8 @@ def _write_beginner_page(
             else ""
         )
         + f">{html.escape(_short_title(issue['title']))}</a> "
-        f'<span class="muted">{html.escape(issue["repo"])}, opened '
+        f'<span class="muted"><a href="https://github.com/{html.escape(issue["repo"], quote=True)}">'
+        f"{html.escape(issue['repo'])}</a>, opened "
         f'<time datetime="{issue["created"]}">{_age_words(issue["created"], generated.date())}</time>, '
         f"{_comment_words(issue.get('comments', 0))}</span>"
         + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")
