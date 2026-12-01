@@ -3130,6 +3130,26 @@ class LanguagePageTests(unittest.TestCase):
         )
         self.assertNotIn("quickstart", go)
 
+    def test_lede_counts_issues_with_no_comments_yet(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": "2026-10-01", "title": f"T{n}", "url": f"https://x/{n}"}
+            | ({} if comments is None else {"comments": comments})
+            for n, comments in enumerate([0, None, 3, 1])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            for issue in issues:
+                issue["comments"] = 2
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            busy = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("in 1 active Rust project, 2 with no comments yet. Updated", page)
+        self.assertIn("in 1 active Rust project. Updated", busy)
+        self.assertNotIn("no comments yet.", busy)
+
     def test_issues_from_the_last_week_are_tagged_new(self):
         import tempfile
 
@@ -3146,7 +3166,7 @@ class LanguagePageTests(unittest.TestCase):
         old = next(row for row in rows if "Old one" in row)
         self.assertIn('<span class="new-tag">new</span>', fresh)
         self.assertNotIn("new-tag", old)
-        self.assertIn("in 1 active Rust project, 1 opened in the last 7 days. Updated", page)
+        self.assertIn("in 1 active Rust project, 2 with no comments yet, 1 opened in the last 7 days. Updated", page)
         self.assertIn('opened <time datetime="2026-11-28">2 days ago</time>', fresh)
         self.assertIn('opened <time datetime="2026-11-10">2 weeks ago</time>', old)
 
@@ -3395,7 +3415,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn(
             'property="og:description" content="1 open, unclaimed good first issue in C++ from 1 active project.', page
         )
-        self.assertIn("newcomers in 1 active C++ project, 1 opened in the last 7 days.", page)
+        self.assertIn("newcomers in 1 active C++ project, 1 with no comments yet, 1 opened in the last 7 days.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
         self.assertNotIn("Hard one", page)
         data = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])

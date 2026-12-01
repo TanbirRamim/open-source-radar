@@ -1436,6 +1436,8 @@ def _write_beginner_page(
     generated = dt.datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
     week_ago = (generated - dt.timedelta(days=7)).date().isoformat()
     fresh = sum(issue["created"] >= week_ago for issue in items)
+    # Nobody has replied yet, so these are the least likely to be taken already.
+    quiet = sum(not issue.get("comments") for issue in items)
     description = html.escape(
         f"{len(items)} open, unclaimed good first {issue_word} in {label} from {projects} active {project_word}. "
         "Updated twice a day.",
@@ -1530,6 +1532,7 @@ def _write_beginner_page(
         f"      <h1>Beginner {name} issues</h1>",
         f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
         f"active {name} {project_word}"
+        + (f", {quiet} with no comments yet" if quiet else "")
         + (f", {fresh} opened in the last 7 days" if fresh else "")
         + f". Updated {updated_time(generated_at)}.</p>",
         f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
