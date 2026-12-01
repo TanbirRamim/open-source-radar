@@ -1534,7 +1534,7 @@ def _write_beginner_page(
         f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
         f"active {name} {project_word}"
         + (f", {fresh} opened in the last 7 days" if fresh else "")
-        + f". Updated {updated} UTC.</p>",
+        + f'. Updated <time datetime="{html.escape(generated_at, quote=True)}">{updated} UTC</time>.</p>',
         f'      <p><a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · '
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
         + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'
