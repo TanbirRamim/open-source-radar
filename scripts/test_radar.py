@@ -3413,7 +3413,7 @@ class LanguagePageTests(unittest.TestCase):
             '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/beginner/cpp/">', page
         )
         self.assertIn(
-            'property="og:description" content="1 open, unclaimed good first issue in C++ from 1 active project.', page
+            'property="og:description" content="1 open, unclaimed good first issue from 1 active C++ project.', page
         )
         self.assertIn("newcomers in 1 active C++ project, 1 with no comments yet, 1 opened in the last 7 days.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
@@ -3450,6 +3450,9 @@ class GsocPageTests(unittest.TestCase):
         self.assertNotIn("Hard", page)
         self.assertNotIn("RSS feed", page)
         self.assertIn('<a href="../../">Open Source Radar</a>', page)
+        self.assertIn('<span aria-current="page">Google Summer of Code</span></nav>', page)
+        self.assertIn("<h1>Beginner Google Summer of Code issues</h1>", page)
+        self.assertIn("good first issue from 1 active Google Summer of Code project.", page)
         self.assertIn('<a href="gsoc/">Projects from recent GSoC orgs <span class="muted">1 issue</span></a>', hub)
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/gsoc/</loc>", sitemap)
         self.assertIn(f"<loc>{radar.SITE_URL}beginner/</loc>", sitemap)
