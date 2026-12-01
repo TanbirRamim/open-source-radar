@@ -1143,8 +1143,10 @@ class ShortTitleTests(unittest.TestCase):
         self.assertEqual(radar._short_title("x" * radar.BEGINNER_TITLE_MAX), "x" * radar.BEGINNER_TITLE_MAX)
 
     def test_a_long_title_is_cut_at_a_word_boundary(self):
-        # 30 words of 4 letters: the first 99 characters end inside word 20, so 19 words are kept.
-        self.assertEqual(radar._short_title("word " * 30), "word " * 18 + "word…")
+        # 30 words of 4 letters: the first 99 characters end exactly at the end of word 20, so it stays.
+        self.assertEqual(radar._short_title("word " * 30), "word " * 19 + "word…")
+        # Shift by one character and the cut lands inside word 20, which is dropped.
+        self.assertEqual(radar._short_title("x" + "word " * 30), "x" + "word " * 18 + "word…")
 
     def test_punctuation_left_at_the_cut_is_dropped(self):
         title = "x" * 90 + ", (" + "y" * 20

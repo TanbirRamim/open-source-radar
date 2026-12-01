@@ -1396,7 +1396,8 @@ def _short_title(title: str) -> str:
     if len(title) <= BEGINNER_TITLE_MAX:
         return title
     cut = title[: BEGINNER_TITLE_MAX - 1]
-    if " " in cut:
+    # Only back up to a space when the cut lands mid-word, so a word that ends right at the limit stays.
+    if " " in cut and title[BEGINNER_TITLE_MAX - 1] != " ":
         cut = cut[: cut.rindex(" ")]
     return cut.rstrip(" ,;:-(") + "…"
 
