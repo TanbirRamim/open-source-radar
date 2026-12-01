@@ -2879,6 +2879,7 @@ class StatsArchiveTests(unittest.TestCase):
         self.assertEqual(months, ["2026-12", "2027-01"])
         self.assertIn("State of beginner issues, January 2027", page)
         self.assertIn("2 free beginner issues (+1 since December 2026)", page)
+        self.assertIn('Taken <time datetime="2027-01-03T10:00:00Z">2027-01-03 10:00 UTC</time>.', page)
         self.assertLess(latest.index("2027-01/"), latest.index("2026-12/"))
 
     def test_month_is_written_once_and_compared_with_the_month_before(self):

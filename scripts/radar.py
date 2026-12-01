@@ -2037,8 +2037,7 @@ def render_stats_archive() -> list[str]:
             '    <section class="hero">',
             f"      <h1>{html.escape(title)}</h1>",
             f'      <p class="lede">The {html.escape(label)} snapshot, kept as it was.</p>',
-            f'      <p class="muted">Taken <time datetime="{html.escape(snap["generated_at"], quote=True)}">'
-            f"{snap['generated_at'][:16].replace('T', ' ')} UTC</time>.</p>",
+            f'      <p class="muted">Taken {updated_time(snap["generated_at"])}.</p>',
             '      <p><a href="../">Latest numbers</a> · <a href="../../">Search the issues</a></p>',
             "    </section>",
             "    <ul>",
