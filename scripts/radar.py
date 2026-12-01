@@ -1250,6 +1250,13 @@ SITE_URL = "https://tanbirramim.github.io/open-source-radar/"
 LANGUAGE_PAGE_LIMIT = 50
 
 
+def _comment_words(count: int) -> str:
+    """'no comments yet', '1 comment' or 'N comments', so newcomers can spot untouched issues."""
+    if not count:
+        return "no comments yet"
+    return "1 comment" if count == 1 else f"{count} comments"
+
+
 def render_language_pages(
     languages: dict[str, str],
     repositories: dict[str, Any],
@@ -1394,7 +1401,8 @@ def _write_beginner_page(
         )
         + f">{html.escape(_short_title(issue['title']))}</a> "
         f'<span class="muted">{html.escape(issue["repo"])}, opened '
-        f'<time datetime="{issue["created"]}">{_age_words(issue["created"], generated.date())}</time></span>'
+        f'<time datetime="{issue["created"]}">{_age_words(issue["created"], generated.date())}</time>, '
+        f"{_comment_words(issue.get('comments', 0))}</span>"
         + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")
         + "</li>"
         for issue in items[:LANGUAGE_PAGE_LIMIT]

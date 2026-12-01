@@ -2943,6 +2943,29 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn('opened <time datetime="2026-11-28">2 days ago</time>', fresh)
         self.assertIn('opened <time datetime="2026-11-10">2 weeks ago</time>', old)
 
+    def test_rows_show_comment_count(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-20",
+                "title": t,
+                "url": f"https://x/{n}",
+                "comments": c,
+            }
+            for n, (t, c) in enumerate([("Quiet", 0), ("Single", 1), ("Busy", 7)])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        rows = {t: next(line for line in page.splitlines() if f">{t}</a>" in line) for t in ("Quiet", "Single", "Busy")}
+        self.assertIn("</time>, no comments yet</span>", rows["Quiet"])
+        self.assertIn("</time>, 1 comment</span>", rows["Single"])
+        self.assertIn("</time>, 7 comments</span>", rows["Busy"])
+
     def test_truncated_page_says_how_many_are_shown(self):
         import tempfile
 
