@@ -989,6 +989,7 @@ def render_language_feeds(
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{feed_url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
         # Apply the light/dark choice saved by the main site, like site/index.html does.
         "  <script>",
@@ -1248,6 +1249,13 @@ def render(config: dict[str, Any]) -> None:
 
 
 SITE_URL = "https://tanbirramim.github.io/open-source-radar/"
+# Size and alt text of assets/og.png, so link previews render the large card
+# straight away on every generated page (the home page has these too).
+OG_IMAGE_META = (
+    '  <meta property="og:image:width" content="1280">',
+    '  <meta property="og:image:height" content="640">',
+    '  <meta property="og:image:alt" content="Open Source Radar: find an open source issue you can start today.">',
+)
 
 
 LANGUAGE_PAGE_LIMIT = 50
@@ -1451,6 +1459,7 @@ def _write_beginner_page(
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
         *(
             [
@@ -1569,6 +1578,7 @@ def render_beginner_hub(
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
@@ -1709,6 +1719,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         '  <meta property="og:type" content="article">',
         f'  <meta property="og:url" content="{url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
         '  <link rel="alternate" type="application/json" href="stats.json">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
@@ -1925,6 +1936,7 @@ def render_stats_archive() -> list[str]:
             '  <meta property="og:type" content="article">',
             f'  <meta property="og:url" content="{url}">',
             f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+            *OG_IMAGE_META,
             '  <meta name="twitter:card" content="summary_large_image">',
             '  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">',
             '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',

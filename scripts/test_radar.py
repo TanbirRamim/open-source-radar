@@ -3011,6 +3011,19 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn('<meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">', page)
         self.assertIn('<link rel="manifest" href="../../manifest.webmanifest">', page)
 
+    def test_static_pages_describe_the_share_image(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": "One", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<meta property="og:image:width" content="1280">', page)
+        self.assertIn('<meta property="og:image:height" content="640">', page)
+        self.assertIn('<meta property="og:image:alt" content="Open Source Radar:', page)
+        self.assertLess(page.index('property="og:image"'), page.index("og:image:width"))
+
     def test_breadcrumb_links_back_above_the_list(self):
         import tempfile
 
