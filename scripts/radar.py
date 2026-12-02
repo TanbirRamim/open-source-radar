@@ -1731,6 +1731,7 @@ def _write_beginner_page(
         f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a>'
         f" · {radar_star_link()}</p>",
         "  </main>",
+        *AGE_HINT_SCRIPT,
         "</body>",
         "</html>",
         "",
@@ -1875,7 +1876,14 @@ def render_beginner_hub(
             *links([("gsoc/", "Projects from recent GSoC orgs", gsoc_count)]),
             "    </ul>",
         ]
-    page += [f'    <p class="muted">{radar_star_link()}</p>', "  </main>", "</body>", "</html>", ""]
+    page += [
+        f'    <p class="muted">{radar_star_link()}</p>',
+        "  </main>",
+        *AGE_HINT_SCRIPT,
+        "</body>",
+        "</html>",
+        "",
+    ]
     path = ROOT / "site" / "beginner" / "index.html"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(page), encoding="utf-8")
