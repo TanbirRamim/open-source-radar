@@ -91,7 +91,7 @@ git rebase upstream/main
 git push --force-with-lease
 ```
 
-[অধ্যায় ৫](../05-first-pull-request.md) (English) দেখুন।
+[অধ্যায় ৫](05-first-pull-request.md) দেখুন।
 
 <a id="my-pr-was-closed-without-merging-did-i-do-something-wrong"></a>
 ### আমার PR merge না হয়েই বন্ধ হয়ে গেছে। আমি কি কিছু ভুল করেছি?

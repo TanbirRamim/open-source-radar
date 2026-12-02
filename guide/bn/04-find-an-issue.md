@@ -64,4 +64,4 @@ is:issue is:open no:assignee -linked:pr label:"good first issue" language:python
 - [ ] আমি সমস্যাটি reproduce করেছি, অথবা জানি পরিবর্তনটি ঠিক কোথায় হবে।
 - [ ] Maintainer-রা পদ্ধতিটি নিয়ে আর বিতর্ক করছেন না।
 
-পরবর্তী: [Your first pull request, step by step](../05-first-pull-request.md)
+পরবর্তী: [আপনার প্রথম pull request, ধাপে ধাপে](05-first-pull-request.md)
