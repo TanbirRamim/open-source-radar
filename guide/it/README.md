@@ -19,6 +19,7 @@ Un percorso pratico da «Voglio contribuire» a «La mia pull request è stata u
 
 Può esserti utile anche:
 
+- [Domande frequenti per chi inizia](faq.md): come prendere in carico una issue, cosa fare se nessuno risponde, CLA e DCO, e i merge conflict.
 - [Glossario](glossary.md): fork, upstream, rebase, squash, CI, DCO e gli altri termini, spiegati in una riga ciascuno.
 
 Vuoi contribuire alla traduzione? Consulta le [issue aperte](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+Italian).
