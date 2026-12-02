@@ -93,7 +93,7 @@ Open Source Radar fixes the first part with data and the second part with a guid
 
 Plus a [glossary](guide/glossary.md) and [quickstarts for 32 languages](languages/README.md).
 
-The guide is also translated: [Español](guide/es/README.md) and [Português](guide/pt-BR/README.md) (all chapters), [हिंदी](guide/hi/README.md) (most chapters), [বাংলা](guide/bn/README.md), [Italiano](guide/it/README.md), [Tiếng Việt](guide/vi/README.md), [Polski](guide/pl/README.md), [العربية](guide/ar/README.md) and [Srpski](guide/sr/README.md) (in progress).
+The guide is also translated: [Español](guide/es/README.md) and [Português](guide/pt-BR/README.md) (all chapters), [हिंदी](guide/hi/README.md) (most chapters), [বাংলা](guide/bn/README.md), [Italiano](guide/it/README.md), [Tiếng Việt](guide/vi/README.md), [Polski](guide/pl/README.md), [العربية](guide/ar/README.md), [Srpski](guide/sr/README.md) and [עברית](guide/he/README.md) (in progress).
 
 ## How issues are selected
 
