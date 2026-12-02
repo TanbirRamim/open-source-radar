@@ -950,6 +950,19 @@ class IssueTableTests(unittest.TestCase):
         self.assertIn("[Fix docs](https://github.com/owner/repo/issues/1)", result)
         self.assertNotIn(":memo:", result)
 
+    def test_shortcode_drop_keeps_pipes_escaped(self):
+        # The shortcode goes first, then md_escape, so a pipe after it can't split the row.
+        self.single_issue[0]["title"] = ":bug: :sparkles: Fix | bug"
+        result = radar.issue_table(self.single_issue, self.repositories, 5)
+        self.assertIn(r"[Fix \| bug](https://github.com/owner/repo/issues/1)", result)
+        self.assertNotIn(":sparkles:", result)
+
+    def test_title_that_is_only_a_shortcode_is_kept(self):
+        # Dropping it would leave an empty link, so _display_title falls back to the raw title.
+        self.single_issue[0]["title"] = ":tada:"
+        result = radar.issue_table(self.single_issue, self.repositories, 5)
+        self.assertIn("[:tada:](https://github.com/owner/repo/issues/1)", result)
+
     def test_limit_cuts_rows(self):
         issues = [
             {
