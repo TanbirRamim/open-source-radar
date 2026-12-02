@@ -2422,6 +2422,15 @@ class FeedIndexStaleNoteTests(unittest.TestCase):
         self.assertEqual(radar.STALE_AFTER_DAYS, 2)
         self.assertEqual(radar.STALE_NOTE, "This data may be out of date.")
 
+    def test_limit_and_note_match_the_main_site_footer(self):
+        # The main site keeps its own copy in app.js and i18n.js, so a change to one must reach the other.
+        assets = Path(__file__).resolve().parent.parent / "site" / "assets"
+        app_js = (assets / "app.js").read_text(encoding="utf-8")
+        i18n_js = (assets / "i18n.js").read_text(encoding="utf-8")
+        self.assertIn(f"const STALE_AFTER_MS = {radar.STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;", app_js)
+        english_notes = re.findall(r'"footer\.stale": ("[^"]*")', i18n_js)
+        self.assertIn(json.dumps(radar.STALE_NOTE), english_notes)
+
     @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
     def test_fresh_data_gets_no_warning(self):
         index_html = self.render_index()
