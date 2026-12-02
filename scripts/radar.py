@@ -990,9 +990,11 @@ STALE_NOTE_SCRIPT = [
     "  </script>",
 ]
 
-# The feed index shows only the date; how old it is can only be computed in the browser. Like
+# The feed index and the beginner pages show only the date; how old it is can only be computed
+# in the browser. It reads the first <time datetime> inside <main>, so on every page that uses it
+# the Updated stamp has to come before any other <time> (the tests pin that). Like
 # STALE_NOTE_SCRIPT this keeps the generated HTML identical for the same generated_at, and it
-# recomputes so a feed page left open in a tab does not keep saying "5 hours ago" all day.
+# recomputes so a page left open in a tab does not keep saying "5 hours ago" all day.
 AGE_HINT_SCRIPT = [
     '  <script id="age-hint">',
     "    (function () {",
@@ -1731,6 +1733,7 @@ def _write_beginner_page(
         f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a>'
         f" · {radar_star_link()}</p>",
         "  </main>",
+        *AGE_HINT_SCRIPT,
         "</body>",
         "</html>",
         "",
@@ -1875,7 +1878,14 @@ def render_beginner_hub(
             *links([("gsoc/", "Projects from recent GSoC orgs", gsoc_count)]),
             "    </ul>",
         ]
-    page += [f'    <p class="muted">{radar_star_link()}</p>', "  </main>", "</body>", "</html>", ""]
+    page += [
+        f'    <p class="muted">{radar_star_link()}</p>',
+        "  </main>",
+        *AGE_HINT_SCRIPT,
+        "</body>",
+        "</html>",
+        "",
+    ]
     path = ROOT / "site" / "beginner" / "index.html"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(page), encoding="utf-8")

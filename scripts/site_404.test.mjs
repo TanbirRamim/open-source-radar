@@ -20,6 +20,15 @@ test("404 page links resolve to real site files", () => {
   assert.ok(page.includes('href="/open-source-radar/beginner/"'));
 });
 
+test("404 page offers the star link, styled like the other pages", () => {
+  // same class and label as radar_star_link() in scripts/radar.py
+  assert.ok(
+    page.includes(
+      '<a class="star-link" href="https://github.com/TanbirRamim/open-source-radar" aria-label="Star Open Source Radar on GitHub">Star on GitHub</a>',
+    ),
+  );
+});
+
 test("404 page is not indexed", () => {
   assert.match(page, /<meta name="robots" content="noindex">/);
 });

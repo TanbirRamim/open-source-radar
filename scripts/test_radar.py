@@ -3282,6 +3282,38 @@ class SectionHeadingTests(unittest.TestCase):
         self.assertEqual(heading.count('"'), 8)
 
 
+class BeginnerAgeHintTests(unittest.TestCase):
+    """Beginner pages carry the feed index's age hint, and it reads the Updated time."""
+
+    GENERATED_AT = "2026-11-30T10:00:00+00:00"
+
+    def fixtures(self):
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-20", "title": "T", "url": "https://x/a"}]
+        return issues, {"a/b": {"language": "Python", "buckets": []}}
+
+    def first_time_in_main(self, page: str) -> str:
+        match = re.search(r'<main.*?<time datetime="([^"]+)"', page, re.DOTALL)
+        self.assertIsNotNone(match, "no <time> in main")
+        return match.group(1)
+
+    def render(self) -> tuple[str, str]:
+        issues, repos = self.fixtures()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar._write_beginner_page("beginner/python/", "Python", issues, None, "python.xml", self.GENERATED_AT)
+            radar.render_beginner_hub({"python": "Python"}, {}, repos, issues, self.GENERATED_AT)
+            root = Path(tmp) / "site" / "beginner"
+            return (
+                (root / "python" / "index.html").read_text(encoding="utf-8"),
+                (root / "index.html").read_text(encoding="utf-8"),
+            )
+
+    def test_the_hint_runs_against_the_updated_time(self):
+        page, hub = self.render()
+        for html_text, label in ((page, "language page"), (hub, "hub")):
+            self.assertIn('id="age-hint"', html_text, label)
+            self.assertEqual(self.first_time_in_main(html_text), self.GENERATED_AT, label)
+
+
 class BeginnerHubTests(unittest.TestCase):
     def test_empty_beginner_page_is_not_written(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
