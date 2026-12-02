@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { claimActivity, findCommand, isStale } from "./claims_command.mjs";
+import { claimActivity, claimedReply, findCommand, isStale } from "./claims_command.mjs";
 
 test("findCommand recognizes claim commands on unquoted lines", () => {
   assert.equal(findCommand("/claim"), "/claim");
@@ -99,4 +99,11 @@ test("findCommand finds the command anywhere in a line", () => {
   assert.equal(findCommand("can't finish it, sorry /unclaim"), "/unclaim");
   assert.equal(findCommand("I'd like this (/claim)"), "/claim");
   assert.equal(findCommand("just type `/claim` to take it"), undefined);
+});
+
+test("claimedReply assigns plainly and keeps the star line optional", () => {
+  const text = claimedReply("octocat", 7);
+  assert.match(text, /^It's yours, @octocat!/);
+  assert.match(text, /in 7 days/);
+  assert.ok(text.includes("a star helps the next beginner find it too. Totally optional."));
 });

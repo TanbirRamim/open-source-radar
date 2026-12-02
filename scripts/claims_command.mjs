@@ -41,3 +41,11 @@ export const claimActivity = (comments, events, claimers) => [
     .filter((e) => e.event === "assigned" && claimers.includes(e.assignee?.login))
     .map((e) => Date.parse(e.created_at)),
 ];
+
+// The reply when a claim goes through. The star line is a soft aside, never a condition.
+export const claimedReply = (user, staleDays) =>
+  `It's yours, @${user}! No need to wait for anything else, go ahead and open a PR when you're ready ` +
+  `(draft PRs are welcome). If you get stuck, ask here. ` +
+  `If there's no PR or update in ${staleDays} days the issue frees up for someone else, ` +
+  `and \`/unclaim\` hands it back any time. ` +
+  `(And if Radar helped you find this, a star helps the next beginner find it too. Totally optional.)`;
