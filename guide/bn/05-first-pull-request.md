@@ -91,7 +91,7 @@ Fixes #1234
 - প্রথম লাইন: ছোট সারসংক্ষেপ, প্রায়ই শুরুতে এলাকার নাম বা [Conventional Commits](https://www.conventionalcommits.org)-এর `fix:` বা `docs:`-এর মতো type থাকে।
 - Body: কী ভুল ছিল এবং এই পরিবর্তন কেন সেটি ঠিক করে।
 - `Fixes #1234` লিখলে PR merge হওয়ার সঙ্গে সঙ্গে issue-টি নিজে থেকে বন্ধ হয়ে যায়।
-- প্রজেক্টে DCO sign-off লাগলে `git commit -s` ব্যবহার করুন (অধ্যায় ৬ দেখুন)।
+- প্রজেক্টে DCO sign-off লাগলে `git commit -s` ব্যবহার করুন ([অধ্যায় ৬](06-rules-before-you-start.md) দেখুন)।
 
 ## 9. Push করুন এবং pull request খুলুন
 
@@ -100,7 +100,7 @@ git push -u origin fix-empty-username
 gh pr create --repo OWNER/REPO --fill   # অথবা git যে link ছাপে, সেটি browser-এ খুলুন
 ```
 
-প্রজেক্টে pull request template থাকলে সেটি পূরণ করুন। ভালো বিবরণ কেমন হয়, তা অধ্যায় ৭-এ আছে। সংক্ষেপে: কী ভুল ছিল, আপনি কী বদলেছেন, কীভাবে test করেছেন এবং কোন issue-টি ঠিক হলো।
+প্রজেক্টে pull request template থাকলে সেটি পূরণ করুন। ভালো বিবরণ কেমন হয়, তা [অধ্যায় ৭](07-communication.md)-এ আছে। সংক্ষেপে: কী ভুল ছিল, আপনি কী বদলেছেন, কীভাবে test করেছেন এবং কোন issue-টি ঠিক হলো।
 
 ## 10. আপনার branch আপডেট রাখুন
 
