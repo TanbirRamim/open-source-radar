@@ -46,3 +46,8 @@ test("the hint is appended to the footer only when there is one", () => {
   assert.match(app, /if \(age\) updated\.append\(` \(\$\{age\}\)`\);/);
   assert.doesNotMatch(app, /updated\.textContent \+=/);
 });
+
+test("the visible hint and the hover title share one dataAge, so they never disagree", () => {
+  assert.equal(app.match(/function dataAge\(/g)?.length, 1);
+  assert.match(app, /time\.title = `\$\{exact\} UTC \(\$\{dataAge\(isoDate\)\}\)`;/);
+});
