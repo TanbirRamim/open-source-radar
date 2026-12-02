@@ -159,6 +159,15 @@
     element.replaceChildren(text.slice(0, at), time, text.slice(at + DATE_MARK.length).replaceAll(DATE_MARK, dateText));
   }
 
+  // Put "(5 hours ago)" right after the date, wherever the translation puts {date}. Without a
+  // <time> element (broken generated_at) the hint goes at the end instead.
+  function addAgeHint(element, age) {
+    const hint = ` (${age})`;
+    const time = element.querySelector("time");
+    if (time) time.after(hint);
+    else element.append(hint);
+  }
+
   // The refresh runs twice a day, so data older than 2 days means a run failed.
   // A missing or broken generated_at gives no warning instead of a wrong one.
   const STALE_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
@@ -724,9 +733,8 @@
       timeZone: "UTC",
     }));
 
-    // append keeps the <time> element that setUpdated built.
     const age = dataAge(data.generated_at);
-    if (age) updated.append(` (${age})`);
+    if (age) addAgeHint(updated, age);
     if (isStale(data.generated_at)) {
       const note = document.createElement("strong");
       note.className = "stale-note";
