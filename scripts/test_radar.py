@@ -3152,6 +3152,17 @@ class StatsAgeHintTests(unittest.TestCase):
         first = re.search(r'<main.*?<time datetime="([^"]+)"', page, re.DOTALL)
         self.assertEqual(first.group(1), "2026-11-08T10:00:00Z")
 
+    def test_monthly_snapshots_have_no_hint(self):
+        # an archive is "kept as it was"; "(23 days ago)" after its Taken date would only add noise
+        repositories = {"a/b": {"language": "Go", "external_prs": {}}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-01"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_stats_page(repositories, issues, "2026-11-08T10:00:00Z")
+            self.assertEqual(radar.render_stats_archive(), ["2026-11"])
+            archive = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Taken <time", archive)
+        self.assertNotIn('id="age-hint"', archive)
+
 
 class StatsArchiveTests(unittest.TestCase):
     def test_month_label_formats_year_boundaries(self):
