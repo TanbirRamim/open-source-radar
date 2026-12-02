@@ -961,6 +961,22 @@ STALE_NOTE_SCRIPT = [
     "  </script>",
 ]
 
+AGE_HINT_SCRIPT = [
+    '  <script id="data-age">',
+    "    (function () {",
+    '      var time = document.querySelector("main time[datetime]");',
+    '      if (!time) return;',
+    "      var minutes = Math.floor((Date.now() - Date.parse(time.dateTime)) / 60000);",
+    "      if (isNaN(minutes)) return;",
+    '      var text = minutes < 1 ? "this minute" : minutes < 60 ? minutes + " minute" + (minutes === 1 ? "" : "s") + " ago" : minutes < 1440 ? Math.floor(minutes / 60) + " hour" + (Math.floor(minutes / 60) === 1 ? "" : "s") + " ago" : Math.floor(minutes / 1440) + " day" + (Math.floor(minutes / 1440) === 1 ? "" : "s") + " ago";',
+    '      var hint = document.createElement("span");',
+    '      hint.className = "age-hint";',
+    '      hint.textContent = " (" + text + ")";',
+    '      time.after(hint);',
+    "    })();",
+    "  </script>",
+]
+
 
 def render_language_feeds(
     languages: dict[str, str],
@@ -1112,6 +1128,7 @@ def render_language_feeds(
         [
             "      </ul>",
             f"      <p>Updated {updated_time(generated_at)}.</p>",
+            *AGE_HINT_SCRIPT,
             "    </section>",
             *STALE_NOTE_SCRIPT,
             '    <p><a href="../">← Back to Open Source Radar</a></p>',

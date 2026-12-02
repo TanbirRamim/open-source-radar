@@ -2091,6 +2091,9 @@ class LanguageFeedTests(unittest.TestCase):
 
                 feed = Path(tmp) / "site" / "feeds" / "python.xml"
                 self.assertTrue(feed.exists())
+                index = (Path(tmp) / "site" / "feeds" / "index.html").read_text(encoding="utf-8")
+                self.assertIn('id="data-age"', index)
+                self.assertIn('className = "age-hint"', index)
 
                 root = ET.parse(feed).getroot()
                 atom_link = root.find(f"./channel/{{{radar.ATOM_NAMESPACE}}}link")
