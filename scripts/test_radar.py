@@ -3559,7 +3559,7 @@ class GsocPageTests(unittest.TestCase):
         issues = [
             {"repo": f"{repo}", "level": "beginner", "created": "2026-11-07", "title": f"T{n}", "url": f"u{n}"}
             for n, repo in enumerate(
-                ["FreeCAD/FreeCAD", "apache/kyuubi", "apache/airflow", "FreeCAD/x", "apache/kafka", "zulip/zulip"]
+                ["FreeCAD/FreeCAD", "apache/kyuubi", "apache/airflow", "freecad/x", "Apache/kafka", "zulip/zulip"]
             )
         ]
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):

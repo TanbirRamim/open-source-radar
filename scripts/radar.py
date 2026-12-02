@@ -1374,11 +1374,13 @@ def render_gsoc_page(
     wanted = {owner.lower() for owner in owners}
     items = [i for i in issues if i["level"] == "beginner" and i["repo"].split("/")[0].lower() in wanted]
     stars = {name: repo["stars"] for name, repo in (repositories or {}).items() if "stars" in repo}
-    per_owner: dict[str, int] = {}
+    # Owners match case-insensitively above, so count them that way too: "apache/a" and "Apache/b"
+    # are one org, shown with the spelling of its first issue.
+    per_owner: dict[str, list] = {}
     for item in items:
         owner = item["repo"].split("/")[0]
-        per_owner[owner] = per_owner.get(owner, 0) + 1
-    orgs = sorted(per_owner.items(), key=lambda pair: (-pair[1], pair[0].lower()))
+        per_owner.setdefault(owner.lower(), [owner, 0])[1] += 1
+    orgs = sorted(((name, count) for name, count in per_owner.values()), key=lambda p: (-p[1], p[0].lower()))
     if not _write_beginner_page(
         "beginner/gsoc/", "Google Summer of Code", items, None, None, generated_at, stars=stars, orgs=orgs
     ):
