@@ -171,11 +171,15 @@
     else element.append(hint);
   }
 
-  // Recomputed, not frozen at load: the page can sit in a tab for hours.
+  // Recomputed, not frozen at load: the page can sit in a tab for hours. The hover title on the
+  // date carries the same age, so it is refreshed too.
   function refreshAgeHint(element, isoDate) {
-    const hint = element.querySelector(".age-hint");
     const age = dataAge(isoDate);
-    if (hint && age) hint.textContent = ` (${age})`;
+    if (!age) return;
+    const hint = element.querySelector(".age-hint");
+    if (hint) hint.textContent = ` (${age})`;
+    const time = element.querySelector("time");
+    if (time) time.title = time.title.replace(/\([^()]*\)$/, `(${age})`);
   }
 
   // The refresh runs twice a day, so data older than 2 days means a run failed.
@@ -744,8 +748,10 @@
     }));
 
     const age = dataAge(data.generated_at);
-    if (age) addAgeHint(updated, age);
-    setInterval(() => refreshAgeHint(updated, data.generated_at), 60 * 1000);
+    if (age) {
+      addAgeHint(updated, age);
+      setInterval(() => refreshAgeHint(updated, data.generated_at), 60 * 1000);
+    }
     if (isStale(data.generated_at)) {
       const note = document.createElement("strong");
       note.className = "stale-note";
