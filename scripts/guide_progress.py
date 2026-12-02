@@ -22,6 +22,7 @@ NATIVE = {
     "ar": "العربية (Arabic)",
     "bn": "বাংলা (Bengali)",
     "es": "Español (Spanish)",
+    "he": "עברית (Hebrew)",
     "hi": "हिंदी (Hindi)",
     "it": "Italiano (Italian)",
     "pl": "Polski (Polish)",

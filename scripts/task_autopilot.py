@@ -31,6 +31,7 @@ LANGUAGES = {
     "de": "German",
     "es": "Spanish",
     "fr": "French",
+    "he": "Hebrew",
     "hi": "Hindi",
     "id": "Indonesian",
     "it": "Italian",
