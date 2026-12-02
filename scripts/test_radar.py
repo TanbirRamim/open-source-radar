@@ -1227,6 +1227,36 @@ class CommentWordsTests(unittest.TestCase):
         self.assertEqual(radar._comment_words(None), "no comments yet")
 
 
+class DisplayTitleTests(unittest.TestCase):
+    def test_leading_emoji_shortcodes_are_dropped(self):
+        self.assertEqual(radar._display_title(":memo: Fix docs"), "Fix docs")
+        self.assertEqual(radar._display_title(":bug: :fire:  Crash   on start"), "Crash on start")
+
+    def test_shortcodes_elsewhere_and_titles_of_only_a_shortcode_are_kept(self):
+        self.assertEqual(radar._display_title("Fix :memo: rendering"), "Fix :memo: rendering")
+        self.assertEqual(radar._display_title("Ratio 1:2: wrong"), "Ratio 1:2: wrong")
+        self.assertEqual(radar._display_title(":memo:"), ":memo:")
+
+    def test_the_beginner_page_shows_the_title_without_the_shortcode(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-20",
+                "title": ":memo: Fix docs",
+                "url": "https://x/1",
+            }
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<a href="https://x/1">Fix docs</a>', page)
+        self.assertNotIn(":memo:", page)
+
+
 class SafetyTests(unittest.TestCase):
     config: ClassVar[dict] = {"exclude": {"repositories": ["Some/Repo", "whole-org/*"]}}
 

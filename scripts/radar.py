@@ -1401,9 +1401,20 @@ def _age_words(created: str, today: dt.date) -> str:
 BEGINNER_TITLE_MAX = 100
 
 
+# GitHub shortcodes such as ":memo: " at the start of a title. GitHub draws them as emoji, but the
+# pages would print the raw code, so they are dropped.
+_LEADING_SHORTCODES = re.compile(r"^(?::[a-z0-9_+-]+:\s+)+")
+
+
+def _display_title(title: str) -> str:
+    """The title as the beginner pages show it: spaces collapsed, leading emoji shortcodes dropped."""
+    title = " ".join(title.split())
+    return _LEADING_SHORTCODES.sub("", title) or title
+
+
 def _short_title(title: str) -> str:
     """Cut titles over BEGINNER_TITLE_MAX chars at a word boundary so one row doesn't fill the screen."""
-    title = " ".join(title.split())
+    title = _display_title(title)
     if len(title) <= BEGINNER_TITLE_MAX:
         return title
     cut = title[: BEGINNER_TITLE_MAX - 1]
@@ -1473,8 +1484,8 @@ def _write_beginner_page(
     rows = [
         f'      <li><a href="{html.escape(issue["url"], quote=True)}"'
         + (
-            f' title="{html.escape(" ".join(issue["title"].split()), quote=True)}"'
-            if _short_title(issue["title"]) != " ".join(issue["title"].split())
+            f' title="{html.escape(_display_title(issue["title"]), quote=True)}"'
+            if _short_title(issue["title"]) != _display_title(issue["title"])
             else ""
         )
         + f">{_title_html(_short_title(issue['title']))}</a> "
@@ -1507,7 +1518,7 @@ def _write_beginner_page(
             "@type": "ItemList",
             "numberOfItems": len(items),
             "itemListElement": [
-                {"@type": "ListItem", "position": n, "url": issue["url"], "name": issue["title"]}
+                {"@type": "ListItem", "position": n, "url": issue["url"], "name": _display_title(issue["title"])}
                 for n, issue in enumerate(items[:LANGUAGE_PAGE_LIMIT], 1)
             ],
         },
