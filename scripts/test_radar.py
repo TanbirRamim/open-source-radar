@@ -4,6 +4,8 @@ import datetime as dt
 import io
 import json
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -2369,6 +2371,74 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual(items[0].findtext("title"), title)
             finally:
                 radar.ROOT = original_root
+
+
+class FeedIndexStaleNoteTests(unittest.TestCase):
+    """The feed index is static, so a script in the page compares its build time with the browser's now."""
+
+    GENERATED_AT = "2026-10-04T12:00:00+00:00"
+    DAY_MS = 24 * 60 * 60 * 1000
+
+    def render_index(self, generated_at=GENERATED_AT) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            original_root = radar.ROOT
+            radar.ROOT = Path(tmp)
+            try:
+                radar.render_language_feeds({"Python": "python"}, {}, [], generated_at, {"topics": {}})
+                return (Path(tmp) / "site" / "feeds" / "index.html").read_text(encoding="utf-8")
+            finally:
+                radar.ROOT = original_root
+
+    def stale_script(self, index_html: str) -> str:
+        match = re.search(r'<script id="stale-check">(.*?)</script>', index_html, re.DOTALL)
+        self.assertIsNotNone(match, "the stale check script is missing from the feed index")
+        return match.group(1)
+
+    def run_stale_script(self, index_html: str, now_ms: int) -> list[str]:
+        """Run the page script in node with a fake page and a browser clock set to now_ms."""
+        script = self.stale_script(index_html)
+        datetime_attr = re.search(r'<time datetime="([^"]*)"', index_html).group(1)
+        harness = (
+            "const added = [];"
+            f"const time = {{ getAttribute: () => {json.dumps(datetime_attr)}, "
+            "parentNode: { append: (...parts) => added.push(...parts.map((part) => part.textContent || part)) } };"
+            "const document = { querySelector: () => time, createElement: () => ({}) };"
+            f"Date = {{ parse: Date.parse, now: () => {now_ms} }};"
+            f"{script}\nconsole.log(JSON.stringify(added));"
+        )
+        result = subprocess.run(["node", "-e", harness], capture_output=True, text=True, check=True)
+        return json.loads(result.stdout)
+
+    def generated_ms(self) -> int:
+        return int(dt.datetime.fromisoformat(self.GENERATED_AT).timestamp() * 1000)
+
+    def test_index_is_the_same_for_the_same_generated_at(self):
+        self.assertEqual(self.render_index(), self.render_index())
+
+    def test_script_reads_the_limit_and_note_from_the_constants(self):
+        script = self.stale_script(self.render_index())
+        self.assertIn(f"var staleAfterMs = {radar.STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;", script)
+        self.assertIn(json.dumps(radar.STALE_NOTE), script)
+        self.assertEqual(radar.STALE_AFTER_DAYS, 2)
+        self.assertEqual(radar.STALE_NOTE, "This data may be out of date.")
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
+    def test_fresh_data_gets_no_warning(self):
+        index_html = self.render_index()
+        built = self.generated_ms()
+        self.assertEqual(self.run_stale_script(index_html, built), [])
+        self.assertEqual(self.run_stale_script(index_html, built + 12 * 60 * 60 * 1000), [])
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
+    def test_exactly_two_days_old_gets_no_warning(self):
+        self.assertEqual(self.run_stale_script(self.render_index(), self.generated_ms() + 2 * self.DAY_MS), [])
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
+    def test_more_than_two_days_old_gets_a_warning(self):
+        index_html = self.render_index()
+        built = self.generated_ms()
+        self.assertEqual(self.run_stale_script(index_html, built + 2 * self.DAY_MS + 1), [" ", radar.STALE_NOTE])
+        self.assertEqual(self.run_stale_script(index_html, built + 10 * self.DAY_MS), [" ", radar.STALE_NOTE])
 
 
 class UpdateReadmeStatsTests(unittest.TestCase):

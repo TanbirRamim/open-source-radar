@@ -939,6 +939,29 @@ def _build_rss_tree(
     return tree
 
 
+# The refresh runs twice a day, so data older than this means a run failed. Same limit and
+# wording as the stale note in site/assets/app.js and i18n.js.
+STALE_AFTER_DAYS = 2
+STALE_NOTE = "This data may be out of date."
+# The page is static, so "now" is only known in the browser. The script reads the build time from
+# the <time> element, which keeps the generated HTML the same for the same generated_at.
+# A missing or broken date gives no warning instead of a wrong one.
+STALE_NOTE_SCRIPT = [
+    '  <script id="stale-check">',
+    "    (function () {",
+    f"      var staleAfterMs = {STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;",
+    '      var time = document.querySelector("main time[datetime]");',
+    '      var at = time ? Date.parse(time.getAttribute("datetime")) : NaN;',
+    "      if (isNaN(at) || Date.now() - at <= staleAfterMs) return;",
+    '      var note = document.createElement("strong");',
+    '      note.className = "stale-note";',
+    f"      note.textContent = {json.dumps(STALE_NOTE)};",
+    '      time.parentNode.append(" ", note);',
+    "    })();",
+    "  </script>",
+]
+
+
 def render_language_feeds(
     languages: dict[str, str],
     repositories: dict[str, Any],
@@ -1090,6 +1113,7 @@ def render_language_feeds(
             "      </ul>",
             f"      <p>Updated {updated_time(generated_at)}.</p>",
             "    </section>",
+            *STALE_NOTE_SCRIPT,
             '    <p><a href="../">← Back to Open Source Radar</a></p>',
             "  </main>",
             "</body>",
