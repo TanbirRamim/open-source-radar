@@ -1248,7 +1248,14 @@ class DisplayTitleTests(unittest.TestCase):
                 "created": "2026-11-20",
                 "title": ":memo: Fix docs",
                 "url": "https://x/1",
-            }
+            },
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-19",
+                "title": ":bug: Escape </script> in titles",
+                "url": "https://x/2",
+            },
         ]
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
@@ -1257,10 +1264,6 @@ class DisplayTitleTests(unittest.TestCase):
         self.assertNotIn(":memo:", page)
 
     def test_beginner_page_json_ld_drops_emoji_shortcodes(self):
-        import json
-        import re
-        import tempfile
-
         repositories = {"a/b": {"language": "Rust", "buckets": []}}
         issues = [
             {
@@ -1269,7 +1272,14 @@ class DisplayTitleTests(unittest.TestCase):
                 "created": "2026-11-20",
                 "title": ":memo: Fix docs",
                 "url": "https://x/1",
-            }
+            },
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-19",
+                "title": ":bug: Escape </script> in titles",
+                "url": "https://x/2",
+            },
         ]
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
@@ -1277,7 +1287,10 @@ class DisplayTitleTests(unittest.TestCase):
         match = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)
         self.assertIsNotNone(match)
         data = json.loads(match.group(1))
-        self.assertEqual(data["mainEntity"]["itemListElement"][0]["name"], "Fix docs")
+        names = [item["name"] for item in data["mainEntity"]["itemListElement"]]
+        self.assertEqual(names, ["Fix docs", "Escape </script> in titles"])
+        # A title with "</script>" must not close the JSON-LD block early.
+        self.assertNotIn("Escape </script>", page)
 
     def test_a_leading_shortcode_in_backticks_stays_as_code(self):
         # Someone writing about the shortcode itself, not using one as decoration.
