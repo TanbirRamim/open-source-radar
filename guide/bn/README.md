@@ -6,7 +6,7 @@
 
 | # | অধ্যায় |
 | --- | --- |
-| 1 | [Why contribute](../01-why-contribute.md) (English) |
+| 1 | [কেন অবদান রাখবেন, আর কোনগুলো অবদান হিসেবে গণ্য](01-why-contribute.md) |
 | 2 | [আপনার টুলগুলো সেট আপ করুন](02-setup.md) |
 | 3 | [একটি প্রজেক্ট বেছে নিন](03-choose-a-project.md) |
 | 4 | [শেষ করতে পারবেন এমন একটি issue খুঁজুন](04-find-an-issue.md) |
