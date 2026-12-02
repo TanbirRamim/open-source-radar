@@ -632,6 +632,32 @@ def fetch_policies(github: GitHub, repositories: list[str], policies: dict[str, 
     return time.perf_counter() - started, api_seconds, batches
 
 
+RADAR_REPO_URL = "https://github.com/TanbirRamim/open-source-radar"
+# Star count of this repo, read from data/issues.json at render time and shown next to the
+# "Star on GitHub" link on the static pages. None means a plain link without a number.
+RADAR_STARS: int | None = None
+
+
+def fetch_radar_stars(github: GitHub) -> int | None:
+    """Star count of Radar itself, for the static star link. Best effort: None on any error."""
+    try:
+        count = github._request("GET", f"{API}/repos/TanbirRamim/open-source-radar").get("stargazers_count")
+    except (RuntimeError, AttributeError) as error:
+        log(f"could not read the Radar star count: {error}")
+        return None
+    return count if isinstance(count, int) else None
+
+
+def radar_star_link() -> str:
+    """The quiet "Star on GitHub" link for static pages, with the build-time count when known."""
+    count = f" ({format_stars(RADAR_STARS)})" if isinstance(RADAR_STARS, int) else ""
+    label = f"Star Open Source Radar on GitHub{f', {RADAR_STARS} stars' if count else ''}"
+    return (
+        f'<a class="star-link" href="{RADAR_REPO_URL}" aria-label="{html.escape(label, quote=True)}">'
+        f"Star on GitHub{count}</a>"
+    )
+
+
 def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dict[str, Any]:
     repos_payload = read_json(REPOS_PATH, None)
     if not repos_payload:
@@ -747,6 +773,9 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         "repositories": repositories,
         "issues": issues,
     }
+    radar_stars = fetch_radar_stars(github)
+    if radar_stars is not None:
+        payload["radar_stars"] = radar_stars
     write_json(POLICY_PATH, policies)
     write_json(ISSUES_PATH, payload, compact=True)
     log(f"collected {len(issues)} issues from {len(repositories)} repositories")
@@ -1162,6 +1191,8 @@ def render(config: dict[str, Any]) -> None:
     repositories = payload["repositories"]
     issues = payload["issues"]
     generated_at = payload["generated_at"]
+    global RADAR_STARS
+    RADAR_STARS = payload.get("radar_stars") if isinstance(payload.get("radar_stars"), int) else None
     limit = config["issues"]["max_per_page"]
     languages: dict[str, str] = config["languages"]
 
@@ -1697,7 +1728,8 @@ def _write_beginner_page(
             if related and related[1]
             else []
         ),
-        f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a></p>',
+        f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a>'
+        f" · {radar_star_link()}</p>",
         "  </main>",
         "</body>",
         "</html>",
@@ -1843,7 +1875,7 @@ def render_beginner_hub(
             *links([("gsoc/", "Projects from recent GSoC orgs", gsoc_count)]),
             "    </ul>",
         ]
-    page += ["  </main>", "</body>", "</html>", ""]
+    page += [f'    <p class="muted">{radar_star_link()}</p>', "  </main>", "</body>", "</html>", ""]
     path = ROOT / "site" / "beginner" / "index.html"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(page), encoding="utf-8")

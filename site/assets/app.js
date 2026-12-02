@@ -78,14 +78,12 @@
 
   // ---- Star count in the header (best effort: hidden when the API is unavailable) ------------
 
-  fetch("https://api.github.com/repos/TanbirRamim/open-source-radar")
-    .then((response) => (response.ok ? response.json() : null))
-    .then((repo) => {
-      if (!repo || typeof repo.stargazers_count !== "number") return;
-      const stars = document.getElementById("repo-stars");
-      stars.textContent = compact.format(repo.stargazers_count);
-    })
-    .catch(() => {});
+  // The count comes from data/issues.json (radar_stars, written by the refresh), so the page makes
+  // no extra API call. Older data without it keeps the plain "Star" link.
+  function showRepoStars(count) {
+    if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return;
+    document.getElementById("repo-stars").textContent = compact.format(count);
+  }
 
   // ---- Seasonal banner: 24 Pull Requests (December 1-24), shown from November 24 ------------
 
@@ -160,12 +158,26 @@
   }
 
   // Put "(5 hours ago)" right after the date, wherever the translation puts {date}. Without a
-  // <time> element (broken generated_at) the hint goes at the end instead.
+  // <time> element (broken generated_at) the hint goes at the end instead. It is its own element
+  // so that a tab left open can keep it current.
   function addAgeHint(element, age) {
-    const hint = ` (${age})`;
+    const hint = document.createElement("span");
+    hint.className = "age-hint";
+    hint.textContent = ` (${age})`;
     const time = element.querySelector("time");
     if (time) time.after(hint);
     else element.append(hint);
+  }
+
+  // Recomputed, not frozen at load: the page can sit in a tab for hours. The hover title on the
+  // date carries the same age, so it is refreshed too.
+  function refreshAgeHint(element, isoDate) {
+    const age = dataAge(isoDate);
+    if (!age) return;
+    const hint = element.querySelector(".age-hint");
+    if (hint) hint.textContent = ` (${age})`;
+    const time = element.querySelector("time");
+    if (time) time.title = time.title.replace(/\([^()]*\)$/, `(${age})`);
   }
 
   // The refresh runs twice a day, so data older than 2 days means a run failed.
@@ -689,6 +701,7 @@
       const response = await fetch("data/issues.json", { cache: "no-cache" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
+      showRepoStars(data.radar_stars);
     } catch (error) {
       // A flaky connection should not be a dead end: offer a retry and the static lists on GitHub.
       summary.textContent = t("load.error");
@@ -734,7 +747,10 @@
     }));
 
     const age = dataAge(data.generated_at);
-    if (age) addAgeHint(updated, age);
+    if (age) {
+      addAgeHint(updated, age);
+      setInterval(() => refreshAgeHint(updated, data.generated_at), 60 * 1000);
+    }
     if (isStale(data.generated_at)) {
       const note = document.createElement("strong");
       note.className = "stale-note";

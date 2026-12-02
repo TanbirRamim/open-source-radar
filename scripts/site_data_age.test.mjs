@@ -43,7 +43,7 @@ test("a missing or invalid generated_at gives no hint", () => {
 
 test("the hint is added to the footer only when there is one", () => {
   assert.match(app, /const age = dataAge\(data\.generated_at\);/);
-  assert.match(app, /if \(age\) addAgeHint\(updated, age\);/);
+  assert.match(app, /if \(age\) \{\n      addAgeHint\(updated, age\);/);
   assert.doesNotMatch(app, /updated\.textContent \+=/);
 });
 
@@ -51,12 +51,22 @@ test("the hint is added to the footer only when there is one", () => {
 function footer(parts) {
   const nodes = parts.map((part) => (part === "TIME" ? { tag: "time", text: "Dec 2, 2026" } : part));
   const element = {
-    querySelector: (tag) => {
-      const node = nodes.find((n) => n.tag === tag);
-      return node && { after: (text) => nodes.splice(nodes.indexOf(node) + 1, 0, text) };
+    querySelector: (selector) => {
+      const node = nodes.find((n) => selector === n.tag || (n.className && selector === `.${n.className}`));
+      return (
+        node && {
+          after: (added) => nodes.splice(nodes.indexOf(node) + 1, 0, added),
+          get textContent() {
+            return node.text ?? node.textContent;
+          },
+          set textContent(value) {
+            node.textContent = value;
+          },
+        }
+      );
     },
     append: (text) => nodes.push(text),
-    text: () => nodes.map((n) => (typeof n === "string" ? n : n.text)).join(""),
+    text: () => nodes.map((n) => (typeof n === "string" ? n : n.text ?? n.textContent)).join(""),
   };
   return element;
 }
@@ -64,6 +74,7 @@ function footer(parts) {
 function loadAddAgeHint() {
   const source = app.match(/  function addAgeHint\([\s\S]*?\n  \}\n/)?.[0];
   assert.ok(source, "addAgeHint not found");
+  globalThis.document = { createElement: () => ({ tag: "span", className: "", textContent: "" }) };
   return new Function(`${source}; return addAgeHint;`)();
 }
 
@@ -88,4 +99,25 @@ test("without a <time> element the hint goes at the end", () => {
 test("the visible hint and the hover title share one dataAge, so they never disagree", () => {
   assert.equal(app.match(/function dataAge\(/g)?.length, 1);
   assert.match(app, /time\.title = `\$\{exact\} UTC \(\$\{dataAge\(isoDate\)\}\)`;/);
+});
+
+test("the hint is its own element, so a tab left open can refresh it", () => {
+  const element = footer(["Issues collected on ", "TIME", " UTC."]);
+  loadAddAgeHint()(element, "5 hours ago");
+  const hint = element.querySelector(".age-hint");
+  assert.ok(hint, "the hint is not wrapped in its own element");
+  assert.equal(hint.textContent, " (5 hours ago)");
+  assert.match(app, /setInterval\(\(\) => refreshAgeHint\(updated, data\.generated_at\), 60 \* 1000\);/);
+});
+
+test("a refresh updates both the visible hint and the hover title", () => {
+  const source = app.match(/  function refreshAgeHint\([\s\S]*?\n  \}\n/)?.[0];
+  assert.ok(source, "refreshAgeHint not found");
+  const hint = { textContent: " (5 hours ago)" };
+  const time = { title: "Dec 2, 2026, 9:00 AM UTC (5 hours ago)" };
+  const element = { querySelector: (selector) => (selector === "time" ? time : hint) };
+  const refresh = new Function("dataAge", `${source}; return refreshAgeHint;`)(() => "7 hours ago");
+  refresh(element, "2026-12-02T09:00:00Z");
+  assert.equal(hint.textContent, " (7 hours ago)");
+  assert.equal(time.title, "Dec 2, 2026, 9:00 AM UTC (7 hours ago)");
 });
