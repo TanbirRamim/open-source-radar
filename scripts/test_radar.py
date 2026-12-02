@@ -1326,6 +1326,14 @@ class GitHubOwnerUrlTests(unittest.TestCase):
         self.assertEqual(radar._github_owner_url("../evil/x"), "https://github.com/..%2Fevil%2Fx")
         self.assertEqual(radar._github_owner_url("a?b#c"), "https://github.com/a%3Fb%23c")
 
+    def test_characters_github_allows_in_names_are_left_alone(self):
+        # Hyphens, dots and underscores show up in real owners and must not be encoded.
+        self.assertEqual(radar._github_owner_url("rust-lang"), "https://github.com/rust-lang")
+        self.assertEqual(radar._github_owner_url("my_org.io"), "https://github.com/my_org.io")
+
+    def test_a_non_ascii_owner_is_encoded_as_utf8(self):
+        self.assertEqual(radar._github_owner_url("café"), "https://github.com/caf%C3%A9")
+
 
 class SafetyTests(unittest.TestCase):
     config: ClassVar[dict] = {"exclude": {"repositories": ["Some/Repo", "whole-org/*"]}}
