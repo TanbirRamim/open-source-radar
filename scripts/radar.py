@@ -1413,6 +1413,10 @@ BEGINNER_TITLE_MAX = 100
 _LEADING_SHORTCODES = re.compile(r"^(?::[a-z0-9_+-]+:\s+)+")
 
 
+def _github_owner_url(owner: str) -> str:
+    return "https://github.com/" + urllib.parse.quote(owner, safe="")
+
+
 def _display_title(title: str) -> str:
     """The title as the beginner pages show it: spaces collapsed, leading emoji shortcodes dropped."""
     title = " ".join(title.split())
@@ -1589,7 +1593,8 @@ def _write_beginner_page(
             [
                 '      <p class="muted">Orgs: '
                 + " · ".join(
-                    f'<a href="https://github.com/{html.escape(owner, quote=True)}">{html.escape(owner)}</a> ({count})'
+                    # Percent-encode the owner for the URL path, then escape for the attribute.
+                    f'<a href="{html.escape(_github_owner_url(owner), quote=True)}">{html.escape(owner)}</a> ({count})'
                     for owner, count in orgs
                 )
                 + "</p>"
