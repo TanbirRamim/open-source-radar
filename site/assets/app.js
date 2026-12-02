@@ -122,6 +122,22 @@
     element.title = exactDate(isoDate);
   }
 
+  // Footer sentence with only the date inside a <time>, like updated_time in scripts/radar.py.
+  // The translated text is split at the {date} placeholder, so no string is parsed as HTML.
+  const DATE_MARK = "\uE000";
+  function setUpdated(element, isoDate, dateText) {
+    const text = t("footer.updated", { date: DATE_MARK });
+    const at = text.indexOf(DATE_MARK);
+    if (at < 0) {
+      element.textContent = text;
+      return;
+    }
+    const time = document.createElement("time");
+    time.dateTime = isoDate;
+    time.textContent = dateText;
+    element.replaceChildren(text.slice(0, at), time, text.slice(at + DATE_MARK.length).replaceAll(DATE_MARK, dateText));
+  }
+
   function pushedAgo(isoDate) {
     return daysAgo(isoDate).replace(t("time.updatedPrefix"), t("time.pushedPrefix"));
   }
@@ -673,11 +689,11 @@
     renderStart();
 
     const when = new Date(data.generated_at);
-    updated.textContent = t("footer.updated", { date: when.toLocaleString(locale, {
+    setUpdated(updated, data.generated_at, when.toLocaleString(locale, {
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: "UTC",
-    }) });
+    }));
 
     restoreFromUrl();
     previousQueryTerms = new Set();
