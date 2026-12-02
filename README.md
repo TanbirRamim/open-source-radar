@@ -275,6 +275,7 @@ Thank you to everyone who has made the radar better:
 - [@shiwng](https://github.com/shiwng): tests for `section_heading`, `_xml_text`, `_quickstart_file` and `_renderable_month` ([#646](https://github.com/TanbirRamim/open-source-radar/pull/646), [#647](https://github.com/TanbirRamim/open-source-radar/pull/647), [#653](https://github.com/TanbirRamim/open-source-radar/pull/653), [#654](https://github.com/TanbirRamim/open-source-radar/pull/654))
 - [@og-orca](https://github.com/og-orca): a cleaner GSoC page heading, no misleading live-site links on it, and a consistent feeds page title ([#660](https://github.com/TanbirRamim/open-source-radar/pull/660), [#661](https://github.com/TanbirRamim/open-source-radar/pull/661), [#665](https://github.com/TanbirRamim/open-source-radar/pull/665))
 - [@2389400626lh-ops](https://github.com/2389400626lh-ops): a consistent separator in filtered page titles ([#672](https://github.com/TanbirRamim/open-source-radar/pull/672))
+- [@techkayacodes](https://github.com/techkayacodes): emoji-free titles in the RSS feeds and linked org names on the GSoC page ([#677](https://github.com/TanbirRamim/open-source-radar/pull/677), [#678](https://github.com/TanbirRamim/open-source-radar/pull/678))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 
