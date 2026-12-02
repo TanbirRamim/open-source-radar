@@ -2736,7 +2736,7 @@ class FeedControlCharTests(unittest.TestCase):
                 )
                 root = ET.parse(Path(tmp) / "site" / "feeds" / "python.xml").getroot()
                 item = root.find("./channel/item")
-                self.assertEqual(item.findtext("title"), "Fix tab\tand escape")
+                self.assertEqual(item.findtext("title"), "Fix tab and escape")
                 self.assertEqual(item.findtext("category"), "good first issue")
             finally:
                 radar.ROOT = original_root

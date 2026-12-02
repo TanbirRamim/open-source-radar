@@ -920,7 +920,7 @@ def _build_rss_tree(
 
     for issue in items[:50]:
         item = ET.SubElement(channel, "item")
-        ET.SubElement(item, "title").text = _xml_text(_display_title(issue["title"]))
+        ET.SubElement(item, "title").text = _display_title(_xml_text(issue["title"]))
         ET.SubElement(item, "link").text = issue["url"]
         ET.SubElement(item, "guid", {"isPermaLink": "true"}).text = issue["url"]
         created = dt.datetime.fromisoformat(issue["created"]).replace(tzinfo=dt.UTC)
