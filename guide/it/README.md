@@ -15,6 +15,6 @@ Un percorso pratico da «Voglio contribuire» a «La mia pull request è stata u
 | 7 | [Comunicare con i manutentori](07-communication.md) |
 | 8 | [Revisioni, feedback e rifiuti](08-reviews.md) |
 | 9 | [Continuare il percorso](../09-keep-going.md) (Inglese) |
-| 10 | [Leggere una codebase](../10-reading-a-codebase.md) (Inglese) |
+| 10 | [Leggere una codebase](10-reading-a-codebase.md) |
 
 Vuoi contribuire alla traduzione? Consulta gli [issue aperti](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+Italian).
