@@ -4,6 +4,7 @@ import test from "node:test";
 
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
 const source = app.match(/  const LEADING_SHORTCODES = [^\n]+\n  function displayTitle\(title\) \{[\s\S]*?\n  \}\n/)[0];
+const radar = readFileSync(new URL("./radar.py", import.meta.url), "utf8");
 const displayTitle = new Function(`${source}; return displayTitle;`)();
 
 test("leading emoji shortcodes are dropped", () => {
@@ -22,4 +23,16 @@ test("every place that shows a title uses the helper", () => {
   assert.match(app, /title\.textContent = displayTitle\(issue\.title\);/);
   assert.match(app, /link\.textContent = displayTitle\(issue\.title\);/);
   assert.match(app, /title\.title = `\$\{displayTitle\(issue\.title\)\} #\$\{issue\.number\}`;/);
+});
+
+test("the pattern matches _LEADING_SHORTCODES in radar.py", () => {
+  // Both sides must drop the same prefixes, or the live site and the static pages disagree.
+  const py = radar.match(/^_LEADING_SHORTCODES = re\.compile\(r"(.+)"\)$/m)[1];
+  const js = app.match(/const LEADING_SHORTCODES = \/(.+)\/;/)[1];
+  assert.equal(js, py);
+});
+
+test("tabs and newlines after a shortcode count as spaces", () => {
+  assert.equal(displayTitle(":memo:\tPublish\n the binary"), "Publish the binary");
+  assert.equal(displayTitle("  :memo: Publish  "), "Publish");
 });
