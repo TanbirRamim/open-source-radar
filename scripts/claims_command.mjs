@@ -1,7 +1,7 @@
 // Shared matcher for the self-serve /claim and /unclaim commands.
 //
-// The command can sit on any line ("hi, I'd like this one\n/claim"), and may
-// follow leading @mentions ("@maintainer /claim"), but not inside a quote or a
+// The command can sit anywhere in the comment ("hi, can I work on this? /claim"),
+// as long as it's a whole word, but not inside a quote, inline `code`, or a
 // fenced code block (``` or ~~~, the two fence styles GitHub renders). Kept
 // in one place so the claims workflow and its test always exercise the same code.
 export const findCommand = (text) => {
@@ -19,14 +19,13 @@ export const findCommand = (text) => {
     // Ignore commands inside code blocks
     if (inCodeFence) continue;
 
-    // Remove leading mentions
-    const command = line.replace(/^(@[\w-]+[\s,:]*)+/, "");
+    // Quoted replies repeat someone else's words, so they never count.
+    if (line.startsWith(">")) continue;
 
-    // Find valid claim or unclaim command
-    // Whole word only, so "/claimed" or "/claims" in passing doesn't assign anyone.
-    if (/^\/(un)?claim(?![\w-])/.test(command)) {
-      return command;
-    }
+    // Whole word only, so "/claimed", "/claims" or a path like "docs/claim"
+    // in passing doesn't assign anyone. Inline `code` is dropped first.
+    const match = line.replace(/`[^`]*`/g, "").match(/(?:^|[^\w/-])(\/(?:un)?claim)(?![\w/-])/);
+    if (match) return match[1];
   }
 
   return undefined;

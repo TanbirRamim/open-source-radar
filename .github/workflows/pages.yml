@@ -35,4 +35,24 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
-      - uses: actions/deploy-pages@v5
+      # deploy-pages sometimes fails with "No artifacts named github-pages were found" right
+      # after the upload (two silent failures on 2026-11-30). Wait a bit and try once more.
+      - id: deploy
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+      # Fail loudly if the live page isn't the build we just shipped.
+      - name: Smoke check the live site
+        run: |
+          url="https://tanbirramim.github.io/open-source-radar/"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsSL "$url?nocache=$GITHUB_RUN_ID-$i" | grep -q "?v=${GITHUB_SHA::8}"; then
+              echo "live site serves ${GITHUB_SHA::8}"; exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::$url is not serving ${GITHUB_SHA::8} after 5 minutes"
+          exit 1

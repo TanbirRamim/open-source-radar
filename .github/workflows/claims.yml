@@ -1,7 +1,7 @@
 name: claims
 
 # Self-serve issue claims, the way larger projects run them:
-#   /claim    assigns you right away (on its own line or after @mentions, anywhere in the comment)
+#   /claim    assigns you right away (anywhere in the comment, as a whole word)
 #   /unclaim  hands the issue back
 # A daily job frees claims that went quiet (see STALE_DAYS) so nobody holds an issue forever.
 
@@ -40,7 +40,7 @@ jobs:
             const issue = context.payload.issue;
             const user = context.payload.comment.user.login;
             const { findCommand } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/claims_command.mjs`);
-            // The command can sit on any line ("hi, I'd like this one\n/claim"), but not inside a quote.
+            // The command can sit anywhere ("hi, can I take this? /claim"), but not inside a quote or code.
             const body = findCommand(context.payload.comment.body);
             if (!body) return;
             const assignees = issue.assignees.map((a) => a.login);

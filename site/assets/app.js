@@ -25,6 +25,9 @@
   const template = document.getElementById("issue-template");
   const summary = document.getElementById("summary");
   const empty = document.getElementById("empty");
+  const emptyHintsWrap = document.getElementById("empty-hints");
+  const emptyHints = document.getElementById("empty-hints-list");
+  const FILTER_KEYS = ["q", "language", "topic", "level", "activity", "rules", "signal", "repo"];
   const more = document.getElementById("more");
   const moreButton = document.getElementById("more-button");
   const queryText = document.getElementById("query-text");
@@ -237,21 +240,24 @@
     const activityDays = Number(values.activity) || 0;
     const activityCutoff = activityDays ? Date.now() - activityDays * 86400000 : null;
 
-    filtered = data.issues.filter((issue) => {
+    // skip names one filter to ignore, so the empty state can count what each removal would bring back.
+    const matches = (issue, skip) => {
       const repo = repos[issue.repo];
-      if (values.language && repo.language !== values.language) return false;
-      if (values.topic && !repo.buckets.includes(values.topic)) return false;
-      if (values.level && issue.level !== values.level) return false;
-      if (activityCutoff !== null && !(new Date(issue.updated + "T00:00:00Z").getTime() >= activityCutoff)) return false;
-      if (values.rules && !matchesRules(repo, values.rules)) return false;
-      if (values.signal && !matchesSignal(issue, repo, values.signal)) return false;
-      if (values.repo && issue.repo !== values.repo) return false;
-      if (words.length) {
+      const on = (key) => key !== skip && values[key];
+      if (on("language") && repo.language !== values.language) return false;
+      if (on("topic") && !repo.buckets.includes(values.topic)) return false;
+      if (on("level") && issue.level !== values.level) return false;
+      if (on("activity") && activityCutoff !== null && !(new Date(issue.updated + "T00:00:00Z").getTime() >= activityCutoff)) return false;
+      if (on("rules") && !matchesRules(repo, values.rules)) return false;
+      if (on("signal") && !matchesSignal(issue, repo, values.signal)) return false;
+      if (on("repo") && issue.repo !== values.repo) return false;
+      if (on("q") && words.length) {
         const haystack = fold(`${issue.title} ${issue.repo} ${issue.labels.join(" ")} ${repo.description} ${licenseName(repo)}`);
         if (!words.every(word => haystack.includes(word))) return false;
       }
       return true;
-    });
+    };
+    filtered = data.issues.filter((issue) => matches(issue));
 
     const sorters = {
       updated: (a, b) => b.updated.localeCompare(a.updated) || repos[b.repo].stars - repos[a.repo].stars,
@@ -288,8 +294,8 @@
       const countLabel = `${issueCount} ${t(filtered.length === 1 ? "title.issue" : "title.issues")}`;
       const scope = values.repo || values.language;
       document.title = scope
-        ? `${scope} · ${countLabel} · Open Source Radar`
-        : `${countLabel} · Open Source Radar`;
+        ? `${scope} | ${countLabel} | Open Source Radar`
+        : `${countLabel} | Open Source Radar`;
     }
 
     shareView.hidden = !hasFilter;
@@ -326,6 +332,38 @@
     }
     renderRepoCard(values.repo);
     empty.hidden = filtered.length > 0;
+    renderEmptyHints(values, matches);
+  }
+
+  // When nothing matches, offer to drop one filter at a time, with how many issues that brings back.
+  function renderEmptyHints(values, matches) {
+    emptyHints.replaceChildren();
+    const hints = filtered.length ? [] : FILTER_KEYS.filter((key) => values[key]).map((key) => {
+      const count = data.issues.filter((issue) => matches(issue, key)).length;
+      return { key, count };
+    }).filter((hint) => hint.count > 0).sort((a, b) => b.count - a.count);
+    emptyHintsWrap.hidden = hints.length === 0;
+    for (const { key, count } of hints) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "link-button";
+      button.textContent = t("empty.drop", { name: filterLabel(key, values[key]), count: numberFormat.format(count) });
+      button.addEventListener("click", () => {
+        form.elements[key].value = "";
+        applyFilters();
+      });
+      const item = document.createElement("li");
+      item.append(button);
+      emptyHints.append(item);
+    }
+  }
+
+  function filterLabel(key, value) {
+    const field = form.elements[key];
+    const option = field?.tagName === "SELECT" ? [...field.options].find((o) => o.value === value) : null;
+    // Option labels carry a count ("Rust (257)"); drop it so the hint doesn't show two numbers.
+    const text = option ? option.textContent.replace(/\s*\([\d.,\s\u00a0\u202f]+\)\s*$/, "").trim() : value;
+    return `“${text}”`;
   }
 
   function setRepo(name) {
@@ -455,6 +493,7 @@
     num.className = "num";
     num.textContent = ` #${issue.number}`;
     title.append(num);
+    title.title = `${issue.title} #${issue.number}`;
 
     const repoLink = node.querySelector(".repo");
     repoLink.href = repo.url;
@@ -640,7 +679,19 @@
       applyFilters();
     }, 0));
 
+    const shortcuts = document.getElementById("shortcuts");
+    document.getElementById("shortcuts-open").addEventListener("click", () => shortcuts.showModal());
+
     document.addEventListener("keydown", (event) => {
+      if (
+        event.key === "?" &&
+        !shortcuts.open &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
+      ) {
+        event.preventDefault();
+        shortcuts.showModal();
+      }
+
       if (
         event.key === "/" &&
         !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)

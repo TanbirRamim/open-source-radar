@@ -33,6 +33,21 @@ def readable_title(title: str) -> bool:
     return len(words) >= 12 and not BOT_TITLES.search(title)
 
 
+MAX_TITLE = 90
+
+
+def shorten(title: str) -> str:
+    # A 170-character title wraps over three lines and buries the project name. Cut at a word
+    # boundary; the link still opens the full issue.
+    title = " ".join(title.split())
+    if len(title) <= MAX_TITLE:
+        return title
+    cut = title[: MAX_TITLE - 1]
+    if " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip(" ,;:-(") + "…"
+
+
 def escape(title: str) -> str:
     # Backslashes first so the ones added below aren't doubled. A backtick would open a code span
     # that swallows the closing bracket, so it gets escaped along with the brackets. A "<" would
@@ -90,8 +105,9 @@ def render(picks: list[dict], payload: dict, today: dt.date) -> tuple[str, str]:
     ]
     for issue in picks:
         repo = payload["repositories"][issue["repo"]]
+        label = escape(shorten(issue["title"]))
         lines.append(
-            f"- [{escape(issue['title'])}]({issue['url']}) in **{issue['repo']}** ({repo['language'] or 'mixed'}, "
+            f"- [{label}]({issue['url']}) in **{issue['repo']}** ({repo['language'] or 'mixed'}, "
             f"{repo['stars']:,} stars)"
         )
     lines += [

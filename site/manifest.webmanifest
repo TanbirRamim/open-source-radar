@@ -1,0 +1,18 @@
+{
+  "name": "Open Source Radar",
+  "short_name": "Radar",
+  "description": "Find an open source issue you can start today: unclaimed, beginner-friendly issues from active projects.",
+  "start_url": "/open-source-radar/",
+  "scope": "/open-source-radar/",
+  "display": "standalone",
+  "background_color": "#0D1822",
+  "theme_color": "#0D1822",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
