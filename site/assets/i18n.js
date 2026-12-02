@@ -15,6 +15,8 @@
       "nav.projects": "Projects directory",
       "nav.quickstarts": "Language quickstarts",
       "nav.star": "Star",
+      "nav.starLabel": "Star Open Source Radar on GitHub",
+      "starNudge.firstPr": "Got your first PR merged? A <a href=\"https://github.com/TanbirRamim/open-source-radar\">star</a> helps the next beginner find Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> runs December 1 to 24: one pull request a day until Christmas. <a href=\"?level=beginner\">Show beginner issues</a>",
       "locale.label": "Interface language",
       theme: "Switch color theme",
@@ -204,6 +206,8 @@
       "nav.projects": "Elenco dei progetti",
       "nav.quickstarts": "Guide rapide ai linguaggi",
       "nav.star": "Star",
+      "nav.starLabel": "Metti una stella a Open Source Radar su GitHub",
+      "starNudge.firstPr": "La tua prima PR è stata unita? Una <a href=\"https://github.com/TanbirRamim/open-source-radar\">stella</a> aiuta il prossimo principiante a trovare Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> dura dal 1 al 24 dicembre: una pull request al giorno fino a Natale. <a href=\"?level=beginner\">Mostra i problemi per principianti</a>",
       "locale.label": "Lingua dell'interfaccia",
       theme: "Cambia tema",
@@ -373,6 +377,8 @@
       "nav.projects": "Каталог проєктів",
       "nav.quickstarts": "Швидкий старт за мовами",
       "nav.star": "Зірка",
+      "nav.starLabel": "Поставити зірку Open Source Radar на GitHub",
+      "starNudge.firstPr": "Твій перший PR злили? <a href=\"https://github.com/TanbirRamim/open-source-radar\">Зірка</a> допоможе наступному новачкові знайти Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> триває з 1 по 24 грудня: один pull request щодня до Різдва. <a href=\"?level=beginner\">Показати задачі для початківців</a>",
       "locale.label": "Мова інтерфейсу",
       theme: "Змінити колірну тему",
@@ -542,6 +548,8 @@
       "nav.projects": "Danh mục dự án",
       "nav.quickstarts": "Hướng dẫn bắt đầu theo ngôn ngữ",
       "nav.star": "Star",
+      "nav.starLabel": "Gắn sao Open Source Radar trên GitHub",
+      "starNudge.firstPr": "PR đầu tiên của bạn đã được merge? Một <a href=\"https://github.com/TanbirRamim/open-source-radar\">ngôi sao</a> giúp người mới tiếp theo tìm thấy Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> diễn ra từ 1 đến 24 tháng 12: mỗi ngày một pull request cho đến Giáng sinh. <a href=\"?level=beginner\">Xem issue cho người mới</a>",
       "locale.label": "Ngôn ngữ giao diện",
       theme: "Chuyển đổi giao diện màu",
@@ -711,6 +719,8 @@
       "nav.projects": "Proje dizini",
       "nav.quickstarts": "Programlama dillerine göre başlangıç rehberleri",
       "nav.star": "Star",
+      "nav.starLabel": "Open Source Radar'a GitHub'da yıldız ver",
+      "starNudge.firstPr": "İlk PR'ın birleştirildi mi? Bir <a href=\"https://github.com/TanbirRamim/open-source-radar\">yıldız</a>, bir sonraki yeni başlayanın Radar'ı bulmasına yardım eder.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> 1-24 Aralık arasında: Noel'e kadar her gün bir pull request. <a href=\"?level=beginner\">Yeni başlayanlara uygun issue'ları göster</a>",
       "locale.label": "Arayüz dili",
       "theme": "Renk temasını değiştir",
@@ -880,6 +890,8 @@
       "nav.projects": "Directorio de proyectos",
       "nav.quickstarts": "Guías por lenguaje",
       "nav.star": "Star",
+      "nav.starLabel": "Dale una estrella a Open Source Radar en GitHub",
+      "starNudge.firstPr": "¿Ya te aceptaron tu primer PR? Una <a href=\"https://github.com/TanbirRamim/open-source-radar\">estrella</a> ayuda a que el próximo principiante encuentre Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> va del 1 al 24 de diciembre: un pull request al día hasta Navidad. <a href=\"?level=beginner\">Ver issues para principiantes</a>",
       "locale.label": "Idioma de la interfaz",
       theme: "Cambiar tema de color",
@@ -1069,6 +1081,8 @@
       "nav.projects": "प्रोजेक्ट डायरेक्टरी",
       "nav.quickstarts": "भाषा क्विकस्टार्ट्स",
       "nav.star": "स्टार",
+      "nav.starLabel": "GitHub पर Open Source Radar को स्टार दें",
+      "starNudge.firstPr": "आपका पहला PR merge हो गया? एक <a href=\"https://github.com/TanbirRamim/open-source-radar\">स्टार</a> अगले नए व्यक्ति को Radar खोजने में मदद करता है।",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> 1 से 24 दिसंबर तक चलता है: क्रिसमस तक हर दिन एक pull request. <a href=\"?level=beginner\">शुरुआती issues दिखाएं</a>",
       "locale.label": "इंटरफ़ेस की भाषा",
       "theme": "कलर थीम बदलें",
@@ -1258,6 +1272,8 @@
       "nav.projects": "Diretório de projetos",
       "nav.quickstarts": "Guias por linguagem",
       "nav.star": "Star",
+      "nav.starLabel": "Dê uma estrela ao Open Source Radar no GitHub",
+      "starNudge.firstPr": "Seu primeiro PR foi aceito? Uma <a href=\"https://github.com/TanbirRamim/open-source-radar\">estrela</a> ajuda o próximo iniciante a encontrar o Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> vai de 1 a 24 de dezembro: um pull request por dia até o Natal. <a href=\"?level=beginner\">Ver issues para iniciantes</a>",
       "locale.label": "Idioma da interface",
       theme: "Alternar tema de cor",
@@ -1447,6 +1463,8 @@
       "nav.projects": "Projektverzeichnis",
       "nav.quickstarts": "Schnellstarts nach Programmiersprache",
       "nav.star": "Star",
+      "nav.starLabel": "Open Source Radar auf GitHub einen Stern geben",
+      "starNudge.firstPr": "Dein erster PR wurde gemergt? Ein <a href=\"https://github.com/TanbirRamim/open-source-radar\">Stern</a> hilft der nächsten Einsteigerin, Radar zu finden.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> läuft vom 1. bis 24. Dezember: ein Pull Request pro Tag bis Weihnachten. <a href=\"?level=beginner\">Einsteiger-Issues anzeigen</a>",
       "locale.label": "Sprache der Benutzeroberfläche",
       "theme": "Farbschema wechseln",
@@ -1616,6 +1634,8 @@
       "nav.projects": "Annuaire des projets",
       "nav.quickstarts": "Guides par langage",
       "nav.star": "Star",
+      "nav.starLabel": "Mettre une étoile à Open Source Radar sur GitHub",
+      "starNudge.firstPr": "Ta première PR a été fusionnée ? Une <a href=\"https://github.com/TanbirRamim/open-source-radar\">étoile</a> aide le prochain débutant à trouver Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> se déroule du 1er au 24 décembre : une pull request par jour jusqu'à Noël. <a href=\"?level=beginner\">Voir les issues pour débutants</a>",
       "locale.label": "Langue de l'interface",
       "theme": "Changer le thème de couleur",
@@ -1785,6 +1805,8 @@
       "nav.projects": "プロジェクト一覧",
       "nav.quickstarts": "言語別クイックスタート",
       "nav.star": "スター",
+      "nav.starLabel": "GitHub で Open Source Radar にスターを付ける",
+      "starNudge.firstPr": "初めての PR がマージされましたか？<a href=\"https://github.com/TanbirRamim/open-source-radar\">スター</a>があると、次の初心者が Radar を見つけやすくなります。",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> は12月1日から24日まで。クリスマスまで毎日1つ pull request を送ろう。<a href=\"?level=beginner\">初心者向けの issue を表示</a>",
       "locale.label": "インターフェースの言語",
       "theme": "カラーテーマを切り替える",
@@ -1954,6 +1976,8 @@
       "nav.projects": "প্রকল্প ডিরেক্টরি",
       "nav.quickstarts": "ভাষার দ্রুত শুরু",
       "nav.star": "স্টার",
+      "nav.starLabel": "GitHub-এ Open Source Radar-কে স্টার দিন",
+      "starNudge.firstPr": "আপনার প্রথম PR merge হয়েছে? একটি <a href=\"https://github.com/TanbirRamim/open-source-radar\">স্টার</a> পরের নতুনদের Radar খুঁজে পেতে সাহায্য করে।",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> চলে ১ থেকে ২৪ ডিসেম্বর: বড়দিন পর্যন্ত প্রতিদিন একটি pull request. <a href=\"?level=beginner\">শিক্ষানবিশদের issue দেখুন</a>",
       "locale.label": "ইন্টারফেস ভাষা",
       "theme": "রঙের থিম পরিবর্তন করুন",
@@ -2143,6 +2167,8 @@
       "nav.projects": "프로젝트 디렉터리",
       "nav.quickstarts": "언어별 빠른 시작",
       "nav.star": "스타",
+      "nav.starLabel": "GitHub에서 Open Source Radar에 스타 주기",
+      "starNudge.firstPr": "첫 PR이 머지됐나요? <a href=\"https://github.com/TanbirRamim/open-source-radar\">스타</a> 하나가 다음 입문자가 Radar를 찾는 데 도움이 됩니다.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a>는 12월 1일부터 24일까지: 크리스마스까지 하루에 pull request 하나. <a href=\"?level=beginner\">초보자용 이슈 보기</a>",
       "locale.label": "인터페이스 언어",
       "theme": "색상 테마 전환",
@@ -2312,6 +2338,8 @@
       "nav.projects": "项目目录",
       "nav.quickstarts": "语言快速入门",
       "nav.star": "星标",
+      "nav.starLabel": "在 GitHub 上为 Open Source Radar 点星",
+      "starNudge.firstPr": "第一个 PR 已经合并了？点一个<a href=\"https://github.com/TanbirRamim/open-source-radar\">星</a>，能帮下一位新手找到 Radar。",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> 在 12 月 1 日至 24 日举行：圣诞节前每天一个 pull request。<a href=\"?level=beginner\">查看适合新手的 issue</a>",
       "locale.label": "界面语言",
       theme: "切换配色主题",
@@ -2481,6 +2509,8 @@
       "nav.projects": "Direktori proyek",
       "nav.quickstarts": "Panduan awal bahasa pemrograman",
       "nav.star": "Star",
+      "nav.starLabel": "Beri bintang Open Source Radar di GitHub",
+      "starNudge.firstPr": "PR pertamamu sudah di-merge? Satu <a href=\"https://github.com/TanbirRamim/open-source-radar\">bintang</a> membantu pemula berikutnya menemukan Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> berlangsung 1 sampai 24 Desember: satu pull request per hari sampai Natal. <a href=\"?level=beginner\">Tampilkan issue untuk pemula</a>",
       "locale.label": "Bahasa antarmuka",
       theme: "Ganti tema warna",
@@ -2651,6 +2681,8 @@
       "nav.projects": "รายชื่อโครงการ",
       "nav.quickstarts": "คู่มือเริ่มต้นตามภาษา",
       "nav.star": "ติดดาว",
+      "nav.starLabel": "กดดาวให้ Open Source Radar บน GitHub",
+      "starNudge.firstPr": "PR แรกของคุณถูก merge แล้วใช่ไหม? การกด<a href=\"https://github.com/TanbirRamim/open-source-radar\">ดาว</a>ช่วยให้มือใหม่คนต่อไปเจอ Radar",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> จัดระหว่างวันที่ 1 ถึง 24 ธันวาคม: ส่ง pull request วันละหนึ่งรายการจนถึงคริสต์มาส <a href=\"?level=beginner\">แสดง issue สำหรับมือใหม่</a>",
       "locale.label": "ภาษาอินเทอร์เฟซ",
       "theme": "เปลี่ยนธีมสี",
@@ -2821,6 +2853,8 @@
       "nav.projects": "Katalog projektów",
       "nav.quickstarts": "Szybki start dla języków",
       "nav.star": "Star",
+      "nav.starLabel": "Daj gwiazdkę Open Source Radar na GitHubie",
+      "starNudge.firstPr": "Twój pierwszy PR został zmergowany? <a href=\"https://github.com/TanbirRamim/open-source-radar\">Gwiazdka</a> pomaga kolejnym początkującym znaleźć Radar.",
       "season.24pr": "<a href=\"https://24pullrequests.com\" target=\"_blank\" rel=\"noopener\">24 Pull Requests</a> trwa od 1 do 24 grudnia: jeden pull request dziennie aż do Świąt. <a href=\"?level=beginner\">Pokaż zadania dla początkujących</a>",
       "locale.label": "Język interfejsu",
       theme: "Zmień motyw kolorystyczny",
@@ -3005,12 +3039,15 @@
   // is missing any of the page's keys, the page renders in English, so say so in <html lang>.
   const pageKeys = [...document.querySelectorAll("[data-i18n], [data-i18n-html]")]
     .map((element) => element.dataset.i18n ?? element.dataset.i18nHtml);
-  document.documentElement.lang = pageKeys.every((key) => Object.hasOwn(messages[locale], key)) ? locale : "en";
+  const pageLocale = pageKeys.every((key) => Object.hasOwn(messages[locale], key)) ? locale : "en";
+  document.documentElement.lang = pageLocale;
+  // A page that falls back to English stays all English, so one translated line can't sit in it.
+  const pageT = (key) => (pageLocale === locale ? t(key) : messages.en[key] ?? key);
   document.querySelectorAll("[data-i18n]").forEach((element) => {
-    element.textContent = t(element.dataset.i18n);
+    element.textContent = pageT(element.dataset.i18n);
   });
   document.querySelectorAll("[data-i18n-html]").forEach((element) => {
-    element.innerHTML = t(element.dataset.i18nHtml);
+    element.innerHTML = pageT(element.dataset.i18nHtml);
   });
   for (const [attribute, dataName] of [["aria-label", "i18nAriaLabel"], ["title", "i18nTitle"], ["placeholder", "i18nPlaceholder"], ["content", "i18nContent"]]) {
     document.querySelectorAll(`[data-${dataName.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}]`).forEach((element) => {

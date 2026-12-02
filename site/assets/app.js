@@ -78,14 +78,12 @@
 
   // ---- Star count in the header (best effort: hidden when the API is unavailable) ------------
 
-  fetch("https://api.github.com/repos/TanbirRamim/open-source-radar")
-    .then((response) => (response.ok ? response.json() : null))
-    .then((repo) => {
-      if (!repo || typeof repo.stargazers_count !== "number") return;
-      const stars = document.getElementById("repo-stars");
-      stars.textContent = compact.format(repo.stargazers_count);
-    })
-    .catch(() => {});
+  // The count comes from data/issues.json (radar_stars, written by the refresh), so the page makes
+  // no extra API call. Older data without it keeps the plain "Star" link.
+  function showRepoStars(count) {
+    if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return;
+    document.getElementById("repo-stars").textContent = compact.format(count);
+  }
 
   // ---- Seasonal banner: 24 Pull Requests (December 1-24), shown from November 24 ------------
 
@@ -689,6 +687,7 @@
       const response = await fetch("data/issues.json", { cache: "no-cache" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
+      showRepoStars(data.radar_stars);
     } catch (error) {
       // A flaky connection should not be a dead end: offer a retry and the static lists on GitHub.
       summary.textContent = t("load.error");

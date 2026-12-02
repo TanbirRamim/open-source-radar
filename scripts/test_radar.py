@@ -10,6 +10,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import MappingProxyType
 from typing import ClassVar
 from unittest.mock import call, patch
 from urllib.error import HTTPError, URLError
@@ -3966,3 +3967,56 @@ class ReadmeFactsTests(unittest.TestCase):
         stale_days = re.search(r'STALE_DAYS: "(\d+)"', workflow).group(1)
         self.assertIn(f"You can hold {max_claims} issues at a time", contributing)
         self.assertIn(f"no pull request or update for {stale_days} days frees up", contributing)
+
+
+class RadarStarLinkTests(unittest.TestCase):
+    ISSUE = MappingProxyType(
+        {
+            "repo": "a/b",
+            "level": "beginner",
+            "created": "2026-11-07",
+            "title": "Fix it",
+            "url": "https://github.com/a/b/issues/1",
+        }
+    )
+
+    def test_fetch_radar_stars_reads_the_count_and_fails_soft(self):
+        class Ok:
+            def _request(self, method, url):
+                assert url.endswith("/repos/TanbirRamim/open-source-radar")
+                return {"stargazers_count": 66}
+
+        class Broken:
+            def _request(self, method, url):
+                raise RuntimeError("GET failed: 502")
+
+        self.assertEqual(radar.fetch_radar_stars(Ok()), 66)
+        with patch.object(radar, "log"):
+            self.assertIsNone(radar.fetch_radar_stars(Broken()))
+
+    def test_link_shows_build_time_count_and_accessible_label(self):
+        with patch.object(radar, "RADAR_STARS", 1234):
+            link = radar.radar_star_link()
+        self.assertIn('href="https://github.com/TanbirRamim/open-source-radar"', link)
+        self.assertIn("Star on GitHub (1.2k)</a>", link)
+        self.assertIn('aria-label="Star Open Source Radar on GitHub, 1234 stars"', link)
+
+    def test_link_without_count_is_a_plain_link(self):
+        with patch.object(radar, "RADAR_STARS", None):
+            link = radar.radar_star_link()
+        self.assertIn(">Star on GitHub</a>", link)
+        self.assertNotIn("stars", link)
+
+    def test_beginner_pages_carry_the_star_link(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(radar, "ROOT", Path(tmp)),
+            patch.object(radar, "RADAR_STARS", 66),
+        ):
+            radar._write_beginner_page("beginner/go/", "Go", [dict(self.ISSUE)], None, None, "2026-11-08T10:00:00Z")
+            radar.render_beginner_hub(
+                {"go": "Go"}, {}, {"a/b": {"language": "Go", "buckets": []}}, [dict(self.ISSUE)], "2026-11-08T10:00:00Z"
+            )
+            for page in ("beginner/go/index.html", "beginner/index.html"):
+                text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
+                self.assertIn("Star on GitHub (66)</a>", text, page)

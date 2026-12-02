@@ -259,7 +259,8 @@ const firstPrScript = readFileSync(new URL("../site/assets/first-pr.js", import.
 const firstPrKeys = [
   ...[...firstPrSource.matchAll(/data-i18n(?:-html|-content)?="([^"]+)"/g)].map((match) => match[1]),
   ...[...firstPrScript.matchAll(/t\("(firstPr\.[^"]+)"/g)].map((match) => match[1]),
-];
+].filter((key) => key.startsWith("firstPr."));
+// Shared lines on the page (starNudge.*) live in every locale, so they sit outside the all-or-nothing rule.
 
 test("first-pr locales are all or nothing", () => {
   const { messages } = loadI18n("en");
