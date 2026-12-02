@@ -32,6 +32,7 @@ function ratio(a, b) {
 const pairs = [
   ["amber-ink", "amber-wash"],
   ["warn", "warn-wash"],
+  ["warn", "paper"],
   ["ink-soft", "surface"],
   ["ink-soft", "paper"],
   ["teal", "surface"],
@@ -46,6 +47,10 @@ for (const [name, palette] of Object.entries(themes)) {
     }
   });
 }
+
+test("the stale data note uses the text-safe warning colour", () => {
+  assert.match(css, /\.stale-note \{[^}]*color: var\(--warn\);/);
+});
 
 test("the beginner badge uses the text-safe amber", () => {
   assert.match(css, /\.level\.beginner \{[^}]*color: var\(--amber-ink\);/);
