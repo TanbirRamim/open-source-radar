@@ -2813,6 +2813,25 @@ class TopicRssFeedTests(unittest.TestCase):
         titles = [item.find("title").text for item in tree.findall("./channel/item")]
         self.assertEqual(titles, ["Fix docs", ":bug:"])
 
+    def test_rss_title_control_char_between_words_becomes_a_space(self):
+        issue = {
+            "title": ":memo: Fix\x0bdocs",
+            "url": "https://github.com/owner/repo/issues/3",
+            "repo": "owner/repo",
+            "created": "2026-10-01T12:00:00+00:00",
+            "labels": [],
+        }
+        tree = radar._build_rss_tree(
+            title="Python",
+            slug="python",
+            items=[issue],
+            repositories={"owner/repo": {"stars": 1}},
+            generated_at="2026-10-02T00:00:00+00:00",
+            feed_url_prefix="",
+            page_url_segment="by-language",
+        )
+        self.assertEqual(tree.find("./channel/item/title").text, "Fix docs")
+
     def test_language_feed_has_no_topics_prefix(self):
         tree = radar._build_rss_tree(
             title="Python",
