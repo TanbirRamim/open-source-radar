@@ -961,6 +961,31 @@ STALE_NOTE_SCRIPT = [
     "  </script>",
 ]
 
+# The feed index shows only the date; how old it is can only be computed in the browser. Like
+# STALE_NOTE_SCRIPT this keeps the generated HTML identical for the same generated_at, and it
+# recomputes so a feed page left open in a tab does not keep saying "5 hours ago" all day.
+AGE_HINT_SCRIPT = [
+    '  <script id="age-hint">',
+    "    (function () {",
+    '      var time = document.querySelector("main time[datetime]");',
+    '      var at = time ? Date.parse(time.getAttribute("datetime")) : NaN;',
+    "      if (isNaN(at)) return;",
+    '      var hint = document.createElement("span");',
+    '      hint.className = "age-hint";',
+    '      var rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });',
+    "      function write() {",
+    "        var minutes = Math.floor((Date.now() - at) / 60000);",
+    '        var pair = minutes < 60 ? [-minutes, "minute"] : minutes < 1440 ? ',
+    '          [-Math.floor(minutes / 60), "hour"] : [-Math.floor(minutes / 1440), "day"];',
+    '        hint.textContent = " (" + rtf.format(pair[0], pair[1]) + ")";',
+    "      }",
+    "      write();",
+    "      time.after(hint);",
+    "      setInterval(write, 60000);",
+    "    })();",
+    "  </script>",
+]
+
 
 def render_language_feeds(
     languages: dict[str, str],
@@ -1114,6 +1139,7 @@ def render_language_feeds(
             f"      <p>Updated {updated_time(generated_at)}.</p>",
             "    </section>",
             *STALE_NOTE_SCRIPT,
+            *AGE_HINT_SCRIPT,
             '    <p><a href="../">← Back to Open Source Radar</a></p>',
             "  </main>",
             "</body>",
