@@ -2,7 +2,7 @@
 
 | Thuật ngữ | Ý nghĩa |
 | --- | --- |
-| **Assignee** | Người chịu trách nhiệm về một issue (người được giao). Issue đã có người được giao thường là đã có người nhận. |
+| **Assignee** | Người được giao, tức người chịu trách nhiệm về một issue. Issue đã có assignee thường là đã có người làm. |
 | **Branch** | Một nhánh commit độc lập. Mỗi thay đổi nên làm trên một branch riêng. |
 | **CI (continuous integration)** | Các bước kiểm tra tự động (test, linter, build) chạy trên mỗi pull request. |
 | **CLA (Contributor License Agreement)** | Thỏa thuận pháp lý mà một số dự án yêu cầu trước khi nhận đóng góp. |
@@ -25,10 +25,10 @@
 | **Pull request (PR)** | Yêu cầu merge branch của bạn vào một branch của repository khác. GitLab gọi là merge request. |
 | **Rebase** | Áp dụng lại các commit của bạn lên trên những commit mới hơn để cập nhật branch. |
 | **Regression** | Lỗi khiến một chức năng từng chạy tốt bị hỏng. |
-| **Repository (repo)** | Toàn bộ tệp và lịch sử đầy đủ của một dự án. |
+| **Repository (repo)** | Các tệp của một dự án cùng toàn bộ lịch sử thay đổi. |
 | **Reproduction (repro)** | Các bước hoặc đoạn code tối giản giúp lỗi xuất hiện một cách ổn định. |
 | **Review** | Nhận xét và phê duyệt (hoặc yêu cầu chỉnh sửa) từ maintainer trên một pull request. |
-| **Squash** | Gộp nhiều commit thành một, thường thực hiện khi merge. |
+| **Squash** | Gộp nhiều commit thành một, thường làm khi merge. |
 | **Stale** | Issue hoặc pull request lâu không có hoạt động; bot có thể đóng nó. |
 | **Triage** | Phân loại các issue mới: tái hiện lỗi, gắn nhãn, tìm issue trùng lặp. |
 | **Upstream** | Repository gốc mà bạn đã fork. |
