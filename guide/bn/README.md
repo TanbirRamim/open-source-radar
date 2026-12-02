@@ -13,7 +13,7 @@
 | 5 | [Your first pull request](../05-first-pull-request.md) (English) |
 | 6 | [শুরু করার আগে যে নিয়মগুলো যাচাই করবেন](06-rules-before-you-start.md) |
 | 7 | [মেইনটেইনারদের সঙ্গে যোগাযোগ](07-communication.md) |
-| 8 | [Reviews, feedback and rejection](../08-reviews.md) (English) |
+| 8 | [Review, feedback এবং প্রত্যাখ্যান](08-reviews.md) |
 | 9 | [এগিয়ে চলুন](09-keep-going.md) |
 | 10 | [একটি codebase পড়া](10-reading-a-codebase.md) |
 
