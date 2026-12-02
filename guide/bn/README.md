@@ -19,6 +19,7 @@
 
 এটিও কাজে লাগবে:
 
+- [নতুনদের সাধারণ প্রশ্ন (FAQ)](faq.md): issue কীভাবে claim করবেন, কেউ উত্তর না দিলে কী করবেন, CLA ও DCO-র সমাধান এবং merge conflict।
 - [শব্দকোষ](glossary.md): fork, upstream, rebase, squash, CI, DCO এবং অন্যান্য শব্দের এক লাইনে অর্থ।
 
 অনুবাদে সাহায্য করতে চান? [Open issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+Bengali) দেখুন।

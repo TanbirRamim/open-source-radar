@@ -14,7 +14,7 @@ Translations, and how much of each is done (the rest falls back to English):
 | [Español (Spanish)](es/README.md) | 12 of 12 pages (100%) | nothing |
 | [Português (Portuguese)](pt-BR/README.md) | 12 of 12 pages (100%) | nothing |
 | [हिंदी (Hindi)](hi/README.md) | 11 of 12 pages (92%) | 2 |
-| [বাংলা (Bengali)](bn/README.md) | 9 of 12 pages (75%) | 1, 5, FAQ |
+| [বাংলা (Bengali)](bn/README.md) | 10 of 12 pages (83%) | 1, 5 |
 | [Italiano (Italian)](it/README.md) | 8 of 12 pages (67%) | 9, 10, glossary, FAQ |
 | [العربية (Arabic)](ar/README.md) | 5 of 12 pages (42%) | 6, 7, 8, 9, 10, glossary, FAQ |
 | [Polski (Polish)](pl/README.md) | 4 of 12 pages (33%) | 5, 6, 7, 8, 9, 10, glossary, FAQ |
