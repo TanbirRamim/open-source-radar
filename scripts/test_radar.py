@@ -1256,6 +1256,12 @@ class DisplayTitleTests(unittest.TestCase):
         self.assertEqual(radar._display_title("Ratio 1:2: wrong"), "Ratio 1:2: wrong")
         self.assertEqual(radar._display_title(":memo:"), ":memo:")
 
+    def test_shortcode_names_with_plus_or_hyphen_are_dropped(self):
+        # Same cases as the live site test, so both sides stay in step on more than the pattern text.
+        self.assertEqual(radar._display_title(":+1: Thanks for the docs"), "Thanks for the docs")
+        self.assertEqual(radar._display_title(":-1: Not a fan"), "Not a fan")
+        self.assertEqual(radar._display_title(":white-check-mark: Close stale issues"), "Close stale issues")
+
     def test_the_beginner_page_shows_the_title_without_the_shortcode(self):
         import tempfile
 

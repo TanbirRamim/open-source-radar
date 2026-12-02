@@ -14,6 +14,7 @@ test("leading emoji shortcodes are dropped", () => {
 
 test("shortcode names with + or - are dropped too", () => {
   assert.equal(displayTitle(":+1: Thanks for the docs"), "Thanks for the docs");
+  assert.equal(displayTitle(":-1: Not a fan"), "Not a fan");
   assert.equal(displayTitle(":white-check-mark: Close stale issues"), "Close stale issues");
 });
 
