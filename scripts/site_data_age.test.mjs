@@ -47,41 +47,71 @@ test("the hint is added to the footer only when there is one", () => {
   assert.doesNotMatch(app, /updated\.textContent \+=/);
 });
 
-// A tiny stand-in for the footer <p>: a list of text and <time> nodes.
+// A tiny stand-in for the footer <p>: a list of text and <time> nodes, with just enough of the
+// DOM (nextSibling, splitText, after) for addAgeHint.
 function footer(parts) {
-  const nodes = parts.map((part) => (part === "TIME" ? { tag: "time", text: "Dec 2, 2026" } : part));
-  const element = {
+  const nodes = parts.map((part) => (part === "TIME" ? { tag: "time", text: "Dec 2, 2026" } : { nodeType: 3, data: part }));
+  const handle = (node) => ({
+    get nextSibling() {
+      const next = nodes[nodes.indexOf(node) + 1];
+      return next && next.nodeType === 3 ? textHandle(next) : next && handle(next);
+    },
+    after: (added) => nodes.splice(nodes.indexOf(node) + 1, 0, added),
+    get textContent() {
+      return node.text ?? node.textContent;
+    },
+    set textContent(value) {
+      node.textContent = value;
+    },
+  });
+  const textHandle = (node) => ({
+    ...handle(node),
+    nodeType: 3,
+    data: node.data,
+    splitText: (offset) => {
+      nodes.splice(nodes.indexOf(node) + 1, 0, { nodeType: 3, data: node.data.slice(offset) });
+      node.data = node.data.slice(0, offset);
+    },
+  });
+  return {
     querySelector: (selector) => {
       const node = nodes.find((n) => selector === n.tag || (n.className && selector === `.${n.className}`));
-      return (
-        node && {
-          after: (added) => nodes.splice(nodes.indexOf(node) + 1, 0, added),
-          get textContent() {
-            return node.text ?? node.textContent;
-          },
-          set textContent(value) {
-            node.textContent = value;
-          },
-        }
-      );
+      return node && handle(node);
     },
-    append: (text) => nodes.push(text),
-    text: () => nodes.map((n) => (typeof n === "string" ? n : n.text ?? n.textContent)).join(""),
+    append: (added) => nodes.push(added),
+    text: () => nodes.map((n) => n.data ?? n.text ?? n.textContent).join(""),
   };
-  return element;
 }
 
 function loadAddAgeHint() {
-  const source = app.match(/  function addAgeHint\([\s\S]*?\n  \}\n/)?.[0];
+  const source = app.match(/  const AFTER_DATE_UTC = [\s\S]*?\n  function addAgeHint\([\s\S]*?\n  \}\n/)?.[0];
   assert.ok(source, "addAgeHint not found");
   globalThis.document = { createElement: () => ({ tag: "span", className: "", textContent: "" }) };
+  globalThis.Node = { TEXT_NODE: 3 };
   return new Function(`${source}; return addAgeHint;`)();
 }
 
-test("the hint sits right after the date, not at the end of the footer", () => {
+test("the hint goes after UTC, so the date and its time zone stay together", () => {
   const element = footer(["Issues collected on ", "TIME", " UTC. The list refreshes every 12 hours."]);
   loadAddAgeHint()(element, "5 hours ago");
-  assert.equal(element.text(), "Issues collected on Dec 2, 2026 (5 hours ago) UTC. The list refreshes every 12 hours.");
+  assert.equal(element.text(), "Issues collected on Dec 2, 2026 UTC (5 hours ago). The list refreshes every 12 hours.");
+});
+
+test("translations with UTC followed by a word or the end keep it with the date too", () => {
+  for (const [after, expected] of [
+    [" UTC 从 GitHub API 收集。", "Dec 2, 2026 UTC (5 hours ago) 从 GitHub API 收集。"],
+    [" UTC", "Dec 2, 2026 UTC (5 hours ago)"],
+  ]) {
+    const element = footer(["TIME", after]);
+    loadAddAgeHint()(element, "5 hours ago");
+    assert.equal(element.text(), expected);
+  }
+});
+
+test("when UTC is glued to a word the hint stays right after the date", () => {
+  const element = footer(["Issues ", "TIME", " UTC-তে GitHub API থেকে সংগ্রহ করা হয়েছে।"]);
+  loadAddAgeHint()(element, "5 ঘণ্টা আগে");
+  assert.equal(element.text(), "Issues Dec 2, 2026 (5 ঘণ্টা আগে) UTC-তে GitHub API থেকে সংগ্রহ করা হয়েছে।");
 });
 
 test("the hint follows the date when a translation puts it later in the sentence", () => {

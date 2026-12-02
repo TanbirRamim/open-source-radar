@@ -157,16 +157,29 @@
     element.replaceChildren(text.slice(0, at), time, text.slice(at + DATE_MARK.length).replaceAll(DATE_MARK, dateText));
   }
 
-  // Put "(5 hours ago)" right after the date, wherever the translation puts {date}. Without a
-  // <time> element (broken generated_at) the hint goes at the end instead. It is its own element
-  // so that a tab left open can keep it current.
+  // Put "(5 hours ago)" right after the date, wherever the translation puts {date}. Most
+  // translations write "{date} UTC", so "UTC" stays with the date: "Dec 2, 2026 UTC (5 hours ago)".
+  // Where UTC is glued to a word ("UTC-তে", "UTCに") the hint goes straight after the date. Without
+  // a <time> element (broken generated_at) it goes at the end. It is its own element so that a tab
+  // left open can keep it current.
+  const AFTER_DATE_UTC = /^\s*UTC(?=[\s.,;:!?。]|$)/;
   function addAgeHint(element, age) {
     const hint = document.createElement("span");
     hint.className = "age-hint";
     hint.textContent = ` (${age})`;
     const time = element.querySelector("time");
-    if (time) time.after(hint);
-    else element.append(hint);
+    if (!time) {
+      element.append(hint);
+      return;
+    }
+    const next = time.nextSibling;
+    const utc = next && next.nodeType === Node.TEXT_NODE ? AFTER_DATE_UTC.exec(next.data) : null;
+    if (utc) {
+      next.splitText(utc[0].length);
+      next.after(hint);
+    } else {
+      time.after(hint);
+    }
   }
 
   // Recomputed, not frozen at load: the page can sit in a tab for hours. The hover title on the
