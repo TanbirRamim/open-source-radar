@@ -7,7 +7,7 @@ Un ostacolo comune all'inizio è aprire un progetto con migliaia di file senza s
 Quando scarichi un nuovo repository, non cercare di leggere ogni file. Usa invece questi punti di ingresso:
 
 - **Leggi la documentazione di base:**
-  - **`README.md`:** spiega cosa fa davvero il progetto, come è strutturato e come installarlo ed eseguirlo sul tuo computer.
+  - **`README.md`:** spiega cosa fa davvero il progetto, com'è strutturato e come installarlo ed eseguirlo sul tuo computer.
   - **`CONTRIBUTING.md`:** spiega le regole del progetto per chi contribuisce, comprese le linee guida sullo stile del codice, come aprire le pull request e come i manutentori si aspettano che tu invii le modifiche.
 - **Trova ed esegui i test:**
   - **Cosa sono i test?** I test sono file di codice separati, scritti per verificare automaticamente che l'app funzioni correttamente, senza dover provare a mano ogni funzionalità con i clic.
@@ -33,7 +33,7 @@ Quando hai trovato il file da modificare, Git può mostrarti la sua storia:
 
 - [ ] Ho letto `README.md` per capire cosa fa il progetto e come eseguirlo.
 - [ ] Ho letto `CONTRIBUTING.md` per conoscere le regole e le linee guida di stile del progetto.
-- [ ] Ho trovato la suite di test, l'ho eseguita e mi sono assicurato che tutti i test passino in locale.
+- [ ] Ho trovato la suite di test, l'ho eseguita e ho verificato che tutti i test passino in locale.
 - [ ] Ho cercato il testo dell'errore o la stringa dell'interfaccia indicati nella issue per individuare i file rilevanti.
 - [ ] Ho controllato le pull request unite di recente o la cronologia di Git per capire le convenzioni.
 
