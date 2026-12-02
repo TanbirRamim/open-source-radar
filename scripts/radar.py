@@ -972,12 +972,15 @@ AGE_HINT_SCRIPT = [
     "      if (isNaN(at)) return;",
     '      var hint = document.createElement("span");',
     '      hint.className = "age-hint";',
-    '      var rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });',
+    # Same wording as dataAge in site/assets/app.js: "1 day ago", never "yesterday", and a
+    # clock running a little behind reads "this minute" instead of "in 3 minutes".
+    '      var rtf = new Intl.RelativeTimeFormat("en", { numeric: "always" });',
     "      function write() {",
     "        var minutes = Math.floor((Date.now() - at) / 60000);",
-    '        var pair = minutes < 60 ? [-minutes, "minute"] : minutes < 1440 ? ',
+    '        var pair = minutes < 1 ? null : minutes < 60 ? [-minutes, "minute"] : minutes < 1440 ? ',
     '          [-Math.floor(minutes / 60), "hour"] : [-Math.floor(minutes / 1440), "day"];',
-    '        hint.textContent = " (" + rtf.format(pair[0], pair[1]) + ")";',
+    '        var age = pair ? rtf.format(pair[0], pair[1]) : "this minute";',
+    '        hint.textContent = " (" + age + ")";',
     "      }",
     "      write();",
     "      time.after(hint);",

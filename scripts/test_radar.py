@@ -3988,7 +3988,7 @@ class FeedIndexAgeHintTests(unittest.TestCase):
         self.assertIsNotNone(match, "the age hint script is missing from the feed index")
         return match.group(1)
 
-    def test_the_age_is_appended_to_the_date_in_the_browser(self):
+    def hint_at(self, now: str) -> list[str]:
         script = self.age_script(self.render_index())
         harness = (
             "const added = [];"
@@ -3997,11 +3997,18 @@ class FeedIndexAgeHintTests(unittest.TestCase):
             "const document = { querySelector: () => time,"
             ' createElement: () => ({ textContent: "", className: "" }) };'
             "const setInterval = () => {};"
-            "Date = { parse: Date.parse, now: () => Date.parse('2026-10-04T17:00:00Z') };"
+            f"Date = {{ parse: Date.parse, now: () => Date.parse({json.dumps(now)}) }};"
             f"{script}\nconsole.log(JSON.stringify(added));"
         )
         result = subprocess.run(["node", "-e", harness], capture_output=True, text=True, check=True)
-        self.assertEqual(json.loads(result.stdout), [" (5 hours ago)"])
+        return json.loads(result.stdout)
+
+    def test_the_age_is_appended_to_the_date_in_the_browser(self):
+        self.assertEqual(self.hint_at("2026-10-04T17:00:00Z"), [" (5 hours ago)"])
+
+    def test_the_wording_matches_the_site_footer(self):
+        self.assertEqual(self.hint_at("2026-10-05T13:00:00Z"), [" (1 day ago)"])
+        self.assertEqual(self.hint_at("2026-10-04T11:57:00Z"), [" (this minute)"])
 
     def test_the_age_is_recomputed_so_an_open_tab_does_not_go_stale(self):
         self.assertIn("setInterval(write, 60000)", self.age_script(self.render_index()))
