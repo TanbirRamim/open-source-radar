@@ -3143,6 +3143,25 @@ class StatsArchiveTests(unittest.TestCase):
                     ["2026-09", "2026-11"],
                 )
 
+    def test_save_stats_snapshot_keeps_the_first_snapshot_of_a_month(self):
+        first = {"generated_at": "2026-11-03T10:00:00Z", "beginner_issues": 2}
+        later = {"generated_at": "2026-11-20T10:00:00Z", "beginner_issues": 9}
+        december = {"generated_at": "2026-12-01T10:00:00Z", "beginner_issues": 5}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            path = Path(tmp) / radar.STATS_ARCHIVE_DIR / "2026-11.json"
+            self.assertEqual(radar.save_stats_snapshot(first), ["2026-11"])
+            self.assertEqual(
+                json.loads(path.read_text(encoding="utf-8")),
+                {**first, "url": "https://tanbirramim.github.io/open-source-radar/stats/2026-11/"},
+            )
+            saved = path.read_text(encoding="utf-8")
+            # a second save in the same month, with different numbers, leaves the file alone
+            self.assertEqual(radar.save_stats_snapshot(later), ["2026-11"])
+            self.assertEqual(path.read_text(encoding="utf-8"), saved)
+            # the next month is added to the returned list, oldest first
+            self.assertEqual(radar.save_stats_snapshot(december), ["2026-11", "2026-12"])
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["beginner_issues"], 2)
+
 
 class SectionHeadingTests(unittest.TestCase):
     def test_heading_links_its_anchor_and_escapes_the_text(self):
