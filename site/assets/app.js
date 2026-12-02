@@ -128,8 +128,9 @@
   function setUpdated(element, isoDate, dateText) {
     const text = t("footer.updated", { date: DATE_MARK });
     const at = text.indexOf(DATE_MARK);
-    if (at < 0) {
-      element.textContent = text;
+    // A missing or broken generated_at would give an invalid datetime attribute, so keep plain text then.
+    if (at < 0 || Number.isNaN(Date.parse(isoDate))) {
+      element.textContent = text.replaceAll(DATE_MARK, dateText);
       return;
     }
     const time = document.createElement("time");

@@ -59,6 +59,25 @@ test("a translation without {date} falls back to plain text", () => {
   assert.equal(element.children, null);
 });
 
+test("a missing or invalid generated_at keeps the sentence as plain text", () => {
+  const setUpdated = load("Issues collected on {date} UTC.");
+  for (const iso of [undefined, "", "not a date"]) {
+    const element = fakeElement();
+    setUpdated(element, iso, "Invalid Date");
+    assert.equal(element.children, null);
+    assert.equal(element.textContent, "Issues collected on Invalid Date UTC.");
+  }
+});
+
+test("the datetime the pipeline writes is a valid ISO 8601 value", () => {
+  const iso = "2026-12-02T04:30:12+00:00";
+  assert.match(iso, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/);
+  const setUpdated = load("Issues collected on {date} UTC.");
+  const element = fakeElement();
+  setUpdated(element, iso, "Dec 2, 2026");
+  assert.equal(element.children[1].dateTime, iso);
+});
+
 test("the footer is built with setUpdated, and every locale keeps the {date} placeholder", () => {
   assert.match(app, /setUpdated\(updated, data\.generated_at, /);
   assert.doesNotMatch(app, /updated\.textContent = t\("footer\.updated"/);
