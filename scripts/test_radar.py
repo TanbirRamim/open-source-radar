@@ -3155,6 +3155,9 @@ class StatsArchiveTests(unittest.TestCase):
                 {**first, "url": "https://tanbirramim.github.io/open-source-radar/stats/2026-11/"},
             )
             saved = path.read_text(encoding="utf-8")
+            # the archive is committed, so keep it diff-friendly and leave the caller's dict alone
+            self.assertTrue(saved.startswith('{\n  "generated_at"') and saved.endswith("}\n"))
+            self.assertNotIn("url", first)
             # a second save in the same month, with different numbers, leaves the file alone
             self.assertEqual(radar.save_stats_snapshot(later), ["2026-11"])
             self.assertEqual(path.read_text(encoding="utf-8"), saved)
