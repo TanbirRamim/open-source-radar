@@ -990,11 +990,12 @@ STALE_NOTE_SCRIPT = [
     "  </script>",
 ]
 
-# The feed index and the beginner pages show only the date; how old it is can only be computed
+# The feed index, the beginner pages and the stats page show only the date; how old it is can only be computed
 # in the browser. It reads the first <time datetime> inside <main>, so on every page that uses it
 # the Updated stamp has to come before any other <time> (the tests pin that). Like
 # STALE_NOTE_SCRIPT this keeps the generated HTML identical for the same generated_at, and it
 # recomputes so a page left open in a tab does not keep saying "5 hours ago" all day.
+# Monthly stats snapshots leave it out: they are kept as they were.
 AGE_HINT_SCRIPT = [
     '  <script id="age-hint">',
     "    (function () {",
