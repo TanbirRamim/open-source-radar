@@ -3553,6 +3553,21 @@ class GsocPageTests(unittest.TestCase):
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/gsoc/</loc>", sitemap)
         self.assertIn(f"<loc>{radar.SITE_URL}beginner/</loc>", sitemap)
 
+    def test_gsoc_page_names_its_orgs_by_issue_count(self):
+        import tempfile
+
+        issues = [
+            {"repo": f"{repo}", "level": "beginner", "created": "2026-11-07", "title": f"T{n}", "url": f"u{n}"}
+            for n, repo in enumerate(
+                ["FreeCAD/FreeCAD", "apache/kyuubi", "apache/airflow", "FreeCAD/x", "apache/kafka", "zulip/zulip"]
+            )
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_gsoc_page(["apache", "freecad", "zulip"], issues, "2026-11-08T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "gsoc" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<p class="muted">Orgs: apache (3) · FreeCAD (2) · zulip (1)</p>', page)
+        self.assertLess(page.index('class="lede"'), page.index("Orgs: "))
+
     def test_gsoc_page_has_no_live_site_links(self):
         issues = [
             {

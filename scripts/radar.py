@@ -1374,8 +1374,13 @@ def render_gsoc_page(
     wanted = {owner.lower() for owner in owners}
     items = [i for i in issues if i["level"] == "beginner" and i["repo"].split("/")[0].lower() in wanted]
     stars = {name: repo["stars"] for name, repo in (repositories or {}).items() if "stars" in repo}
+    per_owner: dict[str, int] = {}
+    for item in items:
+        owner = item["repo"].split("/")[0]
+        per_owner[owner] = per_owner.get(owner, 0) + 1
+    orgs = sorted(per_owner.items(), key=lambda pair: (-pair[1], pair[0].lower()))
     if not _write_beginner_page(
-        "beginner/gsoc/", "Google Summer of Code", items, None, None, generated_at, stars=stars
+        "beginner/gsoc/", "Google Summer of Code", items, None, None, generated_at, stars=stars, orgs=orgs
     ):
         return 0
     return len(items)
@@ -1448,6 +1453,7 @@ def _write_beginner_page(
     related: tuple[str, list[tuple[str, str]]] | None = None,
     quickstart: str | None = None,
     stars: dict[str, int] | None = None,
+    orgs: list[tuple[str, int]] | None = None,
 ) -> bool:
     """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
 
@@ -1457,6 +1463,8 @@ def _write_beginner_page(
     ``stars`` maps repo name to star count, shown after the repo link so readers can tell
     a big, busy project from a small one before they click.
     ``live_params`` is the live site query that shows the same issues, or None if there is none.
+    ``orgs`` is [(owner, issue count), ...], shown as a line under the lede so a reader can see
+    which organizations the page covers without scrolling the list.
     """
     if not items:
         return False
@@ -1575,6 +1583,15 @@ def _write_beginner_page(
         + (f", {quiet} with no comments yet" if quiet else "")
         + (f", {fresh} opened in the last 7 days" if fresh else "")
         + f". Updated {updated_time(generated_at)}.</p>",
+        *(
+            [
+                '      <p class="muted">Orgs: '
+                + " · ".join(f"{html.escape(owner)} ({count})" for owner, count in orgs)
+                + "</p>"
+            ]
+            if orgs
+            else []
+        ),
         "      <p>"
         + (f'<a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · ' if live else "")
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
