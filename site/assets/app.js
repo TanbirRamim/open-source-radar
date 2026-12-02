@@ -21,6 +21,13 @@
   const LEVEL_LABELS = new Set(["good first issue", "help wanted"]);
   const form = document.getElementById("filters");
   const originalTitle = document.title;
+  // Leading GitHub shortcodes such as ":memo: " are dropped, as _display_title in
+  // scripts/radar.py drops them on the static pages. A title that is only a shortcode is kept.
+  const LEADING_SHORTCODES = /^(?::[a-z0-9_+-]+:\s+)+/;
+  function displayTitle(title) {
+    const collapsed = title.split(/\s+/).filter(Boolean).join(" ");
+    return collapsed.replace(LEADING_SHORTCODES, "") || collapsed;
+  }
   const list = document.getElementById("issue-list");
   const template = document.getElementById("issue-template");
   const summary = document.getElementById("summary");
@@ -469,7 +476,7 @@
       link.href = issue.url;
       link.target = "_blank";
       link.rel = "noopener";
-      link.textContent = issue.title;
+      link.textContent = displayTitle(issue.title);
       const where = document.createElement("span");
       where.className = "start-repo";
       where.textContent = issue.repo;
@@ -488,12 +495,12 @@
 
     const title = node.querySelector(".issue-title");
     title.href = issue.url;
-    title.textContent = issue.title;
+    title.textContent = displayTitle(issue.title);
     const num = document.createElement("span");
     num.className = "num";
     num.textContent = ` #${issue.number}`;
     title.append(num);
-    title.title = `${issue.title} #${issue.number}`;
+    title.title = `${displayTitle(issue.title)} #${issue.number}`;
 
     const repoLink = node.querySelector(".repo");
     repoLink.href = repo.url;

@@ -14,5 +14,5 @@ test("issue titles are capped at three lines", () => {
 });
 
 test("clamped titles keep the full text in a tooltip", () => {
-  assert.match(app, /title\.title = `\$\{issue\.title\} #\$\{issue\.number\}`;/);
+  assert.match(app, /title\.title = `\$\{displayTitle\(issue\.title\)\} #\$\{issue\.number\}`;/);
 });
