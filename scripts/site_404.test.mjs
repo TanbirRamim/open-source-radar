@@ -20,6 +20,10 @@ test("404 page links resolve to real site files", () => {
   assert.ok(page.includes('href="/open-source-radar/beginner/"'));
 });
 
+test("404 page offers the star link", () => {
+  assert.ok(page.includes('href="https://github.com/TanbirRamim/open-source-radar">Star on GitHub</a>'));
+});
+
 test("404 page is not indexed", () => {
   assert.match(page, /<meta name="robots" content="noindex">/);
 });
