@@ -1413,6 +1413,20 @@ def _short_title(title: str) -> str:
     return cut.rstrip(" ,;:-(") + "…"
 
 
+def _title_html(title: str) -> str:
+    """Escape an issue title and show `backtick` spans as <code>, the way GitHub renders them."""
+    parts = html.escape(title).split("`")
+    if len(parts) < 3:
+        return "`".join(parts)
+    out = parts[0]
+    # Pairs become code; an odd backtick left at the end (say, cut off by _short_title) stays as text.
+    for i in range(1, len(parts) - 1, 2):
+        out += f"<code>{parts[i]}</code>{parts[i + 1]}" if parts[i] else f"``{parts[i + 1]}"
+    if len(parts) % 2 == 0:
+        out += "`" + parts[-1]
+    return out
+
+
 def _write_beginner_page(
     rel: str,
     label: str,
@@ -1463,7 +1477,7 @@ def _write_beginner_page(
             if _short_title(issue["title"]) != " ".join(issue["title"].split())
             else ""
         )
-        + f">{html.escape(_short_title(issue['title']))}</a> "
+        + f">{_title_html(_short_title(issue['title']))}</a> "
         f'<span class="muted"><a href="https://github.com/{html.escape(issue["repo"], quote=True)}">'
         f"{html.escape(issue['repo'])}</a>, "
         + (f"{format_stars(stars[issue['repo']])} stars, " if stars and issue["repo"] in stars else "")

@@ -3139,6 +3139,23 @@ class LanguagePageTests(unittest.TestCase):
         )
         self.assertNotIn("quickstart", go)
 
+    def test_backtick_spans_in_titles_render_as_code(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        titles = ["Adopt `absl::InlinedVector` for `Vec<T>`", "Stray ` backtick & <tag>"]
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": "2026-11-20", "title": t, "url": f"https://x/{n}"}
+            for n, t in enumerate(titles)
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(">Adopt <code>absl::InlinedVector</code> for <code>Vec&lt;T&gt;</code></a>", page)
+        self.assertIn(">Stray ` backtick &amp; &lt;tag&gt;</a>", page)
+        self.assertEqual(radar._title_html("a `b"), "a `b")
+        self.assertEqual(radar._title_html("`x` and `y"), "<code>x</code> and `y")
+
     def test_lede_counts_issues_with_no_comments_yet(self):
         import tempfile
 
