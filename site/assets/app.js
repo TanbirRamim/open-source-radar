@@ -111,6 +111,17 @@
     return t("time.months", { count: numberFormat.format(months), n: months });
   }
 
+  // Exact day for the tooltip on relative dates ("3 days ago" -> "Nov 29, 2026").
+  function exactDate(isoDate) {
+    return new Date(isoDate + "T00:00:00Z").toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
+  }
+
+  function setAgo(element, isoDate, text) {
+    element.textContent = text;
+    element.dateTime = isoDate;
+    element.title = exactDate(isoDate);
+  }
+
   function pushedAgo(isoDate) {
     return daysAgo(isoDate).replace(t("time.updatedPrefix"), t("time.pushedPrefix"));
   }
@@ -513,9 +524,9 @@
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
-    node.querySelector(".updated").textContent = daysAgo(issue.updated);
-    node.querySelector(".opened").textContent =
-      daysAgo(issue.created).replace(t("time.updatedPrefix"), t("time.openedPrefix"));
+    setAgo(node.querySelector(".updated"), issue.updated, daysAgo(issue.updated));
+    setAgo(node.querySelector(".opened"), issue.created,
+      daysAgo(issue.created).replace(t("time.updatedPrefix"), t("time.openedPrefix")));
     node.querySelector(".repo-desc").textContent = repo.description || "";
     renderSignals(node.querySelector(".signals"), issue, repo);
 
