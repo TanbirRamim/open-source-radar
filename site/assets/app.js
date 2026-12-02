@@ -167,6 +167,18 @@
     return !Number.isNaN(at) && now - at > STALE_AFTER_MS;
   }
 
+  // "5 hours ago" for the footer, translated by Intl.RelativeTimeFormat with the page locale.
+  // A missing or broken generated_at gives "" so the footer shows no hint instead of a wrong one.
+  function dataAge(isoDate, now = Date.now()) {
+    const at = Date.parse(isoDate);
+    if (Number.isNaN(at)) return "";
+    const minutes = Math.max(0, Math.floor((now - at) / 60000));
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    if (minutes < 60) return rtf.format(-minutes, "minute");
+    if (minutes < 24 * 60) return rtf.format(-Math.floor(minutes / 60), "hour");
+    return rtf.format(-Math.floor(minutes / (24 * 60)), "day");
+  }
+
   function pushedAgo(isoDate) {
     return daysAgo(isoDate).replace(t("time.updatedPrefix"), t("time.pushedPrefix"));
   }
@@ -725,6 +737,8 @@
     }));
 
     // append keeps the <time> element that setUpdated built.
+    const age = dataAge(data.generated_at);
+    if (age) updated.append(` (${age})`);
     if (isStale(data.generated_at)) {
       const note = document.createElement("strong");
       note.className = "stale-note";
