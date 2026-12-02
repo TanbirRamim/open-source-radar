@@ -3152,6 +3152,14 @@ class SectionHeadingTests(unittest.TestCase):
 
 
 class BeginnerHubTests(unittest.TestCase):
+    def test_empty_beginner_page_is_not_written(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            written = radar._write_beginner_page("beginner/go/", "Go", [], None, None, "2026-11-08T10:00:00Z")
+            page = Path(tmp) / "site" / "beginner" / "go" / "index.html"
+            self.assertFalse(written)
+            self.assertFalse(page.exists())
+            self.assertFalse(page.parent.exists())
+
     def test_hub_links_every_page_with_counts_and_is_in_sitemap(self):
         import tempfile
 
