@@ -944,6 +944,12 @@ class IssueTableTests(unittest.TestCase):
         result = radar.issue_table(self.single_issue, self.repositories, 5)
         self.assertIn(r"Fix \| bug", result)
 
+    def test_leading_emoji_shortcodes_are_dropped(self):
+        self.single_issue[0]["title"] = ":memo: Fix docs"
+        result = radar.issue_table(self.single_issue, self.repositories, 5)
+        self.assertIn("[Fix docs](https://github.com/owner/repo/issues/1)", result)
+        self.assertNotIn(":memo:", result)
+
     def test_limit_cuts_rows(self):
         issues = [
             {

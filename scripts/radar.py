@@ -820,7 +820,7 @@ def issue_table(issues: list[dict[str, Any]], repositories: dict[str, Any], limi
     for issue in issues[:limit]:
         repo = repositories[issue["repo"]]
         # Cut before escaping: slicing "\\|" or "&lt;" in half breaks the link markup.
-        title = md_escape(shorten(issue["title"], 110))
+        title = md_escape(shorten(_display_title(issue["title"]), 110))
         comments = f" 💬 {issue['comments']}" if issue["comments"] else ""
         lines.append(
             f"| [{title}]({issue['url']}){comments} "
