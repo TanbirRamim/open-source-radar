@@ -52,6 +52,15 @@ test("the stale data note uses the text-safe warning colour", () => {
   assert.match(css, /\.stale-note \{[^}]*color: var\(--warn\);/);
 });
 
+// The footer note (app.js) and the feed index note (radar.py) are built separately, so check
+// both still use the class this stylesheet colours.
+test("both stale notes use the styled class name", () => {
+  for (const file of ["../site/assets/app.js", "./radar.py"]) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.match(source, /className = "stale-note"/, `${file} no longer builds a .stale-note`);
+  }
+});
+
 test("the beginner badge uses the text-safe amber", () => {
   assert.match(css, /\.level\.beginner \{[^}]*color: var\(--amber-ink\);/);
 });
