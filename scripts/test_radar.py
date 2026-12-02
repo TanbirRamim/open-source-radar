@@ -3565,7 +3565,13 @@ class GsocPageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_gsoc_page(["apache", "freecad", "zulip"], issues, "2026-11-08T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "gsoc" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<p class="muted">Orgs: apache (3) · FreeCAD (2) · zulip (1)</p>', page)
+        self.assertIn(
+            '<p class="muted">Orgs: '
+            '<a href="https://github.com/apache">apache</a> (3) · '
+            '<a href="https://github.com/FreeCAD">FreeCAD</a> (2) · '
+            '<a href="https://github.com/zulip">zulip</a> (1)</p>',
+            page,
+        )
         self.assertLess(page.index('class="lede"'), page.index("Orgs: "))
 
     def test_gsoc_page_has_no_live_site_links(self):

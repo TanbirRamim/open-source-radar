@@ -1588,7 +1588,10 @@ def _write_beginner_page(
         *(
             [
                 '      <p class="muted">Orgs: '
-                + " · ".join(f"{html.escape(owner)} ({count})" for owner, count in orgs)
+                + " · ".join(
+                    f'<a href="https://github.com/{html.escape(owner, quote=True)}">{html.escape(owner)}</a> ({count})'
+                    for owner, count in orgs
+                )
                 + "</p>"
             ]
             if orgs
