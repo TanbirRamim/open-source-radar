@@ -2045,6 +2045,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         "Merge numbers cover the last 100 PRs at most, from authors who are not owners, members or collaborators. "
         'The same numbers are in <a href="stats.json">stats.json</a> if you want to chart or quote them.</p>',
         "  </main>",
+        *AGE_HINT_SCRIPT,
         "</body>",
         "</html>",
         "",

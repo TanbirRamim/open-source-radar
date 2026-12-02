@@ -3141,6 +3141,18 @@ class StatsPageTests(unittest.TestCase):
             self.assertFalse((Path(tmp) / "site" / "stats").exists())
 
 
+class StatsAgeHintTests(unittest.TestCase):
+    def test_the_hint_runs_against_the_last_updated_time(self):
+        repositories = {"a/b": {"language": "Go", "external_prs": {}}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-01"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_stats_page(repositories, issues, "2026-11-08T10:00:00Z")
+            page = (Path(tmp) / "site" / "stats" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="age-hint"', page)
+        first = re.search(r'<main.*?<time datetime="([^"]+)"', page, re.DOTALL)
+        self.assertEqual(first.group(1), "2026-11-08T10:00:00Z")
+
+
 class StatsArchiveTests(unittest.TestCase):
     def test_month_label_formats_year_boundaries(self):
         for month, expected in (("2026-01", "January 2026"), ("2026-12", "December 2026")):
