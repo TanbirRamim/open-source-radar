@@ -1316,6 +1316,17 @@ class DisplayTitleTests(unittest.TestCase):
         self.assertEqual(radar._title_html(radar._short_title("`:memo:` shows raw")), "<code>:memo:</code> shows raw")
 
 
+class GitHubOwnerUrlTests(unittest.TestCase):
+    def test_a_normal_owner_is_linked_as_is(self):
+        self.assertEqual(radar._github_owner_url("apache"), "https://github.com/apache")
+        self.assertEqual(radar._github_owner_url("FreeCAD"), "https://github.com/FreeCAD")
+
+    def test_a_space_or_a_slash_is_percent_encoded(self):
+        self.assertEqual(radar._github_owner_url("bad owner"), "https://github.com/bad%20owner")
+        self.assertEqual(radar._github_owner_url("../evil/x"), "https://github.com/..%2Fevil%2Fx")
+        self.assertEqual(radar._github_owner_url("a?b#c"), "https://github.com/a%3Fb%23c")
+
+
 class SafetyTests(unittest.TestCase):
     config: ClassVar[dict] = {"exclude": {"repositories": ["Some/Repo", "whole-org/*"]}}
 
