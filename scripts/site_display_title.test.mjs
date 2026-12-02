@@ -12,6 +12,11 @@ test("leading emoji shortcodes are dropped", () => {
   assert.equal(displayTitle(":bug: :fire:  Crash   on start"), "Crash on start");
 });
 
+test("shortcode names with + or - are dropped too", () => {
+  assert.equal(displayTitle(":+1: Thanks for the docs"), "Thanks for the docs");
+  assert.equal(displayTitle(":white-check-mark: Close stale issues"), "Close stale issues");
+});
+
 test("shortcodes elsewhere and a title that is only a shortcode are kept", () => {
   assert.equal(displayTitle("Fix :memo: rendering"), "Fix :memo: rendering");
   assert.equal(displayTitle("Ratio 1:2: wrong"), "Ratio 1:2: wrong");
