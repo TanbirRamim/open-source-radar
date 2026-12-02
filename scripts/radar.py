@@ -1733,7 +1733,7 @@ def render_beginner_hub(
     if fresh:
         page += [section_heading("new", "New this week"), "    <ul>"]
         page += [
-            f'      <li><a href="{html.escape(i["url"], quote=True)}">{html.escape(i["title"])}</a> '
+            f'      <li><a href="{html.escape(i["url"], quote=True)}">{_title_html(_short_title(i["title"]))}</a> '
             f'<span class="muted">{html.escape(i["repo"])}, opened {i["created"]}</span></li>'
             for i in fresh
         ]

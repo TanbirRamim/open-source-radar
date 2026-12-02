@@ -1256,6 +1256,10 @@ class DisplayTitleTests(unittest.TestCase):
         self.assertIn('<a href="https://x/1">Fix docs</a>', page)
         self.assertNotIn(":memo:", page)
 
+    def test_a_leading_shortcode_in_backticks_stays_as_code(self):
+        # Someone writing about the shortcode itself, not using one as decoration.
+        self.assertEqual(radar._title_html(radar._short_title("`:memo:` shows raw")), "<code>:memo:</code> shows raw")
+
 
 class SafetyTests(unittest.TestCase):
     config: ClassVar[dict] = {"exclude": {"repositories": ["Some/Repo", "whole-org/*"]}}
@@ -3093,6 +3097,13 @@ class BeginnerHubTests(unittest.TestCase):
             {
                 "repo": "a/b",
                 "level": "beginner",
+                "created": "2026-11-06",
+                "title": ":sparkles: Use `--json` output",
+                "url": "https://github.com/a/b/issues/4",
+            },
+            {
+                "repo": "a/b",
+                "level": "beginner",
                 "created": "2026-10-20",
                 "title": "Old one",
                 "url": "https://github.com/a/b/issues/2",
@@ -3112,6 +3123,9 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertIn("Fresh &lt;one&gt;", hub)
         self.assertNotIn("Old one", hub)
         self.assertNotIn("Hard one", hub)
+        # Same title treatment as the language pages: no leading shortcode, backtick spans as code.
+        self.assertIn(">Use <code>--json</code> output</a>", hub)
+        self.assertNotIn(":sparkles:", hub)
         # The hub's stamp is a <time> like the language and topic pages it links to.
         self.assertIn('Updated <time datetime="2026-11-08T10:00:00Z">2026-11-08 10:00 UTC</time>.</p>', hub)
 
