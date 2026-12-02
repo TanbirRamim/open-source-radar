@@ -17,4 +17,8 @@ Lộ trình thực tế từ “tôi muốn đóng góp” đến “pull reques
 | 9 | [Tiếp tục đóng góp](../09-keep-going.md) (English) |
 | 10 | [Đọc hiểu codebase](../10-reading-a-codebase.md) (English) |
 
+Có thể hữu ích với bạn:
+
+- [Bảng thuật ngữ](glossary.md): fork, upstream, rebase, squash, CI, DCO và các thuật ngữ khác, mỗi thuật ngữ giải thích trong một dòng.
+
 Muốn giúp dịch tiếp? Xem [các issue dịch thuật đang mở](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation).
