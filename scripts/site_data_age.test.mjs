@@ -43,45 +43,48 @@ test("a missing or invalid generated_at gives no hint", () => {
 
 test("the hint is added to the footer only when there is one", () => {
   assert.match(app, /const age = dataAge\(data\.generated_at\);/);
-  assert.match(app, /if \(age\) addAgeHint\(updated, age\);/);
+  assert.match(app, /const ageHint = age \? addAgeHint\(updated, age\) : null;/);
   assert.doesNotMatch(app, /updated\.textContent \+=/);
+  assert.match(app, /ageHint\.textContent/);
+  assert.match(app, /60 \* 1000/);
 });
 
 // A tiny stand-in for the footer <p>: a list of text and <time> nodes.
 function footer(parts) {
   const nodes = parts.map((part) => (part === "TIME" ? { tag: "time", text: "Dec 2, 2026" } : part));
   const element = {
+    ownerDocument: { createElement: () => ({ tag: "span", textContent: "", after: (text) => nodes.splice(nodes.indexOf(element.querySelector("time")) + 1, 0, text) }) },
     querySelector: (tag) => {
       const node = nodes.find((n) => n.tag === tag);
       return node && { after: (text) => nodes.splice(nodes.indexOf(node) + 1, 0, text) };
     },
     append: (text) => nodes.push(text),
-    text: () => nodes.map((n) => (typeof n === "string" ? n : n.text)).join(""),
+    text: () => nodes.map((n) => (typeof n === "string" ? n : (n.textContent || n.text || ""))).join(""),
   };
   return element;
 }
 
-function loadAddAgeHint() {
+function loadAddAgeHint(element) {
   const source = app.match(/  function addAgeHint\([\s\S]*?\n  \}\n/)?.[0];
   assert.ok(source, "addAgeHint not found");
-  return new Function(`${source}; return addAgeHint;`)();
+  return new Function("document", `${source}; return addAgeHint;`)(element.ownerDocument);
 }
 
 test("the hint sits right after the date, not at the end of the footer", () => {
   const element = footer(["Issues collected on ", "TIME", " UTC. The list refreshes every 12 hours."]);
-  loadAddAgeHint()(element, "5 hours ago");
+  loadAddAgeHint(element)(element, "5 hours ago");
   assert.equal(element.text(), "Issues collected on Dec 2, 2026 (5 hours ago) UTC. The list refreshes every 12 hours.");
 });
 
 test("the hint follows the date when a translation puts it later in the sentence", () => {
   const element = footer(["L'elenco si aggiorna ogni 12 ore, raccolto il ", "TIME", "."]);
-  loadAddAgeHint()(element, "5 ore fa");
+  loadAddAgeHint(element)(element, "5 ore fa");
   assert.equal(element.text(), "L'elenco si aggiorna ogni 12 ore, raccolto il Dec 2, 2026 (5 ore fa).");
 });
 
 test("without a <time> element the hint goes at the end", () => {
   const element = footer(["Issues collected on some date UTC."]);
-  loadAddAgeHint()(element, "5 hours ago");
+  loadAddAgeHint(element)(element, "5 hours ago");
   assert.equal(element.text(), "Issues collected on some date UTC. (5 hours ago)");
 });
 

@@ -162,10 +162,13 @@
   // Put "(5 hours ago)" right after the date, wherever the translation puts {date}. Without a
   // <time> element (broken generated_at) the hint goes at the end instead.
   function addAgeHint(element, age) {
-    const hint = ` (${age})`;
+    const hint = document.createElement("span");
+    hint.className = "age-hint";
+    hint.textContent = ` (${age})`;
     const time = element.querySelector("time");
     if (time) time.after(hint);
     else element.append(hint);
+    return hint;
   }
 
   // The refresh runs twice a day, so data older than 2 days means a run failed.
@@ -734,7 +737,11 @@
     }));
 
     const age = dataAge(data.generated_at);
-    if (age) addAgeHint(updated, age);
+    const ageHint = age ? addAgeHint(updated, age) : null;
+    if (ageHint) window.setInterval(() => {
+      const nextAge = dataAge(data.generated_at);
+      if (nextAge) ageHint.textContent = ` (${nextAge})`;
+    }, 60 * 1000);
     if (isStale(data.generated_at)) {
       const note = document.createElement("strong");
       note.className = "stale-note";
