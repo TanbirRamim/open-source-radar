@@ -14,7 +14,7 @@ Dipende dal progetto. Guarda `CONTRIBUTING.md`: alcuni progetti vogliono un comm
 <a id="how-do-i-claim-an-issue-without-sounding-like-everyone-else"></a>
 ### Come prendo in carico una issue senza sembrare uguale a tutti gli altri?
 
-Evita il solito «Posso lavorare su questa issue?». Scrivi cosa hai trovato e cosa intendi modificare, in due o tre frasi. Il manutentore potrà così risponderti di sì, oppure indicarti un approccio migliore prima che tu scriva del codice. Nel [capitolo 7](07-communication.md#prendere-in-carico-una-issue) trovi un esempio.
+Evita il solito «Posso lavorare su questa issue?». Scrivi cosa hai trovato e cosa intendi modificare, in due o tre frasi. Così il manutentore può dirti di sì, oppure suggerirti un approccio migliore prima che tu scriva codice. Nel [capitolo 7](07-communication.md#prendere-in-carico-una-issue) trovi un esempio.
 
 <a id="someone-commented-ill-take-this-weeks-ago-and-never-opened-a-pr-can-i-take-it"></a>
 ### Qualcuno ha scritto «ci penso io» settimane fa e non ha mai aperto una PR. Posso prenderla io?
@@ -96,7 +96,7 @@ Vedi il [capitolo 5](05-first-pull-request.md).
 <a id="my-pr-was-closed-without-merging-did-i-do-something-wrong"></a>
 ### La mia PR è stata chiusa senza essere unita. Ho sbagliato qualcosa?
 
-Non sempre. Magari qualcuno l'ha risolta prima di te, oppure il progetto preferisce un approccio diverso. Leggi il motivo, ringrazia e chiedi se una versione rivista potrebbe servire. Vedi il [capitolo 8](08-reviews.md#quando-la-tua-pull-request-viene-chiusa).
+Non sempre. Magari qualcuno l'ha risolta prima di te, oppure il progetto preferisce un approccio diverso. Leggi il motivo, ringrazia e chiedi se una versione rivista potrebbe essere utile. Vedi il [capitolo 8](08-reviews.md#quando-la-tua-pull-request-viene-chiusa).
 
 <a id="after-the-merge"></a>
 ## Dopo il merge
@@ -109,4 +109,4 @@ Sì. Una pull request unita è un lavoro vero, fatto in pubblico, a prescindere 
 <a id="what-should-i-do-next"></a>
 ### Cosa devo fare dopo?
 
-Resta nello stesso progetto. Sai già come si compila e come ne fanno la review i manutentori. Scegli una issue un po' più grande, aiuta a fare il triage di quelle nuove o fai la review della pull request di qualcun altro. Vedi il [capitolo 9](../09-keep-going.md) (in inglese).
+Resta nello stesso progetto. Sai già come si fa la build e come lavorano i manutentori nelle review. Scegli una issue un po' più grande, aiuta a fare il triage di quelle nuove o fai la review della pull request di qualcun altro. Vedi il [capitolo 9](../09-keep-going.md) (in inglese).
