@@ -1,10 +1,10 @@
 # PowerShell issues
 
-**20** open issues (11 labeled for beginners) across **8** active PowerShell projects.
+**21** open issues (11 labeled for beginners) across **8** active PowerShell projects.
 
 [PowerShell quickstart](../../languages/powershell.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/powershell.xml)
 
-> Updated automatically on **2026-11-29 15:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-02 15:25 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,6 +12,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [qq-nt@9.9.33.260813: download failed](https://github.com/ScoopInstaller/Extras/issues/19602) 💬 1 | [ScoopInstaller/Extras](https://github.com/ScoopInstaller/Extras) | 2.2k | 🟡 help wanted | 2026-12-01 |  |
 | [q-dir@12.85: download failed](https://github.com/ScoopInstaller/Extras/issues/19461) 💬 5 | [ScoopInstaller/Extras](https://github.com/ScoopInstaller/Extras) | 2.2k | 🟡 help wanted | 2026-11-23 |  |
 | [pov-ray@3.7.0: download failed](https://github.com/ScoopInstaller/Extras/issues/19428) 💬 4 | [ScoopInstaller/Extras](https://github.com/ScoopInstaller/Extras) | 2.2k | 🟡 help wanted | 2026-11-20 |  |
 | [Support for other clouds](https://github.com/Euro-Office/DesktopEditors/issues/191) 💬 5 | [Euro-Office/DesktopEditors](https://github.com/Euro-Office/DesktopEditors) | 1.1k | 🟡 help wanted | 2026-11-16 |  |

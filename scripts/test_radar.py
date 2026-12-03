@@ -4,10 +4,13 @@ import datetime as dt
 import io
 import json
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import MappingProxyType
 from typing import ClassVar
 from unittest.mock import call, patch
 from urllib.error import HTTPError, URLError
@@ -591,6 +594,34 @@ class RecentlyClaimedTests(unittest.TestCase):
         self.assertTrue(radar.issue_is_available(quoted_issue, SINCE, CLAIM_SINCE))
 
 
+class BotCommentTests(unittest.TestCase):
+    def test_a_bot_account_is_a_bot(self):
+        self.assertTrue(radar.is_bot_comment({"author": {"__typename": "Bot", "login": "github-actions"}}))
+
+    def test_a_bot_suffix_in_the_login_is_a_bot_in_any_case(self):
+        for login in ("renovate[bot]", "Renovate[BOT]", "stale-bot", "mergify-Bot"):
+            with self.subTest(login=login):
+                self.assertTrue(radar.is_bot_comment({"author": {"__typename": "User", "login": login}}))
+
+    def test_a_bare_bot_suffix_counts_too(self):
+        # Symfony's carsonbot is a plain User account, so a bare "bot" ending has to count. That also
+        # catches the odd person named like talbot, which is the trade-off: their claim just isn't seen.
+        for login in ("carsonbot", "talbot"):
+            with self.subTest(login=login):
+                self.assertTrue(radar.is_bot_comment({"author": {"__typename": "User", "login": login}}))
+
+    def test_a_missing_login_is_not_a_bot(self):
+        self.assertFalse(radar.is_bot_comment({"author": {"__typename": "User", "login": None}}))
+
+    def test_a_person_is_not_a_bot(self):
+        self.assertFalse(radar.is_bot_comment({"author": {"__typename": "User", "login": "octocat"}}))
+
+    def test_a_deleted_account_is_not_a_bot(self):
+        # GitHub returns author null for a comment whose account was deleted.
+        self.assertFalse(radar.is_bot_comment({"author": None}))
+        self.assertFalse(radar.is_bot_comment({}))
+
+
 class PolicyRefreshTests(unittest.TestCase):
     cutoff = dt.datetime(2026, 10, 15, tzinfo=dt.UTC)
 
@@ -916,6 +947,25 @@ class IssueTableTests(unittest.TestCase):
         result = radar.issue_table(self.single_issue, self.repositories, 5)
         self.assertIn(r"Fix \| bug", result)
 
+    def test_leading_emoji_shortcodes_are_dropped(self):
+        self.single_issue[0]["title"] = ":memo: Fix docs"
+        result = radar.issue_table(self.single_issue, self.repositories, 5)
+        self.assertIn("[Fix docs](https://github.com/owner/repo/issues/1)", result)
+        self.assertNotIn(":memo:", result)
+
+    def test_shortcode_drop_keeps_pipes_escaped(self):
+        # The shortcode goes first, then md_escape, so a pipe after it can't split the row.
+        self.single_issue[0]["title"] = ":bug: :sparkles: Fix | bug"
+        result = radar.issue_table(self.single_issue, self.repositories, 5)
+        self.assertIn(r"[Fix \| bug](https://github.com/owner/repo/issues/1)", result)
+        self.assertNotIn(":sparkles:", result)
+
+    def test_title_that_is_only_a_shortcode_is_kept(self):
+        # Dropping it would leave an empty link, so _display_title falls back to the raw title.
+        self.single_issue[0]["title"] = ":tada:"
+        result = radar.issue_table(self.single_issue, self.repositories, 5)
+        self.assertIn("[:tada:](https://github.com/owner/repo/issues/1)", result)
+
     def test_limit_cuts_rows(self):
         issues = [
             {
@@ -970,6 +1020,19 @@ class ProjectsPageTests(unittest.TestCase):
             with self.subTest(language=language):
                 self.assertIn(f"[{language} (1)](#language-{slug})", page)
                 self.assertIn(f'<a name="language-{slug}"></a>\n\n## {language}\n', page)
+
+    def test_every_language_section_links_back_to_the_language_list(self):
+        repositories = {
+            f"owner/{slug}": {"url": f"https://x/{slug}", "language": language, "stars": 1, "open_count": 1}
+            for language, slug in (("Go", "go"), ("Rust", "rust"))
+        }
+        config = {"languages": {"Go": "go", "Rust": "rust"}}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_projects(repositories, [], config, "2026-09-13T00:00:00+00:00")
+            page = (Path(tmp) / "projects" / "README.md").read_text(encoding="utf-8")
+        self.assertIn('<a name="languages"></a>\n\n## Languages\n', page)
+        self.assertEqual(page.count("· [back to languages](#languages)"), 2)
+        self.assertIn("1 projects · [open issues](../issues/by-language/go.md) · [back to languages](#languages)", page)
 
     def test_unconfigured_languages_get_distinct_anchors(self):
         repositories = {
@@ -1122,6 +1185,163 @@ class ShortenTests(unittest.TestCase):
         self.assertEqual(radar.shorten("  a\n  short   title ", 20), "a short title")
         self.assertEqual(radar.shorten("x" * 20, 20), "x" * 20)
         self.assertEqual(radar.shorten("word " * 10, 12), "word word w…")
+
+
+class ShortTitleTests(unittest.TestCase):
+    def test_a_title_up_to_the_limit_is_kept_with_its_spaces_collapsed(self):
+        self.assertEqual(radar._short_title("  Fix   the\nbutton "), "Fix the button")
+        self.assertEqual(radar._short_title("x" * radar.BEGINNER_TITLE_MAX), "x" * radar.BEGINNER_TITLE_MAX)
+
+    def test_a_long_title_is_cut_at_a_word_boundary(self):
+        # 30 words of 4 letters: the first 99 characters end exactly at the end of word 20, so it stays.
+        self.assertEqual(radar._short_title("word " * 30), "word " * 19 + "word…")
+        # Shift by one character and the cut lands inside word 20, which is dropped.
+        self.assertEqual(radar._short_title("x" + "word " * 30), "x" + "word " * 18 + "word…")
+
+    def test_punctuation_left_at_the_cut_is_dropped(self):
+        title = "x" * 90 + ", (" + "y" * 20
+        self.assertEqual(radar._short_title(title), "x" * 90 + "…")
+
+    def test_one_long_word_is_cut_hard(self):
+        short = radar._short_title("z" * 150)
+        self.assertEqual(short, "z" * (radar.BEGINNER_TITLE_MAX - 1) + "…")
+        self.assertEqual(len(short), radar.BEGINNER_TITLE_MAX)
+
+
+class UpdatedTimeTests(unittest.TestCase):
+    def test_the_datetime_is_the_full_iso_value_and_the_text_is_short(self):
+        for generated_at in ("2026-12-01T08:32:13+00:00", "2026-11-30T10:00:00Z"):
+            with self.subTest(generated_at=generated_at):
+                stamp = radar.updated_time(generated_at)
+                value = stamp.split('datetime="', 1)[1].split('"', 1)[0]
+                self.assertEqual(value, generated_at)
+                # Must stay valid ISO 8601 with an offset, or the attribute means nothing to a parser.
+                self.assertIsNotNone(dt.datetime.fromisoformat(value).tzinfo)
+                self.assertTrue(stamp.endswith(f">{generated_at[:10]} {generated_at[11:16]} UTC</time>"))
+
+
+class RenderableMonthTests(unittest.TestCase):
+    def test_only_real_months_render(self):
+        self.assertTrue(radar._renderable_month("2026-11"))
+        self.assertFalse(radar._renderable_month("2026-13"))
+        self.assertFalse(radar._renderable_month("latest"))
+
+    def test_near_misses_of_the_month_format_are_rejected(self):
+        # Archive files are globbed as NNNN-NN, but these still must not slip through.
+        for month in ("2026-00", "2026-1", "2026-11-01", "0000-01", ""):
+            with self.subTest(month=month):
+                self.assertFalse(radar._renderable_month(month))
+
+
+class CommentWordsTests(unittest.TestCase):
+    def test_no_comments_reads_as_untouched(self):
+        self.assertEqual(radar._comment_words(0), "no comments yet")
+
+    def test_one_comment_is_singular(self):
+        self.assertEqual(radar._comment_words(1), "1 comment")
+
+    def test_more_comments_are_plural(self):
+        self.assertEqual(radar._comment_words(2), "2 comments")
+        self.assertEqual(radar._comment_words(37), "37 comments")
+
+    def test_null_count_reads_as_untouched(self):
+        # the page reads issue.get("comments", 0), which is None when the key is there but null
+        self.assertEqual(radar._comment_words(None), "no comments yet")
+
+
+class DisplayTitleTests(unittest.TestCase):
+    def test_leading_emoji_shortcodes_are_dropped(self):
+        self.assertEqual(radar._display_title(":memo: Fix docs"), "Fix docs")
+        self.assertEqual(radar._display_title(":bug: :fire:  Crash   on start"), "Crash on start")
+
+    def test_shortcodes_elsewhere_and_titles_of_only_a_shortcode_are_kept(self):
+        self.assertEqual(radar._display_title("Fix :memo: rendering"), "Fix :memo: rendering")
+        self.assertEqual(radar._display_title("Ratio 1:2: wrong"), "Ratio 1:2: wrong")
+        self.assertEqual(radar._display_title(":memo:"), ":memo:")
+
+    def test_shortcode_names_with_plus_or_hyphen_are_dropped(self):
+        # Same cases as the live site test, so both sides stay in step on more than the pattern text.
+        self.assertEqual(radar._display_title(":+1: Thanks for the docs"), "Thanks for the docs")
+        self.assertEqual(radar._display_title(":-1: Not a fan"), "Not a fan")
+        self.assertEqual(radar._display_title(":white-check-mark: Close stale issues"), "Close stale issues")
+
+    def test_the_beginner_page_shows_the_title_without_the_shortcode(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-20",
+                "title": ":memo: Fix docs",
+                "url": "https://x/1",
+            },
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-19",
+                "title": ":bug: Escape </script> in titles",
+                "url": "https://x/2",
+            },
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<a href="https://x/1">Fix docs</a>', page)
+        self.assertNotIn(":memo:", page)
+
+    def test_beginner_page_json_ld_drops_emoji_shortcodes(self):
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-20",
+                "title": ":memo: Fix docs",
+                "url": "https://x/1",
+            },
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-19",
+                "title": ":bug: Escape </script> in titles",
+                "url": "https://x/2",
+            },
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        match = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)
+        self.assertIsNotNone(match)
+        data = json.loads(match.group(1))
+        names = [item["name"] for item in data["mainEntity"]["itemListElement"]]
+        self.assertEqual(names, ["Fix docs", "Escape </script> in titles"])
+        # A title with "</script>" must not close the JSON-LD block early.
+        self.assertNotIn("Escape </script>", page)
+
+    def test_a_leading_shortcode_in_backticks_stays_as_code(self):
+        # Someone writing about the shortcode itself, not using one as decoration.
+        self.assertEqual(radar._title_html(radar._short_title("`:memo:` shows raw")), "<code>:memo:</code> shows raw")
+
+
+class GitHubOwnerUrlTests(unittest.TestCase):
+    def test_a_normal_owner_is_linked_as_is(self):
+        self.assertEqual(radar._github_owner_url("apache"), "https://github.com/apache")
+        self.assertEqual(radar._github_owner_url("FreeCAD"), "https://github.com/FreeCAD")
+
+    def test_a_space_or_a_slash_is_percent_encoded(self):
+        self.assertEqual(radar._github_owner_url("bad owner"), "https://github.com/bad%20owner")
+        self.assertEqual(radar._github_owner_url("../evil/x"), "https://github.com/..%2Fevil%2Fx")
+        self.assertEqual(radar._github_owner_url("a?b#c"), "https://github.com/a%3Fb%23c")
+
+    def test_characters_github_allows_in_names_are_left_alone(self):
+        # Hyphens, dots and underscores show up in real owners and must not be encoded.
+        self.assertEqual(radar._github_owner_url("rust-lang"), "https://github.com/rust-lang")
+        self.assertEqual(radar._github_owner_url("my_org.io"), "https://github.com/my_org.io")
+
+    def test_a_non_ascii_owner_is_encoded_as_utf8(self):
+        self.assertEqual(radar._github_owner_url("café"), "https://github.com/caf%C3%A9")
 
 
 class SafetyTests(unittest.TestCase):
@@ -1795,6 +2015,14 @@ class RenderSmokeTests(unittest.TestCase):
             self.assertIn("**Legend:**", topic_page)
             self.assertTrue((root / "projects" / "README.md").exists())
             self.assertTrue((root / "site" / "feeds" / "python.xml").exists())
+
+            generated_pages = sorted((root / "site").rglob("*.html"))
+            self.assertGreater(len(generated_pages), 3)
+            for page in generated_pages:
+                with self.subTest(page=page.relative_to(root).as_posix()):
+                    match = re.search(r"<title>(.*?)</title>", page.read_text(encoding="utf-8"))
+                    self.assertIsNotNone(match)
+                    self.assertTrue(match.group(1).endswith(" | Open Source Radar"), match.group(1))
             self.assertTrue((root / "issues" / "by-topic" / "ai.md").exists())
             site_data = json.loads(site_data_path.read_text(encoding="utf-8"))
             self.assertEqual(site_data["repositories"]["owner/repo"]["contributing"], ".github/CONTRIBUTING.md")
@@ -1808,6 +2036,16 @@ class RenderSmokeTests(unittest.TestCase):
 
             # Docs has no beginner issues and retired-topic is not configured, so only AI is linked.
             self.assertEqual(site_data["topic_feed_slugs"], ["ai"])
+
+            # Every page with a share image asks for the large card, so links don't show a tiny thumbnail.
+            pages = sorted((root / "site").rglob("*.html")) + sorted(
+                (Path(__file__).parent.parent / "site").glob("*/index.html")
+            )
+            self.assertIn(root / "site" / "beginner" / "index.html", pages)
+            for page in pages:
+                text = page.read_text(encoding="utf-8")
+                if 'property="og:image"' in text:
+                    self.assertIn('<meta name="twitter:card" content="summary_large_image">', text, page)
 
 
 class LanguageFeedTests(unittest.TestCase):
@@ -1891,6 +2129,17 @@ class LanguageFeedTests(unittest.TestCase):
                     ["good first issue", "docs & examples"],
                 )
 
+                # Feeds with issues link to their static beginner page; empty ones fall back to GitHub.
+                self.assertEqual(
+                    root.findtext("./channel/link"),
+                    "https://tanbirramim.github.io/open-source-radar/beginner/python/",
+                )
+                erlang = ET.parse(Path(tmp) / "site" / "feeds" / "erlang.xml").getroot()
+                self.assertEqual(
+                    erlang.findtext("./channel/link"),
+                    "https://github.com/TanbirRamim/open-source-radar/blob/main/issues/by-language/erlang.md",
+                )
+
                 # An issue without labels gets no trailing separator and no categories.
                 js_item = ET.parse(Path(tmp) / "site" / "feeds" / "javascript.xml").getroot().find("./channel/item")
                 self.assertEqual(js_item.findtext("description"), "owner/js-repo · 900 stars")
@@ -1901,13 +2150,33 @@ class LanguageFeedTests(unittest.TestCase):
 
                 index_html = index.read_text(encoding="utf-8")
 
+                self.assertIn("<title>Beginner issue RSS feeds | Open Source Radar</title>", index_html)
                 self.assertIn(
                     '<link rel="stylesheet" href="../assets/style.css">',
                     index_html,
                 )
                 self.assertIn('localStorage.getItem("radar-theme")', index_html)
+                # A shared /feeds/ link gets a real preview, not just the page title.
+                feed_count = index_html.count('rel="alternate" type="application/rss+xml"')
+                self.assertGreater(feed_count, 0)
+                self.assertIn(
+                    '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/feeds/">', index_html
+                )
+                self.assertIn(
+                    f'<meta property="og:description" content="{feed_count} RSS feeds of beginner-friendly',
+                    index_html,
+                )
+                self.assertIn(
+                    '<meta property="og:url" content="https://tanbirramim.github.io/open-source-radar/feeds/">',
+                    index_html,
+                )
+                self.assertIn('<meta name="twitter:card" content="summary_large_image">', index_html)
                 # The index shows the same build time as the feeds' lastBuildDate.
-                self.assertIn("<p>Updated 2026-10-04 12:00 UTC.</p>", index_html)
+                # The time carries the full generated_at, so it is machine readable like the rest of the site.
+                self.assertIn(
+                    '<p>Updated <time datetime="2026-10-04T12:00:00+00:00">2026-10-04 12:00 UTC</time>.</p>',
+                    index_html,
+                )
                 # Languages with beginner issues get a link with a count.
                 self.assertIn('<li><a href="python.xml">Python (1)</a></li>', index_html)
                 self.assertIn('<li><a href="javascript.xml">JavaScript (1)</a></li>', index_html)
@@ -1963,6 +2232,58 @@ class LanguageFeedTests(unittest.TestCase):
             finally:
                 radar.ROOT = original_root
 
+    def test_all_languages_feed_and_home_autodiscovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            original_root = radar.ROOT
+            radar.ROOT = Path(tmp)
+            try:
+                repositories = {
+                    "owner/py": {"language": "Python", "stars": 10},
+                    "owner/js": {"language": "JavaScript", "stars": 20},
+                }
+                issues = [
+                    {
+                        "repo": "owner/py",
+                        "level": "beginner",
+                        "title": "Old",
+                        "url": "https://github.com/owner/py/issues/1",
+                        "created": "2026-09-20",
+                    },
+                    {
+                        "repo": "owner/js",
+                        "level": "beginner",
+                        "title": "New",
+                        "url": "https://github.com/owner/js/issues/2",
+                        "created": "2026-09-22",
+                    },
+                    {
+                        "repo": "owner/js",
+                        "level": "intermediate",
+                        "title": "Skip",
+                        "url": "https://github.com/owner/js/issues/3",
+                        "created": "2026-09-23",
+                    },
+                ]
+                radar.render_language_feeds(
+                    {"Python": "python", "JavaScript": "javascript"},
+                    repositories,
+                    issues,
+                    "2026-10-04T12:00:00+00:00",
+                    {"topics": {}},
+                )
+                feeds = Path(tmp) / "site" / "feeds"
+                root = ET.parse(feeds / "all.xml").getroot()
+                self.assertEqual([i.findtext("title") for i in root.findall("./channel/item")], ["New", "Old"])
+                self.assertEqual(root.findtext("./channel/link"), radar.SITE_URL)
+                index = (feeds / "index.html").read_text(encoding="utf-8")
+                self.assertIn('<a href="all.xml">All beginner issues (2)</a>', index)
+                self.assertIn('href="all.xml"', index.split("</head>")[0])
+            finally:
+                radar.ROOT = original_root
+        home = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('type="application/rss+xml"', home.split("</head>")[0])
+        self.assertIn('href="feeds/all.xml"', home)
+
     def test_render_topic_feeds_in_index(self):
         with tempfile.TemporaryDirectory() as tmp:
             original_root = radar.ROOT
@@ -2016,7 +2337,7 @@ class LanguageFeedTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     channel.findtext("link"),
-                    "https://github.com/TanbirRamim/open-source-radar/blob/main/issues/by-topic/ai-ml.md",
+                    "https://tanbirramim.github.io/open-source-radar/beginner/topic/ai-ml/",
                 )
                 self.assertEqual(channel.findtext("lastBuildDate"), "Sun, 04 Oct 2026 12:00:00 +0000")
                 self.assertEqual(channel.findtext("item/description"), "owner/repo · 100 stars")
@@ -2051,6 +2372,109 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual(items[0].findtext("title"), title)
             finally:
                 radar.ROOT = original_root
+
+
+class FeedIndexStaleNoteTests(unittest.TestCase):
+    """The feed index is static, so a script in the page compares its build time with the browser's now."""
+
+    GENERATED_AT = "2026-10-04T12:00:00+00:00"
+    DAY_MS = 24 * 60 * 60 * 1000
+
+    def render_index(self, generated_at=GENERATED_AT) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            original_root = radar.ROOT
+            radar.ROOT = Path(tmp)
+            try:
+                radar.render_language_feeds({"Python": "python"}, {}, [], generated_at, {"topics": {}})
+                return (Path(tmp) / "site" / "feeds" / "index.html").read_text(encoding="utf-8")
+            finally:
+                radar.ROOT = original_root
+
+    def stale_script(self, index_html: str) -> str:
+        match = re.search(r'<script id="stale-check">(.*?)</script>', index_html, re.DOTALL)
+        self.assertIsNotNone(match, "the stale check script is missing from the feed index")
+        return match.group(1)
+
+    def run_stale_script(self, index_html: str, now_ms: int) -> list[str]:
+        """Run the page script in node with a fake page and a browser clock set to now_ms."""
+        script = self.stale_script(index_html)
+        datetime_attr = re.search(r'<time datetime="([^"]*)"', index_html).group(1)
+        harness = (
+            "const added = [];"
+            f"const time = {{ getAttribute: () => {json.dumps(datetime_attr)}, "
+            "parentNode: { append: (...parts) => added.push(...parts.map((part) => part.textContent || part)) } };"
+            "const document = { querySelector: () => time, createElement: () => ({}) };"
+            f"Date = {{ parse: Date.parse, now: () => {now_ms} }};"
+            f"{script}\nconsole.log(JSON.stringify(added));"
+        )
+        result = subprocess.run(["node", "-e", harness], capture_output=True, text=True, check=True)
+        return json.loads(result.stdout)
+
+    def generated_ms(self) -> int:
+        return int(dt.datetime.fromisoformat(self.GENERATED_AT).timestamp() * 1000)
+
+    def test_index_is_the_same_for_the_same_generated_at(self):
+        self.assertEqual(self.render_index(), self.render_index())
+
+    def star_line(self, index_html: str) -> str:
+        """The closing line of the page: the back link and the star link, inside <main>."""
+        main = index_html.split('<main class="wrap" id="main">', 1)[1].split("</main>", 1)[0]
+        lines = [line.strip() for line in main.splitlines() if "star-link" in line]
+        self.assertEqual(len(lines), 1, "the star link should appear exactly once")
+        return lines[0]
+
+    def test_index_shows_the_star_count_when_known(self):
+        with patch.object(radar, "RADAR_STARS", 1234):
+            index_html = self.render_index()
+            expected = radar.radar_star_link()
+
+        self.assertIn("Star on GitHub (1.2k)", expected)
+        self.assertEqual(
+            self.star_line(index_html),
+            f'<p><a href="../">← Back to Open Source Radar</a> · {expected}</p>',
+        )
+
+    def test_index_shows_the_star_link_without_a_count_when_unknown(self):
+        with patch.object(radar, "RADAR_STARS", None):
+            index_html = self.render_index()
+
+        line = self.star_line(index_html)
+        self.assertIn('aria-label="Star Open Source Radar on GitHub">Star on GitHub</a></p>', line)
+        self.assertNotIn("(", line)
+
+    def test_script_reads_the_limit_and_note_from_the_constants(self):
+        script = self.stale_script(self.render_index())
+        self.assertIn(f"var staleAfterMs = {radar.STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;", script)
+        self.assertIn(json.dumps(radar.STALE_NOTE), script)
+        self.assertEqual(radar.STALE_AFTER_DAYS, 2)
+        self.assertEqual(radar.STALE_NOTE, "This data may be out of date.")
+
+    def test_limit_and_note_match_the_main_site_footer(self):
+        # The main site keeps its own copy in app.js and i18n.js, so a change to one must reach the other.
+        assets = Path(__file__).resolve().parent.parent / "site" / "assets"
+        app_js = (assets / "app.js").read_text(encoding="utf-8")
+        i18n_js = (assets / "i18n.js").read_text(encoding="utf-8")
+        self.assertIn(f"const STALE_AFTER_MS = {radar.STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;", app_js)
+        english_notes = re.findall(r'"footer\.stale": ("[^"]*")', i18n_js)
+        self.assertIn(json.dumps(radar.STALE_NOTE), english_notes)
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
+    def test_fresh_data_gets_no_warning(self):
+        index_html = self.render_index()
+        built = self.generated_ms()
+        self.assertEqual(self.run_stale_script(index_html, built), [])
+        self.assertEqual(self.run_stale_script(index_html, built + 12 * 60 * 60 * 1000), [])
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
+    def test_exactly_two_days_old_gets_no_warning(self):
+        self.assertEqual(self.run_stale_script(self.render_index(), self.generated_ms() + 2 * self.DAY_MS), [])
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
+    def test_more_than_two_days_old_gets_a_warning(self):
+        index_html = self.render_index()
+        built = self.generated_ms()
+        self.assertEqual(self.run_stale_script(index_html, built + 2 * self.DAY_MS + 1), [" ", radar.STALE_NOTE])
+        self.assertEqual(self.run_stale_script(index_html, built + 10 * self.DAY_MS), [" ", radar.STALE_NOTE])
 
 
 class UpdateReadmeStatsTests(unittest.TestCase):
@@ -2423,6 +2847,24 @@ class GuideChapterNavigationTests(unittest.TestCase):
                         f"{chapter.name} should link to chapter {chapter_number + 1:02d}, but links to {target}.",
                     )
 
+    def test_translated_pages_are_listed_in_their_language_readme(self):
+        guide_dir = Path(__file__).resolve().parent.parent / "guide"
+        # A translated page only helps readers if the language index links to it,
+        # not to the English original.
+        for readme in sorted(guide_dir.glob("*/README.md")):
+            index = readme.read_text(encoding="utf-8")
+            lang = readme.parent.name
+            for page in sorted(readme.parent.glob("*.md")):
+                if page.name == "README.md":
+                    continue
+                with self.subTest(page=f"{lang}/{page.name}"):
+                    self.assertIn(
+                        f"]({page.name})",
+                        index,
+                        f"\n\nguide/{lang}/{page.name} is translated but guide/{lang}/README.md doesn't link to it. "
+                        f"Point its row in the table at ]({page.name}) (no ../) so readers find it.\n",
+                    )
+
     def test_translated_chapters_link_their_own_index(self):
         guide_dir = Path(__file__).resolve().parent.parent / "guide"
         # A translated chapter's "back to the index" line should stay in its language
@@ -2433,7 +2875,29 @@ class GuideChapterNavigationTests(unittest.TestCase):
             for target in re.findall(r"\]\(([^)#\s]*README\.md)\)", text):
                 with self.subTest(chapter=f"{chapter.parent.name}/{chapter.name}", target=target):
                     resolved = (chapter.parent / target).resolve()
-                    self.assertNotIn(resolved, wrong)
+                    self.assertNotIn(resolved, wrong, msg=index_link_hint(chapter, target, guide_dir))
+
+    def test_index_link_hint_tells_contributor_the_fix(self):
+        guide_dir = Path("/repo/guide")
+        hint = index_link_hint(guide_dir / "bn" / "09-keep-going.md", "../README.md", guide_dir)
+        self.assertIn("guide/bn/09-keep-going.md", hint)
+        self.assertIn("](../README.md)", hint)
+        self.assertIn("English guide index", hint)
+        self.assertIn("](README.md)", hint)
+        root_hint = index_link_hint(guide_dir / "bn" / "09-keep-going.md", "../../README.md", guide_dir)
+        self.assertIn("repo root README", root_hint)
+
+
+def index_link_hint(chapter, target, guide_dir):
+    """Explain a wrong index link in a translated chapter in contributor-friendly words."""
+    lang = chapter.parent.name
+    english_index = (guide_dir / "README.md").resolve()
+    where = "English guide index" if (chapter.parent / target).resolve() == english_index else "repo root README"
+    return (
+        f"\n\nguide/{lang}/{chapter.name} links to ]({target}), which is the {where}. "
+        f"Translated chapters should point back to their own language's index, guide/{lang}/README.md. "
+        f"Change the link to ](README.md) and this check will pass.\n"
+    )
 
 
 class FeedControlCharTests(unittest.TestCase):
@@ -2458,7 +2922,7 @@ class FeedControlCharTests(unittest.TestCase):
                 )
                 root = ET.parse(Path(tmp) / "site" / "feeds" / "python.xml").getroot()
                 item = root.find("./channel/item")
-                self.assertEqual(item.findtext("title"), "Fix tab\tand escape")
+                self.assertEqual(item.findtext("title"), "Fix tab and escape")
                 self.assertEqual(item.findtext("category"), "good first issue")
             finally:
                 radar.ROOT = original_root
@@ -2505,6 +2969,55 @@ class TopicRssFeedTests(unittest.TestCase):
         self.assertEqual(item.find("title").text, "Fix something")
         self.assertEqual(item.find("link").text, "https://github.com/owner/repo/issues/42")
 
+    def test_rss_feed_drops_leading_emoji_shortcodes(self):
+        fake_issues = [
+            {
+                "title": ":memo: Fix docs",
+                "url": "https://github.com/owner/repo/issues/1",
+                "repo": "owner/repo",
+                "created": "2026-10-01T12:00:00+00:00",
+                "labels": ["good first issue"],
+            },
+            {
+                "title": ":bug:",
+                "url": "https://github.com/owner/repo/issues/2",
+                "repo": "owner/repo",
+                "created": "2026-10-01T11:00:00+00:00",
+                "labels": ["good first issue"],
+            },
+        ]
+        fake_repos = {"owner/repo": {"stars": 120}}
+        tree = radar._build_rss_tree(
+            title="Python",
+            slug="python",
+            items=fake_issues,
+            repositories=fake_repos,
+            generated_at="2026-10-02T00:00:00+00:00",
+            feed_url_prefix="",
+            page_url_segment="by-language",
+        )
+        titles = [item.find("title").text for item in tree.findall("./channel/item")]
+        self.assertEqual(titles, ["Fix docs", ":bug:"])
+
+    def test_rss_title_control_char_between_words_becomes_a_space(self):
+        issue = {
+            "title": ":memo: Fix\x0bdocs",
+            "url": "https://github.com/owner/repo/issues/3",
+            "repo": "owner/repo",
+            "created": "2026-10-01T12:00:00+00:00",
+            "labels": [],
+        }
+        tree = radar._build_rss_tree(
+            title="Python",
+            slug="python",
+            items=[issue],
+            repositories={"owner/repo": {"stars": 1}},
+            generated_at="2026-10-02T00:00:00+00:00",
+            feed_url_prefix="",
+            page_url_segment="by-language",
+        )
+        self.assertEqual(tree.find("./channel/item/title").text, "Fix docs")
+
     def test_language_feed_has_no_topics_prefix(self):
         tree = radar._build_rss_tree(
             title="Python",
@@ -2544,6 +3057,13 @@ class SitemapTests(unittest.TestCase):
             ],
         )
         self.assertEqual({el.text for el in root.findall("s:url/s:lastmod", ns)}, {"2026-11-06"})
+
+    def test_writes_robots_txt_pointing_at_the_sitemap(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_sitemap([], "2026-11-06T10:00:00Z")
+            lines = (Path(tmp) / "site" / "robots.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines[:2], ["User-agent: *", "Allow: /"])
+        self.assertIn("Sitemap: https://tanbirramim.github.io/open-source-radar/sitemap.xml", lines)
 
 
 class TopicPageTests(unittest.TestCase):
@@ -2647,6 +3167,29 @@ class StatsPageTests(unittest.TestCase):
             self.assertFalse((Path(tmp) / "site" / "stats").exists())
 
 
+class StatsAgeHintTests(unittest.TestCase):
+    def test_the_hint_runs_against_the_last_updated_time(self):
+        repositories = {"a/b": {"language": "Go", "external_prs": {}}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-01"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_stats_page(repositories, issues, "2026-11-08T10:00:00Z")
+            page = (Path(tmp) / "site" / "stats" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="age-hint"', page)
+        first = re.search(r'<main.*?<time datetime="([^"]+)"', page, re.DOTALL)
+        self.assertEqual(first.group(1), "2026-11-08T10:00:00Z")
+
+    def test_monthly_snapshots_have_no_hint(self):
+        # an archive is "kept as it was"; "(23 days ago)" after its Taken date would only add noise
+        repositories = {"a/b": {"language": "Go", "external_prs": {}}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-01"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_stats_page(repositories, issues, "2026-11-08T10:00:00Z")
+            self.assertEqual(radar.render_stats_archive(), ["2026-11"])
+            archive = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Taken <time", archive)
+        self.assertNotIn('id="age-hint"', archive)
+
+
 class StatsArchiveTests(unittest.TestCase):
     def test_month_label_formats_year_boundaries(self):
         for month, expected in (("2026-01", "January 2026"), ("2026-12", "December 2026")):
@@ -2666,6 +3209,7 @@ class StatsArchiveTests(unittest.TestCase):
         self.assertEqual(months, ["2026-12", "2027-01"])
         self.assertIn("State of beginner issues, January 2027", page)
         self.assertIn("2 free beginner issues (+1 since December 2026)", page)
+        self.assertIn('Taken <time datetime="2027-01-03T10:00:00Z">2027-01-03 10:00 UTC</time>.', page)
         self.assertLess(latest.index("2027-01/"), latest.index("2026-12/"))
 
     def test_month_is_written_once_and_compared_with_the_month_before(self):
@@ -2683,6 +3227,11 @@ class StatsArchiveTests(unittest.TestCase):
             archived = json.loads((Path(tmp) / "data" / "stats" / "2026-11.json").read_text(encoding="utf-8"))
             page = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
             latest = (Path(tmp) / "site" / "stats" / "index.html").read_text(encoding="utf-8")
+            # month archives are shared too, so each one needs the large card next to its share image
+            for month in months:
+                month_page = (Path(tmp) / "site" / "stats" / month / "index.html").read_text(encoding="utf-8")
+                self.assertIn('property="og:image"', month_page, month)
+                self.assertIn('<meta name="twitter:card" content="summary_large_image">', month_page, month)
             radar.render_sitemap([], "2026-11-20T10:00:00Z", stats=True, stats_months=months)
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(months, ["2026-10", "2026-11"])
@@ -2690,6 +3239,9 @@ class StatsArchiveTests(unittest.TestCase):
         self.assertEqual(archived["url"], "https://tanbirramim.github.io/open-source-radar/stats/2026-11/")
         self.assertIn("State of beginner issues, November 2026", page)
         self.assertIn("2 free beginner issues (+1 since October 2026)", page)
+        # the stamp is the first scan of the month, not the later one that left the archive alone
+        self.assertIn('Taken <time datetime="2026-11-03T10:00:00Z">2026-11-03 10:00 UTC</time>.', page)
+        self.assertNotIn("2026-11-20", page)
         self.assertIn('rel="canonical" href="https://tanbirramim.github.io/open-source-radar/stats/2026-11/"', page)
         self.assertIn('<li><a href="2026-11/">November 2026</a></li>', latest)
         self.assertLess(latest.index("2026-11/"), latest.index("2026-10/"))
@@ -2720,8 +3272,102 @@ class StatsArchiveTests(unittest.TestCase):
                     ["2026-09", "2026-11"],
                 )
 
+    def test_save_stats_snapshot_keeps_the_first_snapshot_of_a_month(self):
+        first = {"generated_at": "2026-11-03T10:00:00Z", "beginner_issues": 2}
+        later = {"generated_at": "2026-11-20T10:00:00Z", "beginner_issues": 9}
+        december = {"generated_at": "2026-12-01T10:00:00Z", "beginner_issues": 5}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            path = Path(tmp) / radar.STATS_ARCHIVE_DIR / "2026-11.json"
+            self.assertEqual(radar.save_stats_snapshot(first), ["2026-11"])
+            self.assertEqual(
+                json.loads(path.read_text(encoding="utf-8")),
+                {**first, "url": "https://tanbirramim.github.io/open-source-radar/stats/2026-11/"},
+            )
+            saved = path.read_text(encoding="utf-8")
+            # the archive is committed, so keep it diff-friendly and leave the caller's dict alone
+            self.assertTrue(saved.startswith('{\n  "generated_at"') and saved.endswith("}\n"))
+            self.assertNotIn("url", first)
+            # a second save in the same month, with different numbers, leaves the file alone
+            self.assertEqual(radar.save_stats_snapshot(later), ["2026-11"])
+            self.assertEqual(path.read_text(encoding="utf-8"), saved)
+            # the next month is added to the returned list, oldest first
+            self.assertEqual(radar.save_stats_snapshot(december), ["2026-11", "2026-12"])
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["beginner_issues"], 2)
+
+
+class SectionHeadingTests(unittest.TestCase):
+    def test_heading_links_its_anchor_and_escapes_the_text(self):
+        heading = radar.section_heading("cpp", "C & C++")
+        self.assertIn('<h2 id="cpp">C &amp; C++ ', heading)
+        self.assertIn('href="#cpp"', heading)
+        self.assertIn('aria-label="Link to the C &amp; C++ section"', heading)
+
+    def test_quotes_in_the_text_cannot_break_out_of_the_aria_label(self):
+        heading = radar.section_heading("quotes", 'Say "hi"')
+        self.assertIn('aria-label="Link to the Say &quot;hi&quot; section"', heading)
+        self.assertEqual(heading.count('"'), 8)
+
+
+class BeginnerAgeHintTests(unittest.TestCase):
+    """Beginner pages carry the feed index's age hint, and it reads the Updated time."""
+
+    GENERATED_AT = "2026-11-30T10:00:00+00:00"
+
+    def fixtures(self):
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-20", "title": "T", "url": "https://x/a"}]
+        return issues, {"a/b": {"language": "Python", "buckets": []}}
+
+    def first_time_in_main(self, page: str) -> str:
+        match = re.search(r'<main.*?<time datetime="([^"]+)"', page, re.DOTALL)
+        self.assertIsNotNone(match, "no <time> in main")
+        return match.group(1)
+
+    def render(self) -> tuple[str, str]:
+        issues, repos = self.fixtures()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar._write_beginner_page("beginner/python/", "Python", issues, None, "python.xml", self.GENERATED_AT)
+            radar.render_beginner_hub({"python": "Python"}, {}, repos, issues, self.GENERATED_AT)
+            root = Path(tmp) / "site" / "beginner"
+            return (
+                (root / "python" / "index.html").read_text(encoding="utf-8"),
+                (root / "index.html").read_text(encoding="utf-8"),
+            )
+
+    def test_the_hint_runs_against_the_updated_time(self):
+        page, hub = self.render()
+        for html_text, label in ((page, "language page"), (hub, "hub")):
+            self.assertIn('id="age-hint"', html_text, label)
+            self.assertEqual(self.first_time_in_main(html_text), self.GENERATED_AT, label)
+
 
 class BeginnerHubTests(unittest.TestCase):
+    def test_empty_beginner_page_is_not_written(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            written = radar._write_beginner_page("beginner/go/", "Go", [], None, None, "2026-11-08T10:00:00Z")
+            page = Path(tmp) / "site" / "beginner" / "go" / "index.html"
+            self.assertFalse(written)
+            self.assertFalse(page.exists())
+            self.assertFalse(page.parent.exists())
+
+    def test_language_with_only_help_wanted_issues_gets_no_page_or_sibling_link(self):
+        repositories = {"a/b": {"language": "Go", "buckets": []}, "c/d": {"language": "Rust", "buckets": []}}
+        issue = {
+            "repo": "a/b",
+            "level": "beginner",
+            "created": "2026-11-07",
+            "title": "Fix it",
+            "url": "https://github.com/a/b/issues/1",
+        }
+        issues = [issue, {**issue, "repo": "c/d", "level": "help-wanted", "url": "https://github.com/c/d/issues/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            written = radar.render_language_pages(
+                {"Go": "go", "Rust": "rust"}, repositories, issues, "2026-11-08T10:00:00Z"
+            )
+            beginner = Path(tmp) / "site" / "beginner"
+            self.assertEqual(written, ["go"])
+            self.assertFalse((beginner / "rust").exists())
+            self.assertNotIn('href="../rust/"', (beginner / "go" / "index.html").read_text(encoding="utf-8"))
+
     def test_hub_links_every_page_with_counts_and_is_in_sitemap(self):
         import tempfile
 
@@ -2746,6 +3392,35 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertIn('<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">', hub)
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/</loc>", sitemap)
 
+    def test_beginner_hub_headings_have_anchor_links(self):
+        import re
+        import tempfile
+
+        fresh = {
+            "repo": "a/b",
+            "level": "beginner",
+            "created": "2026-11-07",
+            "title": "Fresh <one>",
+            "url": "https://github.com/a/b/issues/1",
+        }
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_beginner_hub(
+                {"go": "Go"},
+                {"web": "Web development"},
+                {"a/b": {"language": "Go", "buckets": ["web"]}},
+                [fresh],
+                "2026-11-08T10:00:00Z",
+                gsoc_count=1,
+            )
+            page = (Path(tmp) / "site" / "beginner" / "index.html").read_text(encoding="utf-8")
+        ids = re.findall(r'id="([^"]+)"', page)
+        self.assertEqual(len(ids), len(set(ids)), ids)
+        fragments = re.findall(r'href="#([^"]+)"', page)
+        self.assertLessEqual({"new", "languages", "topics", "gsoc"}, set(fragments))
+        self.assertLessEqual(set(fragments), set(ids), "every # link needs a matching id")
+        self.assertIn('<h2 id="gsoc">Google Summer of Code <a class="anchor" href="#gsoc"', page)
+        self.assertIn('aria-label="Link to the By language section"', page)
+
     def test_new_this_week_lists_recent_beginner_issues(self):
         import tempfile
 
@@ -2757,6 +3432,13 @@ class BeginnerHubTests(unittest.TestCase):
                 "created": "2026-11-07",
                 "title": "Fresh <one>",
                 "url": "https://github.com/a/b/issues/1",
+            },
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-06",
+                "title": ":sparkles: Use `--json` output",
+                "url": "https://github.com/a/b/issues/4",
             },
             {
                 "repo": "a/b",
@@ -2776,10 +3458,41 @@ class BeginnerHubTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_beginner_hub({"go": "Go"}, {}, repositories, issues, "2026-11-08T10:00:00Z")
             hub = (Path(tmp) / "site" / "beginner" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<h2 id="new">New this week</h2>', hub)
+        self.assertIn('<h2 id="new">New this week <a class="anchor" href="#new"', hub)
         self.assertIn("Fresh &lt;one&gt;", hub)
         self.assertNotIn("Old one", hub)
         self.assertNotIn("Hard one", hub)
+        # Same title treatment as the language pages: no leading shortcode, backtick spans as code.
+        self.assertIn(">Use <code>--json</code> output</a>", hub)
+        self.assertNotIn(":sparkles:", hub)
+        # The hub's stamp is a <time> like the language and topic pages it links to.
+        self.assertIn('Updated <time datetime="2026-11-08T10:00:00Z">2026-11-08 10:00 UTC</time>.</p>', hub)
+
+    def test_new_this_week_caps_issues_per_repo(self):
+        repositories = {"a/b": {"language": "Go", "buckets": []}, "c/d": {"language": "Go", "buckets": []}}
+        issues = [
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-07",
+                "title": f"Busy {n}",
+                "url": f"https://github.com/a/b/issues/{n}",
+            }
+            for n in range(5)
+        ] + [
+            {
+                "repo": "c/d",
+                "level": "beginner",
+                "created": "2026-11-02",
+                "title": "Quiet one",
+                "url": "https://github.com/c/d/issues/1",
+            }
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_beginner_hub({"go": "Go"}, {}, repositories, issues, "2026-11-08T10:00:00Z")
+            hub = (Path(tmp) / "site" / "beginner" / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(hub.count("Busy "), radar.NEW_THIS_WEEK_PER_REPO)
+        self.assertIn("Quiet one", hub)
 
     def test_no_hub_without_pages(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
@@ -2788,6 +3501,318 @@ class BeginnerHubTests(unittest.TestCase):
 
 
 class LanguagePageTests(unittest.TestCase):
+    def test_language_pages_link_the_quickstart_when_there_is_one(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}, "c/d": {"language": "Go", "buckets": []}}
+        issues = [
+            {"repo": r, "level": "beginner", "created": "2026-11-20", "title": "T", "url": f"https://x/{r}"}
+            for r in repositories
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            (Path(tmp) / "languages").mkdir()
+            (Path(tmp) / "languages" / "rust.md").write_text("# Rust\n", encoding="utf-8")
+            radar.render_language_pages({"Rust": "rust", "Go": "go"}, repositories, issues, "2026-11-30T10:00:00Z")
+            rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            go = (Path(tmp) / "site" / "beginner" / "go" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(
+            '<a href="https://github.com/TanbirRamim/open-source-radar/blob/main/languages/rust.md">'
+            "Rust quickstart</a>",
+            rust,
+        )
+        self.assertNotIn("quickstart", go)
+
+    def test_backtick_spans_in_titles_render_as_code(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        titles = ["Adopt `absl::InlinedVector` for `Vec<T>`", "Stray ` backtick & <tag>"]
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": "2026-11-20", "title": t, "url": f"https://x/{n}"}
+            for n, t in enumerate(titles)
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(">Adopt <code>absl::InlinedVector</code> for <code>Vec&lt;T&gt;</code></a>", page)
+        self.assertIn(">Stray ` backtick &amp; &lt;tag&gt;</a>", page)
+        self.assertEqual(radar._title_html("a `b"), "a `b")
+        self.assertEqual(radar._title_html("`x` and `y"), "<code>x</code> and `y")
+
+    def test_lede_counts_issues_with_no_comments_yet(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": "2026-10-01", "title": f"T{n}", "url": f"https://x/{n}"}
+            | ({} if comments is None else {"comments": comments})
+            for n, comments in enumerate([0, None, 3, 1])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            for issue in issues:
+                issue["comments"] = 2
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            busy = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("in 1 active Rust project, 2 with no comments yet. Updated", page)
+        self.assertIn("in 1 active Rust project. Updated", busy)
+        self.assertNotIn("no comments yet.", busy)
+
+    def test_issues_from_the_last_week_are_tagged_new(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": created, "title": title, "url": f"https://x/{n}"}
+            for n, (created, title) in enumerate([("2026-11-28", "Fresh one"), ("2026-11-10", "Old one")])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        rows = {line for line in page.splitlines() if "<li><a" in line}
+        fresh = next(row for row in rows if "Fresh one" in row)
+        old = next(row for row in rows if "Old one" in row)
+        self.assertIn('<span class="new-tag">new</span>', fresh)
+        self.assertNotIn("new-tag", old)
+        self.assertIn("in 1 active Rust project, 2 with no comments yet, 1 opened in the last 7 days. Updated", page)
+        self.assertIn('opened <time datetime="2026-11-28">2 days ago</time>', fresh)
+        self.assertIn('opened <time datetime="2026-11-10">2 weeks ago</time>', old)
+
+    def test_the_updated_stamp_is_a_time_element(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": ["cli"]}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-20", "title": "T", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-12-01T08:32:13+00:00")
+            radar.render_topic_pages({"cli": "CLI tools"}, repositories, issues, "2026-12-01T08:32:13+00:00")
+            rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            cli = (Path(tmp) / "site" / "beginner" / "topic" / "cli" / "index.html").read_text(encoding="utf-8")
+        stamp = '. Updated <time datetime="2026-12-01T08:32:13+00:00">2026-12-01 08:32 UTC</time>.</p>'
+        self.assertIn(stamp, rust)
+        self.assertIn(stamp, cli)
+
+    def test_pages_link_sibling_languages_and_topics(self):
+        import tempfile
+
+        repositories = {
+            "a/b": {"language": "Rust", "buckets": ["cli"]},
+            "c/d": {"language": "Go", "buckets": ["web"]},
+        }
+        issues = [
+            {"repo": r, "level": "beginner", "created": "2026-11-20", "title": "T", "url": f"https://x/{r}"}
+            for r in repositories
+        ]
+        languages = {"Rust": "rust", "Go": "go", "C#": "csharp"}
+        topics = {"cli": "CLI tools", "web": "Web", "empty": "Empty"}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages(languages, repositories, issues, "2026-11-30T10:00:00Z")
+            radar.render_topic_pages(topics, repositories, issues, "2026-11-30T10:00:00Z")
+            rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            cli = (Path(tmp) / "site" / "beginner" / "topic" / "cli" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('aria-label="Other languages"><p>Other languages: <a href="../go/">Go (1)</a></p></nav>', rust)
+        self.assertNotIn("csharp", rust)  # no page for a language without issues
+        self.assertIn('aria-label="Other topics"><p>Other topics: <a href="../web/">Web (1)</a></p></nav>', cli)
+
+    def test_sibling_links_sort_like_the_hub(self):
+        import tempfile
+
+        names = {"Clojure": "clojure", "CSS": "css", "C": "c", "Rust": "rust"}
+        repositories = {f"o/{s}": {"language": n, "buckets": [s]} for n, s in names.items()}
+        issues = [
+            {"repo": r, "level": "beginner", "created": "2026-11-20", "title": "T", "url": f"https://x/{r}"}
+            for r in repositories
+        ]
+        topics = {"clojure": "alpha", "css": "Beta", "c": "zeta", "rust": "Gamma"}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages(names, repositories, issues, "2026-11-30T10:00:00Z")
+            radar.render_topic_pages(topics, repositories, issues, "2026-11-30T10:00:00Z")
+            rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+            c = (Path(tmp) / "site" / "beginner" / "topic" / "c" / "index.html").read_text(encoding="utf-8")
+        self.assertLess(rust.index(">C (1)<"), rust.index(">Clojure (1)<"))
+        self.assertLess(rust.index(">Clojure (1)<"), rust.index(">CSS (1)<"))
+        self.assertLess(c.index(">alpha (1)<"), c.index(">Beta (1)<"))
+        self.assertLess(c.index(">Beta (1)<"), c.index(">Gamma (1)<"))
+
+    def test_rows_show_comment_count(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {
+                "repo": "a/b",
+                "level": "beginner",
+                "created": "2026-11-20",
+                "title": t,
+                "url": f"https://x/{n}",
+                "comments": c,
+            }
+            for n, (t, c) in enumerate([("Quiet", 0), ("Single", 1), ("Busy", 7)])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        rows = {t: next(line for line in page.splitlines() if f">{t}</a>" in line) for t in ("Quiet", "Single", "Busy")}
+        self.assertIn("</time>, no comments yet</span>", rows["Quiet"])
+        self.assertIn("</time>, 1 comment</span>", rows["Single"])
+        self.assertIn("</time>, 7 comments</span>", rows["Busy"])
+        self.assertIn('<span class="muted"><a href="https://github.com/a/b">a/b</a>, opened', rows["Quiet"])
+
+    def test_rows_show_repo_stars(self):
+        import tempfile
+
+        repositories = {
+            "a/b": {"language": "Rust", "buckets": [], "stars": 28140},
+            "c/d": {"language": "Rust", "buckets": []},
+        }
+        issues = [
+            {
+                "repo": repo,
+                "title": title,
+                "url": f"https://github.com/{repo}/issues/{n}",
+                "level": "beginner",
+                "created": "2026-11-20",
+                "updated": "2026-11-29",
+                "comments": 0,
+            }
+            for n, (repo, title) in enumerate([("a/b", "Starred"), ("c/d", "Unknown")])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        rows = {t: next(line for line in page.splitlines() if f">{t}</a>" in line) for t in ("Starred", "Unknown")}
+        self.assertIn(">a/b</a>, 28.1k stars, opened <time", rows["Starred"])
+        self.assertIn(">c/d</a>, opened <time", rows["Unknown"])
+
+    def test_truncated_page_says_how_many_are_shown(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+
+        def render(count):
+            issues = [
+                {"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": f"T{n}", "url": f"https://x/{n}"}
+                for n in range(count)
+            ]
+            with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+                radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+                return (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+
+        page = render(radar.LANGUAGE_PAGE_LIMIT + 13)
+        self.assertIn(f"Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {radar.LANGUAGE_PAGE_LIMIT + 13}.", page)
+        self.assertIn(f">See all {radar.LANGUAGE_PAGE_LIMIT + 13} on the live site</a>", page)
+        self.assertLess(page.index("</ul>"), page.index("Showing the newest"))
+        self.assertNotIn("Showing the newest", render(3))
+
+    def test_skip_link_is_first_in_body_and_targets_main(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": "One", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        body = page.split("<body>", 1)[1].lstrip()
+        self.assertTrue(body.startswith('<a class="skip" href="#main">Skip to content</a>'))
+        self.assertIn('<main class="wrap" id="main">', page)
+
+    def test_static_pages_carry_theme_color_and_manifest(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": "One", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">', page)
+        self.assertIn('<meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">', page)
+        self.assertIn('<link rel="manifest" href="../../manifest.webmanifest">', page)
+
+    def test_static_pages_describe_the_share_image(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": "One", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<meta property="og:image:width" content="1280">', page)
+        self.assertIn('<meta property="og:image:height" content="640">', page)
+        self.assertIn('<meta property="og:image:alt" content="Open Source Radar:', page)
+        self.assertLess(page.index('property="og:image"'), page.index("og:image:width"))
+
+    def test_breadcrumb_links_back_above_the_list(self):
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-28", "title": "One", "url": "https://x/1"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        crumbs = next(line for line in page.splitlines() if 'class="crumbs"' in line)
+        self.assertLess(page.index('class="crumbs"'), page.index("<ul>"))
+        self.assertIn('<a href="../../">Open Source Radar</a>', crumbs)
+        self.assertIn('<a href="../../beginner/">Beginner issues</a>', crumbs)
+        self.assertIn('<span aria-current="page">Rust</span>', crumbs)
+        self.assertIn('"position": 2, "name": "Beginner issues"', page)
+
+    def test_lede_count_matches_new_tags_past_the_row_limit(self):
+        import re
+        import tempfile
+
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        limit = radar.LANGUAGE_PAGE_LIMIT
+        dates = ["2026-11-29"] * 3 + ["2026-10-01"] * (limit - 3) + ["2026-11-28"] * 4
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": created, "title": f"Issue {n}", "url": f"https://x/{n}"}
+            for n, created in enumerate(dates)
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        tags = page.count('<span class="new-tag">new</span>')
+        lede = re.search(r", (\d+) opened in the last 7 days\.", page)
+        self.assertIsNotNone(lede)
+        self.assertEqual(int(lede.group(1)), tags)
+
+    def test_long_titles_are_shortened_with_full_tooltip(self):
+        import tempfile
+
+        long = "Support <custom> renderers " + "and more options " * 12
+        repositories = {"a/b": {"language": "Rust", "buckets": []}}
+        issues = [
+            {"repo": "a/b", "level": "beginner", "created": "2026-11-20", "title": title, "url": f"https://x/{n}"}
+            for n, title in enumerate([long, "Short one"])
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
+        rows = [line for line in page.splitlines() if "<li><a" in line]
+        long_row = next(row for row in rows if "custom" in row)
+        short_row = next(row for row in rows if "Short one" in row)
+        shown = long_row.split('">', 1)[1].split("</a>", 1)[0]
+        self.assertTrue(shown.endswith("…"))
+        self.assertLessEqual(len(radar.html.unescape(shown)), radar.BEGINNER_TITLE_MAX)
+        self.assertIn(f'title="{radar.html.escape(" ".join(long.split()), quote=True)}"', long_row)
+        self.assertNotIn("title=", short_row)
+        self.assertIn('"name": "Support <custom> renderers and more', page)
+
+    def test_age_words_reads_plainly(self):
+        today = radar.dt.date(2026, 11, 30)
+        cases = {
+            "2026-11-30": "today",
+            "2026-11-29": "yesterday",
+            "2026-11-17": "13 days ago",
+            "2026-11-16": "2 weeks ago",
+            "2026-09-01": "3 months ago",
+            "2025-12-01": "11 months ago",
+            "2024-11-01": "2 years ago",
+            "2026-12-02": "today",
+        }
+        for created, words in cases.items():
+            self.assertEqual(radar._age_words(created, today), words, created)
+
     def test_writes_crawlable_page_and_sitemap_entry(self):
         import tempfile
 
@@ -2823,9 +3848,9 @@ class LanguagePageTests(unittest.TestCase):
             '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/beginner/cpp/">', page
         )
         self.assertIn(
-            'property="og:description" content="1 open, unclaimed good first issue in C++ from 1 active project.', page
+            'property="og:description" content="1 open, unclaimed good first issue from 1 active C++ project.', page
         )
-        self.assertIn("1 open, unclaimed issue labeled for newcomers in 1 active C++ project.", page)
+        self.assertIn("newcomers in 1 active C++ project, 1 with no comments yet, 1 opened in the last 7 days.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
         self.assertNotIn("Hard one", page)
         data = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])
@@ -2833,7 +3858,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertEqual(data["mainEntity"]["numberOfItems"], 1)
         self.assertEqual(data["mainEntity"]["itemListElement"][0]["url"], "https://github.com/a/b/issues/1")
         self.assertEqual(data["mainEntity"]["itemListElement"][0]["name"], "Fix <docs>")
-        self.assertEqual(data["breadcrumb"]["itemListElement"][1]["item"], data["url"])
+        self.assertEqual(data["breadcrumb"]["itemListElement"][-1]["item"], data["url"])
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/cpp/</loc>", sitemap)
 
 
@@ -2860,9 +3885,62 @@ class GsocPageTests(unittest.TestCase):
         self.assertNotIn("Hard", page)
         self.assertNotIn("RSS feed", page)
         self.assertIn('<a href="../../">Open Source Radar</a>', page)
+        self.assertIn('<span aria-current="page">Google Summer of Code</span></nav>', page)
+        self.assertIn("<h1>Beginner Google Summer of Code issues</h1>", page)
+        self.assertIn("good first issue from 1 active Google Summer of Code project.", page)
         self.assertIn('<a href="gsoc/">Projects from recent GSoC orgs <span class="muted">1 issue</span></a>', hub)
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/gsoc/</loc>", sitemap)
         self.assertIn(f"<loc>{radar.SITE_URL}beginner/</loc>", sitemap)
+
+    def test_gsoc_page_names_its_orgs_by_issue_count(self):
+        import tempfile
+
+        issues = [
+            {"repo": f"{repo}", "level": "beginner", "created": "2026-11-07", "title": f"T{n}", "url": f"u{n}"}
+            for n, repo in enumerate(
+                ["FreeCAD/FreeCAD", "apache/kyuubi", "apache/airflow", "freecad/x", "Apache/kafka", "zulip/zulip"]
+            )
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_gsoc_page(["apache", "freecad", "zulip"], issues, "2026-11-08T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "gsoc" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(
+            '<p class="muted">Orgs: '
+            '<a href="https://github.com/apache">apache</a> (3) · '
+            '<a href="https://github.com/FreeCAD">FreeCAD</a> (2) · '
+            '<a href="https://github.com/zulip">zulip</a> (1)</p>',
+            page,
+        )
+        self.assertLess(page.index('class="lede"'), page.index("Orgs: "))
+
+    def test_gsoc_org_links_are_encoded_and_escaped(self):
+        import tempfile
+
+        issues = [{"repo": 'a"b&c/x', "level": "beginner", "created": "2026-11-07", "title": "T", "url": "u"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_gsoc_page(['a"b&c'], issues, "2026-11-08T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "gsoc" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<a href="https://github.com/a%22b%26c">a&quot;b&amp;c</a> (1)', page)
+
+    def test_gsoc_page_has_no_live_site_links(self):
+        issues = [
+            {
+                "repo": "julialang/julia",
+                "level": "beginner",
+                "created": "2026-11-07",
+                "title": f"Issue {n}",
+                "url": f"u{n}",
+            }
+            for n in range(radar.LANGUAGE_PAGE_LIMIT + 1)
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_gsoc_page(["julialang"], issues, "2026-11-08T10:00:00Z")
+            page = (Path(tmp) / "site" / "beginner" / "gsoc" / "index.html").read_text(encoding="utf-8")
+        total = radar.LANGUAGE_PAGE_LIMIT + 1
+        self.assertNotIn('?level=beginner"', page)
+        self.assertNotIn("Filter these on the live site", page)
+        self.assertIn(f'<p class="muted">Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {total}.</p>', page)
+        self.assertIn('<p><a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">', page)
 
     def test_no_gsoc_page_without_matches(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
@@ -2909,6 +3987,43 @@ class StatsSnapshotTests(unittest.TestCase):
         self.assertEqual(snapshot["maintainer_replied_share"], 0.333)
 
 
+class XmlTextTests(unittest.TestCase):
+    def test_drops_characters_xml_forbids_and_keeps_whitespace(self):
+        self.assertEqual(radar._xml_text("a\x00b\x0bc\x1fd\ufffee\uffff"), "abcde")
+        self.assertEqual(radar._xml_text("line\nnext\ttab\r\n"), "line\nnext\ttab\r\n")
+
+    def test_keeps_characters_outside_the_bmp_and_output_parses(self):
+        import xml.etree.ElementTree as ET
+
+        cleaned = radar._xml_text("fix \U0001f41b in caf\u00e9\x08")
+        self.assertEqual(cleaned, "fix \U0001f41b in caf\u00e9")
+        element = ET.Element("title")
+        element.text = cleaned
+        self.assertEqual(ET.fromstring(ET.tostring(element)).text, cleaned)
+
+
+class QuickstartFileTests(unittest.TestCase):
+    def test_plain_alias_and_missing_slug(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            languages = Path(tmp) / "languages"
+            languages.mkdir()
+            (languages / "python.md").write_text("# Python\n", encoding="utf-8")
+            (languages / "html-css.md").write_text("# HTML\n", encoding="utf-8")
+
+            self.assertEqual(radar._quickstart_file("python"), "python.md")
+            self.assertEqual(radar._quickstart_file("css"), "html-css.md")
+            self.assertIsNone(radar._quickstart_file("rust"))
+
+    def test_alias_without_its_target_file_is_none(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            (Path(tmp) / "languages").mkdir()
+            (Path(tmp) / "languages" / "css.md").write_text("# CSS\n", encoding="utf-8")
+
+            # css maps to html-css.md, so a stray css.md must not be picked up.
+            self.assertIsNone(radar._quickstart_file("css"))
+            self.assertEqual(radar.quickstart_link("CSS", "css"), "")
+
+
 class ReadmeFactsTests(unittest.TestCase):
     def test_readme_discovery_numbers_match_config(self):
         import tomllib
@@ -2933,3 +4048,102 @@ class ReadmeFactsTests(unittest.TestCase):
         stale_days = re.search(r'STALE_DAYS: "(\d+)"', workflow).group(1)
         self.assertIn(f"You can hold {max_claims} issues at a time", contributing)
         self.assertIn(f"no pull request or update for {stale_days} days frees up", contributing)
+
+
+class RadarStarLinkTests(unittest.TestCase):
+    ISSUE = MappingProxyType(
+        {
+            "repo": "a/b",
+            "level": "beginner",
+            "created": "2026-11-07",
+            "title": "Fix it",
+            "url": "https://github.com/a/b/issues/1",
+        }
+    )
+
+    def test_fetch_radar_stars_reads_the_count_and_fails_soft(self):
+        class Ok:
+            def _request(self, method, url):
+                assert url.endswith("/repos/TanbirRamim/open-source-radar")
+                return {"stargazers_count": 66}
+
+        class Broken:
+            def _request(self, method, url):
+                raise RuntimeError("GET failed: 502")
+
+        self.assertEqual(radar.fetch_radar_stars(Ok()), 66)
+        with patch.object(radar, "log"):
+            self.assertIsNone(radar.fetch_radar_stars(Broken()))
+
+    def test_link_shows_build_time_count_and_accessible_label(self):
+        with patch.object(radar, "RADAR_STARS", 1234):
+            link = radar.radar_star_link()
+        self.assertIn('href="https://github.com/TanbirRamim/open-source-radar"', link)
+        self.assertIn("Star on GitHub (1.2k)</a>", link)
+        self.assertIn('aria-label="Star Open Source Radar on GitHub, 1234 stars"', link)
+
+    def test_link_without_count_is_a_plain_link(self):
+        with patch.object(radar, "RADAR_STARS", None):
+            link = radar.radar_star_link()
+        self.assertIn(">Star on GitHub</a>", link)
+        self.assertNotIn("stars", link)
+
+    def test_beginner_pages_carry_the_star_link(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(radar, "ROOT", Path(tmp)),
+            patch.object(radar, "RADAR_STARS", 66),
+        ):
+            radar._write_beginner_page("beginner/go/", "Go", [dict(self.ISSUE)], None, None, "2026-11-08T10:00:00Z")
+            radar.render_beginner_hub(
+                {"go": "Go"}, {}, {"a/b": {"language": "Go", "buckets": []}}, [dict(self.ISSUE)], "2026-11-08T10:00:00Z"
+            )
+            for page in ("beginner/go/index.html", "beginner/index.html"):
+                text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
+                self.assertIn("Star on GitHub (66)</a>", text, page)
+
+
+class FeedIndexAgeHintTests(unittest.TestCase):
+    """The feed index prints the date; the browser adds how old it is, and keeps it current."""
+
+    GENERATED_AT = "2026-10-04T12:00:00+00:00"
+
+    def render_index(self) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            original_root = radar.ROOT
+            radar.ROOT = Path(tmp)
+            try:
+                radar.render_language_feeds({"Python": "python"}, {}, [], self.GENERATED_AT, {"topics": {}})
+                return (Path(tmp) / "site" / "feeds" / "index.html").read_text(encoding="utf-8")
+            finally:
+                radar.ROOT = original_root
+
+    def age_script(self, index_html: str) -> str:
+        match = re.search(r'<script id="age-hint">(.*?)</script>', index_html, re.DOTALL)
+        self.assertIsNotNone(match, "the age hint script is missing from the feed index")
+        return match.group(1)
+
+    def hint_at(self, now: str) -> list[str]:
+        script = self.age_script(self.render_index())
+        harness = (
+            "const added = [];"
+            'const time = { getAttribute: () => "2026-10-04T12:00:00+00:00",'
+            " after: (part) => added.push(part.textContent) };"
+            "const document = { querySelector: () => time,"
+            ' createElement: () => ({ textContent: "", className: "" }) };'
+            "const setInterval = () => {};"
+            f"Date = {{ parse: Date.parse, now: () => Date.parse({json.dumps(now)}) }};"
+            f"{script}\nconsole.log(JSON.stringify(added));"
+        )
+        result = subprocess.run(["node", "-e", harness], capture_output=True, text=True, check=True)
+        return json.loads(result.stdout)
+
+    def test_the_age_is_appended_to_the_date_in_the_browser(self):
+        self.assertEqual(self.hint_at("2026-10-04T17:00:00Z"), [" (5 hours ago)"])
+
+    def test_the_wording_matches_the_site_footer(self):
+        self.assertEqual(self.hint_at("2026-10-05T13:00:00Z"), [" (1 day ago)"])
+        self.assertEqual(self.hint_at("2026-10-04T11:57:00Z"), [" (this minute)"])
+
+    def test_the_age_is_recomputed_so_an_open_tab_does_not_go_stale(self):
+        self.assertIn("setInterval(write, 60000)", self.age_script(self.render_index()))

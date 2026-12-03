@@ -68,4 +68,4 @@ Hi @name, are you still working on this? If not, I'd be happy to pick it up.
 - [ ] أعدت إنتاج المشكلة، أو أعرف بالضبط أين يكون التغيير.
 - [ ] لم يعد المشرفون يناقشون طريقة الحل.
 
-التالي: [أول Pull Request خطوة بخطوة](../05-first-pull-request.md) (English)
+التالي: [أول Pull Request خطوة بخطوة](05-first-pull-request.md)

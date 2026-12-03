@@ -58,6 +58,7 @@
   --teal-strong: #0A5F57;
   --amber: #C2710C;
   --amber-wash: #FBE9D1;
+  --amber-ink: #8F5205;
   --warn: #9F2F1F;
   --warn-wash: #F6DDD8;
   --focus: #1D6FD8;
@@ -86,6 +87,7 @@
     --teal-strong: #8CE6DA;
     --amber: #F0A94B;
     --amber-wash: #3A2A14;
+    --amber-ink: #F0A94B;
     --warn: #F29A89;
     --warn-wash: #3B1F1A;
     --focus: #7FB3FF;
@@ -103,6 +105,7 @@
   --teal-strong: #8CE6DA;
   --amber: #F0A94B;
   --amber-wash: #3A2A14;
+  --amber-ink: #F0A94B;
   --warn: #F29A89;
   --warn-wash: #3B1F1A;
   --focus: #7FB3FF;
@@ -240,6 +243,8 @@ a:hover { text-decoration-thickness: 2px; }
 /* Hero */
 
 .hero { padding-block: clamp(2rem, 6vw, 4.5rem) 1.75rem; }
+.crumbs { padding-top: 1.25rem; font-size: 0.9rem; color: var(--ink-soft); }
+.crumbs + .hero { padding-top: clamp(1rem, 4vw, 3rem); }
 
 .hero h1 {
   font-family: var(--font-display);
@@ -444,6 +449,13 @@ a:hover { text-decoration-thickness: 2px; }
   text-decoration: none;
   font-variation-settings: "opsz" 24;
   overflow-wrap: anywhere;
+  /* Some titles are 180-250 chars (pasted error paths); cap them at three
+     lines so one issue can't eat the screen. Full text is in the tooltip. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 .issue-title:hover { text-decoration: underline; color: var(--teal-strong); }
 .issue-title .num { color: var(--ink-soft); font-weight: 500; }
@@ -511,7 +523,7 @@ a:hover { text-decoration-thickness: 2px; }
   font-weight: 700;
   white-space: nowrap;
 }
-.level.beginner { background: var(--amber-wash); color: var(--amber); }
+.level.beginner { background: var(--amber-wash); color: var(--amber-ink); }
 .level.help-wanted { border: 1px solid var(--rule); color: var(--ink-soft); }
 a.level { text-decoration: none; }
 a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
@@ -542,7 +554,11 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 .badges li.ai-restricted a { background: var(--warn-wash); border-color: transparent; color: var(--warn); }
 
 @media (max-width: 40rem) {
-  .issue { grid-template-columns: minmax(0, 1fr); }
+  /* Phones: the desktop title size turns long titles into 4-5 line walls,
+     and the wide meta gaps push stars/language/dates onto three rows. */
+  .issue { grid-template-columns: minmax(0, 1fr); padding-block: 0.85rem; }
+  .issue-title { font-size: 1.08rem; line-height: 1.3; }
+  .issue-meta { gap: 0.1rem 0.7rem; }
   .issue-side { flex-direction: row; flex-wrap: wrap; align-items: center; text-align: left; }
   .badges { justify-content: flex-start; }
 }
@@ -606,6 +622,7 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
   font-size: var(--step--1);
 }
 .site-footer p { margin: 0.2rem 0; }
+.stale-note { color: var(--warn); }
 
 @media (prefers-reduced-motion: reduce) {
   .query code .q-new { animation: none; }
@@ -729,6 +746,13 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 
 .first-pr { padding-block: 1rem 4rem; max-width: 46rem; }
 .first-pr-steps li { margin-bottom: 1rem; }
+.first-pr-steps .step-check { width: 1.1rem; height: 1.1rem; margin: 0 0.5rem 0 0; vertical-align: -0.15rem; accent-color: var(--teal); cursor: pointer; }
+.first-pr-steps li { scroll-margin-top: 1rem; }
+.first-pr-steps .step-link { margin-left: 0.4rem; color: var(--ink-soft); text-decoration: none; }
+.first-pr-steps .step-link:hover, .first-pr-steps .step-link:focus-visible { color: var(--teal); text-decoration: underline; }
+.first-pr-steps li:target { outline: 2px solid var(--teal); outline-offset: 0.4rem; border-radius: 0.25rem; }
+.first-pr-steps li.done strong { text-decoration: line-through; color: var(--ink-soft); }
+.first-pr-progress { display: flex; gap: 1rem; align-items: baseline; color: var(--ink-soft); }
 .first-pr-stuck h2 { font-family: var(--font-display); font-size: var(--step-1); }
 
 /* stats tables: scroll sideways on narrow screens instead of widening the page */
@@ -737,3 +761,70 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .table-scroll th, .table-scroll td { padding: 6px 10px; text-align: left; white-space: nowrap; }
 
 .share-view { margin: -0.25rem 0 0.75rem; font-size: 0.9rem; }
+
+.shortcuts { max-width: 26rem; border: 1px solid var(--rule); border-radius: 10px; padding: 1.25rem 1.5rem; background: var(--surface); color: var(--ink); }
+.shortcuts::backdrop { background: rgb(0 0 0 / 0.4); }
+.shortcuts h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+.shortcuts dl { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; margin: 0 0 1rem; }
+.shortcuts dd { margin: 0; }
+.shortcuts kbd { font-family: "JetBrains Mono", monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.4em; }
+.empty-hints p { font-size: inherit; color: var(--ink-soft); }
+.empty-hints ul { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+
+/* Static /beginner/<slug>/ pages: issues opened in the last 7 days. */
+.new-tag {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  border-radius: 5px;
+  background: var(--teal-strong);
+  color: var(--paper, #fff);
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: 0.1em;
+}
+
+/* `code` spans in issue titles on the static beginner pages. */
+main li code {
+  font-family: var(--font-code);
+  font-size: 0.88em;
+  padding: 0 0.25em;
+  border-radius: 4px;
+  background: var(--amber-wash);
+}
+
+.start-how {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.noscript-note {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+/* Print: always light ink on white (a dark theme would print pale text), and drop the
+   controls so a printed issue list or first-PR checklist is just the content. */
+@media print {
+  :root:not([data-theme="x"]),
+  :root[data-theme="dark"] {
+    --paper: #FFFFFF;
+    --surface: #FFFFFF;
+    --ink: #000000;
+    --ink-soft: #333333;
+    --rule: #999999;
+    --teal: #0A5F57;
+    --teal-strong: #0A5F57;
+    --amber-wash: #FFFFFF;
+    --amber-ink: #000000;
+    --warn-wash: #FFFFFF;
+    color-scheme: light;
+  }
+  .skip, .site-nav, .filters-shell, .query, .share-view, .more, .start-form,
+  .only-repo, .theme-toggle, .locale-picker, .first-pr-progress, .footer-links,
+  dialog { display: none !important; }
+  .issue { break-inside: avoid; }
+  .issue-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+  .issue-title::after { content: " (" attr(href) ")"; font-size: var(--step--1); color: var(--ink-soft); word-break: break-all; }
+}

@@ -7,5 +7,6 @@ __pycache__/
 site/data/
 site/feeds/
 site/sitemap.xml
+site/robots.txt
 site/beginner/
 site/stats/
