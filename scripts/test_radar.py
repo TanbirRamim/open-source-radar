@@ -2416,25 +2416,31 @@ class FeedIndexStaleNoteTests(unittest.TestCase):
     def test_index_is_the_same_for_the_same_generated_at(self):
         self.assertEqual(self.render_index(), self.render_index())
 
+    def star_line(self, index_html: str) -> str:
+        """The closing line of the page: the back link and the star link, inside <main>."""
+        main = index_html.split('<main class="wrap" id="main">', 1)[1].split("</main>", 1)[0]
+        lines = [line.strip() for line in main.splitlines() if "star-link" in line]
+        self.assertEqual(len(lines), 1, "the star link should appear exactly once")
+        return lines[0]
+
     def test_index_shows_the_star_count_when_known(self):
         with patch.object(radar, "RADAR_STARS", 1234):
             index_html = self.render_index()
+            expected = radar.radar_star_link()
 
-        self.assertIn(
-            '<p class="muted"><a class="star-link" href="https://github.com/TanbirRamim/open-source-radar" '
-            'aria-label="Star Open Source Radar on GitHub, 1234 stars">Star on GitHub (1.2k)</a></p>',
-            index_html,
+        self.assertIn("Star on GitHub (1.2k)", expected)
+        self.assertEqual(
+            self.star_line(index_html),
+            f'<p><a href="../">← Back to Open Source Radar</a> · {expected}</p>',
         )
 
     def test_index_shows_the_star_link_without_a_count_when_unknown(self):
         with patch.object(radar, "RADAR_STARS", None):
             index_html = self.render_index()
 
-        self.assertIn(
-            '<p class="muted"><a class="star-link" href="https://github.com/TanbirRamim/open-source-radar" '
-            'aria-label="Star Open Source Radar on GitHub">Star on GitHub</a></p>',
-            index_html,
-        )
+        line = self.star_line(index_html)
+        self.assertIn('aria-label="Star Open Source Radar on GitHub">Star on GitHub</a></p>', line)
+        self.assertNotIn("(", line)
 
     def test_script_reads_the_limit_and_note_from_the_constants(self):
         script = self.stale_script(self.render_index())

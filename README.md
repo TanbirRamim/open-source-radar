@@ -281,6 +281,7 @@ Thank you to everyone who has made the radar better:
 - [@uriellevi](https://github.com/uriellevi): started the Hebrew guide with the README and chapter 1 ([#720](https://github.com/TanbirRamim/open-source-radar/pull/720))
 - [@lmeng0001](https://github.com/lmeng0001): a warning colour for the stale data note ([#728](https://github.com/TanbirRamim/open-source-radar/pull/728))
 - [@breachato](https://github.com/breachato): an age hint in the site footer that stays current in an open tab, and one on the RSS feed index ([#735](https://github.com/TanbirRamim/open-source-radar/pull/735), [#736](https://github.com/TanbirRamim/open-source-radar/pull/736))
+- [@badrisatyam1-ctrl](https://github.com/badrisatyam1-ctrl): the star link on the RSS feed index ([#756](https://github.com/TanbirRamim/open-source-radar/pull/756))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 
