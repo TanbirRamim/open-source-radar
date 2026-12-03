@@ -1176,6 +1176,7 @@ def render_language_feeds(
             *STALE_NOTE_SCRIPT,
             *AGE_HINT_SCRIPT,
             '    <p><a href="../">← Back to Open Source Radar</a></p>',
+            f'    <p class="muted">{radar_star_link()}</p>',
             "  </main>",
             "</body>",
             "</html>",

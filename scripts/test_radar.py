@@ -2416,6 +2416,26 @@ class FeedIndexStaleNoteTests(unittest.TestCase):
     def test_index_is_the_same_for_the_same_generated_at(self):
         self.assertEqual(self.render_index(), self.render_index())
 
+    def test_index_shows_the_star_count_when_known(self):
+        with patch.object(radar, "RADAR_STARS", 1234):
+            index_html = self.render_index()
+
+        self.assertIn(
+            '<p class="muted"><a class="star-link" href="https://github.com/TanbirRamim/open-source-radar" '
+            'aria-label="Star Open Source Radar on GitHub, 1234 stars">Star on GitHub (1.2k)</a></p>',
+            index_html,
+        )
+
+    def test_index_shows_the_star_link_without_a_count_when_unknown(self):
+        with patch.object(radar, "RADAR_STARS", None):
+            index_html = self.render_index()
+
+        self.assertIn(
+            '<p class="muted"><a class="star-link" href="https://github.com/TanbirRamim/open-source-radar" '
+            'aria-label="Star Open Source Radar on GitHub">Star on GitHub</a></p>',
+            index_html,
+        )
+
     def test_script_reads_the_limit_and_note_from_the_constants(self):
         script = self.stale_script(self.render_index())
         self.assertIn(f"var staleAfterMs = {radar.STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;", script)
