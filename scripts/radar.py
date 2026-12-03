@@ -931,6 +931,7 @@ def _build_rss_tree(
     rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
     ET.SubElement(channel, "title").text = f"{title} beginner issues"
+    ET.SubElement(channel, "language").text = "en"
     ET.SubElement(channel, "lastBuildDate").text = format_datetime(iso_to_datetime(generated_at))
     ET.SubElement(
         channel,

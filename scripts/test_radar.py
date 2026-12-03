@@ -2116,6 +2116,7 @@ class LanguageFeedTests(unittest.TestCase):
                     items[0].findtext("pubDate"),
                     "Sun, 20 Sep 2026 00:00:00 +0000",
                 )
+                self.assertEqual(root.findtext("./channel/language"), "en")
                 self.assertEqual(
                     root.findtext("./channel/lastBuildDate"),
                     "Sun, 04 Oct 2026 12:00:00 +0000",
@@ -2339,6 +2340,7 @@ class LanguageFeedTests(unittest.TestCase):
                     channel.findtext("link"),
                     "https://tanbirramim.github.io/open-source-radar/beginner/topic/ai-ml/",
                 )
+                self.assertEqual(channel.findtext("language"), "en")
                 self.assertEqual(channel.findtext("lastBuildDate"), "Sun, 04 Oct 2026 12:00:00 +0000")
                 self.assertEqual(channel.findtext("item/description"), "owner/repo · 100 stars")
             finally:
