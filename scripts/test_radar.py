@@ -2276,6 +2276,7 @@ class LanguageFeedTests(unittest.TestCase):
                 root = ET.parse(feeds / "all.xml").getroot()
                 self.assertEqual([i.findtext("title") for i in root.findall("./channel/item")], ["New", "Old"])
                 self.assertEqual(root.findtext("./channel/link"), radar.SITE_URL)
+                self.assertEqual(root.findtext("./channel/language"), "en")
                 index = (feeds / "index.html").read_text(encoding="utf-8")
                 self.assertIn('<a href="all.xml">All beginner issues (2)</a>', index)
                 self.assertIn('href="all.xml"', index.split("</head>")[0])
