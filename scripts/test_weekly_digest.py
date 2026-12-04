@@ -1,7 +1,12 @@
 import datetime as dt
+import json
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -170,6 +175,51 @@ class WeeklyDigestTests(unittest.TestCase):
     def test_accepts_project_at_min_merge_rate(self):
         self.assertTrue(wd.merges_outside_prs(repo(10, merge_rate=wd.MIN_MERGE_RATE)))
         self.assertFalse(wd.merges_outside_prs(repo(10, merge_rate=wd.MIN_MERGE_RATE - 0.01)))
+
+    def test_main_no_fresh_issues(self):
+        payload = self.payload([], {})
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            issues_path = Path(temp_dir) / "issues.json"
+            issues_path.write_text(json.dumps(payload), encoding="utf-8")
+
+            output = StringIO()
+
+            with (
+                patch.object(wd, "ISSUES_PATH", issues_path),
+                redirect_stdout(output),
+            ):
+                result = wd.main([])
+
+        self.assertEqual(result, 0)
+        self.assertIn(
+            "no fresh beginner issues this week, nothing posted",
+            output.getvalue(),
+        )
+
+    def test_main_dry_run(self):
+        today = dt.date.today()
+
+        payload = self.payload(
+            [issue("a/project", 1, created=today.isoformat())],
+            {"a/project": repo(100)},
+        )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            issues_path = Path(temp_dir) / "issues.json"
+            issues_path.write_text(json.dumps(payload), encoding="utf-8")
+
+            output = StringIO()
+
+            with (
+                patch.object(wd, "ISSUES_PATH", issues_path),
+                redirect_stdout(output),
+            ):
+                result = wd.main(["--dry-run"])
+
+        self.assertEqual(result, 0)
+        self.assertTrue(output.getvalue().startswith("Fresh beginner issues"))
+        self.assertIn("https://github.com/a/project/issues/1", output.getvalue())
 
 
 if __name__ == "__main__":
