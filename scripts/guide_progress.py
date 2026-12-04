@@ -21,14 +21,23 @@ END = "<!-- translation-progress:end -->"
 NATIVE = {
     "ar": "العربية (Arabic)",
     "bn": "বাংলা (Bengali)",
+    "de": "Deutsch (German)",
     "es": "Español (Spanish)",
+    "fr": "Français (French)",
     "he": "עברית (Hebrew)",
     "hi": "हिंदी (Hindi)",
+    "id": "Bahasa Indonesia (Indonesian)",
     "it": "Italiano (Italian)",
+    "ja": "日本語 (Japanese)",
+    "ko": "한국어 (Korean)",
     "pl": "Polski (Polish)",
     "pt-BR": "Português (Portuguese)",
     "sr": "Srpski (Serbian)",
+    "th": "ไทย (Thai)",
+    "tr": "Türkçe (Turkish)",
+    "uk": "Українська (Ukrainian)",
     "vi": "Tiếng Việt (Vietnamese)",
+    "zh": "中文 (Chinese)",
 }
 
 
