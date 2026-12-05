@@ -4,6 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">
   <title data-i18n="firstPr.metaTitle">You picked an issue. Now what? | Open Source Radar</title>
   <meta name="description" data-i18n-content="firstPr.metaDescription"
     content="A short checklist for your first open source pull request: claim the issue, fork, branch, run the tests, open the PR and handle review.">
@@ -14,6 +16,7 @@
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://tanbirramim.github.io/open-source-radar/first-pr/">
   <meta property="og:image" content="https://tanbirramim.github.io/open-source-radar/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/style.css">
   <script>
@@ -29,6 +32,9 @@
       <p class="lede" data-i18n="firstPr.lede">Here's the whole thing in seven steps. Nobody gets it perfect the first time, and maintainers
         know that. Each step links to the longer guide chapter if you want more detail.</p>
     </section>
+
+    <p class="first-pr-progress" id="first-pr-progress" hidden><span id="first-pr-count" aria-live="polite"></span>
+      <button type="button" class="link-button" id="first-pr-reset" hidden>Start over</button></p>
 
     <ol class="steps first-pr-steps">
       <li id="claim" data-i18n-html="firstPr.claim"><strong>Say you're on it.</strong> Leave a short comment on the issue, something like
@@ -69,9 +75,12 @@
       <p data-i18n-html="firstPr.practice">Never made a PR at all and want to practice first? <a
           href="https://github.com/firstcontributions/first-contributions">first-contributions</a> walks you
         through a safe practice PR. Then come back and <a href="../#start">pick a real one</a>.</p>
+      <p class="first-pr-star" data-i18n-html="starNudge.firstPr">Got your first PR merged? A <a
+          href="https://github.com/TanbirRamim/open-source-radar">star</a> helps the next beginner find Radar.</p>
     </section>
   </main>
   <script src="../assets/i18n.js" defer></script>
+  <script src="../assets/first-pr.js" defer></script>
 </body>
 
 </html>

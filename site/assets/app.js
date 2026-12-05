@@ -21,10 +21,20 @@
   const LEVEL_LABELS = new Set(["good first issue", "help wanted"]);
   const form = document.getElementById("filters");
   const originalTitle = document.title;
+  // Leading GitHub shortcodes such as ":memo: " are dropped, as _display_title in
+  // scripts/radar.py drops them on the static pages. A title that is only a shortcode is kept.
+  const LEADING_SHORTCODES = /^(?::[a-z0-9_+-]+:\s+)+/;
+  function displayTitle(title) {
+    const collapsed = title.split(/\s+/).filter(Boolean).join(" ");
+    return collapsed.replace(LEADING_SHORTCODES, "") || collapsed;
+  }
   const list = document.getElementById("issue-list");
   const template = document.getElementById("issue-template");
   const summary = document.getElementById("summary");
   const empty = document.getElementById("empty");
+  const emptyHintsWrap = document.getElementById("empty-hints");
+  const emptyHints = document.getElementById("empty-hints-list");
+  const FILTER_KEYS = ["q", "language", "topic", "level", "activity", "rules", "signal", "repo"];
   const more = document.getElementById("more");
   const moreButton = document.getElementById("more-button");
   const queryText = document.getElementById("query-text");
@@ -68,14 +78,12 @@
 
   // ---- Star count in the header (best effort: hidden when the API is unavailable) ------------
 
-  fetch("https://api.github.com/repos/TanbirRamim/open-source-radar")
-    .then((response) => (response.ok ? response.json() : null))
-    .then((repo) => {
-      if (!repo || typeof repo.stargazers_count !== "number") return;
-      const stars = document.getElementById("repo-stars");
-      stars.textContent = compact.format(repo.stargazers_count);
-    })
-    .catch(() => {});
+  // The count comes from data/issues.json (radar_stars, written by the refresh), so the page makes
+  // no extra API call. Older data without it keeps the plain "Star" link.
+  function showRepoStars(count) {
+    if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return;
+    document.getElementById("repo-stars").textContent = compact.format(count);
+  }
 
   // ---- Seasonal banner: 24 Pull Requests (December 1-24), shown from November 24 ------------
 
@@ -99,6 +107,98 @@
     }
     const months = Math.min(11, Math.round(days / 30));
     return t("time.months", { count: numberFormat.format(months), n: months });
+  }
+
+  // Exact day for the tooltip on relative dates ("3 days ago" -> "Nov 29, 2026").
+  function exactDate(isoDate) {
+    return new Date(isoDate + "T00:00:00Z").toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
+  }
+
+  function setAgo(element, isoDate, text) {
+    element.textContent = text;
+    element.dateTime = isoDate;
+    element.title = exactDate(isoDate);
+  }
+
+  // How old the data is ("5 hours ago"), translated by Intl.RelativeTimeFormat with the page locale.
+  // Under a minute, or a clock that runs a little behind, reads as "this minute". Invalid dates give "".
+  function dataAge(isoDate, now = Date.now()) {
+    const at = Date.parse(isoDate);
+    if (Number.isNaN(at)) return "";
+    const minutes = Math.floor((now - at) / 60000);
+    if (minutes < 1) return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "minute");
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "always" });
+    if (minutes < 60) return rtf.format(-minutes, "minute");
+    if (minutes < 24 * 60) return rtf.format(-Math.floor(minutes / 60), "hour");
+    return rtf.format(-Math.floor(minutes / (24 * 60)), "day");
+  }
+
+  // Footer sentence with only the date inside a <time>, like updated_time in scripts/radar.py.
+  // The translated text is split at the {date} placeholder, so no string is parsed as HTML.
+  const DATE_MARK = "\uE000";
+  function setUpdated(element, isoDate, dateText) {
+    const text = t("footer.updated", { date: DATE_MARK });
+    const at = text.indexOf(DATE_MARK);
+    const parsed = Date.parse(isoDate);
+    // A missing or broken generated_at would give an invalid datetime attribute, so keep plain text then.
+    if (at < 0 || Number.isNaN(parsed)) {
+      element.textContent = text.replaceAll(DATE_MARK, dateText);
+      return;
+    }
+    const exact = new Date(parsed).toLocaleString(locale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    });
+    const time = document.createElement("time");
+    time.dateTime = isoDate;
+    time.textContent = dateText;
+    time.title = `${exact} UTC (${dataAge(isoDate)})`;
+    element.replaceChildren(text.slice(0, at), time, text.slice(at + DATE_MARK.length).replaceAll(DATE_MARK, dateText));
+  }
+
+  // Put "(5 hours ago)" right after the date, wherever the translation puts {date}. Most
+  // translations write "{date} UTC", so "UTC" stays with the date: "Dec 2, 2026 UTC (5 hours ago)".
+  // Where UTC is glued to a word ("UTC-তে", "UTCに") the hint goes straight after the date. Without
+  // a <time> element (broken generated_at) it goes at the end. It is its own element so that a tab
+  // left open can keep it current.
+  const AFTER_DATE_UTC = /^\s*UTC(?=[\s.,;:!?。]|$)/;
+  function addAgeHint(element, age) {
+    const hint = document.createElement("span");
+    hint.className = "age-hint";
+    hint.textContent = ` (${age})`;
+    const time = element.querySelector("time");
+    if (!time) {
+      element.append(hint);
+      return;
+    }
+    const next = time.nextSibling;
+    const utc = next && next.nodeType === Node.TEXT_NODE ? AFTER_DATE_UTC.exec(next.data) : null;
+    if (utc) {
+      next.splitText(utc[0].length);
+      next.after(hint);
+    } else {
+      time.after(hint);
+    }
+  }
+
+  // Recomputed, not frozen at load: the page can sit in a tab for hours. The hover title on the
+  // date carries the same age, so it is refreshed too.
+  function refreshAgeHint(element, isoDate) {
+    const age = dataAge(isoDate);
+    if (!age) return;
+    const hint = element.querySelector(".age-hint");
+    if (hint) hint.textContent = ` (${age})`;
+    const time = element.querySelector("time");
+    if (time) time.title = time.title.replace(/\([^()]*\)$/, `(${age})`);
+  }
+
+  // The refresh runs twice a day, so data older than 2 days means a run failed.
+  // A missing or broken generated_at gives no warning instead of a wrong one.
+  const STALE_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
+  function isStale(isoDate, now = Date.now()) {
+    const at = Date.parse(isoDate);
+    return !Number.isNaN(at) && now - at > STALE_AFTER_MS;
   }
 
   function pushedAgo(isoDate) {
@@ -237,21 +337,24 @@
     const activityDays = Number(values.activity) || 0;
     const activityCutoff = activityDays ? Date.now() - activityDays * 86400000 : null;
 
-    filtered = data.issues.filter((issue) => {
+    // skip names one filter to ignore, so the empty state can count what each removal would bring back.
+    const matches = (issue, skip) => {
       const repo = repos[issue.repo];
-      if (values.language && repo.language !== values.language) return false;
-      if (values.topic && !repo.buckets.includes(values.topic)) return false;
-      if (values.level && issue.level !== values.level) return false;
-      if (activityCutoff !== null && !(new Date(issue.updated + "T00:00:00Z").getTime() >= activityCutoff)) return false;
-      if (values.rules && !matchesRules(repo, values.rules)) return false;
-      if (values.signal && !matchesSignal(issue, repo, values.signal)) return false;
-      if (values.repo && issue.repo !== values.repo) return false;
-      if (words.length) {
+      const on = (key) => key !== skip && values[key];
+      if (on("language") && repo.language !== values.language) return false;
+      if (on("topic") && !repo.buckets.includes(values.topic)) return false;
+      if (on("level") && issue.level !== values.level) return false;
+      if (on("activity") && activityCutoff !== null && !(new Date(issue.updated + "T00:00:00Z").getTime() >= activityCutoff)) return false;
+      if (on("rules") && !matchesRules(repo, values.rules)) return false;
+      if (on("signal") && !matchesSignal(issue, repo, values.signal)) return false;
+      if (on("repo") && issue.repo !== values.repo) return false;
+      if (on("q") && words.length) {
         const haystack = fold(`${issue.title} ${issue.repo} ${issue.labels.join(" ")} ${repo.description} ${licenseName(repo)}`);
         if (!words.every(word => haystack.includes(word))) return false;
       }
       return true;
-    });
+    };
+    filtered = data.issues.filter((issue) => matches(issue));
 
     const sorters = {
       updated: (a, b) => b.updated.localeCompare(a.updated) || repos[b.repo].stars - repos[a.repo].stars,
@@ -288,8 +391,8 @@
       const countLabel = `${issueCount} ${t(filtered.length === 1 ? "title.issue" : "title.issues")}`;
       const scope = values.repo || values.language;
       document.title = scope
-        ? `${scope} · ${countLabel} · Open Source Radar`
-        : `${countLabel} · Open Source Radar`;
+        ? `${scope} | ${countLabel} | Open Source Radar`
+        : `${countLabel} | Open Source Radar`;
     }
 
     shareView.hidden = !hasFilter;
@@ -326,6 +429,38 @@
     }
     renderRepoCard(values.repo);
     empty.hidden = filtered.length > 0;
+    renderEmptyHints(values, matches);
+  }
+
+  // When nothing matches, offer to drop one filter at a time, with how many issues that brings back.
+  function renderEmptyHints(values, matches) {
+    emptyHints.replaceChildren();
+    const hints = filtered.length ? [] : FILTER_KEYS.filter((key) => values[key]).map((key) => {
+      const count = data.issues.filter((issue) => matches(issue, key)).length;
+      return { key, count };
+    }).filter((hint) => hint.count > 0).sort((a, b) => b.count - a.count);
+    emptyHintsWrap.hidden = hints.length === 0;
+    for (const { key, count } of hints) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "link-button";
+      button.textContent = t("empty.drop", { name: filterLabel(key, values[key]), count: numberFormat.format(count) });
+      button.addEventListener("click", () => {
+        form.elements[key].value = "";
+        applyFilters();
+      });
+      const item = document.createElement("li");
+      item.append(button);
+      emptyHints.append(item);
+    }
+  }
+
+  function filterLabel(key, value) {
+    const field = form.elements[key];
+    const option = field?.tagName === "SELECT" ? [...field.options].find((o) => o.value === value) : null;
+    // Option labels carry a count ("Rust (257)"); drop it so the hint doesn't show two numbers.
+    const text = option ? option.textContent.replace(/\s*\([\d.,\s\u00a0\u202f]+\)\s*$/, "").trim() : value;
+    return `“${text}”`;
   }
 
   function setRepo(name) {
@@ -431,7 +566,7 @@
       link.href = issue.url;
       link.target = "_blank";
       link.rel = "noopener";
-      link.textContent = issue.title;
+      link.textContent = displayTitle(issue.title);
       const where = document.createElement("span");
       where.className = "start-repo";
       where.textContent = issue.repo;
@@ -450,11 +585,12 @@
 
     const title = node.querySelector(".issue-title");
     title.href = issue.url;
-    title.textContent = issue.title;
+    title.textContent = displayTitle(issue.title);
     const num = document.createElement("span");
     num.className = "num";
     num.textContent = ` #${issue.number}`;
     title.append(num);
+    title.title = `${displayTitle(issue.title)} #${issue.number}`;
 
     const repoLink = node.querySelector(".repo");
     repoLink.href = repo.url;
@@ -467,9 +603,9 @@
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
-    node.querySelector(".updated").textContent = daysAgo(issue.updated);
-    node.querySelector(".opened").textContent =
-      daysAgo(issue.created).replace(t("time.updatedPrefix"), t("time.openedPrefix"));
+    setAgo(node.querySelector(".updated"), issue.updated, daysAgo(issue.updated));
+    setAgo(node.querySelector(".opened"), issue.created,
+      daysAgo(issue.created).replace(t("time.updatedPrefix"), t("time.openedPrefix")));
     node.querySelector(".repo-desc").textContent = repo.description || "";
     renderSignals(node.querySelector(".signals"), issue, repo);
 
@@ -578,6 +714,7 @@
       const response = await fetch("data/issues.json", { cache: "no-cache" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
+      showRepoStars(data.radar_stars);
     } catch (error) {
       // A flaky connection should not be a dead end: offer a retry and the static lists on GitHub.
       summary.textContent = t("load.error");
@@ -616,11 +753,23 @@
     renderStart();
 
     const when = new Date(data.generated_at);
-    updated.textContent = t("footer.updated", { date: when.toLocaleString(locale, {
+    setUpdated(updated, data.generated_at, when.toLocaleString(locale, {
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: "UTC",
-    }) });
+    }));
+
+    const age = dataAge(data.generated_at);
+    if (age) {
+      addAgeHint(updated, age);
+      setInterval(() => refreshAgeHint(updated, data.generated_at), 60 * 1000);
+    }
+    if (isStale(data.generated_at)) {
+      const note = document.createElement("strong");
+      note.className = "stale-note";
+      note.textContent = t("footer.stale");
+      updated.append(" ", note);
+    }
 
     restoreFromUrl();
     previousQueryTerms = new Set();
@@ -640,7 +789,19 @@
       applyFilters();
     }, 0));
 
+    const shortcuts = document.getElementById("shortcuts");
+    document.getElementById("shortcuts-open").addEventListener("click", () => shortcuts.showModal());
+
     document.addEventListener("keydown", (event) => {
+      if (
+        event.key === "?" &&
+        !shortcuts.open &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
+      ) {
+        event.preventDefault();
+        shortcuts.showModal();
+      }
+
       if (
         event.key === "/" &&
         !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)

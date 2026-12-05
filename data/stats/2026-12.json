@@ -1,0 +1,209 @@
+{
+  "generated_at": "2026-12-01T08:32:13+00:00",
+  "url": "https://tanbirramim.github.io/open-source-radar/stats/2026-12/",
+  "beginner_issues": 1184,
+  "projects": 513,
+  "languages": 30,
+  "median_age_days": 841,
+  "opened_last_30_days": 72,
+  "maintainer_replied_share": 0.315,
+  "by_language": [
+    {
+      "language": "C++",
+      "issues": 114,
+      "median_age_days": 881,
+      "opened_last_30_days": 5
+    },
+    {
+      "language": "Rust",
+      "issues": 99,
+      "median_age_days": 672,
+      "opened_last_30_days": 6
+    },
+    {
+      "language": "Java",
+      "issues": 93,
+      "median_age_days": 1394,
+      "opened_last_30_days": 0
+    },
+    {
+      "language": "Go",
+      "issues": 81,
+      "median_age_days": 1183,
+      "opened_last_30_days": 0
+    },
+    {
+      "language": "PHP",
+      "issues": 74,
+      "median_age_days": 1206,
+      "opened_last_30_days": 8
+    },
+    {
+      "language": "TypeScript",
+      "issues": 72,
+      "median_age_days": 815,
+      "opened_last_30_days": 7
+    },
+    {
+      "language": "C#",
+      "issues": 71,
+      "median_age_days": 1145,
+      "opened_last_30_days": 4
+    },
+    {
+      "language": "Python",
+      "issues": 64,
+      "median_age_days": 748,
+      "opened_last_30_days": 2
+    },
+    {
+      "language": "JavaScript",
+      "issues": 59,
+      "median_age_days": 631,
+      "opened_last_30_days": 10
+    },
+    {
+      "language": "Ruby",
+      "issues": 56,
+      "median_age_days": 356,
+      "opened_last_30_days": 2
+    },
+    {
+      "language": "Kotlin",
+      "issues": 55,
+      "median_age_days": 497,
+      "opened_last_30_days": 4
+    },
+    {
+      "language": "Swift",
+      "issues": 45,
+      "median_age_days": 627,
+      "opened_last_30_days": 0
+    },
+    {
+      "language": "Shell",
+      "issues": 39,
+      "median_age_days": 309,
+      "opened_last_30_days": 8
+    },
+    {
+      "language": "Julia",
+      "issues": 36,
+      "median_age_days": 1548,
+      "opened_last_30_days": 0
+    },
+    {
+      "language": "C",
+      "issues": 27,
+      "median_age_days": 698,
+      "opened_last_30_days": 2
+    }
+  ],
+  "welcoming_projects": [
+    {
+      "repo": "SciSharp/LLamaSharp",
+      "free_beginner_issues": 2,
+      "external_prs": 20,
+      "merge_rate": 1.0,
+      "median_time_to_merge_hours": 26.3
+    },
+    {
+      "repo": "luainkernel/lunatik",
+      "free_beginner_issues": 2,
+      "external_prs": 99,
+      "merge_rate": 0.9394,
+      "median_time_to_merge_hours": 0.3
+    },
+    {
+      "repo": "mgaudet/CompilerJobs",
+      "free_beginner_issues": 1,
+      "external_prs": 49,
+      "merge_rate": 0.9388,
+      "median_time_to_merge_hours": 16.1
+    },
+    {
+      "repo": "Frogging-Family/linux-tkg",
+      "free_beginner_issues": 1,
+      "external_prs": 15,
+      "merge_rate": 0.9333,
+      "median_time_to_merge_hours": 29.0
+    },
+    {
+      "repo": "feimacode/open-design-agent-kit",
+      "free_beginner_issues": 1,
+      "external_prs": 100,
+      "merge_rate": 0.92,
+      "median_time_to_merge_hours": 0.4
+    },
+    {
+      "repo": "rubyevents/rubyevents",
+      "free_beginner_issues": 1,
+      "external_prs": 72,
+      "merge_rate": 0.9167,
+      "median_time_to_merge_hours": 2.9
+    },
+    {
+      "repo": "ivan-hc/AM",
+      "free_beginner_issues": 1,
+      "external_prs": 34,
+      "merge_rate": 0.9118,
+      "median_time_to_merge_hours": 1.2
+    },
+    {
+      "repo": "logseq/logseq",
+      "free_beginner_issues": 2,
+      "external_prs": 100,
+      "merge_rate": 0.9,
+      "median_time_to_merge_hours": 0.3
+    },
+    {
+      "repo": "winsw/winsw",
+      "free_beginner_issues": 1,
+      "external_prs": 10,
+      "merge_rate": 0.9,
+      "median_time_to_merge_hours": 16.9
+    },
+    {
+      "repo": "iliyami/MacSai",
+      "free_beginner_issues": 2,
+      "external_prs": 57,
+      "merge_rate": 0.8947,
+      "median_time_to_merge_hours": 55.1
+    },
+    {
+      "repo": "kiriwalawren/nixflix",
+      "free_beginner_issues": 2,
+      "external_prs": 19,
+      "merge_rate": 0.8947,
+      "median_time_to_merge_hours": 59.9
+    },
+    {
+      "repo": "serverless/serverless",
+      "free_beginner_issues": 1,
+      "external_prs": 47,
+      "merge_rate": 0.8936,
+      "median_time_to_merge_hours": 0.5
+    },
+    {
+      "repo": "LandSandBoat/server",
+      "free_beginner_issues": 1,
+      "external_prs": 99,
+      "merge_rate": 0.8788,
+      "median_time_to_merge_hours": 3.4
+    },
+    {
+      "repo": "knative/docs",
+      "free_beginner_issues": 1,
+      "external_prs": 21,
+      "merge_rate": 0.8571,
+      "median_time_to_merge_hours": 0.0
+    },
+    {
+      "repo": "open-meteo/open-meteo",
+      "free_beginner_issues": 1,
+      "external_prs": 21,
+      "merge_rate": 0.8571,
+      "median_time_to_merge_hours": 109.5
+    }
+  ]
+}

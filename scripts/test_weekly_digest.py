@@ -124,12 +124,30 @@ class WeeklyDigestTests(unittest.TestCase):
         _, body = wd.render(wd.pick(payload, TODAY), payload, TODAY)
         self.assertIn(r"[Handle \`foo\](bar\` in config](https://github.com/b/big/issues/2)", body)
 
+    def test_long_titles_are_cut_at_a_word_boundary(self):
+        title = (
+            "daily.php refresh_alert_rules wipes the query of alert rules with an empty builder "
+            "(since #18542) - rules silently stop"
+        )
+        short = wd.shorten(title)
+        self.assertLessEqual(len(short), wd.MAX_TITLE)
+        self.assertTrue(short.endswith("builder…"), short)
+        self.assertTrue(title.startswith(short[:-1]))
+        self.assertEqual(wd.shorten("Add ASCII FBX detection"), "Add ASCII FBX detection")
+        self.assertEqual(wd.shorten("x" * 120), "x" * 89 + "…")
+
     def test_render(self):
         payload = self.payload([issue("b/big", 2)], {"b/big": repo(1234)})
         title, body = wd.render(wd.pick(payload, TODAY), payload, TODAY)
         self.assertEqual(title, "Fresh beginner issues, week of 2026-11-02")
         line = "- [Fix the parser bug 2](https://github.com/b/big/issues/2) in **b/big** (Python, 1,234 stars)"
         self.assertIn(line, body)
+
+    def test_render_shortens_long_titles(self):
+        payload = self.payload([issue("b/big", 2)], {"b/big": repo(1234)})
+        payload["issues"][0]["title"] = "word " * 40
+        _, body = wd.render(wd.pick(payload, TODAY), payload, TODAY)
+        self.assertIn("- [" + ("word " * 17).strip() + "…](", body)
 
     def test_accepts_issue_with_max_comments(self):
         payload = self.payload(
