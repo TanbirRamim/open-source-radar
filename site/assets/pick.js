@@ -30,6 +30,12 @@
   }
 
   // Signals, best first. Each is { key, tone: "good" | "warn", values }.
+  // Docs work (README fixes, missing examples, typos) is a gentle first PR, especially for people
+  // still learning the language. Matches "documentation", "docs", "kind/documentation" and similar.
+  function isDocsIssue(issue) {
+    return (issue.labels || []).some((label) => /(^|[\/:\s-])docs?(umentation)?($|[\/:\s-])/i.test(label));
+  }
+
   function signals(issue, repo, now = Date.now()) {
     const out = [];
     const age = ageDays(issue.created, now);
@@ -98,7 +104,7 @@
     return keep.concat(stalled);
   }
 
-  const api = { mergesFast, signals, score, bestBets, mergeHealth, demoteStalled };
+  const api = { mergesFast, isDocsIssue, signals, score, bestBets, mergeHealth, demoteStalled };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();

@@ -96,3 +96,24 @@ test("the signal filter offers merges-fast and every locale labels it", () => {
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.mergesFast": "/g)].length, locales);
 });
+
+test("the docs filter matches documentation labels but not look-alikes", () => {
+  const { isDocsIssue } = context.window.RadarPick;
+  for (const label of ["documentation", "Docs", "kind/documentation", "type: docs", "area/doc"]) {
+    assert.equal(isDocsIssue(issue({ labels: ["good first issue", label] })), true, label);
+  }
+  for (const label of ["docker", "docstring-parser", "dockerfile", "bug"]) {
+    assert.equal(isDocsIssue(issue({ labels: [label] })), false, label);
+  }
+  assert.equal(isDocsIssue(issue({ labels: undefined })), false);
+});
+
+test("the signal filter offers docs issues and every locale labels it", () => {
+  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  assert.match(html, /<option value="docs" data-i18n="filters.docs">Documentation issues<\/option>/);
+  assert.match(app, /signal === "docs"\) return isDocsIssue\(issue\)/);
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  assert.equal([...i18n.matchAll(/"filters\.docs": "/g)].length, locales);
+});

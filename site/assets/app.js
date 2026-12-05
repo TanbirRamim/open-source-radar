@@ -7,7 +7,7 @@
   const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pt: "pt-BR" };
   const GLOSSARY_URL = "https://github.com/TanbirRamim/open-source-radar/blob/main/guide/" +
     (GLOSSARY_FOLDERS[locale] ? `${GLOSSARY_FOLDERS[locale]}/` : "") + "glossary.md";
-  const { signals: pickSignals, bestBets, demoteStalled, mergesFast } = window.RadarPick;
+  const { signals: pickSignals, bestBets, demoteStalled, mergesFast, isDocsIssue } = window.RadarPick;
   const PAGE_SIZE = 50;
   const CONTRIBUTING_PATHS = new Set([
     "CONTRIBUTING.md",
@@ -322,6 +322,7 @@
     if (signal === "maintainer-replied") return issue.maintainer_replied === true;
     if (signal === "no-closed-pr") return !issue.closed_pr;
     if (signal === "merges-fast") return mergesFast(repo);
+    if (signal === "docs") return isDocsIssue(issue);
     return true;
   }
 
