@@ -1,8 +1,8 @@
 # Robotics issues
 
-**8** open issues (2 labeled for beginners) across **6** projects tagged with topics like `robotics`, `ros`, `ros2`, `drones`, `autonomous-vehicles`, `slam`.
+**9** open issues (2 labeled for beginners) across **7** projects tagged with topics like `robotics`, `ros`, `ros2`, `drones`, `autonomous-vehicles`, `slam`.
 
-> Updated automatically on **2026-12-03 19:42 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-05 00:41 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -10,6 +10,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [\[Feature Request\] independently configurable learning rates for actor and critic](https://github.com/DLR-RM/stable-baselines3/issues/338) 💬 12 | [DLR-RM/stable-baselines3](https://github.com/DLR-RM/stable-baselines3) | 14.1k | 🟡 help wanted | 2026-12-04 | ⚠️ AI restricted · [📘 guide](https://github.com/DLR-RM/stable-baselines3/blob/HEAD/CONTRIBUTING.md) |
 | [JaxToTorchWrapper error with jax 0.4.1](https://github.com/google/brax/issues/274) 💬 1 | [google/brax](https://github.com/google/brax) | 3.3k | 🟢 beginner | 2026-11-30 |  |
 | [Plane: BUG with auto_state.checked_for_autoland](https://github.com/ArduPilot/ardupilot/issues/12996) 💬 6 | [ArduPilot/ardupilot](https://github.com/ArduPilot/ardupilot) | 16.5k | 🟢 beginner | 2026-11-11 | 🤖 disclose AI use · [📘 guide](https://github.com/ArduPilot/ardupilot/blob/HEAD/.github/CONTRIBUTING.md) |
 | [Evaluate Fuse as a RL replacement & consider other alternatives](https://github.com/ros-navigation/navigation2/issues/2598) 💬 12 | [ros-navigation/navigation2](https://github.com/ros-navigation/navigation2) | 5.1k | 🟡 help wanted | 2026-11-02 | 🔏 DCO · [📘 guide](https://github.com/ros-navigation/navigation2/blob/HEAD/CONTRIBUTING.md) |
