@@ -58,3 +58,13 @@ test("writeUrl omits empty values and sort=updated", () => {
   writeUrl({ language: "Python", topic: "web", sort: "stars", q: "" });
   assert.equal(lastUrl, "?language=Python&topic=web&sort=stars");
 });
+
+test("writeUrl encodes search text and falls back to the path when every filter is cleared", () => {
+  lastUrl = null;
+  writeUrl({ q: "good first & docs", sort: "stars" });
+  assert.equal(lastUrl, "?q=good+first+%26+docs&sort=stars");
+  assert.equal(new URLSearchParams(lastUrl.slice(1)).get("q"), "good first & docs");
+
+  writeUrl({ language: "", topic: "", level: "", rules: "", activity: "", signal: "", sort: "", q: "" });
+  assert.equal(lastUrl, "/open-source-radar/");
+});
