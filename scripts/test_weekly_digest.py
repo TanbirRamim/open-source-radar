@@ -187,11 +187,13 @@ class WeeklyDigestTests(unittest.TestCase):
 
             with (
                 patch.object(wd, "ISSUES_PATH", issues_path),
+                patch.object(wd, "GitHub") as github,
                 redirect_stdout(output),
             ):
                 result = wd.main([])
 
         self.assertEqual(result, 0)
+        github.assert_not_called()
         self.assertIn(
             "no fresh beginner issues this week, nothing posted",
             output.getvalue(),
@@ -213,11 +215,13 @@ class WeeklyDigestTests(unittest.TestCase):
 
             with (
                 patch.object(wd, "ISSUES_PATH", issues_path),
+                patch.object(wd, "GitHub") as github,
                 redirect_stdout(output),
             ):
                 result = wd.main(["--dry-run"])
 
         self.assertEqual(result, 0)
+        github.assert_not_called()
         self.assertTrue(output.getvalue().startswith("Fresh beginner issues"))
         self.assertIn("https://github.com/a/project/issues/1", output.getvalue())
 
