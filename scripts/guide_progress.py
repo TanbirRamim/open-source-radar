@@ -67,7 +67,7 @@ def render_table(root: Path = ROOT) -> str:
         "| --- | --- | --- |",
     ]
     for folder, done, total, missing in progress(root):
-        name = NATIVE.get(folder, LANGUAGES[folder])
+        name = NATIVE[folder]
         percent = round(100 * done / total)
         still = ", ".join(missing) or "nothing"
         lines.append(f"| [{name}]({folder}/README.md) | {done} of {total} pages ({percent}%) | {still} |")

@@ -166,7 +166,10 @@ class GuideProgressTests(unittest.TestCase):
 
         self.assertEqual(set(gp.NATIVE), set(ap.LANGUAGES))
         for code, english in ap.LANGUAGES.items():
-            self.assertTrue(gp.NATIVE[code].endswith(f"({english})"), code)
+            native, _, suffix = gp.NATIVE[code].rpartition(" (")
+            self.assertEqual(suffix, f"{english})", code)
+            self.assertTrue(native.strip(), code)
+            self.assertNotEqual(native, english, code)
 
     def test_guide_readme_table_is_up_to_date(self):
         import guide_progress as gp
