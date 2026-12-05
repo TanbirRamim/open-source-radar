@@ -1,10 +1,10 @@
 # PHP issues
 
-**117** open issues (58 labeled for beginners) across **43** active PHP projects.
+**114** open issues (56 labeled for beginners) across **43** active PHP projects.
 
 [PHP quickstart](../../languages/php.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/php.xml)
 
-> Updated automatically on **2026-12-05 00:41 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-05 15:08 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,6 +12,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [New Design](https://github.com/freescout-help-desk/freescout/issues/5884) 💬 2 | [freescout-help-desk/freescout](https://github.com/freescout-help-desk/freescout) | 4.7k | 🟡 help wanted | 2026-12-05 |  |
 | [\[Bug\]: occ calendar:import stores calendar objects without the .ics suffix](https://github.com/nextcloud/server/issues/64787) 💬 5 | [nextcloud/server](https://github.com/nextcloud/server) | 37.7k | 🟢 beginner | 2026-12-04 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/nextcloud/server/blob/HEAD/.github/CONTRIBUTING.md) |
 | [Missing translations for Burmese (my)](https://github.com/symfony/symfony/issues/51897) 💬 3 | [symfony/symfony](https://github.com/symfony/symfony) | 31.5k | 🟢 beginner | 2026-12-04 | [📘 guide](https://github.com/symfony/symfony/blob/HEAD/CONTRIBUTING.md) |
 | [Create a diagnostic utility](https://github.com/PHPMailer/PHPMailer/issues/612) 💬 25 | [PHPMailer/PHPMailer](https://github.com/PHPMailer/PHPMailer) | 22.4k | 🟡 help wanted | 2026-12-04 |  |
@@ -19,8 +20,6 @@
 | [Demo data: leave deactivated households out of seeded check-ins](https://github.com/ChurchCRM/CRM/issues/12240) | [ChurchCRM/CRM](https://github.com/ChurchCRM/CRM) | 1k | 🟢 beginner | 2026-12-04 | [📘 guide](https://github.com/ChurchCRM/CRM/blob/HEAD/CONTRIBUTING.md) |
 | [Demo data: give the Adult Bible Study series attendance](https://github.com/ChurchCRM/CRM/issues/12242) | [ChurchCRM/CRM](https://github.com/ChurchCRM/CRM) | 1k | 🟢 beginner | 2026-12-04 | [📘 guide](https://github.com/ChurchCRM/CRM/blob/HEAD/CONTRIBUTING.md) |
 | [Keep the demo Christmas Bazaar current for longer than three days](https://github.com/ChurchCRM/CRM/issues/12245) | [ChurchCRM/CRM](https://github.com/ChurchCRM/CRM) | 1k | 🟢 beginner | 2026-12-04 | [📘 guide](https://github.com/ChurchCRM/CRM/blob/HEAD/CONTRIBUTING.md) |
-| [Refresh Email History after sending from the Email dashboard](https://github.com/ChurchCRM/CRM/issues/12275) | [ChurchCRM/CRM](https://github.com/ChurchCRM/CRM) | 1k | 🟢 beginner | 2026-12-04 | [📘 guide](https://github.com/ChurchCRM/CRM/blob/HEAD/CONTRIBUTING.md) |
-| [Avoid showing 100% average attendance when check-ins are missing](https://github.com/ChurchCRM/CRM/issues/12294) | [ChurchCRM/CRM](https://github.com/ChurchCRM/CRM) | 1k | 🟢 beginner | 2026-12-04 | [📘 guide](https://github.com/ChurchCRM/CRM/blob/HEAD/CONTRIBUTING.md) |
 | [Opening a /f/&lt;fileid&gt; link to an inaccessible file should show a clear error, not the root folder](https://github.com/nextcloud/server/issues/64420) 💬 1 | [nextcloud/server](https://github.com/nextcloud/server) | 37.7k | 🟢 beginner | 2026-12-03 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/nextcloud/server/blob/HEAD/.github/CONTRIBUTING.md) |
 | [\[Bug\]: Preview HTTP 500 for file-level Federated Shares - preview runs in context of federated user (NoUserEx…](https://github.com/nextcloud/server/issues/60917) 💬 2 | [nextcloud/server](https://github.com/nextcloud/server) | 37.7k | 🟢 beginner | 2026-12-03 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/nextcloud/server/blob/HEAD/.github/CONTRIBUTING.md) |
 | [\[Bug\]: Calendar reminder notification shows wrong calendar for the event](https://github.com/nextcloud/server/issues/37893) 💬 2 | [nextcloud/server](https://github.com/nextcloud/server) | 37.7k | 🟢 beginner | 2026-12-03 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/nextcloud/server/blob/HEAD/.github/CONTRIBUTING.md) |
@@ -41,7 +40,6 @@
 | [\[Feature\] Persian (jalali) calendar](https://github.com/FreshRSS/FreshRSS/issues/8379) 💬 4 | [FreshRSS/FreshRSS](https://github.com/FreshRSS/FreshRSS) | 16.7k | 🟡 help wanted | 2026-12-02 | [📘 guide](https://github.com/FreshRSS/FreshRSS/blob/HEAD/CONTRIBUTING.md) |
 | [Porting command: dev:setup:script:attribute](https://github.com/netz98/n98-magerun2/issues/89) | [netz98/n98-magerun2](https://github.com/netz98/n98-magerun2) | 926 | 🟡 help wanted | 2026-12-02 | [📘 guide](https://github.com/netz98/n98-magerun2/blob/HEAD/CONTRIBUTING.md) |
 | [Porting command: dev:log:db](https://github.com/netz98/n98-magerun2/issues/75) | [netz98/n98-magerun2](https://github.com/netz98/n98-magerun2) | 926 | 🟡 help wanted | 2026-12-02 | [📘 guide](https://github.com/netz98/n98-magerun2/blob/HEAD/CONTRIBUTING.md) |
-| [Porting command: dev:log](https://github.com/netz98/n98-magerun2/issues/74) | [netz98/n98-magerun2](https://github.com/netz98/n98-magerun2) | 926 | 🟡 help wanted | 2026-12-02 | [📘 guide](https://github.com/netz98/n98-magerun2/blob/HEAD/CONTRIBUTING.md) |
 | [Missing translations for Welsh (cy)](https://github.com/symfony/symfony/issues/51903) 💬 2 | [symfony/symfony](https://github.com/symfony/symfony) | 31.5k | 🟢 beginner | 2026-11-30 | [📘 guide](https://github.com/symfony/symfony/blob/HEAD/CONTRIBUTING.md) |
 | [Missing translations for Standard Moroccan Tamazight (zgh)](https://github.com/symfony/symfony/issues/68435) | [symfony/symfony](https://github.com/symfony/symfony) | 31.5k | 🟢 beginner | 2026-11-30 | [📘 guide](https://github.com/symfony/symfony/blob/HEAD/CONTRIBUTING.md) |
 | [Missing translations for Romanian (ro)](https://github.com/symfony/symfony/issues/66105) 💬 1 | [symfony/symfony](https://github.com/symfony/symfony) | 31.5k | 🟢 beginner | 2026-11-30 | [📘 guide](https://github.com/symfony/symfony/blob/HEAD/CONTRIBUTING.md) |
@@ -56,7 +54,6 @@
 | [Missing translations for Belarusian (be)](https://github.com/symfony/symfony/issues/64483) 💬 2 | [symfony/symfony](https://github.com/symfony/symfony) | 31.5k | 🟢 beginner | 2026-11-30 | [📘 guide](https://github.com/symfony/symfony/blob/HEAD/CONTRIBUTING.md) |
 | [Missing translations for Azerbaijani (az)](https://github.com/symfony/symfony/issues/64482) 💬 2 | [symfony/symfony](https://github.com/symfony/symfony) | 31.5k | 🟢 beginner | 2026-11-30 | [📘 guide](https://github.com/symfony/symfony/blob/HEAD/CONTRIBUTING.md) |
 | [Missing translations for Afrikaans (af)](https://github.com/symfony/symfony/issues/64478) 💬 2 | [symfony/symfony](https://github.com/symfony/symfony) | 31.5k | 🟢 beginner | 2026-11-30 | [📘 guide](https://github.com/symfony/symfony/blob/HEAD/CONTRIBUTING.md) |
-| [Set priority when creating a new conversation](https://github.com/freescout-help-desk/freescout/issues/5864) | [freescout-help-desk/freescout](https://github.com/freescout-help-desk/freescout) | 4.7k | 🟡 help wanted | 2026-11-30 |  |
 | [How to make repeated attempts with progressive delay?](https://github.com/yiisoft/yii2-queue/issues/143) 💬 25 | [yiisoft/yii2-queue](https://github.com/yiisoft/yii2-queue) | 1.1k | 🟡 help wanted | 2026-11-25 | [📘 guide](https://github.com/yiisoft/yii2-queue/blob/HEAD/.github/CONTRIBUTING.md) |
 | [\[Bug\] Simplepie destroys headers with a JSON value](https://github.com/FreshRSS/FreshRSS/issues/8636) 💬 1 | [FreshRSS/FreshRSS](https://github.com/FreshRSS/FreshRSS) | 16.7k | 🟡 help wanted | 2026-11-23 | [📘 guide](https://github.com/FreshRSS/FreshRSS/blob/HEAD/CONTRIBUTING.md) |
 | [net/haproxy: per-certificate (SNI) client certificate verification (mTLS) in Public Service](https://github.com/opnsense/plugins/issues/5934) | [opnsense/plugins](https://github.com/opnsense/plugins) | 1.2k | 🟡 help wanted | 2026-11-18 | 🤖 disclose AI use · [📘 guide](https://github.com/opnsense/plugins/blob/HEAD/CONTRIBUTING.md) |

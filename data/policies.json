@@ -435,7 +435,7 @@
     "files": [
       ".github/PULL_REQUEST_TEMPLATE.md"
     ],
-    "scanned_at": "2026-10-25T19:41:50+00:00"
+    "scanned_at": "2026-12-05T15:01:15+00:00"
   },
   "AkashSingh3031/The-Complete-FAANG-Preparation": {
     "ai": "none",
@@ -4047,7 +4047,7 @@
     "files": [
       "AGENTS.md"
     ],
-    "scanned_at": "2026-10-25T19:44:52+00:00"
+    "scanned_at": "2026-12-05T15:01:15+00:00"
   },
   "JLLeitschuh/ktlint-gradle": {
     "ai": "none",
@@ -5223,7 +5223,7 @@
       ".github/PULL_REQUEST_TEMPLATE.md",
       "CONTRIBUTING.md"
     ],
-    "scanned_at": "2026-11-28T01:16:29+00:00"
+    "scanned_at": "2026-12-05T15:01:15+00:00"
   },
   "MISP/MISP": {
     "ai": "none",
@@ -5460,7 +5460,7 @@
       ".github/pull_request_template.md",
       "AGENTS.md"
     ],
-    "scanned_at": "2026-11-09T08:37:40+00:00"
+    "scanned_at": "2026-12-05T15:01:15+00:00"
   },
   "MaterialDesignInXAML/MaterialDesignInXamlToolkit": {
     "ai": "none",
@@ -7543,7 +7543,7 @@
       "AGENTS.md",
       "CONTRIBUTING.md"
     ],
-    "scanned_at": "2026-11-28T01:16:29+00:00"
+    "scanned_at": "2026-12-05T15:01:15+00:00"
   },
   "SWivid/F5-TTS": {
     "ai": "none",
@@ -14502,14 +14502,15 @@
   },
   "chromiumembedded/cef": {
     "ai": "disclose",
-    "ai_file": "AI_POLICY.md",
+    "ai_file": "CONTRIBUTING.md",
     "cla": false,
     "dco": false,
     "files": [
+      "AGENTS.md",
       "AI_POLICY.md",
       "CONTRIBUTING.md"
     ],
-    "scanned_at": "2026-11-25T02:09:22+00:00"
+    "scanned_at": "2026-12-05T15:01:15+00:00"
   },
   "chubin/cheat.sh": {
     "ai": "none",
@@ -16918,9 +16919,10 @@
     "cla": false,
     "dco": false,
     "files": [
-      ".github/PULL_REQUEST_TEMPLATE.md"
+      ".github/PULL_REQUEST_TEMPLATE.md",
+      "CONTRIBUTING.md"
     ],
-    "scanned_at": "2026-11-28T01:16:29+00:00"
+    "scanned_at": "2026-12-05T15:01:15+00:00"
   },
   "dokuwiki/dokuwiki": {
     "ai": "policy",
@@ -27638,6 +27640,16 @@
       "CONTRIBUTING.md"
     ],
     "scanned_at": "2026-11-04T23:18:56+00:00"
+  },
+  "meta/prophet": {
+    "ai": "none",
+    "ai_file": null,
+    "cla": false,
+    "dco": false,
+    "files": [
+      "docs/CONTRIBUTING.md"
+    ],
+    "scanned_at": "2026-12-05T15:01:15+00:00"
   },
   "meta/pyrefly": {
     "ai": "policy",
