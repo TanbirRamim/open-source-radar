@@ -737,6 +737,7 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .signals li.good::before { content: "+ "; }
 .signals li.warn { color: var(--warn); }
 .signals li.warn::before { content: "! "; }
+.signals li.neutral { color: var(--ink-soft); }
 
 @media (max-width: 40rem) {
   .start { padding: 0.9rem; }

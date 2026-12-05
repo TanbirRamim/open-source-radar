@@ -32,6 +32,15 @@ test("a documentation-labelled issue gets a neutral Docs chip", () => {
   assert.equal(out.find((s) => s.key === "pick.docs")?.tone, "neutral");
 });
 
+test("the Docs chip comes after warnings so the start list never clips a warning", () => {
+  const out = signals(issue({ labels: ["kind/documentation"], comments: 9 }), repo({ external_prs: stalled }), NOW);
+  assert.deepEqual(keys(out), ["pick.fresh", "pick.busy", "pick.stalls", "pick.docs"]);
+});
+
+test("an issue without a docs label gets no Docs chip", () => {
+  assert.ok(!keys(signals(issue({ labels: ["bug", "dockerfile"] }), repo(), NOW)).includes("pick.docs"));
+});
+
 test("an issue with a closed PR is not called quiet even without comments", () => {
   assert.deepEqual(keys(signals(issue({ closed_pr: true }), repo(), NOW)), ["pick.mergeDay", "pick.fresh"]);
 });
