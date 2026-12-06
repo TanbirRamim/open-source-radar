@@ -64,3 +64,10 @@ test("both stale notes use the styled class name", () => {
 test("the beginner badge uses the text-safe amber", () => {
   assert.match(css, /\.level\.beginner \{[^}]*color: var\(--amber-ink\);/);
 });
+
+test("issue links you already opened fade to the soft ink, and hover still wins", () => {
+  const visited = css.indexOf(".issue-title:visited");
+  assert.ok(visited > -1, "no :visited rule for issue titles");
+  assert.match(css, /\.issue-title:visited,\s*\.start-list a:visited \{ color: var\(--ink-soft\); \}/);
+  assert.ok(css.indexOf(".issue-title:hover") > visited, "the hover rule must come after :visited to win");
+});

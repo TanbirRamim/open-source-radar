@@ -457,6 +457,9 @@ a:hover { text-decoration-thickness: 2px; }
   line-clamp: 3;
   overflow: hidden;
 }
+/* Issues you already opened fade to the softer ink, so a second visit skips them faster. */
+.issue-title:visited,
+.start-list a:visited { color: var(--ink-soft); }
 .issue-title:hover { text-decoration: underline; color: var(--teal-strong); }
 .issue-title .num { color: var(--ink-soft); font-weight: 500; }
 
