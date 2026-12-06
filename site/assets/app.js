@@ -793,12 +793,12 @@
     const shortcuts = document.getElementById("shortcuts");
     document.getElementById("shortcuts-open").addEventListener("click", () => shortcuts.showModal());
 
+    // j / k move by card, so focus on a label or repo link inside a card still counts as that issue.
     function focusIssue(step) {
-      const links = [...list.querySelectorAll(".issue-title")];
-      if (!links.length) return;
-      const current = links.indexOf(document.activeElement);
+      const cards = [...list.children];
+      const current = cards.findIndex((card) => card.contains(document.activeElement));
       const next = current === -1 ? (step > 0 ? 0 : -1) : current + step;
-      if (next >= 0 && next < links.length) links[next].focus();
+      cards[next]?.querySelector(".issue-title")?.focus();
     }
 
     document.addEventListener("keydown", (event) => {
@@ -823,6 +823,8 @@
 
       if (
         event.key === "j" &&
+        !shortcuts.open &&
+        !document.activeElement?.isContentEditable &&
         !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
       ) {
         event.preventDefault();
@@ -831,6 +833,8 @@
 
       if (
         event.key === "k" &&
+        !shortcuts.open &&
+        !document.activeElement?.isContentEditable &&
         !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
       ) {
         event.preventDefault();

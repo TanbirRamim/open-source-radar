@@ -16,23 +16,29 @@ function loadKeydown(issueCount = 3) {
     tagName: "A",
     focus() { document.activeElement = this; },
   }));
+  // Each card holds its title link plus a label link, like the real issue template.
+  const cards = links.map((link) => {
+    const label = { tagName: "A", focus() { document.activeElement = this; } };
+    return { label, contains: (el) => el === link || el === label, querySelector: () => link };
+  });
+  const dialog = { open: false, showModal() { this.open = true; }, addEventListener() {} };
   const document = {
     activeElement: body,
-    getElementById: () => ({ open: false, showModal() {}, addEventListener() {} }),
+    getElementById: () => dialog,
     addEventListener: (type, fn) => { if (type === "keydown") keydown = fn; },
   };
   vm.runInNewContext(block, {
     document,
-    list: { querySelectorAll: () => links },
+    list: { children: cards },
     form: { elements: { q: { tagName: "INPUT", value: "", focus() {}, blur() {} } } },
     applyFilters() {},
   });
-  const press = (key) => {
-    const event = { key, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+  const press = (key, modifiers = {}) => {
+    const event = { key, ...modifiers, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
     keydown(event);
     return event;
   };
-  return { body, document, links, press };
+  return { body, cards, dialog, document, links, press };
 }
 
 test("shortcuts dialog lists every key the page handles", () => {
@@ -91,5 +97,35 @@ test("j and k are ignored while focus is in an input, select, or textarea", () =
       assert.equal(event.defaultPrevented, false);
       assert.equal(document.activeElement, field);
     }
+  }
+});
+
+test("j moves on from the card that holds focus, not back to the top", () => {
+  const { cards, document, links, press } = loadKeydown(3);
+  cards[1].label.focus();
+  press("j");
+  assert.equal(document.activeElement, links[2]);
+  cards[1].label.focus();
+  press("k");
+  assert.equal(document.activeElement, links[0]);
+});
+
+test("j and k do nothing while the shortcuts dialog is open or in an editable element", () => {
+  const { body, dialog, document, press } = loadKeydown(3);
+  dialog.open = true;
+  assert.equal(press("j").defaultPrevented, false);
+  assert.equal(document.activeElement, body);
+  dialog.open = false;
+  const editable = { tagName: "DIV", isContentEditable: true };
+  document.activeElement = editable;
+  assert.equal(press("j").defaultPrevented, false);
+  assert.equal(document.activeElement, editable);
+});
+
+test("j and k with a modifier key are left to the browser", () => {
+  const { body, document, press } = loadKeydown(3);
+  for (const modifier of ["ctrlKey", "metaKey", "altKey"]) {
+    assert.equal(press("j", { [modifier]: true }).defaultPrevented, false, modifier);
+    assert.equal(document.activeElement, body, modifier);
   }
 });
