@@ -18,6 +18,14 @@ from urllib.error import HTTPError, URLError
 import radar
 
 
+class ClockTests(unittest.TestCase):
+    def test_now_utc_returns_a_timezone_aware_utc_datetime(self):
+        value = radar.now_utc()
+
+        self.assertIsInstance(value, dt.datetime)
+        self.assertIsNotNone(value.tzinfo)
+        self.assertEqual(value.utcoffset(), dt.timedelta(0))
+
 class GitHubRequestTests(unittest.TestCase):
     url = "https://api.github.com/graphql"
 
