@@ -3187,7 +3187,7 @@ class StatsAgeHintTests(unittest.TestCase):
         issues = [{"repo": "a/b", "level": "beginner", "created": "2026-11-01"}]
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_stats_page(repositories, issues, "2026-11-08T10:00:00Z")
-            self.assertEqual(radar.render_stats_archive(), ["2026-11"])
+            self.assertEqual(list(radar.render_stats_archive()), ["2026-11"])
             archive = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
         self.assertIn("Taken <time", archive)
         self.assertNotIn('id="age-hint"', archive)
@@ -3209,7 +3209,7 @@ class StatsArchiveTests(unittest.TestCase):
             months = radar.render_stats_archive()
             page = (Path(tmp) / "site" / "stats" / "2027-01" / "index.html").read_text(encoding="utf-8")
             latest = (Path(tmp) / "site" / "stats" / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(months, ["2026-12", "2027-01"])
+        self.assertEqual(list(months), ["2026-12", "2027-01"])
         self.assertIn("State of beginner issues, January 2027", page)
         self.assertIn("2 free beginner issues (+1 since December 2026)", page)
         self.assertIn('Taken <time datetime="2027-01-03T10:00:00Z">2027-01-03 10:00 UTC</time>.', page)
@@ -3237,7 +3237,7 @@ class StatsArchiveTests(unittest.TestCase):
                 self.assertIn('<meta name="twitter:card" content="summary_large_image">', month_page, month)
             radar.render_sitemap([], "2026-11-20T10:00:00Z", stats=True, stats_months=months)
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
-        self.assertEqual(months, ["2026-10", "2026-11"])
+        self.assertEqual(list(months), ["2026-10", "2026-11"])
         self.assertEqual(archived["beginner_issues"], 2)
         self.assertEqual(archived["url"], "https://tanbirramim.github.io/open-source-radar/stats/2026-11/")
         self.assertIn("State of beginner issues, November 2026", page)
@@ -3249,6 +3249,22 @@ class StatsArchiveTests(unittest.TestCase):
         self.assertIn('<li><a href="2026-11/">November 2026</a></li>', latest)
         self.assertLess(latest.index("2026-11/"), latest.index("2026-10/"))
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/stats/2026-10/</loc>", sitemap)
+
+    def test_sitemap_dates_an_archived_month_from_its_snapshot(self):
+        repositories = {"a/b": {"language": "Go"}}
+        october = [{"repo": "a/b", "level": "beginner", "created": "2026-10-01"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_stats_page(repositories, october, "2026-10-03T10:00:00Z")
+            months = radar.render_stats_archive()
+            radar.render_sitemap([], "2026-11-20T10:00:00Z", stats=True, stats_months=months)
+            root = ET.parse(Path(tmp) / "site" / "sitemap.xml").getroot()
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        lastmods = {url.find("s:loc", ns).text: url.find("s:lastmod", ns).text for url in root.findall("s:url", ns)}
+        # A finished month keeps the day its snapshot was taken, not the day of this run.
+        self.assertEqual(lastmods[f"{radar.SITE_URL}stats/2026-10/"], "2026-10-03")
+        # Everything that does change on a run keeps the run date.
+        self.assertEqual(lastmods[radar.SITE_URL], "2026-11-20")
+        self.assertEqual(lastmods[f"{radar.SITE_URL}stats/"], "2026-11-20")
 
     def test_stats_archive_months_returns_empty_when_directory_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):

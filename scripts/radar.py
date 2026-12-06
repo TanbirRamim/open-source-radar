@@ -1336,7 +1336,7 @@ def render(config: dict[str, Any]) -> None:
         gsoc_count=gsoc_count,
     )
     stats = render_stats_page(repositories, issues, generated_at)
-    stats_months = render_stats_archive() if stats else []
+    stats_months = render_stats_archive() if stats else {}
     render_sitemap(
         query_only_languages(feed_languages, languages, page_slugs),
         generated_at,
@@ -2175,12 +2175,18 @@ def save_stats_snapshot(snapshot: dict[str, Any]) -> list[str]:
     return stats_archive_months()
 
 
-def render_stats_archive() -> list[str]:
-    """Write site/stats/<YYYY-MM>/index.html for every archived month, with the change since the month before."""
+def render_stats_archive() -> dict[str, str]:
+    """Write site/stats/<YYYY-MM>/index.html for every archived month, with the change since the month before.
+
+    Returns each archived month mapped to the date its snapshot was taken. A finished month does not
+    change again, so the sitemap can give it that date instead of the date of this run.
+    """
     months = stats_archive_months()
+    snapshot_dates: dict[str, str] = {}
     previous: dict[str, Any] | None = None
     for month in months:
         snap = json.loads((ROOT / STATS_ARCHIVE_DIR / f"{month}.json").read_text(encoding="utf-8"))
+        snapshot_dates[month] = snap["generated_at"][:10]
         label = month_label(month)
         title = f"State of beginner issues, {label}"
         url = f"{SITE_URL}stats/{month}/"
@@ -2280,7 +2286,7 @@ def render_stats_archive() -> list[str]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("\n".join(page), encoding="utf-8")
         previous = snap
-    return months
+    return snapshot_dates
 
 
 def query_only_languages(names: Iterable[str], slugs: dict[str, str], page_slugs: Iterable[str]) -> list[str]:
@@ -2301,7 +2307,7 @@ def render_sitemap(
     *,
     gsoc: bool = False,
     stats: bool = False,
-    stats_months: Iterable[str] = (),
+    stats_months: dict[str, str] | None = None,
 ) -> None:
     """Write site/sitemap.xml: the home page, the feed index and one beginner search per language.
 
@@ -2309,22 +2315,25 @@ def render_sitemap(
     land on an empty filtered view.
     """
     lastmod = generated_at[:10]
-    urls = [SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}feeds/"]
+    urls = [(loc, lastmod) for loc in (SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}feeds/")]
     if page_slugs or topic_slugs or gsoc:
-        urls.append(f"{SITE_URL}beginner/")
-    urls += [f"{SITE_URL}beginner/{slug}/" for slug in page_slugs]
-    urls += [f"{SITE_URL}beginner/topic/{slug}/" for slug in topic_slugs]
+        urls.append((f"{SITE_URL}beginner/", lastmod))
+    urls += [(f"{SITE_URL}beginner/{slug}/", lastmod) for slug in page_slugs]
+    urls += [(f"{SITE_URL}beginner/topic/{slug}/", lastmod) for slug in topic_slugs]
     if gsoc:
-        urls.append(f"{SITE_URL}beginner/gsoc/")
+        urls.append((f"{SITE_URL}beginner/gsoc/", lastmod))
     if stats:
-        urls.append(f"{SITE_URL}stats/")
-        urls += [f"{SITE_URL}stats/{month}/" for month in stats_months]
-    urls += [f"{SITE_URL}?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}" for name in languages]
+        urls.append((f"{SITE_URL}stats/", lastmod))
+        # An archived month keeps the date of its snapshot; it does not change again.
+        urls += [(f"{SITE_URL}stats/{month}/", date) for month, date in (stats_months or {}).items()]
+    urls += [
+        (f"{SITE_URL}?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}", lastmod) for name in languages
+    ]
     urlset = ET.Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
-    for loc in urls:
+    for loc, url_lastmod in urls:
         url = ET.SubElement(urlset, "url")
         ET.SubElement(url, "loc").text = loc
-        ET.SubElement(url, "lastmod").text = lastmod
+        ET.SubElement(url, "lastmod").text = url_lastmod
     ET.indent(urlset)
     path = ROOT / "site" / "sitemap.xml"
     path.parent.mkdir(parents=True, exist_ok=True)
