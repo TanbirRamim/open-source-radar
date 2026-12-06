@@ -793,7 +793,17 @@
     const shortcuts = document.getElementById("shortcuts");
     document.getElementById("shortcuts-open").addEventListener("click", () => shortcuts.showModal());
 
+    function focusIssue(step) {
+      const links = [...list.querySelectorAll(".issue-title")];
+      if (!links.length) return;
+      const current = links.indexOf(document.activeElement);
+      const next = current === -1 ? (step > 0 ? 0 : -1) : current + step;
+      if (next >= 0 && next < links.length) links[next].focus();
+    }
+
     document.addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
       if (
         event.key === "?" &&
         !shortcuts.open &&
@@ -809,6 +819,22 @@
       ) {
         event.preventDefault();
         form.elements.q.focus();
+      }
+
+      if (
+        event.key === "j" &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
+      ) {
+        event.preventDefault();
+        focusIssue(1);
+      }
+
+      if (
+        event.key === "k" &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
+      ) {
+        event.preventDefault();
+        focusIssue(-1);
       }
 
       if (event.key === "Escape" && document.activeElement === form.elements.q) {
