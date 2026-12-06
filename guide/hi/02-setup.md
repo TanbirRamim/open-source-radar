@@ -32,12 +32,12 @@ GitHub हर अकाउंट को `12345678+username@users.noreply.github.
 3. Git के लिए authentication का तरीका सेट अप करें। सबसे आसान विकल्प GitHub CLI है:
 
 ```bash
-# macOS: brew install gh   Windows: winget install GitHub.cli   Linux: see cli.github.com
-gh auth login          # choose GitHub.com, HTTPS, and log in with a browser
-gh auth setup-git      # lets git push over HTTPS using that login
+# macOS: brew install gh   Windows: winget install GitHub.cli   Linux: cli.github.com देखें
+gh auth login          # GitHub.com और HTTPS चुनें, फिर browser से login करें
+gh auth setup-git      # उसी login से git को HTTPS पर push करने देता है
 ```
 
-इसके बजाय, [add an SSH key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) करके `git@github.com:` URLs के ज़रिए clone कर सकते हैं।
+इसके बजाय, [SSH key जोड़ें](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) और `git@github.com:` URLs से clone करें।
 
 ## Editor
 
@@ -84,4 +84,4 @@ Version managers से यह काम आसान हो जाता है
 - [ ] `gh auth status` (या `ssh -T git@github.com`) दिखाता है कि मैं authenticate कर सकता/सकती हूँ।
 - [ ] मेरे editor में save करते समय formatting चालू है।
 
-अगला अध्याय: [एक प्रोजेक्ट चुनें](03-choose-a-project.md)
+अगला: [एक प्रोजेक्ट चुनें](03-choose-a-project.md)

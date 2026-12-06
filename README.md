@@ -290,6 +290,7 @@ Thank you to everyone who has made the radar better:
 - [@MonarcH-22](https://github.com/MonarcH-22): documentation issue links on the beginner pages ([#770](https://github.com/TanbirRamim/open-source-radar/pull/770))
 - [@AmmarBasha2011](https://github.com/AmmarBasha2011): real lastmod dates for the archived stats months in the sitemap ([#775](https://github.com/TanbirRamim/open-source-radar/pull/775))
 - [@jenilsoni01](https://github.com/jenilsoni01): the j / k shortcuts that move between issues on the website ([#776](https://github.com/TanbirRamim/open-source-radar/pull/776))
+- [@onkarrishabh](https://github.com/onkarrishabh): the Hindi translation of chapter 2, which completes the Hindi guide ([#777](https://github.com/TanbirRamim/open-source-radar/pull/777))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 
