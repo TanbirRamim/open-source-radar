@@ -901,6 +901,21 @@
         focusIssue(-1);
       }
 
+      if (
+        event.key === "h" &&
+        !shortcuts.open &&
+        !document.activeElement?.isContentEditable &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
+      ) {
+        // Same as pressing the card's "Hide project" button; skipped when it is hidden (?repo= view).
+        const card = [...list.children].find((item) => item.contains(document.activeElement));
+        const button = card?.querySelector(".hide-repo");
+        if (button && !button.hidden) {
+          event.preventDefault();
+          button.click();
+        }
+      }
+
       if (event.key === "Escape" && document.activeElement === form.elements.q) {
         event.preventDefault();
 

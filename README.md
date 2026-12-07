@@ -45,7 +45,7 @@ Visit the [Open Source Radar website](https://tanbirramim.github.io/open-source-
 - **Last activity:** Show issues updated within the past 7, 30, or 90 days.
 - **Signals:** Find issues with no comments, a maintainer reply, or no earlier closed pull request recorded.
 - **Only this project:** the button next to a project name shows just that project's issues, with a short card (stars, license, last push, contributing guide).
-- **Hide project:** hides a project you're not interested in, on this device only. A note above the list says how many are hidden and brings them back.
+- **Hide project:** hides a project you're not interested in, on this device only. A note above the list says how many are hidden and brings them back. With an issue focused (j / k), press h to hide its project.
 - **Clear filters:** Reset your selected filters to start a new search.
 
 You can combine filters to narrow down the results and find issues that suit your interests and experience. The URL keeps your filters, so you can bookmark or share a search.

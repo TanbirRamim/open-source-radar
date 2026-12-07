@@ -19,7 +19,13 @@ function loadKeydown(issueCount = 3) {
   // Each card holds its title link plus a label link, like the real issue template.
   const cards = links.map((link) => {
     const label = { tagName: "A", focus() { document.activeElement = this; } };
-    return { label, contains: (el) => el === link || el === label, querySelector: () => link };
+    const hide = { tagName: "BUTTON", hidden: false, clicks: 0, click() { this.clicks += 1; } };
+    return {
+      label,
+      hide,
+      contains: (el) => el === link || el === label,
+      querySelector: (selector) => (selector === ".hide-repo" ? hide : link),
+    };
   });
   const dialog = { open: false, showModal() { this.open = true; }, addEventListener() {} };
   const document = {
@@ -59,7 +65,7 @@ test("? and the footer button open the dialog, not while typing", () => {
 test("every locale translates the dialog", () => {
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.ok(locales >= 17);
-  for (const key of ["title", "search", "clear", "next", "help", "close"]) {
+  for (const key of ["title", "search", "clear", "next", "hide", "help", "close"]) {
     assert.equal([...i18n.matchAll(new RegExp(`"shortcuts\\.${key}": "`, "g"))].length, locales, key);
   }
 });
@@ -128,4 +134,26 @@ test("j and k with a modifier key are left to the browser", () => {
     assert.equal(press("j", { [modifier]: true }).defaultPrevented, false, modifier);
     assert.equal(document.activeElement, body, modifier);
   }
+});
+
+test("h hides the project of the focused card", () => {
+  const { cards, links, press } = loadKeydown(3);
+  links[1].focus();
+  assert.equal(press("h").defaultPrevented, true);
+  assert.deepEqual(cards.map((card) => card.hide.clicks), [0, 1, 0]);
+  cards[2].label.focus();
+  press("h");
+  assert.equal(cards[2].hide.clicks, 1);
+});
+
+test("h does nothing without a focused card, in a field, or when the button is hidden", () => {
+  const { cards, document, links, press } = loadKeydown(2);
+  assert.equal(press("h").defaultPrevented, false);
+  document.activeElement = { tagName: "INPUT" };
+  press("h");
+  cards[0].hide.hidden = true;
+  links[0].focus();
+  assert.equal(press("h").defaultPrevented, false);
+  assert.equal(press("h", { ctrlKey: true }).defaultPrevented, false);
+  assert.deepEqual(cards.map((card) => card.hide.clicks), [0, 0]);
 });
