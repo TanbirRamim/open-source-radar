@@ -146,3 +146,12 @@ test("focus can reach a surviving issue beyond the first rendered page", () => {
   assert.deepEqual(focused, ["Next page"]);
   assert.equal(context.shown, 51);
 });
+
+test("hiding a card that left the current results still hides the project", () => {
+  const stale = card("team/gone", "Stale");
+  const { context, focused, hideStatus } = focusFixture([card("team/keep", "Kept")]);
+  context.hideProject(stale);
+  assert.deepEqual([...context.hiddenRepos], ["team/gone"]);
+  assert.deepEqual(focused, ["results"]);
+  assert.equal(hideStatus.textContent, "team/gone hidden.");
+});

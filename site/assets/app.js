@@ -595,15 +595,15 @@
   }
 
   function hideProject(issue) {
-    const index = filtered.indexOf(issue);
-    if (index < 0) return;
     // A project can have more than one card, so choose a surviving issue before re-rendering.
+    // If the card is no longer in the current results, still hide it and fall back to the results region.
+    const index = filtered.indexOf(issue);
     const survives = (candidate) => candidate.repo !== issue.repo;
-    const target = filtered.slice(index + 1).find(survives)
+    const target = index < 0 ? undefined : filtered.slice(index + 1).find(survives)
       ?? filtered.slice(0, index).reverse().find(survives);
 
     setHidden(new Set([...hiddenRepos, issue.repo]));
-    const nextIndex = filtered.indexOf(target);
+    const nextIndex = target ? filtered.indexOf(target) : -1;
     // The re-render starts from the first page, even if focus was on a later page.
     while (shown <= nextIndex) renderMore();
     (list.children[nextIndex]?.querySelector(".issue-title") ?? document.getElementById("results")).focus();
