@@ -56,6 +56,29 @@
   const startForm = document.getElementById("start-form");
   const startList = document.getElementById("start-list");
   const startEmpty = document.getElementById("start-empty");
+  const hiddenReposNote = document.getElementById("hidden-repos");
+  const hiddenReposText = document.getElementById("hidden-repos-text");
+
+  // Projects someone hid stay hidden on this device only (localStorage), so there's nothing to sign in to.
+  const HIDDEN_KEY = "radar-hidden-repos";
+  function loadHidden(storage) {
+    try {
+      const names = JSON.parse(storage.getItem(HIDDEN_KEY) || "[]");
+      return new Set(Array.isArray(names) ? names.filter((name) => typeof name === "string") : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+  function saveHidden(storage, hidden) {
+    try {
+      if (hidden.size) storage.setItem(HIDDEN_KEY, JSON.stringify([...hidden].sort()));
+      else storage.removeItem(HIDDEN_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function siteStorage() {
+    try { return window.localStorage; } catch (e) { return null; }
+  }
+  let hiddenRepos = loadHidden(siteStorage());
 
   let data = null;
   let filtered = [];
@@ -349,6 +372,8 @@
       if (on("rules") && !matchesRules(repo, values.rules)) return false;
       if (on("signal") && !matchesSignal(issue, repo, values.signal)) return false;
       if (on("repo") && issue.repo !== values.repo) return false;
+      // Picking a hidden project with "Only this project" or ?repo= still shows it.
+      if (!values.repo && hiddenRepos.has(issue.repo)) return false;
       if (on("q") && words.length) {
         const haystack = fold(`${issue.title} ${issue.repo} ${issue.labels.join(" ")} ${repo.description} ${licenseName(repo)}`);
         if (!words.every(word => haystack.includes(word))) return false;
@@ -428,6 +453,10 @@
       topicFeedLink.href = `feeds/topics/${values.topic}.xml`;
       topicFeedLink.textContent = t("feed.topic", { name: topicTitle(values.topic) });
     }
+    // Only count hidden projects that still have issues in this data, so the note never says "3" for nothing.
+    const hiddenCount = values.repo ? 0 : [...hiddenRepos].filter((name) => data.repositories[name]).length;
+    hiddenReposNote.hidden = hiddenCount === 0;
+    if (hiddenCount) hiddenReposText.textContent = t("hidden.count", { n: hiddenCount });
     renderRepoCard(values.repo);
     empty.hidden = filtered.length > 0;
     renderEmptyHints(values, matches);
@@ -556,9 +585,17 @@
 
   // ---- Start here: five best bets for a language and comfort level ---------------------------
 
+  function setHidden(next) {
+    hiddenRepos = next;
+    saveHidden(siteStorage(), hiddenRepos);
+    applyFilters();
+    renderStart();
+  }
+
   function renderStart() {
     const values = Object.fromEntries(new FormData(startForm).entries());
-    const picks = bestBets(data.issues, data.repositories, { language: values.language, comfort: values.comfort });
+    const visible = data.issues.filter((issue) => !hiddenRepos.has(issue.repo));
+    const picks = bestBets(visible, data.repositories, { language: values.language, comfort: values.comfort });
     startList.replaceChildren();
     for (const issue of picks) {
       const repo = data.repositories[issue.repo];
@@ -601,6 +638,11 @@
     // Keep the visible text as the accessible name (WCAG 2.5.3); the repo goes in the tooltip.
     onlyRepo.title = t("issue.onlyAria", { name: issue.repo });
     onlyRepo.addEventListener("click", () => setRepo(issue.repo));
+    const hideRepo = node.querySelector(".hide-repo");
+    hideRepo.textContent = t("issue.hideProject");
+    hideRepo.title = t("issue.hideAria", { name: issue.repo });
+    hideRepo.hidden = Boolean(readFilters().repo);
+    hideRepo.addEventListener("click", () => setHidden(new Set([...hiddenRepos, issue.repo])));
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
@@ -883,6 +925,8 @@
       }, 1500);
     });
   }
+
+  document.getElementById("hidden-repos-show").addEventListener("click", () => setHidden(new Set()));
 
   // Filters already live in the URL; this just makes "send this view to a friend" one click.
   let shareTimer = null;
