@@ -59,4 +59,90 @@ test("each card has a hide button and the page has a way back", () => {
   assert.match(html, /class="link-button hide-repo" data-i18n="issue.hideProject"/);
   assert.match(html, /<p class="hidden-repos" id="hidden-repos" hidden>/);
   assert.match(html, /id="hidden-repos-show" data-i18n="hidden.show"/);
+  assert.match(app, /hideRepo\.addEventListener\("click", \(\) => hideProject\(issue\)\)/);
+});
+
+function focusFixture(issues, pageSize = 50) {
+  const block = app.match(/  function hideProject\(issue\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(block, "hide handler is present");
+  const focused = [];
+  const hideStatus = { textContent: "" };
+  const list = { children: [] };
+  const context = {
+    filtered: issues,
+    shown: issues.length,
+    hiddenRepos: new Set(),
+    hideStatus,
+    list,
+    document: {
+      getElementById(id) {
+        assert.equal(id, "results");
+        return { focus: () => focused.push("results") };
+      },
+    },
+    t(key, { name }) {
+      assert.equal(key, "hidden.announcement");
+      return name + " hidden.";
+    },
+    setHidden(next) {
+      context.hiddenRepos = next;
+      context.filtered = issues.filter((issue) => !next.has(issue.repo));
+      context.shown = 0;
+      list.children = [];
+      context.renderMore();
+    },
+    renderMore() {
+      const page = context.filtered.slice(context.shown, context.shown + pageSize);
+      list.children.push(...page.map((issue) => ({
+        querySelector(selector) {
+          assert.equal(selector, ".issue-title");
+          return { focus: () => focused.push(issue.title) };
+        },
+      })));
+      context.shown += page.length;
+    },
+  };
+  vm.runInNewContext(block, context);
+  return { context, focused, hideStatus };
+}
+
+const card = (repo, title) => ({ repo, title });
+
+test("hiding announces the project and focuses the next surviving card", () => {
+  const hidden = card("team/hide", "Selected");
+  const otherHidden = card("team/hide", "Also removed");
+  const { context, focused, hideStatus } = focusFixture([
+    card("team/before", "Previous"), hidden, otherHidden, card("team/after", "Next"),
+  ]);
+  context.hideProject(hidden);
+  assert.deepEqual(focused, ["Next"]);
+  assert.equal(hideStatus.textContent, "team/hide hidden.");
+  assert.deepEqual([...context.hiddenRepos], ["team/hide"]);
+});
+
+test("hiding the last surviving position focuses the previous card", () => {
+  const hidden = card("team/hide", "Last");
+  const { context, focused } = focusFixture([
+    card("team/hide", "Also removed"), card("team/keep", "Previous"), hidden,
+  ]);
+  context.hideProject(hidden);
+  assert.deepEqual(focused, ["Previous"]);
+});
+
+test("hiding the only project focuses the results region", () => {
+  const hidden = card("team/hide", "Only");
+  const { context, focused } = focusFixture([hidden]);
+  context.hideProject(hidden);
+  assert.deepEqual(focused, ["results"]);
+  assert.match(html, /aria-live="polite"[^>]*id="hide-status"/);
+  assert.match(html, /id="results"[^>]*tabindex="-1"/);
+});
+
+test("focus can reach a surviving issue beyond the first rendered page", () => {
+  const hidden = card("team/hide", "Selected");
+  const previous = Array.from({ length: 50 }, (_, i) => card("team/keep", "Earlier " + i));
+  const { context, focused } = focusFixture([...previous, hidden, card("team/keep", "Next page")]);
+  context.hideProject(hidden);
+  assert.deepEqual(focused, ["Next page"]);
+  assert.equal(context.shown, 51);
 });

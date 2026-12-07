@@ -57,6 +57,7 @@
   const startList = document.getElementById("start-list");
   const startEmpty = document.getElementById("start-empty");
   const hiddenReposNote = document.getElementById("hidden-repos");
+  const hideStatus = document.getElementById("hide-status");
   const hiddenReposText = document.getElementById("hidden-repos-text");
 
   // Projects someone hid stay hidden on this device only (localStorage), so there's nothing to sign in to.
@@ -586,10 +587,27 @@
   // ---- Start here: five best bets for a language and comfort level ---------------------------
 
   function setHidden(next) {
+    hideStatus.textContent = "";
     hiddenRepos = next;
     saveHidden(siteStorage(), hiddenRepos);
     applyFilters();
     renderStart();
+  }
+
+  function hideProject(issue) {
+    const index = filtered.indexOf(issue);
+    if (index < 0) return;
+    // A project can have more than one card, so choose a surviving issue before re-rendering.
+    const survives = (candidate) => candidate.repo !== issue.repo;
+    const target = filtered.slice(index + 1).find(survives)
+      ?? filtered.slice(0, index).reverse().find(survives);
+
+    setHidden(new Set([...hiddenRepos, issue.repo]));
+    const nextIndex = filtered.indexOf(target);
+    // The re-render starts from the first page, even if focus was on a later page.
+    while (shown <= nextIndex) renderMore();
+    (list.children[nextIndex]?.querySelector(".issue-title") ?? document.getElementById("results")).focus();
+    hideStatus.textContent = t("hidden.announcement", { name: issue.repo });
   }
 
   function renderStart() {
@@ -642,7 +660,7 @@
     hideRepo.textContent = t("issue.hideProject");
     hideRepo.title = t("issue.hideAria", { name: issue.repo });
     hideRepo.hidden = Boolean(readFilters().repo);
-    hideRepo.addEventListener("click", () => setHidden(new Set([...hiddenRepos, issue.repo])));
+    hideRepo.addEventListener("click", () => hideProject(issue));
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
