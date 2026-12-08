@@ -10,8 +10,8 @@
 gh repo fork OWNER/REPO --clone
 cd REPO
 git remote -v
-# origin    https://github.com/your-username/REPO.git  (your fork)
-# upstream  https://github.com/OWNER/REPO.git          (the original)
+# origin    https://github.com/your-username/REPO.git  (fork của bạn)
+# upstream  https://github.com/OWNER/REPO.git          (repository gốc)
 ```
 
 Nếu không dùng GitHub CLI: nhấn **Fork** trên trang repository, rồi chạy:
@@ -30,7 +30,7 @@ git remote add upstream https://github.com/OWNER/REPO.git
 
 ```bash
 git fetch upstream
-git switch -c fix-empty-username upstream/main   # use the project's default branch name
+git switch -c fix-empty-username upstream/main   # dùng tên branch mặc định của dự án
 ```
 
 Đặt tên branch theo thay đổi, chẳng hạn `fix-empty-username` hoặc `docs-install-windows`.
@@ -91,16 +91,16 @@ Fixes #1234
 - Dòng đầu: tóm tắt ngắn, thường có tiền tố chỉ khu vực hoặc kiểu [Conventional Commits](https://www.conventionalcommits.org) như `fix:` hay `docs:`.
 - Nội dung bên dưới: lỗi là gì và vì sao thay đổi này sửa được lỗi đó.
 - `Fixes #1234` tự động đóng issue khi pull request được merge.
-- Nếu dự án yêu cầu DCO sign-off, dùng `git commit -s` (xem chương 6).
+- Nếu dự án yêu cầu DCO sign-off, dùng `git commit -s` (xem [chương 6](../06-rules-before-you-start.md)).
 
 ## 9. Push và mở pull request
 
 ```bash
 git push -u origin fix-empty-username
-gh pr create --repo OWNER/REPO --fill   # or open the link it prints, in your browser
+gh pr create --repo OWNER/REPO --fill   # hoặc mở liên kết lệnh in ra trong trình duyệt
 ```
 
-Hãy điền pull request template của dự án nếu có. Chương 7 nói về cách viết mô tả tốt. Tóm lại: vấn đề là gì, bạn đã thay đổi những gì và bạn đã kiểm tra ra sao, cùng issue mà pull request này xử lý.
+Hãy điền pull request template của dự án nếu có. [Chương 7](../07-communication.md) nói về cách viết mô tả tốt. Tóm lại: vấn đề là gì, bạn đã thay đổi những gì và bạn đã kiểm tra ra sao, cùng issue mà pull request này xử lý.
 
 ## 10. Cập nhật branch
 
@@ -109,7 +109,7 @@ Nếu upstream có thay đổi trước khi pull request được merge và phá
 ```bash
 git fetch upstream
 git rebase upstream/main
-# fix any conflicts, then: git add <files> && git rebase --continue
+# xử lý xung đột, rồi chạy: git add <files> && git rebase --continue
 git push --force-with-lease
 ```
 
@@ -136,4 +136,4 @@ Cách này chỉ phù hợp với thay đổi văn bản nhỏ. Việc nào cầ
 - [ ] Thông điệp commit theo quy ước của dự án và có nhắc đến issue.
 - [ ] Pull request template đã được điền.
 
-Tiếp theo: [Những quy định cần kiểm tra trước khi bắt đầu](../06-rules-before-you-start.md)
+Tiếp theo: [Những quy định cần kiểm tra trước khi bắt đầu](../06-rules-before-you-start.md) (English)
