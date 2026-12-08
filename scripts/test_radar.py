@@ -2294,6 +2294,8 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual([i.findtext("title") for i in root.findall("./channel/item")], ["New", "Old"])
                 self.assertEqual(root.findtext("./channel/link"), radar.SITE_URL)
                 self.assertEqual(root.findtext("./channel/language"), "en")
+                self.assertEqual(root.findtext("./channel/ttl"), "720")
+                self.assertEqual(ET.parse(feeds / "javascript.xml").getroot().findtext("./channel/ttl"), "720")
                 index = (feeds / "index.html").read_text(encoding="utf-8")
                 self.assertIn('<a href="all.xml">All beginner issues (2)</a>', index)
                 self.assertIn('href="all.xml"', index.split("</head>")[0])
@@ -2360,6 +2362,7 @@ class LanguageFeedTests(unittest.TestCase):
                 )
                 self.assertEqual(channel.findtext("language"), "en")
                 self.assertEqual(channel.findtext("lastBuildDate"), "Sun, 04 Oct 2026 12:00:00 +0000")
+                self.assertEqual(channel.findtext("ttl"), "720")
                 self.assertEqual(channel.findtext("item/description"), "owner/repo · 100 stars")
             finally:
                 radar.ROOT = original_root
@@ -2392,6 +2395,17 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual(items[0].findtext("title"), title)
             finally:
                 radar.ROOT = original_root
+
+
+class FeedTtlScheduleTests(unittest.TestCase):
+    def test_ttl_matches_refresh_schedule(self):
+        workflow = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "refresh.yml"
+        match = re.search(r'cron:\s*"(\d+) ([\d,]+) \* \* \*"', workflow.read_text(encoding="utf-8"))
+        self.assertIsNotNone(match, "refresh.yml cron changed shape, update FEED_TTL_MINUTES too")
+        hours = sorted(int(h) for h in match.group(2).split(","))
+        gaps = {(b - a) % 24 or 24 for a, b in zip(hours, hours[1:] + hours[:1], strict=True)}
+        self.assertEqual(gaps, {radar.FEED_TTL_MINUTES // 60})
+        self.assertEqual(radar.FEED_TTL_MINUTES % 60, 0)
 
 
 class FeedIndexStaleNoteTests(unittest.TestCase):

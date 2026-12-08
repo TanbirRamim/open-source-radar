@@ -912,6 +912,11 @@ def _xml_text(value: str) -> str:
     return _XML_ILLEGAL_CHARS.sub("", value)
 
 
+# refresh.yml rebuilds the feeds twice a day (05:17 and 17:17 UTC), so readers
+# gain nothing by polling more often than every 12 hours.
+FEED_TTL_MINUTES = 12 * 60
+
+
 def _build_rss_tree(
     title: str,
     slug: str,
@@ -933,7 +938,7 @@ def _build_rss_tree(
     ET.SubElement(channel, "title").text = f"{title} beginner issues"
     ET.SubElement(channel, "language").text = "en"
     ET.SubElement(channel, "lastBuildDate").text = format_datetime(iso_to_datetime(generated_at))
-    ET.SubElement(channel, "ttl").text = "720"
+    ET.SubElement(channel, "ttl").text = str(FEED_TTL_MINUTES)
     ET.SubElement(
         channel,
         f"{{{ATOM_NAMESPACE}}}link",
