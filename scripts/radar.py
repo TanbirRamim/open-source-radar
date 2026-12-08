@@ -2184,7 +2184,7 @@ def render_stats_archive() -> dict[str, str]:
     months = stats_archive_months()
     snapshot_dates: dict[str, str] = {}
     previous: dict[str, Any] | None = None
-    for month in months:
+    for index, month in enumerate(months):
         snap = json.loads((ROOT / STATS_ARCHIVE_DIR / f"{month}.json").read_text(encoding="utf-8"))
         snapshot_dates[month] = snap["generated_at"][:10]
         label = month_label(month)
@@ -2203,6 +2203,17 @@ def render_stats_archive() -> dict[str, str]:
 
         def cell(text: Any) -> str:
             return f"<td>{html.escape(str(text))}</td>"
+
+        archive_links = []
+        if index > 0:
+            previous_month = months[index - 1]
+            archive_links.append(f'<a href="../{previous_month}/">← {html.escape(month_label(previous_month))}</a>')
+        if index + 1 < len(months):
+            next_month = months[index + 1]
+            archive_links.append(f'<a href="../{next_month}/">{html.escape(month_label(next_month))} →</a>')
+        archive_nav = (
+            f'<nav aria-label="Monthly archive navigation">{" · ".join(archive_links)}</nav>' if archive_links else ""
+        )
 
         page = [
             "<!doctype html>",
@@ -2238,6 +2249,7 @@ def render_stats_archive() -> dict[str, str]:
             f'      <p class="lede">The {html.escape(label)} snapshot, kept as it was.</p>',
             f'      <p class="muted">Taken {updated_time(snap["generated_at"])}.</p>',
             '      <p><a href="../">Latest numbers</a> · <a href="../../">Search the issues</a></p>',
+            *([f"      {archive_nav}"] if archive_nav else []),
             "    </section>",
             "    <ul>",
             f"      <li>{snap['beginner_issues']} free beginner issues{change('beginner_issues')}, "
