@@ -949,6 +949,17 @@
         }
       }
 
+      if (
+        event.key === "r" &&
+        !shortcuts.open &&
+        !document.activeElement?.isContentEditable &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
+      ) {
+        // Back to the full list in one key: clears every filter, the search and a ?repo= view.
+        event.preventDefault();
+        form.reset();
+      }
+
       if (event.key === "Escape" && document.activeElement === form.elements.q) {
         event.preventDefault();
 

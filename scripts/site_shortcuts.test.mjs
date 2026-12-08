@@ -33,10 +33,15 @@ function loadKeydown(issueCount = 3) {
     getElementById: () => dialog,
     addEventListener: (type, fn) => { if (type === "keydown") keydown = fn; },
   };
+  const form = {
+    resets: 0,
+    reset() { this.resets += 1; },
+    elements: { q: { tagName: "INPUT", value: "", focus() {}, blur() {} } },
+  };
   vm.runInNewContext(block, {
     document,
     list: { children: cards },
-    form: { elements: { q: { tagName: "INPUT", value: "", focus() {}, blur() {} } } },
+    form,
     applyFilters() {},
   });
   const press = (key, modifiers = {}) => {
@@ -44,7 +49,7 @@ function loadKeydown(issueCount = 3) {
     keydown(event);
     return event;
   };
-  return { body, cards, dialog, document, links, press };
+  return { body, cards, dialog, document, form, links, press };
 }
 
 test("shortcuts dialog lists every key the page handles", () => {
@@ -65,7 +70,7 @@ test("? and the footer button open the dialog, not while typing", () => {
 test("every locale translates the dialog", () => {
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.ok(locales >= 17);
-  for (const key of ["title", "search", "clear", "next", "hide", "help", "close"]) {
+  for (const key of ["title", "search", "clear", "next", "hide", "reset", "help", "close"]) {
     assert.equal([...i18n.matchAll(new RegExp(`"shortcuts\\.${key}": "`, "g"))].length, locales, key);
   }
 });
@@ -156,4 +161,22 @@ test("h does nothing without a focused card, in a field, or when the button is h
   assert.equal(press("h").defaultPrevented, false);
   assert.equal(press("h", { ctrlKey: true }).defaultPrevented, false);
   assert.deepEqual(cards.map((card) => card.hide.clicks), [0, 0]);
+});
+
+test("r resets every filter, but not while typing or with the dialog open", () => {
+  const { dialog, document, form, links, press } = loadKeydown(2);
+  assert.equal(press("r").defaultPrevented, true);
+  links[1].focus();
+  press("r");
+  assert.equal(form.resets, 2);
+  assert.equal(press("r", { metaKey: true }).defaultPrevented, false);
+  dialog.open = true;
+  press("r");
+  dialog.open = false;
+  for (const tagName of ["INPUT", "SELECT", "TEXTAREA"]) {
+    document.activeElement = { tagName };
+    assert.equal(press("r").defaultPrevented, false, tagName);
+  }
+  assert.equal(form.resets, 2);
+  assert.match(app, /addEventListener\("reset", \(\) => setTimeout\(\(\) => \{\s*form\.elements\.repo\.value = "";/);
 });
