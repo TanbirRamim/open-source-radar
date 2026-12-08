@@ -11,7 +11,7 @@ Lộ trình thực tế từ “tôi muốn đóng góp” đến “pull reques
 | 3 | [Chọn dự án](03-choose-a-project.md) |
 | 4 | [Tìm issue bạn có thể hoàn thành](04-find-an-issue.md) |
 | 5 | [Pull request đầu tiên, từng bước một](05-first-pull-request.md) |
-| 6 | [Những quy định cần kiểm tra trước khi bắt đầu](../06-rules-before-you-start.md) (English) |
+| 6 | [Những quy định cần kiểm tra trước khi bắt đầu](06-rules-before-you-start.md) |
 | 7 | [Trao đổi với maintainer](../07-communication.md) (English) |
 | 8 | [Review, feedback và lời từ chối](../08-reviews.md) (English) |
 | 9 | [Tiếp tục đóng góp](../09-keep-going.md) (English) |

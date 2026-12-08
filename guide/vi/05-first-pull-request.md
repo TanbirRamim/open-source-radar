@@ -91,7 +91,7 @@ Fixes #1234
 - Dòng đầu: tóm tắt ngắn, thường có tiền tố chỉ khu vực hoặc kiểu [Conventional Commits](https://www.conventionalcommits.org) như `fix:` hay `docs:`.
 - Nội dung bên dưới: lỗi là gì và vì sao thay đổi này sửa được lỗi đó.
 - `Fixes #1234` tự động đóng issue khi pull request được merge.
-- Nếu dự án yêu cầu DCO sign-off, dùng `git commit -s` (xem [chương 6](../06-rules-before-you-start.md)).
+- Nếu dự án yêu cầu DCO sign-off, dùng `git commit -s` (xem [chương 6](06-rules-before-you-start.md)).
 
 ## 9. Push và mở pull request
 
@@ -136,4 +136,4 @@ Cách này chỉ phù hợp với thay đổi văn bản nhỏ. Việc nào cầ
 - [ ] Thông điệp commit theo quy ước của dự án và có nhắc đến issue.
 - [ ] Pull request template đã được điền.
 
-Tiếp theo: [Những quy định cần kiểm tra trước khi bắt đầu](../06-rules-before-you-start.md) (English)
+Tiếp theo: [Những quy định cần kiểm tra trước khi bắt đầu](06-rules-before-you-start.md)
