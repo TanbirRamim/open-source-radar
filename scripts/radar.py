@@ -2207,10 +2207,11 @@ def render_stats_archive() -> dict[str, str]:
         archive_links = []
         if index > 0:
             previous_month = months[index - 1]
-            archive_links.append(f'<a href="../{previous_month}/">← {html.escape(month_label(previous_month))}</a>')
+            previous_label = html.escape(month_label(previous_month))
+            archive_links.append(f'<a href="../{previous_month}/" rel="prev">← {previous_label}</a>')
         if index + 1 < len(months):
             next_month = months[index + 1]
-            archive_links.append(f'<a href="../{next_month}/">{html.escape(month_label(next_month))} →</a>')
+            archive_links.append(f'<a href="../{next_month}/" rel="next">{html.escape(month_label(next_month))} →</a>')
         archive_nav = (
             f'<nav aria-label="Monthly archive navigation">{" · ".join(archive_links)}</nav>' if archive_links else ""
         )

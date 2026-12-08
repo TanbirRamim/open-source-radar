@@ -3228,12 +3228,24 @@ class StatsArchiveTests(unittest.TestCase):
                 for month in months
             }
 
-        self.assertIn('<a href="../2026-11/">November 2026 →</a>', pages["2026-10"])
+        self.assertIn('<a href="../2026-11/" rel="next">November 2026 →</a>', pages["2026-10"])
         self.assertNotIn('href="../2026-09/"', pages["2026-10"])
-        self.assertIn('<a href="../2026-10/">← October 2026</a>', pages["2026-11"])
-        self.assertIn('<a href="../2026-12/">December 2026 →</a>', pages["2026-11"])
-        self.assertIn('<a href="../2026-11/">← November 2026</a>', pages["2026-12"])
+        self.assertIn('<a href="../2026-10/" rel="prev">← October 2026</a>', pages["2026-11"])
+        self.assertIn('<a href="../2026-12/" rel="next">December 2026 →</a>', pages["2026-11"])
+        self.assertIn('<a href="../2026-11/" rel="prev">← November 2026</a>', pages["2026-12"])
         self.assertNotIn('href="../2027-01/"', pages["2026-12"])
+
+    def test_single_archive_month_has_no_empty_navigation(self):
+        repositories = {"a/b": {"language": "Go", "external_prs": {}}}
+        issues = [{"repo": "a/b", "level": "beginner", "created": "2026-10-01"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_stats_page(repositories, issues, "2026-10-03T10:00:00Z")
+            radar.render_stats_archive()
+            page = (Path(tmp) / "site" / "stats" / "2026-10" / "index.html").read_text(encoding="utf-8")
+
+        self.assertNotIn("Monthly archive navigation", page)
+        self.assertNotIn('rel="prev"', page)
+        self.assertNotIn('rel="next"', page)
 
     def test_archive_compares_january_with_december_of_the_year_before(self):
         repositories = {"a/b": {"language": "Go"}}
