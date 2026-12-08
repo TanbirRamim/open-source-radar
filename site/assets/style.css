@@ -531,6 +531,15 @@ a:hover { text-decoration-thickness: 2px; }
 a.level { text-decoration: none; }
 a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 
+.new-since {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--teal);
+  border-radius: 999px;
+  color: var(--teal-strong);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .comments { color: var(--ink-soft); }
 
 .badges {

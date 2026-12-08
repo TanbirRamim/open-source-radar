@@ -81,6 +81,32 @@
   }
   let hiddenRepos = loadHidden(siteStorage());
 
+  // Issues opened after the visitor's last look get a "New since your last visit" chip. The
+  // baseline sticks until the data date changes, so reloading the same day keeps the chips.
+  const SEEN_KEY = "radar-last-seen";
+  const SINCE_KEY = "radar-new-since";
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  function newSince(storage, generatedAt) {
+    const today = String(generatedAt || "").slice(0, 10);
+    if (!storage || !DAY.test(today)) return null;
+    try {
+      const seen = storage.getItem(SEEN_KEY);
+      let since = storage.getItem(SINCE_KEY);
+      if (!DAY.test(seen || "")) {
+        since = null; // first visit: nothing to compare against yet
+        storage.removeItem(SINCE_KEY);
+      } else if (seen < today) {
+        since = seen;
+        storage.setItem(SINCE_KEY, since);
+      }
+      storage.setItem(SEEN_KEY, today);
+      return DAY.test(since || "") ? since : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  let sinceDate = null;
+
   let data = null;
   let filtered = [];
   let shown = 0;
@@ -706,6 +732,12 @@
       level.replaceWith(link);
       level = link;
     }
+    if (sinceDate && issue.created > sinceDate) {
+      const fresh = document.createElement("span");
+      fresh.className = "new-since";
+      fresh.textContent = t("issue.newSinceVisit");
+      level.before(fresh);
+    }
     level.classList.add(issue.level);
     level.textContent = t(issue.level === "beginner" ? "issue.beginner" : "issue.helpWanted");
 
@@ -776,6 +808,7 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
       showRepoStars(data.radar_stars);
+      sinceDate = newSince(siteStorage(), data.generated_at);
     } catch (error) {
       // A flaky connection should not be a dead end: offer a retry and the static lists on GitHub.
       summary.textContent = t("load.error");

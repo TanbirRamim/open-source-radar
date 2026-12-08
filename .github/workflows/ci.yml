@@ -51,6 +51,8 @@ jobs:
         run: node --test scripts/site_i18n.test.mjs
       - name: Website load error test
         run: node --test scripts/site_load_error.test.mjs
+      - name: New since last visit test
+        run: node --test scripts/site_new_since.test.mjs
       - name: Share link test
         run: node --test scripts/site_share.test.mjs
       - name: Website filters and URL tests
