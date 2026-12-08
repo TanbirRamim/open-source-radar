@@ -933,6 +933,7 @@ def _build_rss_tree(
     ET.SubElement(channel, "title").text = f"{title} beginner issues"
     ET.SubElement(channel, "language").text = "en"
     ET.SubElement(channel, "lastBuildDate").text = format_datetime(iso_to_datetime(generated_at))
+    ET.SubElement(channel, "ttl").text = "720"
     ET.SubElement(
         channel,
         f"{{{ATOM_NAMESPACE}}}link",

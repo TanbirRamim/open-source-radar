@@ -2137,6 +2137,7 @@ class LanguageFeedTests(unittest.TestCase):
                     root.findtext("./channel/lastBuildDate"),
                     "Sun, 04 Oct 2026 12:00:00 +0000",
                 )
+                self.assertEqual(root.findtext("./channel/ttl"), "720")
                 self.assertEqual(
                     items[0].findtext("description"),
                     "owner/repo · 12.3k stars · good first issue, docs & examples",
