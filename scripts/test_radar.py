@@ -3613,6 +3613,7 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertNotIn(":sparkles:", hub)
         # The hub's stamp is a <time> like the language and topic pages it links to.
         self.assertIn('Updated <time datetime="2026-11-08T10:00:00Z">2026-11-08 10:00 UTC</time>.</p>', hub)
+        self.assertIn('<a href="https://github.com/a/b">a/b</a>, opened', hub)
 
     def test_new_this_week_caps_issues_per_repo(self):
         repositories = {"a/b": {"language": "Go", "buckets": []}, "c/d": {"language": "Go", "buckets": []}}
