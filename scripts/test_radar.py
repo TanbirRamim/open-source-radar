@@ -4264,9 +4264,7 @@ class RadarStarLinkTests(unittest.TestCase):
                 "stats/index.html",
                 "stats/2026-11/index.html",
             ):
-                text = (Path(tmp) / "site" / page).read_text(
-                    encoding="utf-8"
-                )
+                text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
                 self.assertIn("Star on GitHub (66)</a>", text, page)
 
 
