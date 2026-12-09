@@ -64,4 +64,4 @@ Một pull request đã đóng nhưng có câu trả lời lịch sự, mang tí
 - [ ] Tôi giữ phạm vi pull request nhỏ.
 - [ ] Tôi hỏi thăm lịch sự, tối đa một lần mỗi tuần.
 
-Tiếp theo: [Tiếp tục đóng góp](../09-keep-going.md) (English)
+Tiếp theo: [Tiếp tục đóng góp](09-keep-going.md)
