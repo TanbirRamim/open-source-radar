@@ -429,6 +429,12 @@ AI_BAN_TERMS = re.compile(
     r"(not|never|n't)\s+(accept|allow|permit|welcome)\w*[^.\n]{0,80}\b(ai|llm|generat)|"
     r"\b(forbid|prohibit|ban)\w*[^.\n]{0,60}\b(ai|llm|generative)|"
     r"\b(ai|llm)[- ]generated[^.\n]{0,60}\b(rejected|closed|not accepted|not allowed|banned)|"
+    r"\b(?:ai|llm)(?:[- ](?:generated|assisted|aided))?\s+contributions?\s+"
+    r"(?:are|is)\s+(?:strictly\s+)?(?:forbidden|prohibited|banned)\b|"
+    r"\b(?:do not|don't|never)\s+submit\s+(?:code|contributions?)\s+"
+    r"(?:written|generated|assisted)\s+by\s+(?:ai|llm)(?:[- ]powered)?\b|"
+    r"\b(?:ai|llm)(?:/(?:ai|llm))?\s+usage[^.\n]{0,50}\bwill\s+"
+    r"(?:typically\s+)?be\s+\*{0,2}(?:closed|rejected)\b|"
     r"\b(ai agents?|agents?|llms?)\s+(are|is)\s+not\s+allowed|"
     r"\bnever\s+(create|open|submit)\s+(a\s+)?(pr|pull request)|"
     r"\b(do not|don't)\s+(vibe[- ]?code|use (ai|llms?) to (write|generate))",

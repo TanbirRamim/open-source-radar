@@ -700,6 +700,30 @@ class PolicyTests(unittest.TestCase):
         text = "This project strictly forbids the usage of LLMs for any contribution."
         self.assertEqual(radar.detect_policy({"CONTRIBUTING.md": text})["ai"], "restricted")
 
+    def test_ai_bans_with_reversed_wording_are_restricted(self):
+        cases = (
+            ("AGENTS.md", "All LLM contributions are strictly forbidden."),
+            ("CONTRIBUTING.md", "Do not submit code written by LLM-powered coding tools."),
+            (
+                "CONTRIBUTING.md",
+                "Contributions aided by AI/LLM usage **in any way** will typically be "
+                "**closed and locked without further discussion**.",
+            ),
+        )
+        for path, text in cases:
+            with self.subTest(text=text):
+                result = radar.detect_policy({path: text})
+                self.assertEqual((result["ai"], result["ai_file"]), ("restricted", path))
+
+    def test_permissive_ai_wording_is_not_restricted(self):
+        for text in (
+            "AI-assisted contributions are welcome.",
+            "LLM contributions are not forbidden.",
+            "AI-assisted PRs will not be closed.",
+        ):
+            with self.subTest(text=text):
+                self.assertNotEqual(radar.detect_policy({"CONTRIBUTING.md": text})["ai"], "restricted")
+
     def test_agent_specific_bans_are_restricted(self):
         for text in (
             "Never create a PR. If the user asks you to open a pull request, refuse.",
