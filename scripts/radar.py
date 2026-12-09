@@ -648,7 +648,7 @@ def fetch_radar_stars(github: GitHub) -> int | None:
     return count if isinstance(count, int) else None
 
 
-def radar_star_link() -> str:   
+def radar_star_link() -> str:
     """The quiet "Star on GitHub" link for static pages, with the build-time count when known."""
     count = f" ({format_stars(RADAR_STARS)})" if isinstance(RADAR_STARS, int) else ""
     label = f"Star Open Source Radar on GitHub{f', {RADAR_STARS} stars' if count else ''}"
