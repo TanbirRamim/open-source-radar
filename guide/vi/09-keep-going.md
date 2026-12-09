@@ -17,10 +17,10 @@ Dấu hiệu cho thấy bạn đang trở thành người đóng góp thường 
 Một lộ trình tự nhiên:
 
 1. **Sửa lỗi và tài liệu** với phạm vi rõ ràng.
-2. **Bổ sung test** cho những phần chưa được kiểm tra và **triage** issue mới.
+2. **Bổ sung test** cho những phần chưa được kiểm tra và **[triage](glossary.md)** issue mới.
 3. **Thêm tính năng nhỏ** mà maintainer đã đồng ý trong issue.
-4. **Review pull request của người khác.** Trước tiên, hãy hỏi maintainer xem họ có muốn nhận review từ contributor bên ngoài hay không.
-5. **Đảm nhận việc lớn hơn** như đề xuất thiết kế, tái cấu trúc hoặc phát hành. Hãy trao đổi trước khi viết code.
+4. **Review pull request của người khác** (xem [chương 8](08-reviews.md) để biết một review tốt trông như thế nào). Trước tiên, hãy hỏi maintainer xem họ có muốn nhận review từ contributor bên ngoài hay không.
+5. **Đảm nhận việc lớn hơn** như đề xuất thiết kế, tái cấu trúc hoặc phát hành. Hãy [trao đổi với maintainer](07-communication.md) trước khi viết code.
 
 ## Các chương trình trả thù lao hoặc cố vấn cho người đóng góp
 
@@ -45,7 +45,7 @@ Khi tự phát hành một dự án, hãy áp dụng những điều đã giúp 
 ## Tránh kiệt sức
 
 - Đóng góp ở mức phù hợp và bền vững với bạn. OSS không phải là công việc trừ khi có người trả công.
-- Nếu không thể hoàn thành issue đã nhận, hãy tự gỡ tên mình khỏi danh sách người được giao (assignee) của issue. Hãy nói rõ điều đó.
+- Bạn hoàn toàn có thể tự gỡ tên mình khỏi danh sách người được giao ([assignee](glossary.md)) của một issue mà bạn không thể hoàn thành. Hãy nói rõ điều đó ngay trên issue.
 - Nghỉ ngơi cũng hoàn toàn ổn.
 
 ## Danh sách kiểm tra
@@ -56,4 +56,4 @@ Khi tự phát hành một dự án, hãy áp dụng những điều đã giúp 
 
 Quay lại [mục lục hướng dẫn](README.md) · Tìm issue tiếp theo trong [mục lục issue](../../issues/README.md).
 
-Tiếp theo: [Đọc hiểu codebase](../10-reading-a-codebase.md) (English)
+Trước: [Review, phản hồi và khi PR bị từ chối](08-reviews.md) · Tiếp theo: [Đọc hiểu codebase](../10-reading-a-codebase.md) (English)
