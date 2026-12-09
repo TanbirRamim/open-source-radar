@@ -37,7 +37,7 @@
 
 ```bash
 git commit -s -m "fix: handle empty username"
-# adds: Signed-off-by: Your Name <you@example.com>
+# يضيف السطر: Signed-off-by: Your Name <you@example.com>
 ```
 
 يفحص bot الـ DCO كل commit في الـ Pull Request. إذا نسيت، أصلح ذلك بهذا:
