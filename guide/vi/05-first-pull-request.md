@@ -100,7 +100,7 @@ git push -u origin fix-empty-username
 gh pr create --repo OWNER/REPO --fill   # hoặc mở liên kết lệnh in ra trong trình duyệt
 ```
 
-Hãy điền pull request template của dự án nếu có. [Chương 7](../07-communication.md) nói về cách viết mô tả tốt. Tóm lại: vấn đề là gì, bạn đã thay đổi những gì và bạn đã kiểm tra ra sao, cùng issue mà pull request này xử lý.
+Hãy điền pull request template của dự án nếu có. [Chương 7](07-communication.md) nói về cách viết mô tả tốt. Tóm lại: vấn đề là gì, bạn đã thay đổi những gì và bạn đã kiểm tra ra sao, cùng issue mà pull request này xử lý.
 
 ## 10. Cập nhật branch
 
