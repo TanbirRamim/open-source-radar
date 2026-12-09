@@ -995,6 +995,10 @@
         if (button && !button.hidden) {
           event.preventDefault();
           button.click();
+          // Focus stays on the title link, so screen readers would miss the button's new state.
+          const on = button.getAttribute("aria-pressed") === "true";
+          const title = card.querySelector(".issue-title")?.textContent ?? "";
+          hideStatus.textContent = t(on ? "saved.announceOn" : "saved.announceOff", { title });
         }
       }
 

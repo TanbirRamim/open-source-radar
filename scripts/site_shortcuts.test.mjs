@@ -12,15 +12,20 @@ function loadKeydown(issueCount = 3) {
   assert.ok(block, "shortcuts handler is present");
   const body = { tagName: "BODY" };
   let keydown = null;
-  const links = Array.from({ length: issueCount }, () => ({
+  const links = Array.from({ length: issueCount }, (_, i) => ({
     tagName: "A",
+    textContent: `Issue ${i}`,
     focus() { document.activeElement = this; },
   }));
   // Each card holds its title link plus a label link, like the real issue template.
   const cards = links.map((link) => {
     const label = { tagName: "A", focus() { document.activeElement = this; } };
     const hide = { tagName: "BUTTON", hidden: false, clicks: 0, click() { this.clicks += 1; } };
-    const save = { tagName: "BUTTON", hidden: false, clicks: 0, click() { this.clicks += 1; } };
+    const save = {
+      tagName: "BUTTON", hidden: false, clicks: 0, pressed: false,
+      click() { this.clicks += 1; this.pressed = !this.pressed; },
+      getAttribute(name) { return name === "aria-pressed" ? String(this.pressed) : null; },
+    };
     return {
       label,
       hide,
@@ -29,6 +34,7 @@ function loadKeydown(issueCount = 3) {
       querySelector: (selector) => (selector === ".hide-repo" ? hide : selector === ".save-issue" ? save : link),
     };
   });
+  const hideStatus = { textContent: "" };
   const dialog = { open: false, showModal() { this.open = true; }, addEventListener() {} };
   const document = {
     activeElement: body,
@@ -44,6 +50,8 @@ function loadKeydown(issueCount = 3) {
     document,
     list: { children: cards },
     form,
+    hideStatus,
+    t: (key, { title }) => `${key}:${title}`,
     applyFilters() {},
   });
   const press = (key, modifiers = {}) => {
@@ -51,7 +59,7 @@ function loadKeydown(issueCount = 3) {
     keydown(event);
     return event;
   };
-  return { body, cards, dialog, document, form, links, press };
+  return { body, cards, dialog, document, form, hideStatus, links, press };
 }
 
 test("shortcuts dialog lists every key the page handles", () => {
@@ -72,7 +80,7 @@ test("? and the footer button open the dialog, not while typing", () => {
 test("every locale translates the dialog", () => {
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.ok(locales >= 17);
-  for (const key of ["title", "search", "clear", "next", "hide", "reset", "help", "close"]) {
+  for (const key of ["title", "search", "clear", "next", "hide", "save", "reset", "help", "close"]) {
     assert.equal([...i18n.matchAll(new RegExp(`"shortcuts\\.${key}": "`, "g"))].length, locales, key);
   }
 });
@@ -173,6 +181,24 @@ test("s toggles save on the focused card", () => {
   cards[2].label.focus();
   press("s");
   assert.equal(cards[2].save.clicks, 1);
+});
+
+test("s announces the new saved state", () => {
+  const { hideStatus, links, press } = loadKeydown(2);
+  links[0].focus();
+  press("s");
+  assert.equal(hideStatus.textContent, "saved.announceOn:Issue 0");
+  press("s");
+  assert.equal(hideStatus.textContent, "saved.announceOff:Issue 0");
+});
+
+test("every locale announces save and unsave", () => {
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  for (const key of ["announceOn", "announceOff"]) {
+    const values = [...i18n.matchAll(new RegExp(`"saved\\.${key}": "([^"]+)"`, "g"))];
+    assert.equal(values.length, locales, key);
+    for (const [, value] of values) assert.match(value, /\{title\}/);
+  }
 });
 
 test("s does nothing without a focused card, in a field, with the dialog open, or with a modifier", () => {
