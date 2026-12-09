@@ -69,4 +69,4 @@ Nếu dự án có kênh chat dành cho contributor, bạn cũng có thể hỏi
 - [ ] Tôi đã xóa nội dung giữ chỗ trong template.
 - [ ] Các lần hỏi thăm của tôi cách nhau đủ lâu và giữ giọng lịch sự.
 
-Tiếp theo: [Review, phản hồi và lời từ chối](../08-reviews.md) (English)
+Tiếp theo: [Review, phản hồi và khi PR bị từ chối](08-reviews.md)

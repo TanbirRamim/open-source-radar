@@ -13,7 +13,7 @@ Lộ trình thực tế từ “tôi muốn đóng góp” đến “pull reques
 | 5 | [Pull request đầu tiên, từng bước một](05-first-pull-request.md) |
 | 6 | [Những quy định cần kiểm tra trước khi bắt đầu](06-rules-before-you-start.md) |
 | 7 | [Trao đổi với maintainer](07-communication.md) |
-| 8 | [Review, phản hồi và lời từ chối](../08-reviews.md) (English) |
+| 8 | [Review, phản hồi và khi PR bị từ chối](08-reviews.md) |
 | 9 | [Tiếp tục đóng góp](../09-keep-going.md) (English) |
 | 10 | [Đọc hiểu codebase](../10-reading-a-codebase.md) (English) |
 
