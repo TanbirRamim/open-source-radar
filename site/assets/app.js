@@ -984,6 +984,21 @@
       }
 
       if (
+        event.key === "s" &&
+        !shortcuts.open &&
+        !document.activeElement?.isContentEditable &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
+      ) {
+        // Same as pressing the card's "Save" button so aria-pressed and text stay in sync.
+        const card = [...list.children].find((item) => item.contains(document.activeElement));
+        const button = card?.querySelector(".save-issue");
+        if (button && !button.hidden) {
+          event.preventDefault();
+          button.click();
+        }
+      }
+
+      if (
         event.key === "r" &&
         !shortcuts.open &&
         !document.activeElement?.isContentEditable &&

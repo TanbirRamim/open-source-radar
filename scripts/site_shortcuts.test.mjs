@@ -20,11 +20,13 @@ function loadKeydown(issueCount = 3) {
   const cards = links.map((link) => {
     const label = { tagName: "A", focus() { document.activeElement = this; } };
     const hide = { tagName: "BUTTON", hidden: false, clicks: 0, click() { this.clicks += 1; } };
+    const save = { tagName: "BUTTON", hidden: false, clicks: 0, click() { this.clicks += 1; } };
     return {
       label,
       hide,
+      save,
       contains: (el) => el === link || el === label,
-      querySelector: (selector) => (selector === ".hide-repo" ? hide : link),
+      querySelector: (selector) => (selector === ".hide-repo" ? hide : selector === ".save-issue" ? save : link),
     };
   });
   const dialog = { open: false, showModal() { this.open = true; }, addEventListener() {} };
@@ -161,6 +163,29 @@ test("h does nothing without a focused card, in a field, or when the button is h
   assert.equal(press("h").defaultPrevented, false);
   assert.equal(press("h", { ctrlKey: true }).defaultPrevented, false);
   assert.deepEqual(cards.map((card) => card.hide.clicks), [0, 0]);
+});
+
+test("s toggles save on the focused card", () => {
+  const { cards, links, press } = loadKeydown(3);
+  links[1].focus();
+  assert.equal(press("s").defaultPrevented, true);
+  assert.deepEqual(cards.map((card) => card.save.clicks), [0, 1, 0]);
+  cards[2].label.focus();
+  press("s");
+  assert.equal(cards[2].save.clicks, 1);
+});
+
+test("s does nothing without a focused card, in a field, with the dialog open, or with a modifier", () => {
+  const { cards, dialog, document, links, press } = loadKeydown(2);
+  assert.equal(press("s").defaultPrevented, false);
+  document.activeElement = { tagName: "INPUT" };
+  press("s");
+  links[0].focus();
+  dialog.open = true;
+  assert.equal(press("s").defaultPrevented, false);
+  dialog.open = false;
+  assert.equal(press("s", { ctrlKey: true }).defaultPrevented, false);
+  assert.deepEqual(cards.map((card) => card.save.clicks), [0, 0]);
 });
 
 test("r resets every filter, but not while typing or with the dialog open", () => {
