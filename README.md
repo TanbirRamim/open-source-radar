@@ -315,7 +315,7 @@ Maintainers are people with limited time. When you use this list:
 - Follow each project's rules, including its policy on AI-generated contributions.
 - If you stop working on something, say so, so someone else can pick it up.
 - [@Syrup2718](https://github.com/Syrup2718): the star link on the stats pages ([#798](https://github.com/TanbirRamim/open-source-radar/pull/798)), linked repo names in New this week ([#801](https://github.com/TanbirRamim/open-source-radar/pull/801))
-- [@itsjobangrewal](https://github.com/itsjobangrewal): the `s` shortcut to save the focused issue ([#805](https://github.com/TanbirRamim/open-source-radar/pull/805))
+- [@itsjobangrewal](https://github.com/itsjobangrewal): the `s` shortcut to save the focused issue ([#805](https://github.com/TanbirRamim/open-source-radar/pull/805)), notice for saved issues that are no longer listed ([#808](https://github.com/TanbirRamim/open-source-radar/pull/808))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
