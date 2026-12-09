@@ -1068,11 +1068,13 @@
 
   document.getElementById("hidden-repos-show").addEventListener("click", () => setHidden(new Set()));
   document.getElementById("saved-unlisted-forget").addEventListener("click", () => {
-    for (const url of staleSaved(savedIssues, data.issues)) {
-      savedIssues.delete(url);
-    }
+    const stale = new Set(staleSaved(savedIssues, data.issues));
+    savedIssues = new Set([...savedIssues].filter((url) => !stale.has(url)));
     saveSaved(siteStorage(), savedIssues);
     applyFilters();
+    // The button just hid itself; keep keyboard focus on the list instead of dropping it to <body>.
+    document.getElementById("results").focus();
+    hideStatus.textContent = t("saved.forgotten", { n: stale.size });
   });
 
   // Filters already live in the URL; this just makes "send this view to a friend" one click.

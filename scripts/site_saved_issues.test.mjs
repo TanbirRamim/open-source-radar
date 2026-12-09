@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
 
 function loadHelpers() {
@@ -86,4 +87,20 @@ test("saved-unlisted notice and forget button are wired up", () => {
   assert.match(app, /values\.signal === "saved" \? staleSaved\(savedIssues, data\.issues\) : \[\]/);
   assert.match(app, /t\("saved\.unlisted", \{ n: staleUrls\.length \}\)/);
   assert.match(app, /getElementById\("saved-unlisted-forget"\)\.addEventListener\("click"/);
+});
+
+test("Forget them keeps focus on the results and announces the count", () => {
+  const handler = app.match(/getElementById\("saved-unlisted-forget"\)\.addEventListener\("click", \(\) => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert.ok(handler, "forget handler is present");
+  assert.match(handler, /savedIssues = new Set\(/, "replaces the set like the card toggle does");
+  assert.match(handler, /getElementById\("results"\)\.focus\(\)/);
+  assert.match(handler, /hideStatus\.textContent = t\("saved\.forgotten", \{ n: stale\.size \}\)/);
+});
+
+test("every locale translates the notice, the button and the announcement", () => {
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  assert.ok(locales >= 17);
+  for (const key of ["unlisted", "forget", "forgotten"]) {
+    assert.equal([...i18n.matchAll(new RegExp(`"saved\\.${key}": `, "g"))].length, locales, key);
+  }
 });
