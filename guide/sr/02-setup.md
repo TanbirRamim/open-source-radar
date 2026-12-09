@@ -84,4 +84,4 @@ Version manager-i sve to olakšavaju:
 - [ ] `gh auth status` (ili `ssh -T git@github.com`) pokazuje da mogu da se autentifikujem.
 - [ ] Moj editor formatira kod pri snimanju.
 
-Nazad: [Zašto doprinositi i šta se računa](01-why-contribute.md) · Dalje: [Izbor projekta](../03-choose-a-project.md) (na engleskom)
+Nazad: [Zašto doprinositi i šta se računa](01-why-contribute.md) · Dalje: [Izaberi projekat](03-choose-a-project.md)
