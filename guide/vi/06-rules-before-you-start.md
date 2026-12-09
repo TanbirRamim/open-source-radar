@@ -89,4 +89,4 @@ Một số dự án yêu cầu bạn kèm theo tuyên bố, chẳng hạn xác n
 - [ ] Tôi đã kiểm tra `.github/workflows/` để xem có automation nào tự đóng pull request không.
 - [ ] Nếu có AI hỗ trợ, tôi biết dự án yêu cầu công khai việc đó như thế nào.
 
-Tiếp theo: [Trao đổi với maintainer](../07-communication.md) (English)
+Tiếp theo: [Trao đổi với maintainer](07-communication.md)
