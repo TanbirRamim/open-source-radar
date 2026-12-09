@@ -4265,7 +4265,13 @@ class RadarStarLinkTests(unittest.TestCase):
                 "stats/2026-11/index.html",
             ):
                 text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
+                self.assertEqual(text.count('class="star-link"'), 1, page)
                 self.assertIn("Star on GitHub (66)</a>", text, page)
+            # Without a build-time count the link still renders, just without the number.
+            with patch.object(radar, "RADAR_STARS", None):
+                radar.render_stats_archive()
+            text = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
+            self.assertIn(">Star on GitHub</a>", text)
 
 
 class FeedIndexAgeHintTests(unittest.TestCase):

@@ -2296,8 +2296,7 @@ def render_stats_archive() -> dict[str, str]:
             page.append("    </table></div>")
         page += [
             f'    <p class="muted">Raw numbers: <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/'
-            f'data/stats/{month}.json">data/stats/{month}.json</a>.</p>',
-            f'    <p class="muted">{radar_star_link()}</p>',
+            f'data/stats/{month}.json">data/stats/{month}.json</a> · {radar_star_link()}</p>',
             "  </main>",
             "</body>",
             "</html>",

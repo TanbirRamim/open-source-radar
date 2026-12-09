@@ -313,6 +313,7 @@ Maintainers are people with limited time. When you use this list:
 - Do not open pull requests to many projects at once just to collect contributions.
 - Follow each project's rules, including its policy on AI-generated contributions.
 - If you stop working on something, say so, so someone else can pick it up.
+- [@Syrup2718](https://github.com/Syrup2718): the star link on the stats pages ([#798](https://github.com/TanbirRamim/open-source-radar/pull/798))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
