@@ -1,6 +1,6 @@
 # 6. Những quy định cần kiểm tra trước khi bắt đầu
 
-Mỗi dự án có quy định riêng về việc đóng góp. Một số chỉ là quy ước; số khác quyết định liệu pull request của bạn có được merge hay bị tự động đóng. Hãy kiểm tra trước khi viết code.
+Mỗi dự án có quy định riêng về việc đóng góp. Một số chỉ là quy ước; số khác quyết định liệu pull request của bạn có được merge hay bị tự động đóng. Hãy kiểm tra trước khi viết code, tốt nhất là ngay sau khi chọn issue ở [chương 4](04-find-an-issue.md).
 
 [Danh sách issue](../../issues/README.md) hiển thị các dấu hiệu được hệ thống tự động phát hiện cho từng dự án. Đó chỉ là gợi ý, không phải bảo đảm: hãy luôn đọc các tệp của chính dự án.
 
@@ -37,10 +37,10 @@ DCO là lựa chọn nhẹ hơn CLA. Bạn xác nhận mình có quyền gửi �
 
 ```bash
 git commit -s -m "fix: handle empty username"
-# adds: Signed-off-by: Your Name <you@example.com>
+# thêm dòng: Signed-off-by: Your Name <you@example.com>
 ```
 
-Bot DCO sẽ kiểm tra từng commit trong pull request. Nếu quên, bạn có thể sửa bằng lệnh:
+Bot DCO sẽ kiểm tra từng commit trong pull request. Nếu quên, bạn có thể sửa bằng lệnh sau (xem lại cách push ở [chương 5](05-first-pull-request.md)):
 
 ```bash
 git rebase --signoff upstream/main
@@ -89,4 +89,4 @@ Một số dự án yêu cầu bạn kèm theo tuyên bố, chẳng hạn xác n
 - [ ] Tôi đã kiểm tra `.github/workflows/` để xem có automation nào tự đóng pull request không.
 - [ ] Nếu có AI hỗ trợ, tôi biết dự án yêu cầu công khai việc đó như thế nào.
 
-Tiếp theo: [Trao đổi với maintainer](../07-communication.md)
+Tiếp theo: [Trao đổi với maintainer](../07-communication.md) (English)
