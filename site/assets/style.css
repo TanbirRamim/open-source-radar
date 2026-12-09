@@ -650,6 +650,8 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 
 .only-repo, .hide-repo { font-size: var(--step--1); font-weight: 500; }
 .hide-repo { color: var(--ink-soft); }
+.save-issue { font-size: var(--step--1); font-weight: 500; color: var(--ink-soft); }
+.save-issue[aria-pressed="true"] { color: var(--teal); }
 .hidden-repos { margin: -0.25rem 0 0.75rem; color: var(--ink-soft); font-size: 0.9rem; }
 .repo-card {
   margin: 1rem 0 0;
@@ -837,7 +839,7 @@ main li code {
     color-scheme: light;
   }
   .skip, .site-nav, .filters-shell, .query, .share-view, .more, .start-form,
-  .only-repo, .hide-repo, .hidden-repos, .theme-toggle, .locale-picker, .first-pr-progress, .footer-links,
+  .only-repo, .hide-repo, .save-issue, .hidden-repos, .theme-toggle, .locale-picker, .first-pr-progress, .footer-links,
   dialog { display: none !important; }
   .issue { break-inside: avoid; }
   .issue-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }

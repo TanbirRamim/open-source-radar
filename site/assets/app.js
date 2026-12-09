@@ -76,10 +76,27 @@
       else storage.removeItem(HIDDEN_KEY);
     } catch (e) { /* storage unavailable */ }
   }
+  // Saved issues are a per-device bookmark list keyed by issue URL; "Saved issues" in Signals shows them.
+  const SAVED_KEY = "radar-saved-issues";
+  function loadSaved(storage) {
+    try {
+      const urls = JSON.parse(storage.getItem(SAVED_KEY) || "[]");
+      return new Set(Array.isArray(urls) ? urls.filter((url) => typeof url === "string") : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+  function saveSaved(storage, saved) {
+    try {
+      if (saved.size) storage.setItem(SAVED_KEY, JSON.stringify([...saved].sort()));
+      else storage.removeItem(SAVED_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
   function siteStorage() {
     try { return window.localStorage; } catch (e) { return null; }
   }
   let hiddenRepos = loadHidden(siteStorage());
+  let savedIssues = loadSaved(siteStorage());
 
   // Issues opened after the visitor's last look get a "New since your last visit" chip. The
   // baseline sticks until the data date changes, so reloading the same day keeps the chips.
@@ -373,6 +390,7 @@
     if (signal === "no-closed-pr") return !issue.closed_pr;
     if (signal === "merges-fast") return mergesFast(repo);
     if (signal === "docs") return isDocsIssue(issue);
+    if (signal === "saved") return savedIssues.has(issue.url);
     return true;
   }
 
@@ -687,6 +705,22 @@
     hideRepo.title = t("issue.hideAria", { name: issue.repo });
     hideRepo.hidden = Boolean(readFilters().repo);
     hideRepo.addEventListener("click", () => hideProject(issue));
+    const save = node.querySelector(".save-issue");
+    const showSaved = () => {
+      const on = savedIssues.has(issue.url);
+      save.setAttribute("aria-pressed", String(on));
+      save.textContent = t(on ? "issue.saved" : "issue.save");
+    };
+    save.title = t("issue.saveTitle");
+    showSaved();
+    save.addEventListener("click", () => {
+      const next = new Set(savedIssues);
+      if (next.has(issue.url)) next.delete(issue.url);
+      else next.add(issue.url);
+      savedIssues = next;
+      saveSaved(siteStorage(), savedIssues);
+      showSaved();
+    });
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
