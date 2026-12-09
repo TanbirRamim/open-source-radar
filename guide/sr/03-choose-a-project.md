@@ -6,7 +6,7 @@ Projekat je važniji od issue-a. Aktivan projekat u kom su novi saradnici dobrod
 
 Najbolji prvi projekat je onaj koji već koristiš: biblioteka u svom kodu, alat koji koristiš svakog dana ili aplikacija koja ti se dopada. Znaš kako bi trebalo da radi, možeš da proveriš svoju izmenu u praksi i stalo ti je do rezultata.
 
-Ako ti ništa ne pada na pamet, pregledaj [indeks issue-a](../../issues/README.md) prema jeziku koji najbolje poznaješ i pogledaj koji se projekti stalno pojavljuju.
+Ako ti ništa ne pada na pamet, pregledaj [indeks issue-a](../../issues/README.md) (na engleskom) prema jeziku koji najbolje poznaješ i pogledaj koji se projekti stalno pojavljuju.
 
 ## Znaci zdravog projekta u kom su novi saradnici dobrodošli
 
@@ -56,6 +56,6 @@ Dobra strategija je da u početku doprineseš manjem, aktivnom projektu. Tamo mo
 - [ ] Projekat je imao commit-ove tokom poslednjeg meseca.
 - [ ] Nedavno je merge-ovao pull request-ove spoljnih saradnika.
 - [ ] Pročitan je vodič za doprinos projekta.
-- [ ] Mogu da ga build-ujem i pokrenem na svom računaru (poglavlje 5 objašnjava kako).
+- [ ] Mogu da ga build-ujem i pokrenem na svom računaru ([poglavlje 5](../05-first-pull-request.md) (na engleskom) objašnjava kako).
 
-Dalje: [Pronađi issue koji možeš da završiš](../04-find-an-issue.md) (na engleskom)
+Nazad: [Podešavanje alata](02-setup.md) · Dalje: [Pronađi issue koji možeš da završiš](../04-find-an-issue.md) (na engleskom)
