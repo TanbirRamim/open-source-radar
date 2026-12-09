@@ -17,7 +17,7 @@ Nhiều dự án yêu cầu maintainer phê duyệt lần chạy CI của contri
 
 - **Đọc hết mọi bình luận trước khi trả lời.** Một số bình luận liên quan đến nhau.
 - **Thực hiện thay đổi được yêu cầu hoặc giải thích vì sao không.** Không đồng ý cũng được, miễn là bạn nêu lý do; đừng lờ bình luận.
-- **Trả lời từng bình luận** bằng nội dung bạn đã làm ("Done in abc123" hoặc "Changed to use the existing helper"). Hãy để reviewer tự giải quyết các cuộc trao đổi, trừ khi dự án yêu cầu bạn làm việc đó.
+- **Trả lời từng bình luận** bằng nội dung bạn đã làm (ví dụ "Done in abc123", nghĩa là "Đã sửa trong commit abc123", hoặc "Changed to use the existing helper", nghĩa là "Đã chuyển sang dùng helper có sẵn"). Hãy để reviewer tự giải quyết các cuộc trao đổi, trừ khi dự án yêu cầu bạn làm việc đó.
 - **Push thay đổi rồi yêu cầu review lại** bằng nút trên pull request, hoặc để lại một bình luận ngắn nói rằng PR đã sẵn sàng để review lại.
 - **Giữ đúng phạm vi.** Nếu reviewer yêu cầu thêm một phần việc lớn hơn nhiều, hãy đề xuất tạo issue riêng để làm tiếp thay vì mở rộng PR.
 
@@ -31,7 +31,7 @@ Một số dự án dùng bot để review tự động. Hãy xem nhận xét c�
 
 Im lặng là chuyện thường gặp; thường mọi người chỉ đang bận, chứ không phải họ từ chối.
 
-- Sau một hoặc hai tuần, bạn có thể hỏi thăm nhẹ nhàng một lần (chương 7).
+- Sau một hoặc hai tuần, bạn có thể hỏi thăm nhẹ nhàng một lần ([chương 7](07-communication.md)).
 - Kiểm tra xem dự án có hàng đợi review hoặc nhãn như `waiting-on-review` không.
 - Giữ branch ở trạng thái có thể merge: xử lý xung đột khi chúng xuất hiện.
 - Sau một tháng trở lên, bạn có thể hỏi xem thay đổi đó còn cần thiết không. Nếu không, tự đóng PR cũng không sao và maintainer sẽ trân trọng điều đó.
@@ -54,7 +54,7 @@ Một pull request đã đóng nhưng có câu trả lời lịch sự, mang tí
 ## Sau khi merge
 
 - Xóa branch của bạn (GitHub có nút để làm việc này).
-- Cập nhật branch mặc định trên fork của bạn: `git fetch upstream && git switch main && git rebase upstream/main && git push`.
+- Cập nhật branch mặc định trên fork của bạn (xem cách thêm remote `upstream` ở [chương 5](05-first-pull-request.md)): `git fetch upstream && git switch main && git rebase upstream/main && git push`.
 - Ghi lại điều bạn học được về quy trình của dự án. Pull request thứ hai của bạn ở đó sẽ nhanh hơn nhiều.
 
 ## Danh sách kiểm tra

@@ -55,11 +55,11 @@ Hãy đánh giá một cách trung thực. Một issue tốt dành cho người 
 
 Dành 20 đến 30 phút trước khi quyết định thực hiện:
 
-1. Clone dự án và chạy bộ kiểm thử một lần (chương 5).
+1. Clone dự án và chạy bộ kiểm thử một lần ([chương 5](05-first-pull-request.md)).
 2. Tái hiện lỗi hoặc tìm vị trí trong mã nguồn cần triển khai tính năng.
 3. Tìm tệp kiểm thử hiện có cho khu vực đó.
 
-Nếu bạn hoàn thành cả ba bước, issue đó có thể có phạm vi phù hợp. Nếu sau 30 phút bạn vẫn chưa hiểu rõ, hãy thử một issue khác hoặc đặt một câu hỏi cụ thể trong issue (chương 7).
+Nếu bạn hoàn thành cả ba bước, issue đó có thể có phạm vi phù hợp. Nếu sau 30 phút bạn vẫn chưa hiểu rõ, hãy thử một issue khác hoặc đặt một câu hỏi cụ thể trong issue ([chương 7](07-communication.md)).
 
 ## Danh sách kiểm tra
 

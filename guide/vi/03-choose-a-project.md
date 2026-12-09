@@ -58,6 +58,6 @@ Một chiến lược phù hợp là bắt đầu với một hoặc hai đóng 
 - [ ] Trong tháng qua, dự án có commit mới.
 - [ ] Gần đây dự án đã merge pull request của contributor bên ngoài.
 - [ ] Tôi đã đọc hướng dẫn đóng góp của dự án.
-- [ ] Tôi có thể build và chạy dự án trên máy mình (chương 5 sẽ hướng dẫn).
+- [ ] Tôi có thể build và chạy dự án trên máy mình ([chương 5](05-first-pull-request.md) sẽ hướng dẫn).
 
 Tiếp theo: [Tìm issue bạn có thể hoàn thành](04-find-an-issue.md)
