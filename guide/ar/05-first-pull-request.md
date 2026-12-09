@@ -136,4 +136,4 @@ git push --force-with-lease
 - [ ] رسالة الـ commit تتبع أسلوب المشروع وتشير إلى المشكلة.
 - [ ] قالب الـ PR مكتمل.
 
-التالي: [قواعد تتحقق منها قبل البدء](../06-rules-before-you-start.md) (English)
+التالي: [قواعد تتحقق منها قبل البدء](06-rules-before-you-start.md)
