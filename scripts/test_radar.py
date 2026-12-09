@@ -4248,6 +4248,27 @@ class RadarStarLinkTests(unittest.TestCase):
                 text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
                 self.assertIn("Star on GitHub (66)</a>", text, page)
 
+    def test_stats_pages_carry_the_star_link(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(radar, "ROOT", Path(tmp)),
+            patch.object(radar, "RADAR_STARS", 66),
+        ):
+            radar.render_stats_page(
+                {"a/b": {"language": "Go"}},
+                [dict(self.ISSUE)],
+                "2026-11-08T10:00:00Z",
+            )
+            radar.render_stats_archive()
+            for page in (
+                "stats/index.html",
+                "stats/2026-11/index.html",
+            ):
+                text = (Path(tmp) / "site" / page).read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn("Star on GitHub (66)</a>", text, page)
+
 
 class FeedIndexAgeHintTests(unittest.TestCase):
     """The feed index prints the date; the browser adds how old it is, and keeps it current."""

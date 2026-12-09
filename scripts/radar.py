@@ -648,7 +648,7 @@ def fetch_radar_stars(github: GitHub) -> int | None:
     return count if isinstance(count, int) else None
 
 
-def radar_star_link() -> str:
+def radar_star_link() -> str:   
     """The quiet "Star on GitHub" link for static pages, with the build-time count when known."""
     count = f" ({format_stars(RADAR_STARS)})" if isinstance(RADAR_STARS, int) else ""
     label = f"Star Open Source Radar on GitHub{f', {RADAR_STARS} stars' if count else ''}"
@@ -2082,6 +2082,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         "still open today, so they say how long the current ones have waited, not how fast issues get picked up. "
         "Merge numbers cover the last 100 PRs at most, from authors who are not owners, members or collaborators. "
         'The same numbers are in <a href="stats.json">stats.json</a> if you want to chart or quote them.</p>',
+        f'    <p class="muted">{radar_star_link()}</p>',
         "  </main>",
         *AGE_HINT_SCRIPT,
         "</body>",
@@ -2296,6 +2297,7 @@ def render_stats_archive() -> dict[str, str]:
         page += [
             f'    <p class="muted">Raw numbers: <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/'
             f'data/stats/{month}.json">data/stats/{month}.json</a>.</p>',
+            f'    <p class="muted">{radar_star_link()}</p>',
             "  </main>",
             "</body>",
             "</html>",
