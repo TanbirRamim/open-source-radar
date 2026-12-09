@@ -32,9 +32,9 @@ GitHub svakom nalogu daje noreply adresu poput `12345678+username@users.noreply.
 3. Podesi način na koji se Git autentifikuje. Najlakši je GitHub CLI:
 
 ```bash
-# macOS: brew install gh   Windows: winget install GitHub.cli   Linux: see cli.github.com
-gh auth login          # choose GitHub.com, HTTPS, and log in with a browser
-gh auth setup-git      # lets git push over HTTPS using that login
+# macOS: brew install gh   Windows: winget install GitHub.cli   Linux: pogledaj cli.github.com
+gh auth login          # izaberi GitHub.com, HTTPS i prijavi se preko browser-a
+gh auth setup-git      # omogućava git push preko HTTPS-a sa tom prijavom
 ```
 
 Alternativa je da [dodaš SSH ključ](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) i kloniraš preko `git@github.com:` URL-ova.
@@ -67,12 +67,12 @@ Ako nikad nisi koristio Git, prvo odvoji 30 minuta za [Learn Git Branching](http
 
 ## Alati za programske jezike
 
-Instaliraj alate za projekat koji izabereš, u verziji koju projekat traži (potraži fajlove kao što su `.nvmrc`, `.python-version`, `rust-toolchain.toml`, `go.mod`, `.tool-versions`). [Brzi vodiči po jezicima](../../languages/README.md) navode uobičajene komande za svaki jezik.
+Instaliraj alate za projekat koji izabereš, u verziji koju projekat traži (potraži fajlove kao što su `.nvmrc`, `.python-version`, `rust-toolchain.toml`, `go.mod`, `.tool-versions`). [Brzi vodiči po jezicima](../../languages/README.md) (na engleskom) navode uobičajene komande za svaki jezik.
 
 Version manager-i sve to olakšavaju:
 
 - **Više jezika:** [mise](https://mise.jdx.dev) ili [asdf](https://asdf-vm.com)
-- **Node.js:** [fnm](https://github.com/Schniz/fnm) ili nvm. Za podešavanje pnpm-a, Yarn-a i Corepack-a pogledaj [JavaScript quickstart](../../languages/javascript.md#setup).
+- **Node.js:** [fnm](https://github.com/Schniz/fnm) ili nvm. Za podešavanje pnpm-a, Yarn-a i Corepack-a pogledaj [JavaScript quickstart](../../languages/javascript.md#setup) (na engleskom).
 - **Python:** [uv](https://docs.astral.sh/uv/) (`uv python install 3.12`)
 - **Rust:** [rustup](https://rustup.rs)
 - **Go:** zvanični installer ili tvoj package manager; Go sam preuzima novije verzije kad ih `go.mod` zahteva
@@ -84,4 +84,4 @@ Version manager-i sve to olakšavaju:
 - [ ] `gh auth status` (ili `ssh -T git@github.com`) pokazuje da mogu da se autentifikujem.
 - [ ] Moj editor formatira kod pri snimanju.
 
-Dalje: [Izbor projekta](../03-choose-a-project.md) (na engleskom)
+Nazad: [Zašto doprinositi i šta se računa](01-why-contribute.md) · Dalje: [Izbor projekta](../03-choose-a-project.md) (na engleskom)
