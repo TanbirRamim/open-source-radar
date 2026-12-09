@@ -59,6 +59,8 @@
   const hiddenReposNote = document.getElementById("hidden-repos");
   const hideStatus = document.getElementById("hide-status");
   const hiddenReposText = document.getElementById("hidden-repos-text");
+  const savedUnlistedNote = document.getElementById("saved-unlisted");
+  const savedUnlistedText = document.getElementById("saved-unlisted-text");
 
   // Projects someone hid stay hidden on this device only (localStorage), so there's nothing to sign in to.
   const HIDDEN_KEY = "radar-hidden-repos";
@@ -91,6 +93,11 @@
       if (saved.size) storage.setItem(SAVED_KEY, JSON.stringify([...saved].sort()));
       else storage.removeItem(SAVED_KEY);
     } catch (e) { /* storage unavailable */ }
+  }
+  function staleSaved(saved, issues) {
+    if (!saved || !saved.size) return [];
+    const listed = new Set((issues || []).map((issue) => issue.url));
+    return [...saved].filter((url) => !listed.has(url));
   }
   function siteStorage() {
     try { return window.localStorage; } catch (e) { return null; }
@@ -502,6 +509,9 @@
     const hiddenCount = values.repo ? 0 : [...hiddenRepos].filter((name) => data.repositories[name]).length;
     hiddenReposNote.hidden = hiddenCount === 0;
     if (hiddenCount) hiddenReposText.textContent = t("hidden.count", { n: hiddenCount });
+    const staleUrls = values.signal === "saved" ? staleSaved(savedIssues, data.issues) : [];
+    savedUnlistedNote.hidden = staleUrls.length === 0;
+    if (staleUrls.length) savedUnlistedText.textContent = t("saved.unlisted", { n: staleUrls.length });
     renderRepoCard(values.repo);
     empty.hidden = filtered.length > 0;
     renderEmptyHints(values, matches);
@@ -1057,6 +1067,13 @@
   }
 
   document.getElementById("hidden-repos-show").addEventListener("click", () => setHidden(new Set()));
+  document.getElementById("saved-unlisted-forget").addEventListener("click", () => {
+    for (const url of staleSaved(savedIssues, data.issues)) {
+      savedIssues.delete(url);
+    }
+    saveSaved(siteStorage(), savedIssues);
+    applyFilters();
+  });
 
   // Filters already live in the URL; this just makes "send this view to a friend" one click.
   let shareTimer = null;
