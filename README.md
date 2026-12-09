@@ -94,7 +94,7 @@ Open Source Radar fixes the first part with data and the second part with a guid
 
 Plus a [glossary](guide/glossary.md) and [quickstarts for 32 languages](languages/README.md).
 
-The guide is also translated: [Español](guide/es/README.md) and [Português](guide/pt-BR/README.md) (all chapters), [हिंदी](guide/hi/README.md) (most chapters), [বাংলা](guide/bn/README.md), [Italiano](guide/it/README.md), [Tiếng Việt](guide/vi/README.md), [Polski](guide/pl/README.md), [العربية](guide/ar/README.md), [Srpski](guide/sr/README.md) and [עברית](guide/he/README.md) (in progress).
+The guide is also translated: [Español](guide/es/README.md) and [Português](guide/pt-BR/README.md) (all chapters), [हिंदी](guide/hi/README.md) (most chapters), [বাংলা](guide/bn/README.md), [Italiano](guide/it/README.md), [Tiếng Việt](guide/vi/README.md), [Polski](guide/pl/README.md), [العربية](guide/ar/README.md), [Srpski](guide/sr/README.md), [עברית](guide/he/README.md) and [Українська](guide/uk/README.md) (in progress).
 
 ## How issues are selected
 
@@ -317,6 +317,7 @@ Maintainers are people with limited time. When you use this list:
 - [@Syrup2718](https://github.com/Syrup2718): the star link on the stats pages ([#798](https://github.com/TanbirRamim/open-source-radar/pull/798)), linked repo names in New this week ([#801](https://github.com/TanbirRamim/open-source-radar/pull/801))
 - [@itsjobangrewal](https://github.com/itsjobangrewal): the `s` shortcut to save the focused issue ([#805](https://github.com/TanbirRamim/open-source-radar/pull/805)), notice for saved issues that are no longer listed ([#808](https://github.com/TanbirRamim/open-source-radar/pull/808))
 - [@bishaldas5112007-lang](https://github.com/bishaldas5112007-lang): Hebrew guide, chapter 3 ([#807](https://github.com/TanbirRamim/open-source-radar/pull/807))
+- [@haitsoumen007](https://github.com/haitsoumen007): Ukrainian guide, chapter 1 ([#809](https://github.com/TanbirRamim/open-source-radar/pull/809))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
