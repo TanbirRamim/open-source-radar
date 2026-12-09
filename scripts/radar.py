@@ -425,16 +425,26 @@ AI_TERMS = re.compile(
     r"machine[- ]generated|ai[- ](assisted|generated)|coding agents?|ai agents?|vibe[- ]?cod\w*)\b",
     re.IGNORECASE,
 )
+# Qualifiers that turn a ban into a disclosure or review rule.
+AI_BAN_UNQUALIFIED = "".join(
+    rf"(?<!{word} )" for word in ("undisclosed", "unreviewed", "unlabeled", "unlabelled", "unmarked", "untested")
+)
+AI_BAN_NO_CONDITION = (
+    r"(?![^.\n]{0,60}\b(?:unless|that you (?:do not|don't|can't|cannot)|"
+    r"without\s+(?:first\s+)?(?:review|test|disclos|understand|check|verif|label|mark)\w*)\b)"
+)
 AI_BAN_TERMS = re.compile(
     r"(not|never|n't)\s+(accept|allow|permit|welcome)\w*[^.\n]{0,80}\b(ai|llm|generat)|"
     r"\b(forbid|prohibit|ban)\w*[^.\n]{0,60}\b(ai|llm|generative)|"
     r"\b(ai|llm)[- ]generated[^.\n]{0,60}\b(rejected|closed|not accepted|not allowed|banned)|"
-    r"\b(?:ai|llm)(?:[- ](?:generated|assisted|aided))?\s+contributions?\s+"
-    r"(?:are|is)\s+(?:strictly\s+)?(?:forbidden|prohibited|banned)\b|"
+    # The next three only count as bans when unqualified: "undisclosed AI contributions are
+    # banned" or "don't submit AI code without reviewing it" ask for care, not abstinence.
+    rf"{AI_BAN_UNQUALIFIED}\b(?:ai|llm)(?:[- ](?:generated|assisted|aided))?\s+contributions?\s+"
+    rf"(?:are|is)\s+(?:strictly\s+)?(?:forbidden|prohibited|banned)\b{AI_BAN_NO_CONDITION}|"
     r"\b(?:do not|don't|never)\s+submit\s+(?:code|contributions?)\s+"
-    r"(?:written|generated|assisted)\s+by\s+(?:ai|llm)(?:[- ]powered)?\b|"
-    r"\b(?:ai|llm)(?:/(?:ai|llm))?\s+usage[^.\n]{0,50}\bwill\s+"
-    r"(?:typically\s+)?be\s+\*{0,2}(?:closed|rejected)\b|"
+    rf"(?:written|generated|assisted)\s+by\s+(?:ai|llm)(?:[- ]powered)?\b{AI_BAN_NO_CONDITION}|"
+    rf"{AI_BAN_UNQUALIFIED}\b(?:ai|llm)(?:/(?:ai|llm))?\s+usage[^.\n]{{0,50}}\bwill\s+"
+    rf"(?:typically\s+)?be\s+\*{{0,2}}(?:closed|rejected)\b{AI_BAN_NO_CONDITION}|"
     r"\b(ai agents?|agents?|llms?)\s+(are|is)\s+not\s+allowed|"
     r"\bnever\s+(create|open|submit)\s+(a\s+)?(pr|pull request)|"
     r"\b(do not|don't)\s+(vibe[- ]?code|use (ai|llms?) to (write|generate))",

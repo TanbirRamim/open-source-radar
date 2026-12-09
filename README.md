@@ -296,6 +296,7 @@ Thank you to everyone who has made the radar better:
 - [@suirindo](https://github.com/suirindo): keeping keyboard focus in place after hiding a project ([#782](https://github.com/TanbirRamim/open-source-radar/pull/782))
 - [@KiranSinha872](https://github.com/KiranSinha872): a link to the stats page in the site footer ([#794](https://github.com/TanbirRamim/open-source-radar/pull/794))
 - [@EugeneNeverov](https://github.com/EugeneNeverov): removing the duplicated hide-project messages from every site locale, with a test that catches repeated keys ([#795](https://github.com/TanbirRamim/open-source-radar/pull/795))
+- [@agammann](https://github.com/agammann): more explicit AI contribution bans in the policy detector ([#799](https://github.com/TanbirRamim/open-source-radar/pull/799))
 
 Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
 
