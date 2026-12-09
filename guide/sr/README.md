@@ -7,7 +7,7 @@ Praktičan put od „želim da doprinesem“ do „moj pull request je merge-ova
 | # | Poglavlje |
 | --- | --- |
 | 1 | [Zašto doprinositi i šta se računa](01-why-contribute.md) |
-| 2 | [Podešavanje alata](../02-setup.md) (English) |
+| 2 | [Podešavanje alata](02-setup.md) |
 | 3 | [Izbor projekta](../03-choose-a-project.md) (English) |
 | 4 | [Pronađi issue koji možeš da završiš](../04-find-an-issue.md) (English) |
 | 5 | [Tvoj prvi pull request, korak po korak](../05-first-pull-request.md) (English) |
