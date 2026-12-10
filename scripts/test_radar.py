@@ -716,6 +716,15 @@ class PolicyTests(unittest.TestCase):
                 result = radar.detect_policy({path: text})
                 self.assertEqual((result["ai"], result["ai_file"]), ("restricted", path))
 
+    def test_ai_ban_takes_precedence_over_separate_disclosure_clause(self):
+        cases = (
+            "AI usage in code will be rejected, while AI usage in docs must be disclosed or the PR will be closed.",
+            "AI usage in docs must be disclosed or the PR will be closed, while AI usage in code will be rejected.",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(radar.detect_policy({"CONTRIBUTING.md": text})["ai"], "restricted")
+
     def test_permissive_ai_wording_is_not_restricted(self):
         for text in (
             "AI-assisted contributions are welcome.",

@@ -443,10 +443,9 @@ AI_BAN_TERMS = re.compile(
     rf"(?:are|is)\s+(?:strictly\s+)?(?:forbidden|prohibited|banned)\b{AI_BAN_NO_CONDITION}|"
     r"\b(?:do not|don't|never)\s+submit\s+(?:code|contributions?)\s+"
     rf"(?:written|generated|assisted)\s+by\s+(?:ai|llm)(?:[- ]powered)?\b{AI_BAN_NO_CONDITION}|"
-    # A disclosure requirement before "or" makes rejection conditional on disclosure.
+    # A disclosure requirement makes rejection conditional only if it precedes the matched rejection.
     rf"{AI_BAN_UNQUALIFIED}\b(?:ai|llm)(?:/(?:ai|llm))?\s+usage"
-    r"(?![^.;\n]{0,50}\bmust\s+be\s+disclosed\b[* \t,]*\bor\b)"
-    r"[^.\n]{0,50}\bwill\s+"
+    r"(?:(?!\bmust\s+be\s+disclosed\b[* \t,]*\bor\b)[^.\n]){0,50}\bwill\s+"
     rf"(?:typically\s+)?be\s+\*{{0,2}}(?:closed|rejected)\b{AI_BAN_NO_CONDITION}|"
     r"\b(ai agents?|agents?|llms?)\s+(are|is)\s+not\s+allowed|"
     r"\bnever\s+(create|open|submit)\s+(a\s+)?(pr|pull request)|"
