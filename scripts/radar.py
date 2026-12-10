@@ -656,6 +656,7 @@ def fetch_policies(github: GitHub, repositories: list[str], policies: dict[str, 
 
 
 RADAR_REPO_URL = "https://github.com/TanbirRamim/open-source-radar"
+RADAR_RELEASES_URL = f"{RADAR_REPO_URL}/releases/latest"
 # Star count of this repo, read from data/issues.json at render time and shown next to the
 # "Star on GitHub" link on the static pages. None means a plain link without a number.
 RADAR_STARS: int | None = None
@@ -678,6 +679,14 @@ def radar_star_link() -> str:
     return (
         f'<a class="star-link" href="{RADAR_REPO_URL}" aria-label="{html.escape(label, quote=True)}">'
         f"Star on GitHub{count}</a>"
+    )
+
+
+def radar_releases_link() -> str:
+    """Release notes link for static pages, same text and i18n key as the home page footer."""
+    return (
+        f'<a href="{RADAR_RELEASES_URL}" data-i18n="footer.releases">'
+        "What's new: release notes and contributor thanks</a>"
     )
 
 
@@ -1787,6 +1796,7 @@ def _write_beginner_page(
         ),
         f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a>'
         f" · {radar_star_link()}</p>",
+        f"    <p>{radar_releases_link()}</p>",
         "  </main>",
         *AGE_HINT_SCRIPT,
         "</body>",
@@ -1934,8 +1944,7 @@ def render_beginner_hub(
             "    </ul>",
         ]
     page += [
-        '    <p><a href="https://github.com/TanbirRamim/open-source-radar/releases/latest">'
-        "What's new: release notes and contributor thanks</a></p>",
+        f"    <p>{radar_releases_link()}</p>",
         f'    <p class="muted">{radar_star_link()}</p>',
         "  </main>",
         *AGE_HINT_SCRIPT,
