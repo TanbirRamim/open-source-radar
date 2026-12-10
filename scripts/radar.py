@@ -1934,6 +1934,8 @@ def render_beginner_hub(
             "    </ul>",
         ]
     page += [
+        '    <p><a href="https://github.com/TanbirRamim/open-source-radar/releases/latest">'
+        "What's new: release notes and contributor thanks</a></p>",
         f'    <p class="muted">{radar_star_link()}</p>',
         "  </main>",
         *AGE_HINT_SCRIPT,

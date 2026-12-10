@@ -3590,6 +3590,11 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertIn('<a href="topic/web/">Web development <span class="muted">2 issues</span></a>', hub)
         self.assertLess(hub.index('href="cpp/"'), hub.index('href="go/"'))
         self.assertIn('<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">', hub)
+        self.assertIn(
+            '<a href="https://github.com/TanbirRamim/open-source-radar/releases/latest">'
+            "What's new: release notes and contributor thanks</a>",
+            hub,
+        )
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/</loc>", sitemap)
 
     def test_beginner_hub_headings_have_anchor_links(self):
