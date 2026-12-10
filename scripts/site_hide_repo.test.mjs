@@ -73,6 +73,7 @@ function focusFixture(issues, pageSize = 50) {
     shown: issues.length,
     hiddenRepos: new Set(),
     hideStatus,
+    maybeShowStarNudge: () => {},
     list,
     document: {
       getElementById(id) {

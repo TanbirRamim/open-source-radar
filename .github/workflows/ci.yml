@@ -97,6 +97,8 @@ jobs:
         run: node --test scripts/site_star.test.mjs
       - name: Saved issues
         run: node --test scripts/site_saved_issues.test.mjs
+      - name: Star nudge
+        run: node --test scripts/site_star_nudge.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test

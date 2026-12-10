@@ -102,6 +102,18 @@
   function siteStorage() {
     try { return window.localStorage; } catch (e) { return null; }
   }
+  // One soft star note, only after someone saves or hides something (so they are actually using Radar).
+  // It shows once per device, ever: the key is set the moment it appears, not just on dismiss.
+  const STAR_NUDGE_KEY = "radar-star-nudge";
+  function claimStarNudge(storage) {
+    try {
+      if (!storage || storage.getItem(STAR_NUDGE_KEY)) return false;
+      storage.setItem(STAR_NUDGE_KEY, "shown");
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
   let hiddenRepos = loadHidden(siteStorage());
   let savedIssues = loadSaved(siteStorage());
 
@@ -640,6 +652,12 @@
 
   // ---- Start here: five best bets for a language and comfort level ---------------------------
 
+  const starNudge = document.getElementById("star-nudge");
+  function maybeShowStarNudge() {
+    if (starNudge && starNudge.hidden && claimStarNudge(siteStorage())) starNudge.hidden = false;
+  }
+  document.getElementById("star-nudge-dismiss")?.addEventListener("click", () => { starNudge.hidden = true; });
+
   function setHidden(next) {
     hideStatus.textContent = "";
     hiddenRepos = next;
@@ -662,6 +680,7 @@
     while (shown <= nextIndex) renderMore();
     (list.children[nextIndex]?.querySelector(".issue-title") ?? document.getElementById("results")).focus();
     hideStatus.textContent = t("hidden.announcement", { name: issue.repo });
+    maybeShowStarNudge();
   }
 
   function renderStart() {
@@ -730,6 +749,7 @@
       savedIssues = next;
       saveSaved(siteStorage(), savedIssues);
       showSaved();
+      if (savedIssues.has(issue.url)) maybeShowStarNudge();
     });
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";
