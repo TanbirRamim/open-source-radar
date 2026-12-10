@@ -704,6 +704,8 @@ class PolicyTests(unittest.TestCase):
         cases = (
             ("AGENTS.md", "All LLM contributions are strictly forbidden."),
             ("CONTRIBUTING.md", "AI usage, disclosed or not, will be rejected."),
+            ("CONTRIBUTING.md", "AI-generated contributions are not accepted."),
+            ("CONTRIBUTING.md", "AI-generated pull requests will be rejected."),
             ("CONTRIBUTING.md", "Do not submit code written by LLM-powered coding tools."),
             (
                 "CONTRIBUTING.md",
@@ -745,6 +747,8 @@ class PolicyTests(unittest.TestCase):
             ("Undisclosed AI usage in a PR will be closed. Please read our AI policy.", "policy"),
             ("AI usage must be disclosed or the PR will be rejected.", "disclose"),
             ("LLM usage in PRs **must be disclosed**, or the PR will be closed.", "disclose"),
+            ("AI usage should be clearly disclosed; otherwise the PR will be closed.", "disclose"),
+            ("AI-generated code must be disclosed, or the PR will be closed.", "disclose"),
         )
         for text, expected in cases:
             with self.subTest(text=text):
