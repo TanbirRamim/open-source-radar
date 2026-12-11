@@ -1,0 +1,23 @@
+<div align="center">
+
+# Open Source Radar
+
+**Tìm một issue mã nguồn mở bạn có thể bắt đầu ngay hôm nay, và học cách biến nó thành một pull request được merge.**
+
+Các issue đang mở, chưa có người nhận và thân thiện với người mới từ các dự án mã nguồn mở tích cực, được sắp xếp theo ngôn ngữ và chủ đề, cập nhật mỗi 12 giờ, cùng với hướng dẫn đóng góp thực tế và đầy đủ.
+
+[**Duyệt issue trên trang web**](https://tanbirramim.github.io/open-source-radar/) &nbsp;|&nbsp; [**Đọc hướng dẫn**](guide/vi/README.md) &nbsp;|&nbsp; [**Issue theo ngôn ngữ**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issue theo chủ đề**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Danh mục dự án**](projects/README.md) &nbsp;|&nbsp; [**Bộ dữ liệu trên Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
+
+[![Refresh issue data](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml)
+[![CI](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0E7C72.svg)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-C2710C.svg)](CONTRIBUTING.md)
+[![GitHub stars](https://img.shields.io/github/stars/TanbirRamim/open-source-radar?style=social)](https://github.com/TanbirRamim/open-source-radar/stargazers)
+
+Thấy hữu ích? Một ngôi sao giúp những người mới khác tìm thấy radar.
+
+</div>
+
+Mới đến? Bắt đầu với [trung tâm người mới](https://tanbirramim.github.io/open-source-radar/beginner/).
+
+[Read the full README in English](README.md)
