@@ -1688,7 +1688,7 @@ def _write_beginner_page(
     json_ld = json.dumps(structured, ensure_ascii=False).replace("</", "<\\/")
     page = [
         "<!doctype html>",
-        '<html lang="en">',
+        '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -1715,6 +1715,7 @@ def _write_beginner_page(
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
         f'  <link rel="manifest" href="{up}manifest.webmanifest">',
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
+        f'  <script src="{up}assets/i18n.js" defer></script>',
         f'  <script type="application/ld+json">{json_ld}</script>',
         "  <script>",
         '    try { const t = localStorage.getItem("radar-theme"); '
@@ -1865,7 +1866,7 @@ def render_beginner_hub(
 
     page = [
         "<!doctype html>",
-        '<html lang="en">',
+        '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -1884,6 +1885,7 @@ def render_beginner_hub(
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
         '  <link rel="manifest" href="../manifest.webmanifest">',
         '  <link rel="stylesheet" href="../assets/style.css">',
+        '  <script src="../assets/i18n.js" defer></script>',
         "  <script>",
         '    try { const t = localStorage.getItem("radar-theme"); '
         "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",

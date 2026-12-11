@@ -3556,21 +3556,24 @@ class BeginnerHubTests(unittest.TestCase):
             self.assertFalse(page.exists())
             self.assertFalse(page.parent.exists())
 
-    def test_hub_and_language_pages_link_the_release_notes(self):
+    def test_beginner_pages_load_i18n_for_the_release_notes_link(self):
         issue = {"repo": "a/b", "level": "beginner", "created": "2026-11-07", "title": "Fix it", "url": "https://x/1"}
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar._write_beginner_page("beginner/go/", "Go", [issue], None, None, "2026-11-08T10:00:00Z")
+            radar._write_beginner_page("beginner/topic/web/", "Web", [issue], None, None, "2026-11-08T10:00:00Z")
             radar.render_beginner_hub(
                 {"go": "Go"}, {}, {"a/b": {"language": "Go", "buckets": []}}, [issue], "2026-11-08T10:00:00Z"
             )
-            for page in ("beginner/go/index.html", "beginner/index.html"):
-                text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
-                self.assertIn(
-                    '<a href="https://github.com/TanbirRamim/open-source-radar/releases/latest" '
-                    'data-i18n="footer.releases">',
-                    text,
-                    page,
-                )
+            for page, up in (
+                ("beginner/index.html", "../"),
+                ("beginner/go/index.html", "../../"),
+                ("beginner/topic/web/index.html", "../../../"),
+            ):
+                with self.subTest(page=page):
+                    text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
+                    self.assertIn('<html lang="en" data-i18n-fragments>', text)
+                    self.assertIn(f'<script src="{up}assets/i18n.js" defer></script>', text)
+                    self.assertIn(radar.radar_releases_link(), text)
 
     def test_language_with_only_help_wanted_issues_gets_no_page_or_sibling_link(self):
         repositories = {"a/b": {"language": "Go", "buckets": []}, "c/d": {"language": "Rust", "buckets": []}}

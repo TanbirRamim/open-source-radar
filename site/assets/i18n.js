@@ -3805,14 +3805,18 @@
   const pageKeys = [...document.querySelectorAll("[data-i18n], [data-i18n-html]")]
     .map((element) => element.dataset.i18n ?? element.dataset.i18nHtml);
   const pageLocale = pageKeys.every((key) => Object.hasOwn(messages[locale], key)) ? locale : "en";
-  document.documentElement.lang = pageLocale;
+  const root = document.documentElement;
+  const translateFragments = root.dataset?.i18nFragments !== undefined;
+  if (!translateFragments) root.lang = pageLocale;
   // A page that falls back to English stays all English, so one translated line can't sit in it.
   const pageT = (key) => (pageLocale === locale ? t(key) : messages.en[key] ?? key);
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     element.textContent = pageT(element.dataset.i18n);
+    if (translateFragments) element.lang = pageLocale;
   });
   document.querySelectorAll("[data-i18n-html]").forEach((element) => {
     element.innerHTML = pageT(element.dataset.i18nHtml);
+    if (translateFragments) element.lang = pageLocale;
   });
   for (const [attribute, dataName] of [["aria-label", "i18nAriaLabel"], ["title", "i18nTitle"], ["placeholder", "i18nPlaceholder"], ["content", "i18nContent"]]) {
     document.querySelectorAll(`[data-${dataName.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}]`).forEach((element) => {
