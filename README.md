@@ -16,6 +16,8 @@ Open, unclaimed, newcomer-friendly issues from active open source projects, sort
 
 Found it useful? A star helps other newcomers find the radar.
 
+Read this in: [हिन्दी](README.hi.md)
+
 </div>
 
 [![The Open Source Radar website: a search box, filters for language, topic and level, and a list of open beginner issues with project rules like CLA or AI disclosure](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
