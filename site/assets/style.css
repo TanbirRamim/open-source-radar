@@ -627,6 +627,11 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 .steps strong { display: block; color: var(--ink); }
 .strong-link { font-weight: 700; }
 
+.faq { padding-block: 0 2.5rem; max-width: 46rem; }
+.faq h2 { font-family: var(--font-display); font-size: var(--step-1); margin: 0 0 0.75rem; }
+.faq dt { font-weight: 700; color: var(--ink); margin-top: 1rem; }
+.faq dd { margin: 0.25rem 0 0; color: var(--ink-soft); }
+
 .site-footer {
   padding-block: 1.5rem 2.5rem;
   border-top: 1px solid var(--rule);

@@ -1627,8 +1627,9 @@ def _write_beginner_page(
         else None
     )
     name = html.escape(label)
-    title = f"Beginner {name} issues for your first open source contribution"
     issue_word = "issue" if len(items) == 1 else "issues"
+    # A live count in the title gives every page a unique, current search result line.
+    title = f"{len(items)} beginner-friendly {name} {issue_word} nobody has claimed yet"
     project_word = "project" if projects == 1 else "projects"
     # Issues opened in the last week get a "new" tag, so returning visitors spot what changed.
     generated = dt.datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
@@ -1855,7 +1856,7 @@ def render_beginner_hub(
         for slug, title in sorted(topics.items(), key=lambda kv: kv[1].lower())
     ]
     url = f"{SITE_URL}beginner/"
-    title = "Good first issues by language and topic"
+    title = f"{len(beginner)} good first issues by language and topic, unclaimed right now"
     description = (
         f"Open, unclaimed beginner issues in {len(languages)} languages and {len(topics)} topics, updated twice a day."
     )
@@ -1890,7 +1891,7 @@ def render_beginner_hub(
         '  <a class="skip" href="#main">Skip to content</a>',
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
-        f"      <h1>{title}</h1>",
+        "      <h1>Good first issues by language and topic</h1>",
         f'      <p class="lede">{description} Updated {updated_time(generated_at)}.</p>',
         '      <p><a href="../">Search everything on the live site</a> · <a href="../feeds/">RSS feeds</a> · '
         '<a href="../stats/">State of beginner issues</a></p>',

@@ -41,6 +41,9 @@
    "author":{"@type":"Person","name":"Tanbir Hossain Ramim","url":"https://www.tanbirramim.com",
      "sameAs":["https://github.com/TanbirRamim","https://www.linkedin.com/in/tanbirramim/"]}}
   </script>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Open Source Radar?", "acceptedAnswer": {"@type": "Answer", "text": "A free list of beginner-friendly issues from active open source projects on GitHub, searchable by language and topic, plus a step-by-step guide to your first pull request."}}, {"@type": "Question", "name": "How do you decide an issue is unclaimed?", "acceptedAnswer": {"@type": "Answer", "text": "An issue is listed only if nobody is assigned, no open or merged pull request is linked to it, nobody asked to take it in a comment in the last 21 days, and it is not locked."}}, {"@type": "Question", "name": "How often is the list updated?", "acceptedAnswer": {"@type": "Answer", "text": "Twice a day. Each run searches GitHub again and drops issues that were claimed or closed in the meantime."}}, {"@type": "Question", "name": "How do I claim an issue?", "acceptedAnswer": {"@type": "Answer", "text": "Open the issue on GitHub, read the project's contributing guide and leave a short comment asking to work on it. Start once a maintainer agrees, or right away if the project says no assignment is needed."}}]}
+  </script>
 </head>
 
 <body>
@@ -283,6 +286,20 @@
       <div class="more" id="more" hidden>
         <button type="button" id="more-button" data-i18n="more.initial">Show more issues</button>
       </div>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title" data-i18n="faq.title">Questions people ask</h2>
+      <dl>
+        <dt data-i18n="faq.whatQ">What is Open Source Radar?</dt>
+        <dd data-i18n="faq.whatA">A free list of beginner-friendly issues from active open source projects on GitHub, searchable by language and topic, plus a step-by-step guide to your first pull request.</dd>
+        <dt data-i18n="faq.unclaimedQ">How do you decide an issue is unclaimed?</dt>
+        <dd data-i18n="faq.unclaimedA">An issue is listed only if nobody is assigned, no open or merged pull request is linked to it, nobody asked to take it in a comment in the last 21 days, and it is not locked.</dd>
+        <dt data-i18n="faq.refreshQ">How often is the list updated?</dt>
+        <dd data-i18n="faq.refreshA">Twice a day. Each run searches GitHub again and drops issues that were claimed or closed in the meantime.</dd>
+        <dt data-i18n="faq.claimQ">How do I claim an issue?</dt>
+        <dd data-i18n="faq.claimA">Open the issue on GitHub, read the project's contributing guide and leave a short comment asking to work on it. Start once a maintainer agrees, or right away if the project says no assignment is needed.</dd>
+      </dl>
     </section>
 
   </main>

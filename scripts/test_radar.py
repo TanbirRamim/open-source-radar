@@ -3191,6 +3191,7 @@ class TopicPageTests(unittest.TestCase):
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(slugs, ["web"])
         self.assertIn("<h1>Beginner Web issues</h1>", page)
+        self.assertIn("<title>1 beginner-friendly Web issue nobody has claimed yet | Open Source Radar</title>", page)
         self.assertIn('href="https://tanbirramim.github.io/open-source-radar/beginner/topic/web/"', page)
         self.assertIn('href="../../../feeds/topics/web.xml"', page)
         self.assertIn('href="../../../assets/style.css"', page)
@@ -3603,6 +3604,7 @@ class BeginnerHubTests(unittest.TestCase):
             radar.render_sitemap([], "2026-11-08T10:00:00Z", ["go"], ["web"])
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn('<a href="go/">Go <span class="muted">2 issues</span></a>', hub)
+        self.assertIn("<title>3 good first issues by language and topic, unclaimed right now |", hub)
         self.assertIn('<a href="cpp/">C++ <span class="muted">1 issue</span></a>', hub)
         self.assertIn('<a href="topic/web/">Web development <span class="muted">2 issues</span></a>', hub)
         self.assertLess(hub.index('href="cpp/"'), hub.index('href="go/"'))
@@ -4083,7 +4085,8 @@ class LanguagePageTests(unittest.TestCase):
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(slugs, ["cpp"])
         self.assertIn('<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">', page)
-        self.assertIn("<title>Beginner C++ issues for your first open source contribution", page)
+        self.assertIn("<title>1 beginner-friendly C++ issue nobody has claimed yet | Open Source Radar</title>", page)
+        self.assertIn('<meta property="og:title" content="1 beginner-friendly C++ issue nobody has claimed yet">', page)
         self.assertIn(
             '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/beginner/cpp/">', page
         )
