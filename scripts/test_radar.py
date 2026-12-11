@@ -4353,6 +4353,18 @@ class ReadmeFactsTests(unittest.TestCase):
         for path in translated:
             self.assertIn(f"]({path.name})", readme, f"{path.name} is not linked from README.md")
 
+    def test_translated_readmes_link_back_and_resolve(self):
+        root = Path(__file__).resolve().parent.parent
+        for path in sorted(root.glob("README.*.md")):
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("](README.md)", text, f"{path.name} does not link back to README.md")
+            self.assertNotIn("RADAR:STATS", text, f"{path.name} copies the generated stats block")
+            for target in re.findall(r"\]\(([^)\s]+)\)", text):
+                if target.startswith(("http://", "https://", "#", "mailto:")):
+                    continue
+                rel = target.split("#", 1)[0]
+                self.assertTrue((root / rel).exists(), f"{path.name} links to missing {target}")
+
 
 class RadarStarLinkTests(unittest.TestCase):
     ISSUE = MappingProxyType(
