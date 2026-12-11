@@ -386,6 +386,16 @@ test("a fragment uses the stored locale and leaves the page language intact", ()
   assert.equal(page.documentElement.lang, "en");
 });
 
+test("an English fragment page gets no lang attributes on its links", () => {
+  const link = { dataset: { i18n: "footer.releases" } };
+  const page = { elements: [link], documentElement: { lang: "en", dataset: { i18nFragments: "" } } };
+  const { messages } = loadI18n("en", { language: "en" }, undefined, page);
+
+  assert.equal(link.textContent, messages.en["footer.releases"]);
+  assert.equal(link.lang, undefined);
+  assert.equal(page.documentElement.lang, "en");
+});
+
 test("footer translate link lands on the guide's translation progress heading", () => {
   const link = indexSource.match(/href="[^"]*guide\/README\.md#([\w-]+)"\s+data-i18n="footer\.translate"/);
   assert.ok(link, "footer has a translate link into guide/README.md");
