@@ -2,6 +2,8 @@
 
 # Open Source Radar
 
+Read this in: [हिंदी](README.hi.md)
+
 **Find an open source issue you can start today, and learn how to turn it into a merged pull request.**
 
 Open, unclaimed, newcomer-friendly issues from active open source projects, sorted by language and topic and refreshed every 12 hours, plus a complete, practical contribution guide.

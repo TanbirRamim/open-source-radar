@@ -4345,6 +4345,14 @@ class ReadmeFactsTests(unittest.TestCase):
         self.assertIn(f"You can hold {max_claims} issues at a time", contributing)
         self.assertIn(f"no pull request or update for {stale_days} days frees up", contributing)
 
+    def test_translated_readmes_are_linked_from_readme(self):
+        root = Path(__file__).resolve().parent.parent
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        translated = sorted(root.glob("README.*.md"))
+        self.assertTrue(translated, "expected at least one translated README.*.md in the repo root")
+        for path in translated:
+            self.assertIn(f"]({path.name})", readme, f"{path.name} is not linked from README.md")
+
 
 class RadarStarLinkTests(unittest.TestCase):
     ISSUE = MappingProxyType(
