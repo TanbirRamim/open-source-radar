@@ -303,9 +303,9 @@ Your name goes here with your first merged pull request. And if the radar helped
 
 ## For maintainers
 
-Listed here? Show newcomers where your beginner issues are with the [on the radar badge](docs/badge.md):
+Listed here? [Get a copy-paste badge](https://tanbirramim.github.io/open-source-radar/badge/) that sends newcomers straight to your beginner issues on Radar:
 
-[![On Open Source Radar](https://img.shields.io/badge/on-Open%20Source%20Radar-2ea44f)](docs/badge.md)
+[![Listed on Open Source Radar](https://tanbirramim.github.io/open-source-radar/assets/listed.svg)](https://tanbirramim.github.io/open-source-radar/badge/)
 
 ## Please, be a good citizen
 

@@ -2373,7 +2373,7 @@ def render_sitemap(
     stats months (stats_months maps month to snapshot date), which never change after they are taken.
     """
     lastmod = generated_at[:10]
-    urls = [(loc, lastmod) for loc in (SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}feeds/")]
+    urls = [(loc, lastmod) for loc in (SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}badge/", f"{SITE_URL}feeds/")]
     if page_slugs or topic_slugs or gsoc:
         urls.append((f"{SITE_URL}beginner/", lastmod))
     urls += [(f"{SITE_URL}beginner/{slug}/", lastmod) for slug in page_slugs]

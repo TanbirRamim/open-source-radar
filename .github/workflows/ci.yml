@@ -44,7 +44,7 @@ jobs:
           ruff check scripts
           ruff format --check scripts
       - name: Website script syntax
-        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js
+        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js
       - name: Website pick tests
         run: node --test scripts/site_pick.test.mjs
       - name: Website localization tests
@@ -101,6 +101,8 @@ jobs:
         run: node --test scripts/site_star_nudge.test.mjs
       - name: Releases link
         run: node --test scripts/site_releases_link.test.mjs
+      - name: Maintainer badge page
+        run: node --test scripts/site_badge.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
       - name: Render smoke test

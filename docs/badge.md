@@ -1,14 +1,16 @@
-# For maintainers: the "on the radar" badge
+# For maintainers: the "Listed on Open Source Radar" badge
 
 If your project is listed on Open Source Radar, you can show newcomers where to find your beginner issues. The badge links to the website, filtered to your repository.
 
-[![On Open Source Radar](https://img.shields.io/badge/on-Open%20Source%20Radar-2ea44f)](https://tanbirramim.github.io/open-source-radar/?q=OWNER%2FREPO)
-
-Copy this into your README or CONTRIBUTING, and replace `OWNER%2FREPO` with your repository (for example `astral-sh%2Fruff`):
+The easiest way is the [badge page](https://tanbirramim.github.io/open-source-radar/badge/): type `owner/name` and copy the Markdown or HTML. Or copy this and replace `OWNER%2FREPO` with your repository (for example `astral-sh%2Fruff`):
 
 ```markdown
-[![On Open Source Radar](https://img.shields.io/badge/on-Open%20Source%20Radar-2ea44f)](https://tanbirramim.github.io/open-source-radar/?q=OWNER%2FREPO)
+[![Listed on Open Source Radar](https://tanbirramim.github.io/open-source-radar/assets/listed.svg)](https://tanbirramim.github.io/open-source-radar/?repo=OWNER%2FREPO)
 ```
+
+[![Listed on Open Source Radar](https://tanbirramim.github.io/open-source-radar/assets/listed.svg)](https://tanbirramim.github.io/open-source-radar/)
+
+The image is a small static SVG served from the Radar site, so it doesn't depend on a third-party badge service. Older badges that use the shields.io image and `?q=` keep working.
 
 ## Is my project listed?
 

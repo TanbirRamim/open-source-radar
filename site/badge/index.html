@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">
+  <title data-i18n="listed.metaTitle">Badge for maintainers | Open Source Radar</title>
+  <meta name="description" data-i18n-content="listed.lede"
+    content="Is your project on Open Source Radar? Add a badge to your README or CONTRIBUTING file that sends new contributors straight to your open beginner issues.">
+  <link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/badge/">
+  <meta property="og:title" content="Listed on Open Source Radar: a badge for maintainers">
+  <meta property="og:description" content="A copy-paste badge that sends new contributors to your open beginner issues.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tanbirramim.github.io/open-source-radar/badge/">
+  <meta property="og:image" content="https://tanbirramim.github.io/open-source-radar/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try { const t = localStorage.getItem("radar-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <main class="wrap badge-page">
+    <section class="hero">
+      <p><a href="../">Open Source Radar</a></p>
+      <h1 data-i18n="listed.title">A badge for your README</h1>
+      <p class="lede" data-i18n="listed.lede">Is your project on Open Source Radar? Add a badge to your README or CONTRIBUTING file that sends new contributors straight to your open beginner issues.</p>
+    </section>
+
+    <label for="badge-repo" data-i18n="listed.repoLabel">Your repository (owner/name)</label>
+    <input id="badge-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name">
+    <p id="badge-hint" class="badge-hint" data-i18n="listed.invalid" hidden>That doesn't look like owner/name, so the badge links to the Radar home page for now.</p>
+
+    <p class="badge-preview"><a id="badge-preview" href="../"><img src="../assets/listed.svg" width="168" height="20"
+          alt="Listed on Open Source Radar"></a></p>
+
+    <label for="badge-markdown" data-i18n="listed.markdown">Markdown</label>
+    <textarea id="badge-markdown" rows="3" readonly></textarea>
+    <button type="button" class="badge-copy" data-copy="markdown" data-i18n="listed.copy">Copy</button>
+
+    <label for="badge-html" data-i18n="listed.html">HTML</label>
+    <textarea id="badge-html" rows="3" readonly></textarea>
+    <button type="button" class="badge-copy" data-copy="html" data-i18n="listed.copy">Copy</button>
+
+    <p data-i18n-html="listed.how">Radar lists projects that have open issues labeled for newcomers, like <code>good first issue</code>, and refreshes twice a day. Not listed yet? <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/CONTRIBUTING.md">Suggest your project</a>.</p>
+  </main>
+  <script src="../assets/i18n.js" defer></script>
+  <script src="../assets/badge.js" defer></script>
+</body>
+
+</html>

@@ -845,3 +845,10 @@ main li code {
   .issue-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
   .issue-title::after { content: " (" attr(href) ")"; font-size: var(--step--1); color: var(--ink-soft); word-break: break-all; }
 }
+.badge-page { padding-block: 1rem 4rem; max-width: 46rem; }
+.badge-page label { display: block; font-weight: 600; margin-top: 1.25rem; }
+.badge-page input, .badge-page textarea { width: 100%; font: inherit; padding: 0.5rem; border: 1px solid var(--rule); border-radius: 0.25rem; background: transparent; color: inherit; }
+.badge-page textarea { font-family: var(--font-code); font-size: 0.85rem; resize: vertical; }
+.badge-page .badge-preview { margin-top: 1rem; }
+.badge-page .badge-copy { margin-top: 0.4rem; font: inherit; font-weight: 700; cursor: pointer; padding: 0.4rem 1rem; border: 2px solid var(--ink); border-radius: 8px; background: transparent; color: var(--ink); }
+.badge-page .badge-copy:hover { background: var(--ink); color: var(--paper); }
