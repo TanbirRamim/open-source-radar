@@ -4377,6 +4377,15 @@ class ReadmeFactsTests(unittest.TestCase):
         for path in translated:
             self.assertIn(f"]({path.name})", readme, f"{path.name} is not linked from README.md")
 
+    def test_readme_lists_translations_on_one_line(self):
+        root = Path(__file__).resolve().parent.parent
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        lines = [line for line in readme.splitlines() if line.startswith("Read this in:")]
+        self.assertEqual(len(lines), 1, "keep every translation on the single 'Read this in:' line")
+        self.assertLess(readme.index(lines[0]), readme.index("</div>"), "the language line belongs in the first screen")
+        for path in sorted(root.glob("README.*.md")):
+            self.assertIn(f"]({path.name})", lines[0], f"{path.name} is missing from the 'Read this in:' line")
+
     def test_translated_readmes_link_back_and_resolve(self):
         root = Path(__file__).resolve().parent.parent
         for path in sorted(root.glob("README.*.md")):
