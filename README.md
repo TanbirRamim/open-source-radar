@@ -2,7 +2,7 @@
 
 # Open Source Radar
 
-Read this in: [हिंदी](README.hi.md) · [বাংলা](README.bn.md)
+Read this in: [हिंदी](README.hi.md) · [বাংলা](README.bn.md) · [Tiếng Việt](README.vi.md)
 
 **Find an open source issue you can start today, and learn how to turn it into a merged pull request.**
 
@@ -17,8 +17,6 @@ Open, unclaimed, newcomer-friendly issues from active open source projects, sort
 [![GitHub stars](https://img.shields.io/github/stars/TanbirRamim/open-source-radar?style=social)](https://github.com/TanbirRamim/open-source-radar/stargazers)
 
 Found it useful? A star helps other newcomers find the radar.
-
-Read this in: [Tiếng Việt](README.vi.md)
 
 </div>
 
@@ -327,6 +325,7 @@ Maintainers are people with limited time. When you use this list:
 - [@luxiaoyu070](https://github.com/luxiaoyu070): translated release notes links on the beginner pages ([#834](https://github.com/TanbirRamim/open-source-radar/pull/834))
 - [@YJuDeAd](https://github.com/YJuDeAd): the Hindi README ([#835](https://github.com/TanbirRamim/open-source-radar/pull/835))
 - [@flaviomartil](https://github.com/flaviomartil): Vietnamese guide, chapter 10, and the finished-checklist highlight on /first-pr/ and the Bengali README ([#838](https://github.com/TanbirRamim/open-source-radar/pull/838), [#845](https://github.com/TanbirRamim/open-source-radar/pull/845), [#846](https://github.com/TanbirRamim/open-source-radar/pull/846))
+- [@kartikbhai23](https://github.com/kartikbhai23): the Vietnamese README ([#849](https://github.com/TanbirRamim/open-source-radar/pull/849))
 - [@AKIB2005](https://github.com/AKIB2005): Serbian guide, chapter 4, and Ukrainian guide, chapter 2 ([#837](https://github.com/TanbirRamim/open-source-radar/pull/837), [#836](https://github.com/TanbirRamim/open-source-radar/pull/836))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
