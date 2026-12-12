@@ -1,6 +1,8 @@
-<div align="center">
+<div align="center" dir="rtl">
 
 # Open Source Radar
+
+اقرأ هذا بلغة: [English](README.md)
 
 **ابحث عن مشكلة مفتوحة المصدر يمكنك البدء بها اليوم، وتعلم كيف تحولها إلى طلب سحب مدمج.**
 
@@ -18,6 +20,12 @@
 
 </div>
 
-جديد هنا؟ ابدأ من [مركز المبتدئين](https://tanbirramim.github.io/open-source-radar/beginner/).
+[![موقع Open Source Radar: مربع بحث، ومرشحات للغة والموضوع والمستوى، وقائمة بالمشكلات المفتوحة للمبتدئين مع قواعد المشاريع مثل CLA أو الإفصاح عن استخدام الذكاء الاصطناعي](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
-[Read the full README in English](README.md)
+<div dir="rtl">
+
+جديد هنا؟ ابدأ من [مركز المبتدئين](https://tanbirramim.github.io/open-source-radar/beginner/). هل تريد أن تعرف كم مشكلة للمبتدئين تبقى متاحة فعلاً؟ راجع [صفحة الإحصاءات](https://tanbirramim.github.io/open-source-radar/stats/).
+
+هذه ترجمة للجزء الأول من الملف README. للتفاصيل الكاملة اقرأ [ملف README باللغة الإنجليزية](README.md).
+
+</div>
