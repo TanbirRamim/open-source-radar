@@ -324,6 +324,7 @@ Maintainers are people with limited time. When you use this list:
 - [@EngAbdalrhman](https://github.com/EngAbdalrhman): Arabic guide, chapter 6 ([#812](https://github.com/TanbirRamim/open-source-radar/pull/812))
 - [@luxiaoyu070](https://github.com/luxiaoyu070): translated release notes links on the beginner pages ([#834](https://github.com/TanbirRamim/open-source-radar/pull/834))
 - [@YJuDeAd](https://github.com/YJuDeAd): the Hindi README ([#835](https://github.com/TanbirRamim/open-source-radar/pull/835))
+- [@flaviomartil](https://github.com/flaviomartil): Vietnamese guide, chapter 10 ([#838](https://github.com/TanbirRamim/open-source-radar/pull/838))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
