@@ -58,4 +58,4 @@ Dobra strategija je da u početku doprineseš manjem, aktivnom projektu. Tamo mo
 - [ ] Pročitan je vodič za doprinos projekta.
 - [ ] Mogu da ga build-ujem i pokrenem na svom računaru ([poglavlje 5](../05-first-pull-request.md) (na engleskom) objašnjava kako).
 
-Nazad: [Podešavanje alata](02-setup.md) · Dalje: [Pronađi issue koji možeš da završiš](../04-find-an-issue.md) (na engleskom)
+Nazad: [Podešavanje alata](02-setup.md) · Dalje: [Pronađi issue koji možeš da završiš](04-find-an-issue.md)
