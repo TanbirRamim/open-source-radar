@@ -2958,6 +2958,15 @@ class GuideChapterNavigationTests(unittest.TestCase):
                         f"Point its row in the table at ]({page.name}) (no ../) so readers find it.\n",
                     )
 
+    def test_translated_links_have_no_stale_english_marker(self):
+        guide_dir = Path(__file__).resolve().parent.parent / "guide"
+        # Once a page is translated, its link drops the ../ and the "(English)" note with it.
+        for page in sorted(guide_dir.glob("*/*.md")):
+            text = page.read_text(encoding="utf-8")
+            for target, note in re.findall(r"\]\((?!\.\./|https?:)([^)#\s]+\.md)\) \(([^)]*)\)", text):
+                with self.subTest(page=f"{page.parent.name}/{page.name}", target=target):
+                    self.fail(f"{target} is translated, drop the ({note}) after its link")
+
     def test_translated_chapters_link_their_own_index(self):
         guide_dir = Path(__file__).resolve().parent.parent / "guide"
         # A translated chapter's "back to the index" line should stay in its language

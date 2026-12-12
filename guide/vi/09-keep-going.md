@@ -56,4 +56,4 @@ Khi tự phát hành một dự án, hãy áp dụng những điều đã giúp 
 
 Quay lại [mục lục hướng dẫn](README.md) · Tìm issue tiếp theo trong [mục lục issue](../../issues/README.md).
 
-Trước: [Review, phản hồi và khi PR bị từ chối](08-reviews.md) · Tiếp theo: [Đọc hiểu codebase](../10-reading-a-codebase.md) (English)
+Trước: [Review, phản hồi và khi PR bị từ chối](08-reviews.md) · Tiếp theo: [Đọc hiểu codebase](10-reading-a-codebase.md)

@@ -15,7 +15,7 @@ Lộ trình thực tế từ “tôi muốn đóng góp” đến “pull reques
 | 7 | [Trao đổi với maintainer](07-communication.md) |
 | 8 | [Review, phản hồi và khi PR bị từ chối](08-reviews.md) |
 | 9 | [Tiếp tục đóng góp](09-keep-going.md) |
-| 10 | [Đọc hiểu codebase](../10-reading-a-codebase.md) (English) |
+| 10 | [Đọc hiểu codebase](10-reading-a-codebase.md) |
 
 Có thể hữu ích với bạn:
 
