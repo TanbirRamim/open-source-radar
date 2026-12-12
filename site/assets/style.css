@@ -776,6 +776,7 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .first-pr-steps li.done strong { text-decoration: line-through; color: var(--ink-soft); }
 .first-pr-progress { display: flex; gap: 1rem; align-items: baseline; color: var(--ink-soft); }
 .first-pr-stuck h2 { font-family: var(--font-display); font-size: var(--step-1); }
+.first-pr-done.all-done { padding: 0.75rem 1rem; border: 1px solid var(--teal); border-radius: 10px; background: var(--surface); }
 
 /* stats tables: scroll sideways on narrow screens instead of widening the page */
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }

@@ -30,9 +30,15 @@ function boot(storage) {
     step.strong = { ...el(id + "-title", "strong"), textContent: id };
     return step;
   });
-  const nodes = { "first-pr-progress": el("p", "p"), "first-pr-count": el("c", "span"), "first-pr-reset": el("r", "button") };
+  const nodes = {
+    "first-pr-progress": el("p", "p"),
+    "first-pr-count": el("c", "span"),
+    "first-pr-reset": el("r", "button"),
+    "first-pr-done": el("first-pr-done", "section"),
+  };
   const document = {
     querySelectorAll: () => steps,
+    querySelector: (selector) => (selector === ".first-pr-done" ? nodes["first-pr-done"] : null),
     getElementById: (id) => nodes[id],
     createElement: () => { const b = el("box", "input"); b.checked = false; return b; },
   };
@@ -72,6 +78,28 @@ test("ticking a step is remembered across visits and reset clears it", () => {
   page.nodes["first-pr-reset"].fire("click");
   assert.equal(storage.data["radar-first-pr-done"], "[]");
   assert.equal(page.box(0).checked, false);
+});
+
+test("the share row is highlighted only when every step is checked", () => {
+  const page = boot(memoryStorage());
+  const finished = page.nodes["first-pr-done"];
+  assert.equal(finished.classList.contains("all-done"), false);
+
+  page.steps.forEach((_, i) => {
+    page.box(i).checked = true;
+    page.box(i).fire("change");
+  });
+  assert.ok(finished.classList.contains("all-done"));
+
+  page.box(3).checked = false;
+  page.box(3).fire("change");
+  assert.equal(finished.classList.contains("all-done"), false);
+
+  page.steps.forEach((_, i) => {
+    page.box(i).checked = true;
+    page.box(i).fire("change");
+  });
+  assert.ok(finished.classList.contains("all-done"));
 });
 
 test("broken or blocked storage doesn't break the page", () => {

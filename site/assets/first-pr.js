@@ -7,6 +7,7 @@
   const progress = document.getElementById("first-pr-progress");
   const count = document.getElementById("first-pr-count");
   const reset = document.getElementById("first-pr-reset");
+  const finished = document.querySelector(".first-pr-done");
   if (!steps.length || !progress) return;
 
   function load() {
@@ -52,6 +53,7 @@
     });
     count.textContent = t("firstPr.progress", { done: n, total: steps.length, n });
     reset.hidden = n === 0;
+    finished?.classList.toggle("all-done", n === steps.length);
   }
 
   reset.textContent = t("firstPr.reset");
