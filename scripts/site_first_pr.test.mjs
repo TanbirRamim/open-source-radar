@@ -102,6 +102,21 @@ test("the share row is highlighted only when every step is checked", () => {
   assert.ok(finished.classList.contains("all-done"));
 });
 
+test("a returning visitor who finished sees the highlight right away, and reset drops it", () => {
+  assert.match(html, /<section class="first-pr-done">/);
+  const storage = memoryStorage();
+  let page = boot(storage);
+  page.steps.forEach((_, i) => {
+    page.box(i).checked = true;
+    page.box(i).fire("change");
+  });
+
+  page = boot(storage);
+  assert.ok(page.nodes["first-pr-done"].classList.contains("all-done"));
+  page.nodes["first-pr-reset"].fire("click");
+  assert.equal(page.nodes["first-pr-done"].classList.contains("all-done"), false);
+});
+
 test("broken or blocked storage doesn't break the page", () => {
   const page = boot({ getItem: () => "{not json", setItem: () => { throw new Error("quota"); } });
   page.box(1).checked = true;
