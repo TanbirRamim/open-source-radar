@@ -2,7 +2,7 @@
 
 # Open Source Radar
 
-Read this in: [हिंदी](README.hi.md)
+Read this in: [हिंदी](README.hi.md) · [Português (Brasil)](README.pt-BR.md)
 
 **Find an open source issue you can start today, and learn how to turn it into a merged pull request.**
 
