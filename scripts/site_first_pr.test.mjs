@@ -108,3 +108,17 @@ test("theme-color tags match the home page so the bar color can't drift", () => 
   assert.ok(expected.some((tag) => tag.includes("prefers-color-scheme: dark")));
   assert.deepEqual(themeColors(html), expected);
 });
+
+test("first PR page offers user-initiated share links", () => {
+  const page = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
+  const i18nSrc = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const share = page.match(/<p class="first-pr-share"[\s\S]*?<\/p>/);
+  assert.ok(share, "share row exists");
+  for (const host of ["bsky.app/intent/compose?text=", "mastodonshare.com/?text=", "x.com/intent/post?text=", "linkedin.com/sharing/share-offsite/?url="]) {
+    assert.ok(share[0].includes(host), host);
+  }
+  assert.ok(share[0].includes(encodeURIComponent("https://tanbirramim.github.io/open-source-radar/")));
+  assert.doesNotMatch(share[0], /<script|onclick/);
+  // Same locales that translate the rest of the page.
+  assert.equal([...i18nSrc.matchAll(/"firstPr\.shareLabel": "/g)].length, [...i18nSrc.matchAll(/"firstPr\.title": "/g)].length);
+});
