@@ -2958,6 +2958,21 @@ class GuideChapterNavigationTests(unittest.TestCase):
                         f"Point its row in the table at ]({page.name}) (no ../) so readers find it.\n",
                     )
 
+    def test_translated_chapters_link_to_the_next_chapter_number(self):
+        guide_dir = Path(__file__).resolve().parent.parent / "guide"
+        # The nav line of a translated chapter should point at chapter N+1 (local or ../ English),
+        # and the last chapter should only go back to the index.
+        last = max(int(p.name[:2]) for p in guide_dir.glob("[0-9][0-9]-*.md"))
+        for chapter in sorted(guide_dir.glob("*/[0-9][0-9]-*.md")):
+            lines = [line for line in chapter.read_text(encoding="utf-8").splitlines() if line.strip()]
+            number = int(chapter.name[:2])
+            targets = [int(t) for t in re.findall(r"\]\((?:\.\./)?([0-9][0-9])-[\w-]+\.md\)", lines[-1])]
+            with self.subTest(chapter=f"{chapter.parent.name}/{chapter.name}"):
+                if number == last:
+                    self.assertTrue(all(t < number for t in targets), "the last chapter has no next link")
+                else:
+                    self.assertIn(number + 1, targets, f"the last line should link to chapter {number + 1:02d}")
+
     def test_translated_links_have_no_stale_english_marker(self):
         guide_dir = Path(__file__).resolve().parent.parent / "guide"
         # Once a page is translated, its link drops the ../ and the "(English)" note with it.
