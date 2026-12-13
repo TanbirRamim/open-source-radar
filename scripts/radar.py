@@ -1385,6 +1385,13 @@ def render(config: dict[str, Any]) -> None:
         stats=stats,
         stats_months=stats_months,
     )
+    render_llms_txt(
+        {slug: language for language, slug in languages.items() if slug in page_slugs},
+        {slug: config["topics"][slug]["title"] for slug in topic_page_slugs},
+        len(issues),
+        len(repositories),
+        generated_at,
+    )
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
 
 
@@ -2406,6 +2413,62 @@ def render_sitemap(
     (path.parent / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8"
     )
+
+
+def render_llms_txt(
+    language_pages: dict[str, str],
+    topic_pages: dict[str, str],
+    issue_count: int,
+    repo_count: int,
+    generated_at: str,
+) -> None:
+    """Write site/llms.txt: a short markdown summary that AI assistants and crawlers can read and cite.
+
+    Follows the llms.txt proposal (https://llmstxt.org/): a title, a one-line summary, then
+    link lists. Only beginner pages that exist this run are listed, so no link 404s.
+    """
+    lines = [
+        "# Open Source Radar",
+        "",
+        "> A free, twice-daily list of unclaimed beginner-friendly issues from active open source"
+        " projects on GitHub, searchable by language and topic, plus a step-by-step guide to a first pull request.",
+        "",
+        f"Last updated {generated_at[:16].replace('T', ' ')} UTC: {issue_count} open issues"
+        f" from {repo_count} projects.",
+        "",
+        "An issue counts as unclaimed only if nobody is assigned, no open or merged pull request is linked to it,"
+        " nobody asked to take it in a comment in the last 21 days, and it is not locked."
+        " Claimed or closed issues drop out on the next refresh.",
+        "",
+        "## Main pages",
+        "",
+        f"- [Search all issues]({SITE_URL}): filter by language, topic and difficulty",
+        f"- [Beginner issues hub]({SITE_URL}beginner/): every language and topic page",
+        f"- [Your first pull request]({SITE_URL}first-pr/): step-by-step walkthrough",
+        f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
+        "- [Source code and guide](https://github.com/TanbirRamim/open-source-radar)",
+        "",
+        "## Data",
+        "",
+        f"- [issues.json]({SITE_URL}data/issues.json): the full dataset behind the site, free to use;"
+        " please cache it and link back",
+        "- [Data format](https://github.com/TanbirRamim/open-source-radar/blob/main/docs/data.md)",
+    ]
+    if language_pages:
+        lines += ["", "## Beginner issues by language", ""]
+        lines += [
+            f"- [{name}]({SITE_URL}beginner/{slug}/)"
+            for slug, name in sorted(language_pages.items(), key=lambda item: item[1].lower())
+        ]
+    if topic_pages:
+        lines += ["", "## Beginner issues by topic", ""]
+        lines += [
+            f"- [{title}]({SITE_URL}beginner/topic/{slug}/)"
+            for slug, title in sorted(topic_pages.items(), key=lambda item: item[1].lower())
+        ]
+    path = ROOT / "site" / "llms.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def render_projects(

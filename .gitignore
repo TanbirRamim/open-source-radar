@@ -8,5 +8,6 @@ site/data/
 site/feeds/
 site/sitemap.xml
 site/robots.txt
+site/llms.txt
 site/beginner/
 site/stats/

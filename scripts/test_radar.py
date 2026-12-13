@@ -3176,6 +3176,26 @@ class SitemapTests(unittest.TestCase):
         )
         self.assertEqual({el.text for el in root.findall("s:url/s:lastmod", ns)}, {"2026-11-06"})
 
+    def test_writes_llms_txt_with_pages_and_data_url(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt(
+                {"python": "Python", "cpp": "C++"}, {"web": "Web development"}, 120, 40, "2026-12-13T08:30:00Z"
+            )
+            text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Open Source Radar\n\n> "))
+        self.assertIn("Last updated 2026-12-13 08:30 UTC: 120 open issues from 40 projects.", text)
+        self.assertIn("https://tanbirramim.github.io/open-source-radar/data/issues.json", text)
+        self.assertIn("- [C++](https://tanbirramim.github.io/open-source-radar/beginner/cpp/)", text)
+        self.assertLess(text.index("[C++]"), text.index("[Python]"))
+        self.assertIn("- [Web development](https://tanbirramim.github.io/open-source-radar/beginner/topic/web/)", text)
+        self.assertIn("unclaimed only if nobody is assigned", text)
+
+    def test_llms_txt_skips_empty_page_sections(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z")
+            text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        self.assertNotIn("## Beginner issues by", text)
+
     def test_writes_robots_txt_pointing_at_the_sitemap(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_sitemap([], "2026-11-06T10:00:00Z")

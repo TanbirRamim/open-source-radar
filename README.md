@@ -130,6 +130,8 @@ curl -s https://tanbirramim.github.io/open-source-radar/data/issues.json | jq '.
 
 The format, with examples, is documented in [docs/data.md](docs/data.md).
 
+AI assistants and crawlers can start from [llms.txt](https://tanbirramim.github.io/open-source-radar/llms.txt), a short plain-text summary of the site with links to every beginner page and the data file.
+
 Prefer a feed reader? Every language has an RSS feed of its 50 newest beginner issues, for example [Python](https://tanbirramim.github.io/open-source-radar/feeds/python.xml). All feeds are listed on the [feed index](https://tanbirramim.github.io/open-source-radar/feeds/index.html).
 
 ## Contributing
