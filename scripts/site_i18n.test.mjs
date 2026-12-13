@@ -53,7 +53,7 @@ const dynamicKeys = [
   "badge.aiDisclose", "badge.aiPolicy", "badge.aiRestricted", "badge.closedPr", "badge.dco",
   "badge.guide", "empty.drop", "feed.language", "feed.quickstart", "feed.topic", "footer.updated", "hidden.announcement", "issue.beginner", "issue.comments",
   "issue.helpWanted", "issue.maintainerReplied", "issue.maintainerRepliedTitle", "issue.moreLabels",
-  "issue.oneComment", "issue.onlyAria", "issue.unhideAria", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
+  "issue.oneComment", "hidden.unhidden", "issue.onlyAria", "issue.unhideAria", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
   "pick.quiet", "pick.stalls", "issue.searchLabel", "load.error", "more", "query.copied",
   "repo.forks", "repo.guide", "repo.openMany", "repo.openOne", "repo.showAll", "repo.stars",
   "summary.match", "summary.matchProject", "time.days", "time.months", "time.openedPrefix", "time.pushedPrefix", "time.today",
@@ -177,7 +177,7 @@ test("unavailable storage falls back to browser languages", () => {
     getItem() {
       throw new Error("storage unavailable");
     },
-    setItem() { },
+    setItem() {},
   };
 
   assert.equal(

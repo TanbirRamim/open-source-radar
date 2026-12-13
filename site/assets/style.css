@@ -452,6 +452,7 @@ a:hover { text-decoration-thickness: 2px; }
   /* Some titles are 180-250 chars (pasted error paths); cap them at three
      lines so one issue can't eat the screen. Full text is in the tooltip. */
   display: -webkit-box;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -658,6 +659,9 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 .save-issue[aria-pressed="true"] { color: var(--teal); }
 .hidden-repos { margin: -0.25rem 0 0.75rem; color: var(--ink-soft); font-size: 0.9rem; }
 .hidden-repos-list {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -676,7 +680,7 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
   max-width: 100%;
 }
 
-.hidden-repo-chip span {
+.hidden-repo-chip > span {
   min-width: 0;
 }
 
@@ -694,6 +698,12 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 
 .hidden-repo-unhide:hover {
   color: var(--ink);
+}
+
+.hidden-repo-unhide:focus-visible {
+  outline: 2px solid var(--teal-strong);
+  outline-offset: 1px;
+  border-radius: 999px;
 }
 .repo-card {
   margin: 1rem 0 0;

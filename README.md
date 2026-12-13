@@ -329,6 +329,7 @@ Maintainers are people with limited time. When you use this list:
 - [@flaviomartil](https://github.com/flaviomartil): Vietnamese guide, chapter 10, the finished-checklist highlight on /first-pr/, the Bengali, Brazilian Portuguese and Spanish READMEs, the "Can I use the data?" FAQ, the stats page in llms.txt ([#838](https://github.com/TanbirRamim/open-source-radar/pull/838), [#845](https://github.com/TanbirRamim/open-source-radar/pull/845), [#846](https://github.com/TanbirRamim/open-source-radar/pull/846), [#847](https://github.com/TanbirRamim/open-source-radar/pull/847), [#848](https://github.com/TanbirRamim/open-source-radar/pull/848), [#861](https://github.com/TanbirRamim/open-source-radar/pull/861), [#859](https://github.com/TanbirRamim/open-source-radar/pull/859))
 - [@kartikbhai23](https://github.com/kartikbhai23): the Vietnamese and Arabic READMEs ([#849](https://github.com/TanbirRamim/open-source-radar/pull/849), [#851](https://github.com/TanbirRamim/open-source-radar/pull/851))
 - [@AKIB2005](https://github.com/AKIB2005): Serbian guide, chapter 4, and Ukrainian guide, chapter 2 ([#837](https://github.com/TanbirRamim/open-source-radar/pull/837), [#836](https://github.com/TanbirRamim/open-source-radar/pull/836))
+- [@Prachi-Sharnagat](https://github.com/Prachi-Sharnagat): the list of hidden projects with a button to unhide each one ([#862](https://github.com/TanbirRamim/open-source-radar/pull/862))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 

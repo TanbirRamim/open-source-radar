@@ -57,7 +57,7 @@ test("the filter skips hidden projects unless that project is picked", () => {
 
 test("each card has a hide button and the page has a way back", () => {
   assert.match(html, /class="link-button hide-repo" data-i18n="issue.hideProject"/);
-  assert.match(html, /<p class="hidden-repos" id="hidden-repos" hidden>/);
+  assert.match(html, /<div class="hidden-repos" id="hidden-repos" hidden>/);
   assert.match(html, /id="hidden-repos-show" data-i18n="hidden.show"/);
   assert.match(app, /hideRepo\.addEventListener\("click", \(\) => hideProject\(issue\)\)/);
 });
@@ -157,143 +157,102 @@ test("hiding a card that left the current results still hides the project", () =
   assert.equal(hideStatus.textContent, "team/gone hidden.");
 });
 
-function hiddenReposFixture(names) {
-  const start = app.indexOf("function renderHiddenRepos(names)");
-  const end = app.indexOf("function setHidden(next)", start);
+function element(tag) {
+  return {
+    tag,
+    children: [],
+    attributes: {},
+    append(...kids) { this.children.push(...kids); },
+    replaceChildren() { this.children = []; },
+    setAttribute(key, value) { this.attributes[key] = value; },
+    addEventListener(type, handler) { this[type] = handler; },
+    querySelector(selector) {
+      assert.equal(selector, "button");
+      return this.children[0]?.children[1] ?? null;
+    },
+    focus() { focused.push(this.id ?? this.attributes["aria-label"]); },
+  };
+}
+let focused = [];
 
-  assert.ok(start !== -1, "hidden project renderer is present");
-  assert.ok(end > start, "renderer ending is present");
-
-  const block = app.slice(start, end).trim();
-
-  assert.ok(block, "hidden project renderer is present");
-
-  function createElement(tag) {
-    return {
-      tag,
-      children: [],
-      attributes: {},
-
-      append(...children) {
-        this.children.push(...children);
-      },
-
-      replaceChildren() {
-        this.children = [];
-      },
-
-      setAttribute(key, value) {
-        this.attributes[key] = value;
-      },
-
-      addEventListener(type, handler) {
-        this[type] = handler;
-      },
-
-      querySelector() {
-        return this.children[0]?.children[1];
-      },
-
-      focus() {},
-    };
-  }
-
-  const hiddenReposList = createElement("span");
-
+// Runs the real renderHiddenRepos/unhideProject/setHidden with saveHidden and a stub
+// applyFilters that redraws the list the way the page does.
+function hiddenListFixture(names) {
+  focused = [];
+  const { saveHidden } = loadHelpers();
+  const start = app.indexOf("  function renderHiddenRepos(names)");
+  const end = app.indexOf("  function hideProject(issue)", start);
+  assert.ok(start !== -1 && end > start, "hidden project list code is present");
+  const storage = memoryStorage();
+  const hiddenReposList = element("ul");
+  const results = Object.assign(element("section"), { id: "results" });
   const context = {
     hiddenReposList,
-    hiddenRepos: new Set(names),
-
-    document: {
-      createElement,
-      getElementById: () => createElement("div"),
-    },
-
-    t(key, { name }) {
-      assert.equal(key, "issue.unhideAria");
-      return `Show ${name} again`;
-    },
-
-    setHidden(next) {
-      context.hiddenRepos = next;
-      context.renderHiddenRepos([...next]);
-    },
+    hideStatus: { textContent: "" },
+    saveHidden,
+    siteStorage: () => storage,
+    renderStart() {},
+    document: { createElement: element, getElementById: (id) => (assert.equal(id, "results"), results) },
+    t: (key, { name }) => `${key}:${name}`,
+    applyFilters() { context.renderHiddenRepos([...context.hiddenRepos]); },
   };
-
-  vm.runInNewContext(block, context);
-
-  return context;
+  vm.runInNewContext(
+    `let hiddenRepos = new Set(${JSON.stringify(names)});\n${app.slice(start, end)}\n` +
+      "this.renderHiddenRepos = renderHiddenRepos; Object.defineProperty(this, 'hiddenRepos', { get: () => hiddenRepos });",
+    context,
+  );
+  saveHidden(storage, context.hiddenRepos);
+  context.renderHiddenRepos(names);
+  return { context, storage, list: hiddenReposList };
 }
 
-test("hidden project names are displayed", () => {
-  const context = hiddenReposFixture([
-    "facebook/react",
-    "microsoft/vscode",
-  ]);
+const chipNames = (list) => list.children.map((chip) => chip.children[0].textContent);
 
-  context.renderHiddenRepos([...context.hiddenRepos]);
-
-  const chips = context.hiddenReposList.children;
-
-  assert.equal(chips.length, 2);
-  assert.equal(chips[0].children[0].textContent, "facebook/react");
-  assert.equal(chips[1].children[0].textContent, "microsoft/vscode");
-});
-
-test("unhiding one project preserves other hidden projects", () => {
-  const context = hiddenReposFixture([
-    "facebook/react",
-    "microsoft/vscode",
-  ]);
-
-  context.renderHiddenRepos([...context.hiddenRepos]);
-
-  const button =
-    context.hiddenReposList.children[0].children[1];
-
-  button.click();
-
-  assert.deepEqual(
-    [...context.hiddenRepos],
-    ["microsoft/vscode"]
-  );
-
-  assert.equal(context.hiddenReposList.children.length, 1);
-});
-
-test("each unhide button has an accessible project name", () => {
-  const context = hiddenReposFixture(["facebook/react"]);
-
-  context.renderHiddenRepos([...context.hiddenRepos]);
-
-  const button =
-    context.hiddenReposList.children[0].children[1];
-
-  assert.equal(
-    button.attributes["aria-label"],
-    "Show facebook/react again"
-  );
-
-  assert.equal(button.textContent, "×");
+test("hidden projects are listed as sorted list items with labelled buttons", () => {
+  const { list } = hiddenListFixture(["zed/b", "acme/a"]);
+  assert.deepEqual(chipNames(list), ["acme/a", "zed/b"]);
+  assert.ok(list.children.every((chip) => chip.tag === "li"));
+  const button = list.children[0].children[1];
+  assert.equal(button.tag, "button");
   assert.equal(button.type, "button");
+  assert.equal(button.attributes["aria-label"], "issue.unhideAria:acme/a");
 });
 
-test("rendering hidden projects twice does not duplicate chips", () => {
-  const context = hiddenReposFixture(["facebook/react"]);
-
-  context.renderHiddenRepos([...context.hiddenRepos]);
-  context.renderHiddenRepos([...context.hiddenRepos]);
-
-  assert.equal(context.hiddenReposList.children.length, 1);
+test("the hidden list is a labelled list inside the note", () => {
+  assert.match(html, /<ul id="hidden-repos-list" class="hidden-repos-list" role="list" aria-labelledby="hidden-repos-text"><\/ul><\/div>/);
 });
 
-test("unhiding the last project clears the hidden list", () => {
-  const context = hiddenReposFixture(["facebook/react"]);
+test("unhiding one project updates storage, the list, focus and the announcement", () => {
+  const { context, storage, list } = hiddenListFixture(["acme/a", "zed/b", "mid/c"]);
+  list.children[0].children[1].click();
+  assert.deepEqual([...context.hiddenRepos].sort(), ["mid/c", "zed/b"]);
+  assert.equal(storage.items["radar-hidden-repos"], '["mid/c","zed/b"]');
+  assert.deepEqual(chipNames(list), ["mid/c", "zed/b"]);
+  assert.deepEqual(focused, ["issue.unhideAria:mid/c"]);
+  assert.equal(context.hideStatus.textContent, "hidden.unhidden:acme/a");
+});
 
-  context.renderHiddenRepos([...context.hiddenRepos]);
-
-  context.hiddenReposList.children[0].children[1].click();
-
+test("unhiding the last project clears storage and moves focus to the results", () => {
+  const { context, storage, list } = hiddenListFixture(["acme/a"]);
+  list.children[0].children[1].click();
   assert.equal(context.hiddenRepos.size, 0);
-  assert.equal(context.hiddenReposList.children.length, 0);
+  assert.equal("radar-hidden-repos" in storage.items, false);
+  assert.equal(list.children.length, 0);
+  assert.deepEqual(focused, ["results"]);
+});
+
+test("re-rendering the hidden list does not duplicate items", () => {
+  const { context, list } = hiddenListFixture(["acme/a"]);
+  context.renderHiddenRepos(["acme/a"]);
+  assert.equal(list.children.length, 1);
+});
+
+test("every locale translates the unhide label and announcement", () => {
+  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  for (const key of ["issue.unhideAria", "hidden.unhidden"]) {
+    const values = [...i18n.matchAll(new RegExp(`"${key.replace(".", "\\.")}": "([^"]*)"`, "g"))].map((m) => m[1]);
+    assert.equal(values.length, 17, key);
+    assert.equal(new Set(values).size, 17, `${key} has an untranslated locale`);
+    assert.ok(values.every((v) => v.includes("{name}")), key);
+  }
 });
