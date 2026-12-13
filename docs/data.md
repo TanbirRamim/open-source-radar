@@ -106,6 +106,10 @@ Every language and topic has an RSS feed of beginner issues, so you can follow n
 - One language: `https://tanbirramim.github.io/open-source-radar/feeds/<slug>.xml`, for example [python.xml](https://tanbirramim.github.io/open-source-radar/feeds/python.xml). The slugs are in `language_slugs` in `issues.json` (`cpp`, `csharp`, `go`, ...).
 - One topic: `https://tanbirramim.github.io/open-source-radar/feeds/topics/<slug>.xml`, for example [ai-ml.xml](https://tanbirramim.github.io/open-source-radar/feeds/topics/ai-ml.xml). The slugs are in `topic_feed_slugs`.
 
+## llms.txt
+
+[llms.txt](https://tanbirramim.github.io/open-source-radar/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the beginner pages by language and topic, and the data file above. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
+
 ## Python example
 
 Standard library only. It downloads `issues.json`, looks up each issue's repository language and prints the five newest beginner issues for one language.
