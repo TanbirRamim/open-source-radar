@@ -3196,6 +3196,18 @@ class SitemapTests(unittest.TestCase):
             text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertNotIn("## Beginner issues by", text)
 
+    def test_llms_txt_lists_stats_page_only_when_stats_exist(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", stats=True)
+            with_stats = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z")
+            without_stats = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn(f"- [Stats]({radar.SITE_URL}stats/):", with_stats)
+        self.assertIn(f"- [stats.json]({radar.SITE_URL}stats/stats.json):", with_stats)
+        self.assertLess(with_stats.index("## Main pages"), with_stats.index("- [Stats]"))
+        self.assertLess(with_stats.index("## Data"), with_stats.index("- [stats.json]"))
+        self.assertNotIn("stats/", without_stats)
+
     def test_writes_robots_txt_pointing_at_the_sitemap(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_sitemap([], "2026-11-06T10:00:00Z")
