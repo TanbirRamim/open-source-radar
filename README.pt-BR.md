@@ -4,7 +4,7 @@
 
 Leia isto em: [English](README.md)
 
-**Encontre uma issue de código aberto que você possa começar hoje e aprenda a transformá-la em um pull request aceito.**
+**Encontre uma issue de código aberto que você possa começar hoje e aprenda a transformá-la em um pull request mesclado (merged).**
 
 Issues abertas, não reivindicadas e amigáveis para iniciantes, de projetos de código aberto ativos, organizadas por linguagem e tópico e atualizadas a cada 12 horas, além de um guia de contribuição completo e prático.
 

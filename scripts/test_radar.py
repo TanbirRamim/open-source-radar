@@ -4398,6 +4398,18 @@ class ReadmeFactsTests(unittest.TestCase):
                 rel = target.split("#", 1)[0]
                 self.assertTrue((root / rel).exists(), f"{path.name} links to missing {target}")
 
+    def test_translated_readmes_point_at_their_own_guide(self):
+        # README.<lang>.md should send readers to guide/<lang>/ when that translation exists.
+        root = Path(__file__).resolve().parent.parent
+        for path in sorted(root.glob("README.*.md")):
+            lang = path.name[len("README.") : -len(".md")]
+            if (root / "guide" / lang / "README.md").exists():
+                self.assertIn(
+                    f"](guide/{lang}/README.md)",
+                    path.read_text(encoding="utf-8"),
+                    f"{path.name} should link guide/{lang}/README.md, not the English guide",
+                )
+
 
 class RadarStarLinkTests(unittest.TestCase):
     ISSUE = MappingProxyType(
