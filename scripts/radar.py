@@ -1391,6 +1391,7 @@ def render(config: dict[str, Any]) -> None:
         len(issues),
         len(repositories),
         generated_at,
+        stats=stats,
     )
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
 
@@ -2421,6 +2422,8 @@ def render_llms_txt(
     issue_count: int,
     repo_count: int,
     generated_at: str,
+    *,
+    stats: bool = False,
 ) -> None:
     """Write site/llms.txt: a short markdown summary that AI assistants and crawlers can read and cite.
 
@@ -2446,6 +2449,10 @@ def render_llms_txt(
         f"- [Beginner issues hub]({SITE_URL}beginner/): every language and topic page",
         f"- [Your first pull request]({SITE_URL}first-pr/): step-by-step walkthrough",
         f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
+    ]
+    if stats:
+        lines.append(f"- [Stats]({SITE_URL}stats/): beginner issues by language and age, plus welcoming projects")
+    lines += [
         "- [Source code and guide](https://github.com/TanbirRamim/open-source-radar)",
         "",
         "## Data",
