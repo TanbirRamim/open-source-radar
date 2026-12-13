@@ -156,3 +156,144 @@ test("hiding a card that left the current results still hides the project", () =
   assert.deepEqual(focused, ["results"]);
   assert.equal(hideStatus.textContent, "team/gone hidden.");
 });
+
+function hiddenReposFixture(names) {
+  const start = app.indexOf("function renderHiddenRepos(names)");
+  const end = app.indexOf("function setHidden(next)", start);
+
+  assert.ok(start !== -1, "hidden project renderer is present");
+  assert.ok(end > start, "renderer ending is present");
+
+  const block = app.slice(start, end).trim();
+
+  assert.ok(block, "hidden project renderer is present");
+
+  function createElement(tag) {
+    return {
+      tag,
+      children: [],
+      attributes: {},
+
+      append(...children) {
+        this.children.push(...children);
+      },
+
+      replaceChildren() {
+        this.children = [];
+      },
+
+      setAttribute(key, value) {
+        this.attributes[key] = value;
+      },
+
+      addEventListener(type, handler) {
+        this[type] = handler;
+      },
+
+      querySelector() {
+        return this.children[0]?.children[1];
+      },
+
+      focus() {},
+    };
+  }
+
+  const hiddenReposList = createElement("span");
+
+  const context = {
+    hiddenReposList,
+    hiddenRepos: new Set(names),
+
+    document: {
+      createElement,
+      getElementById: () => createElement("div"),
+    },
+
+    t(key, { name }) {
+      assert.equal(key, "issue.unhideAria");
+      return `Show ${name} again`;
+    },
+
+    setHidden(next) {
+      context.hiddenRepos = next;
+      context.renderHiddenRepos([...next]);
+    },
+  };
+
+  vm.runInNewContext(block, context);
+
+  return context;
+}
+
+test("hidden project names are displayed", () => {
+  const context = hiddenReposFixture([
+    "facebook/react",
+    "microsoft/vscode",
+  ]);
+
+  context.renderHiddenRepos([...context.hiddenRepos]);
+
+  const chips = context.hiddenReposList.children;
+
+  assert.equal(chips.length, 2);
+  assert.equal(chips[0].children[0].textContent, "facebook/react");
+  assert.equal(chips[1].children[0].textContent, "microsoft/vscode");
+});
+
+test("unhiding one project preserves other hidden projects", () => {
+  const context = hiddenReposFixture([
+    "facebook/react",
+    "microsoft/vscode",
+  ]);
+
+  context.renderHiddenRepos([...context.hiddenRepos]);
+
+  const button =
+    context.hiddenReposList.children[0].children[1];
+
+  button.click();
+
+  assert.deepEqual(
+    [...context.hiddenRepos],
+    ["microsoft/vscode"]
+  );
+
+  assert.equal(context.hiddenReposList.children.length, 1);
+});
+
+test("each unhide button has an accessible project name", () => {
+  const context = hiddenReposFixture(["facebook/react"]);
+
+  context.renderHiddenRepos([...context.hiddenRepos]);
+
+  const button =
+    context.hiddenReposList.children[0].children[1];
+
+  assert.equal(
+    button.attributes["aria-label"],
+    "Show facebook/react again"
+  );
+
+  assert.equal(button.textContent, "×");
+  assert.equal(button.type, "button");
+});
+
+test("rendering hidden projects twice does not duplicate chips", () => {
+  const context = hiddenReposFixture(["facebook/react"]);
+
+  context.renderHiddenRepos([...context.hiddenRepos]);
+  context.renderHiddenRepos([...context.hiddenRepos]);
+
+  assert.equal(context.hiddenReposList.children.length, 1);
+});
+
+test("unhiding the last project clears the hidden list", () => {
+  const context = hiddenReposFixture(["facebook/react"]);
+
+  context.renderHiddenRepos([...context.hiddenRepos]);
+
+  context.hiddenReposList.children[0].children[1].click();
+
+  assert.equal(context.hiddenRepos.size, 0);
+  assert.equal(context.hiddenReposList.children.length, 0);
+});

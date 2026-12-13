@@ -59,6 +59,7 @@
   const hiddenReposNote = document.getElementById("hidden-repos");
   const hideStatus = document.getElementById("hide-status");
   const hiddenReposText = document.getElementById("hidden-repos-text");
+  const hiddenReposList = document.getElementById("hidden-repos-list");
   const savedUnlistedNote = document.getElementById("saved-unlisted");
   const savedUnlistedText = document.getElementById("saved-unlisted-text");
 
@@ -518,9 +519,19 @@
       topicFeedLink.textContent = t("feed.topic", { name: topicTitle(values.topic) });
     }
     // Only count hidden projects that still have issues in this data, so the note never says "3" for nothing.
-    const hiddenCount = values.repo ? 0 : [...hiddenRepos].filter((name) => data.repositories[name]).length;
+    const hiddenNames = values.repo
+    ? []
+    : [...hiddenRepos].filter((name) => data.repositories[name]);
+
+    const hiddenCount = hiddenNames.length;
+
     hiddenReposNote.hidden = hiddenCount === 0;
-    if (hiddenCount) hiddenReposText.textContent = t("hidden.count", { n: hiddenCount });
+
+    if (hiddenCount) {
+      hiddenReposText.textContent = t("hidden.count", { n: hiddenCount });
+    }
+
+    renderHiddenRepos(hiddenNames);
     const staleUrls = values.signal === "saved" ? staleSaved(savedIssues, data.issues) : [];
     savedUnlistedNote.hidden = staleUrls.length === 0;
     if (staleUrls.length) savedUnlistedText.textContent = t("saved.unlisted", { n: staleUrls.length });
@@ -657,7 +668,39 @@
     if (starNudge && starNudge.hidden && claimStarNudge(siteStorage())) starNudge.hidden = false;
   }
   document.getElementById("star-nudge-dismiss")?.addEventListener("click", () => { starNudge.hidden = true; });
+  function renderHiddenRepos(names) {
+  hiddenReposList.replaceChildren();
 
+  for (const name of names) {
+    const chip = document.createElement("span");
+    chip.className = "hidden-repo-chip";
+
+    const label = document.createElement("span");
+    label.textContent = name;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "hidden-repo-unhide";
+    button.textContent = "×";
+
+    button.setAttribute(
+      "aria-label",
+      t("issue.unhideAria", { name })
+    );
+
+    button.addEventListener("click", () => {
+      setHidden(
+        new Set([...hiddenRepos].filter((repo) => repo !== name))
+      );
+
+      const nextButton = hiddenReposList.querySelector("button");
+      (nextButton ?? document.getElementById("results")).focus();
+    });
+
+    chip.append(label, button);
+    hiddenReposList.append(chip);
+  }
+}
   function setHidden(next) {
     hideStatus.textContent = "";
     hiddenRepos = next;
