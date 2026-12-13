@@ -2461,6 +2461,8 @@ def render_llms_txt(
         " please cache it and link back",
         "- [Data format](https://github.com/TanbirRamim/open-source-radar/blob/main/docs/data.md)",
     ]
+    if stats:
+        lines.append(f"- [stats.json]({SITE_URL}stats/stats.json): the numbers behind the stats page")
     if language_pages:
         lines += ["", "## Beginner issues by language", ""]
         lines += [
