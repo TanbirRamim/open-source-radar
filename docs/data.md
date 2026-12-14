@@ -108,7 +108,7 @@ Every language and topic has an RSS feed of beginner issues, so you can follow n
 
 ## llms.txt
 
-[llms.txt](https://tanbirramim.github.io/open-source-radar/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the beginner pages by language and topic, and the data file above. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
+[llms.txt](https://tanbirramim.github.io/open-source-radar/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
 
 ## Python example
 
