@@ -2,7 +2,7 @@
 
 # Open Source Radar
 
-Lies dies auf: [English](README.md)
+Auch verfügbar auf: [English](README.md)
 
 **Finde ein Open-Source-Issue, mit dem du heute starten kannst, und lerne, wie daraus ein gemergter Pull Request wird.**
 
@@ -22,4 +22,4 @@ Hilfreich? Ein Stern hilft anderen Einsteigern, den Radar zu finden.
 
 Neu hier? Starte mit dem [Einsteigerbereich](https://tanbirramim.github.io/open-source-radar/beginner/). Neugierig, wie viele Einsteiger-Issues tatsächlich frei bleiben? Sieh dir die [Statistikseite](https://tanbirramim.github.io/open-source-radar/stats/) an.
 
-Dies ist eine Übersetzung des Anfangsteils der README. Den vollständigen Inhalt findest du in der [englischen README](README.md).
+Dies ist eine Übersetzung des Anfangsteils der README. Den vollständigen Inhalt findest du in der [englischen README](README.md). Die Website stellt sich automatisch auf Deutsch um, wenn dein Browser auf Deutsch eingestellt ist.
