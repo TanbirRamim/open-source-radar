@@ -29,6 +29,13 @@
     return health?.kind === "merges" && health.hours <= 72;
   }
 
+  // Median hours to merge an outside PR, for the "Fastest to merge outside PRs" sort.
+  // Infinity when mergeHealth can't tell, so those projects sort last instead of first.
+  function mergeSpeed(repo) {
+    const health = repo ? mergeHealth(repo) : null;
+    return health?.kind === "merges" ? health.hours : Infinity;
+  }
+
   // Signals, best first. Each is { key, tone: "good" | "warn" | "neutral", values }.
   // Docs work (README fixes, missing examples, typos) is a gentle first PR, especially for people
   // still learning the language. Matches "documentation", "docs", "kind/documentation" and similar.
@@ -106,7 +113,7 @@
     return keep.concat(stalled);
   }
 
-  const api = { mergesFast, isDocsIssue, signals, score, bestBets, mergeHealth, demoteStalled };
+  const api = { mergesFast, mergeSpeed, isDocsIssue, signals, score, bestBets, mergeHealth, demoteStalled };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();

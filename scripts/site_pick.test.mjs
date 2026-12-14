@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, signals, score, bestBets, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, mergeSpeed, signals, score, bestBets, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -131,4 +131,42 @@ test("the signal filter offers docs issues and every locale labels it", () => {
   assert.match(app, /signal === "docs"\) return isDocsIssue\(issue\)/);
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.docs": "/g)].length, locales);
+});
+
+test("mergeSpeed returns the median merge hours, or Infinity when we can't tell", () => {
+  assert.equal(mergeSpeed(repo()), 10);
+  assert.equal(mergeSpeed(repo({ external_prs: stalled })), Infinity);
+  assert.equal(mergeSpeed(repo({ external_prs: { ...fast, capped: true } })), Infinity);
+  assert.equal(mergeSpeed(repo({ external_prs: undefined })), Infinity);
+  assert.equal(mergeSpeed(undefined), Infinity);
+});
+
+test("the merges sort puts fast projects first and unknown ones last", () => {
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const line = app.match(/^\s*merges: \(a, b\) => .*$/m);
+  assert.ok(line, "expected a merges sorter in app.js");
+  const sorter = vm.runInNewContext(`(repos) => ({ ${line[0].trim().replace(/,$/, "")} }).merges`, { mergeSpeed })(
+    {
+      "a/slow": repo({ external_prs: { ...fast, median_time_to_merge_hours: 90 } }),
+      "a/fast": repo(),
+      "a/unknown": repo({ external_prs: stalled }),
+      "a/none": repo({ external_prs: undefined }),
+    },
+  );
+  const list = [
+    issue({ repo: "a/unknown", updated: "2026-11-21" }),
+    issue({ repo: "a/none", updated: "2026-11-22" }),
+    issue({ repo: "a/slow" }),
+    issue({ repo: "a/fast" }),
+  ];
+  assert.deepEqual(list.sort(sorter).map((i) => i.repo), ["a/fast", "a/slow", "a/none", "a/unknown"]);
+});
+
+test("every sort option in index.html has an English label and a sorter", () => {
+  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const select = html.match(/<select name="sort">([\s\S]*?)<\/select>/)[1];
+  const values = [...select.matchAll(/value="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(values.includes("merges"));
+  for (const value of values) assert.match(app, new RegExp(`\\n\\s*${value}: \\(a, b\\) =>`), `no sorter for ${value}`);
 });

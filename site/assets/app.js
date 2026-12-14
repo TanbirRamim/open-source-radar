@@ -7,7 +7,7 @@
   const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pt: "pt-BR" };
   const GLOSSARY_URL = "https://github.com/TanbirRamim/open-source-radar/blob/main/guide/" +
     (GLOSSARY_FOLDERS[locale] ? `${GLOSSARY_FOLDERS[locale]}/` : "") + "glossary.md";
-  const { signals: pickSignals, bestBets, demoteStalled, mergesFast, isDocsIssue } = window.RadarPick;
+  const { signals: pickSignals, bestBets, demoteStalled, mergesFast, mergeSpeed, isDocsIssue } = window.RadarPick;
   const PAGE_SIZE = 50;
   const CONTRIBUTING_PATHS = new Set([
     "CONTRIBUTING.md",
@@ -454,6 +454,8 @@
       quiet: (a, b) => a.comments - b.comments || b.updated.localeCompare(a.updated),
       // open_count can be missing for a repo, so treat it as 0 instead of sorting on NaN.
       open: (a, b) => (repos[b.repo].open_count ?? 0) - (repos[a.repo].open_count ?? 0) || b.updated.localeCompare(a.updated),
+      // Projects without enough outside PRs to judge go after every project with a known speed.
+      merges: (a, b) => mergeSpeed(repos[a.repo]) - mergeSpeed(repos[b.repo]) || b.updated.localeCompare(a.updated),
     };
     filtered.sort(sorters[values.sort] || sorters.updated);
     filtered = demoteStalled(filtered, repos);
