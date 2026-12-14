@@ -29,6 +29,12 @@
     return health?.kind === "merges" && health.hours <= 72;
   }
 
+  // Smaller projects tend to notice a newcomer's PR sooner, so the signal filter can narrow to them.
+  const SMALL_PROJECT_STARS = 1000;
+  function smallProject(repo) {
+    return typeof repo?.stars === "number" && repo.stars < SMALL_PROJECT_STARS;
+  }
+
   // Median hours to merge an outside PR, for the "Fastest to merge outside PRs" sort.
   // Infinity when mergeHealth can't tell, so those projects sort last instead of first.
   function mergeSpeed(repo) {
@@ -113,7 +119,7 @@
     return keep.concat(stalled);
   }
 
-  const api = { mergesFast, mergeSpeed, isDocsIssue, signals, score, bestBets, mergeHealth, demoteStalled };
+  const api = { mergesFast, smallProject, mergeSpeed, isDocsIssue, signals, score, bestBets, mergeHealth, demoteStalled };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();

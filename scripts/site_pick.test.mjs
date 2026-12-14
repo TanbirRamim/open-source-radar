@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, mergeSpeed, signals, score, bestBets, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -110,6 +110,25 @@ test("the signal filter offers merges-fast and every locale labels it", () => {
   assert.match(app, /signal === "merges-fast"\) return mergesFast\(repo\)/);
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.mergesFast": "/g)].length, locales);
+});
+
+test("the small-projects filter keeps projects under 1,000 stars", () => {
+  assert.equal(smallProject({ stars: 120 }), true);
+  assert.equal(smallProject({ stars: 999 }), true);
+  assert.equal(smallProject({ stars: 1000 }), false);
+  assert.equal(smallProject({ stars: 52000 }), false);
+  assert.equal(smallProject({}), false);
+  assert.equal(smallProject(undefined), false);
+});
+
+test("the signal filter offers small projects and every locale labels it", () => {
+  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  assert.match(html, /<option value="small" data-i18n="filters.small">/);
+  assert.match(app, /signal === "small"\) return smallProject\(repo\)/);
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  assert.equal([...i18n.matchAll(/"filters\.small": "/g)].length, locales);
 });
 
 test("the docs filter matches documentation labels but not look-alikes", () => {
