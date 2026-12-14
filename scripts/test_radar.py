@@ -4491,6 +4491,17 @@ class ReadmeFactsTests(unittest.TestCase):
                     f"{path.name} should link guide/{lang}/README.md, not the English guide",
                 )
 
+    def test_translated_readmes_that_promise_a_site_switch_have_a_locale(self):
+        # README.de.md and README.tr.md tell readers the site switches language on its own.
+        # Keep that true: the language needs a block in site/assets/i18n.js.
+        root = Path(__file__).resolve().parent.parent
+        i18n = (root / "site" / "assets" / "i18n.js").read_text(encoding="utf-8")
+        locales = set(re.findall(r"^    ([a-z]{2}(?:-[A-Z]{2})?): \{", i18n, re.MULTILINE))
+        self.assertIn("en", locales)
+        for lang in ("de", "tr"):
+            self.assertTrue((root / f"README.{lang}.md").exists(), f"README.{lang}.md is missing")
+            self.assertIn(lang, locales, f"README.{lang}.md promises a {lang} site but i18n.js has no {lang} locale")
+
     def test_translated_readmes_mirror_the_first_screen(self):
         # Translations keep every external link and badge from the English first screen.
         root = Path(__file__).resolve().parent.parent
