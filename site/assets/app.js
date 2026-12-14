@@ -400,6 +400,7 @@
     if (rule === "contributing") return contributingPath(repo) !== null;
     if (rule === "no-ai-restriction") return policy.ai !== "restricted";
     if (rule === "no-cla") return !policy.cla;
+    if (rule === "no-dco") return !policy.dco;
     if (rule === "simple") return (policy.ai === "none" || !policy.ai) && !policy.cla && !policy.dco;
     return true;
   }

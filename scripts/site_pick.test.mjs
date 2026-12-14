@@ -189,3 +189,13 @@ test("every sort option in index.html has an English label and a sorter", () => 
   assert.ok(values.includes("merges"));
   for (const value of values) assert.match(app, new RegExp(`\\n\\s*${value}: \\(a, b\\) =>`), `no sorter for ${value}`);
 });
+
+test("the rules filter offers no-dco and every locale labels it", () => {
+  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  assert.match(html, /<option value="no-dco" data-i18n="filters.noDco">No DCO detected<\/option>/);
+  assert.match(app, /rule === "no-dco"\) return !policy\.dco/);
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  assert.equal([...i18n.matchAll(/"filters\.noDco": "/g)].length, locales);
+});
