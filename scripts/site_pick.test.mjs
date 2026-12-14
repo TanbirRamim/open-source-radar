@@ -198,4 +198,6 @@ test("the rules filter offers no-dco and every locale labels it", () => {
   assert.match(app, /rule === "no-dco"\) return !policy\.dco/);
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.noDco": "/g)].length, locales);
+  const english = [...i18n.matchAll(/"filters\.noDco": "No DCO detected"/g)].length;
+  assert.equal(english, 1, "only the English locale should use the English label");
 });
