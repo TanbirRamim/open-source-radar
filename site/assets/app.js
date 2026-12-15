@@ -65,6 +65,7 @@
   const savedCopy = document.getElementById("saved-copy");
   const savedCopyButton = document.getElementById("saved-copy-button");
   const savedCopyStatus = document.getElementById("saved-copy-status");
+  const savedOption = form.elements.signal.querySelector('option[value="saved"]');
   // Saved issues currently listed, in list order, for the "copy as checklist" button.
   let savedListed = [];
 
@@ -130,6 +131,16 @@
   }
   let hiddenRepos = loadHidden(siteStorage());
   let savedIssues = loadSaved(siteStorage());
+
+  // The Saved issues option shows how many issues are bookmarked, e.g. "Saved issues (3)",
+  // and stays plain when there are none.
+  function savedCountLabel(count) {
+    return count > 0 ? t("filters.savedCount", { n: count }) : t("filters.saved");
+  }
+  function updateSavedOption() {
+    savedOption.textContent = savedCountLabel(savedIssues.size);
+  }
+  updateSavedOption();
 
   // Issues opened after the visitor's last look get a "New since your last visit" chip. The
   // baseline sticks until the data date changes, so reloading the same day keeps the chips.
@@ -800,6 +811,7 @@
       savedIssues = next;
       saveSaved(siteStorage(), savedIssues);
       showSaved();
+      updateSavedOption();
       if (savedIssues.has(issue.url)) maybeShowStarNudge();
     });
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
@@ -1143,6 +1155,7 @@
     const stale = new Set(staleSaved(savedIssues, data.issues));
     savedIssues = new Set([...savedIssues].filter((url) => !stale.has(url)));
     saveSaved(siteStorage(), savedIssues);
+    updateSavedOption();
     applyFilters();
     // The button just hid itself; keep keyboard focus on the list instead of dropping it to <body>.
     document.getElementById("results").focus();
