@@ -62,6 +62,11 @@
   const hiddenReposList = document.getElementById("hidden-repos-list");
   const savedUnlistedNote = document.getElementById("saved-unlisted");
   const savedUnlistedText = document.getElementById("saved-unlisted-text");
+  const savedCopy = document.getElementById("saved-copy");
+  const savedCopyButton = document.getElementById("saved-copy-button");
+  const savedCopyStatus = document.getElementById("saved-copy-status");
+  // Saved issues currently listed, in list order, for the "copy as checklist" button.
+  let savedListed = [];
 
   // Projects someone hid stay hidden on this device only (localStorage), so there's nothing to sign in to.
   const HIDDEN_KEY = "radar-hidden-repos";
@@ -95,6 +100,14 @@
       else storage.removeItem(SAVED_KEY);
     } catch (e) { /* storage unavailable */ }
   }
+  // Saved issues as a Markdown task list, to paste into a note, a gist or your own issue tracker.
+  // Brackets in titles are escaped so a title like "[docs] fix" can't break the link.
+  function savedMarkdown(issues) {
+    return issues
+      .map((issue) => `- [ ] [${displayTitle(issue.title).replace(/[[\]\\]/g, "\\$&")}](${issue.url}) (${issue.repo})`)
+      .join("\n");
+  }
+
   function staleSaved(saved, issues) {
     if (!saved || !saved.size) return [];
     const listed = new Set((issues || []).map((issue) => issue.url));
@@ -531,6 +544,8 @@
     const staleUrls = values.signal === "saved" ? staleSaved(savedIssues, data.issues) : [];
     savedUnlistedNote.hidden = staleUrls.length === 0;
     if (staleUrls.length) savedUnlistedText.textContent = t("saved.unlisted", { n: staleUrls.length });
+    savedListed = values.signal === "saved" ? filtered : [];
+    savedCopy.hidden = savedListed.length === 0;
     renderRepoCard(values.repo);
     empty.hidden = filtered.length > 0;
     renderEmptyHints(values, matches);
@@ -1128,6 +1143,22 @@
     // The button just hid itself; keep keyboard focus on the list instead of dropping it to <body>.
     document.getElementById("results").focus();
     hideStatus.textContent = t("saved.forgotten", { n: stale.size });
+  });
+
+  let savedCopyTimer = null;
+  savedCopyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(`${savedMarkdown(savedListed)}\n`);
+    } catch (error) {
+      return;
+    }
+    savedCopyButton.textContent = t("saved.copied");
+    savedCopyStatus.textContent = t("saved.copied");
+    clearTimeout(savedCopyTimer);
+    savedCopyTimer = setTimeout(() => {
+      savedCopyButton.textContent = t("saved.copy");
+      savedCopyStatus.textContent = "";
+    }, 1500);
   });
 
   // Filters already live in the URL; this just makes "send this view to a friend" one click.

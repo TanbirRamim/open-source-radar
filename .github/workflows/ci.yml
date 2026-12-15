@@ -59,6 +59,8 @@ jobs:
         run: node --test scripts/site_share.test.mjs
       - name: Website filters and URL tests
         run: node --test scripts/site_filters_url.test.mjs
+      - name: Saved issues checklist test
+        run: node --test scripts/site_saved_copy.test.mjs
       - name: Shortcuts dialog test
         run: node --test scripts/site_shortcuts.test.mjs
       - name: First PR checklist test
