@@ -74,10 +74,22 @@ test("shortcuts dialog lists every key the page handles", () => {
 test("? and the footer button open the dialog, not while typing", () => {
   assert.match(html, /id="shortcuts-open"/);
   assert.match(app, /getElementById\("shortcuts-open"\)\.addEventListener\("click", \(\) => shortcuts\.showModal\(\)\)/);
-  assert.match(app, /event\.key === "\?" &&\s*!shortcuts\.open &&\s*!\["INPUT", "SELECT", "TEXTAREA"\]/);
-});
+  const { document, dialog, press } = loadKeydown();
 
-test("every locale translates the dialog", () => {
+  const editable = { tagName: "DIV", isContentEditable: true };
+  document.activeElement = editable;
+
+  for (const key of ["/", "?"]) {
+    assert.equal(press(key).defaultPrevented, false);
+    assert.equal(document.activeElement, editable);
+    assert.equal(dialog.open, false);
+  }
+  document.activeElement = { tagName: "BODY" };
+  assert.equal(press("?").defaultPrevented, true);
+  assert.equal(dialog.open, true);
+  });
+
+  test("every locale translates the dialog", () => {
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.ok(locales >= 17);
   for (const key of ["title", "search", "clear", "next", "hide", "save", "reset", "help", "close"]) {
