@@ -1,4 +1,3 @@
-
 # Hướng dẫn đóng góp cho mã nguồn mở
 
 Lộ trình thực tế từ “tôi muốn đóng góp” đến “pull request của tôi đã được merge”. Hướng dẫn dành cho người mới bắt đầu, nhưng cũng hữu ích với những ai đã có kinh nghiệm.
