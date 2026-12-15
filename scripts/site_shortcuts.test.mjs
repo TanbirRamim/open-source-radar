@@ -87,9 +87,19 @@ test("? and the footer button open the dialog, not while typing", () => {
   document.activeElement = { tagName: "BODY" };
   assert.equal(press("?").defaultPrevented, true);
   assert.equal(dialog.open, true);
-  });
+});
 
-  test("every locale translates the dialog", () => {
+test("single-key shortcuts do nothing inside a contenteditable", () => {
+  const { document, press } = loadKeydown(3);
+  const editable = { tagName: "DIV", isContentEditable: true };
+  document.activeElement = editable;
+  for (const key of ["j", "k", "h", "s", "r"]) {
+    assert.equal(press(key).defaultPrevented, false, key);
+    assert.equal(document.activeElement, editable, key);
+  }
+});
+
+test("every locale translates the dialog", () => {
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
   assert.ok(locales >= 17);
   for (const key of ["title", "search", "clear", "next", "hide", "save", "reset", "help", "close"]) {

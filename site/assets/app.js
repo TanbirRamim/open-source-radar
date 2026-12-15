@@ -1006,12 +1006,13 @@
       cards[next]?.querySelector(".issue-title")?.focus();
     }
 
+    // Shortcuts stay out of the way while the user is typing in a field or contenteditable.
+    const isTyping = (element) =>
+      element?.isContentEditable === true ||
+      ["INPUT", "SELECT", "TEXTAREA"].includes(element?.tagName);
+
     document.addEventListener("keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const isTyping = (element) =>
-        element?.isContentEditable === true ||
-        ["INPUT", "SELECT", "TEXTAREA"].includes(element?.tagName);
-
       const typing = isTyping(document.activeElement);
 
       if (
