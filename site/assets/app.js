@@ -134,13 +134,13 @@
 
   // The Saved issues option shows how many issues are bookmarked, e.g. "Saved issues (3)",
   // and stays plain when there are none.
+  // The count uses the locale's digits, like the other counts on the page.
   function savedCountLabel(count) {
-    return count > 0 ? t("filters.savedCount", { n: count }) : t("filters.saved");
+    return count > 0 ? t("filters.savedCount", { n: numberFormat.format(count) }) : t("filters.saved");
   }
   function updateSavedOption() {
     savedOption.textContent = savedCountLabel(savedIssues.size);
   }
-  updateSavedOption();
 
   // Issues opened after the visitor's last look get a "New since your last visit" chip. The
   // baseline sticks until the data date changes, so reloading the same day keeps the chips.
@@ -175,6 +175,7 @@
 
   const numberFormat = new Intl.NumberFormat(locale);
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  updateSavedOption();
 
   // ---- Theme -------------------------------------------------------------------------------
 

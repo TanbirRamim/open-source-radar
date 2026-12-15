@@ -31,9 +31,10 @@ function loadI18n(locale) {
   return context.window.RadarI18n;
 }
 
-function loadSavedOption(t, saved = []) {
+function loadSavedOption(t, saved = [], locale = "en") {
   const context = {
     t,
+    numberFormat: new Intl.NumberFormat(locale),
     savedIssues: new Set(saved),
     savedOption: { textContent: "" },
   };
@@ -72,18 +73,27 @@ test("every locale uses its own Saved issues wording for the count", () => {
   assert.ok(locales.length >= 17);
   for (const locale of locales) {
     const { t } = loadI18n(locale);
-    const context = loadSavedOption(t, ["u1", "u2"]);
+    const context = loadSavedOption(t, ["u1", "u2"], locale);
     context.updateSavedOption();
-    assert.equal(context.savedOption.textContent, `${t("filters.saved")} (2)`, locale);
+    const two = new Intl.NumberFormat(locale).format(2);
+    assert.equal(context.savedOption.textContent, `${t("filters.saved")} (${two})`, locale);
     assert.notEqual(t("filters.savedCount", { n: 2 }), "filters.savedCount", locale);
   }
+});
+
+test("the count uses the locale's digits", () => {
+  const { t } = loadI18n("bn");
+  const context = loadSavedOption(t, ["u1", "u2", "u3"], "bn");
+  context.updateSavedOption();
+  assert.equal(context.savedOption.textContent, `${t("filters.saved")} (৩)`);
 });
 
 test("saving, unsaving and forgetting refresh the count", () => {
   assert.match(indexHtml, /<option value="saved" data-i18n="filters\.saved">Saved issues<\/option>/);
   assert.match(appSource, /const savedOption = form\.elements\.signal\.querySelector\('option\[value="saved"\]'\);/);
   // Called once on load, so saved issues from an earlier visit show their count straight away.
-  assert.match(appSource, /let savedIssues = loadSaved\(siteStorage\(\)\);[\s\S]*?\n  updateSavedOption\(\);/);
+  // After numberFormat exists, since the label formats the count with it.
+  assert.match(appSource, /const numberFormat = new Intl\.NumberFormat\(locale\);[\s\S]*?\n  updateSavedOption\(\);/);
 
   const saveHandler = appSource.match(/save\.addEventListener\("click", \(\) => \{[\s\S]*?\n    \}\);/)?.[0];
   assert.ok(saveHandler, "save button click handler is present");

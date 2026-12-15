@@ -333,6 +333,7 @@ Maintainers are people with limited time. When you use this list:
 - [@Cat441](https://github.com/Cat441): the Serbian README, the llms.txt link in the site footer, beginner counts in llms.txt, Polish guide chapter 5, Polish guide chapter 6, Arabic guide chapter 7, Hebrew guide chapter 2 ([#863](https://github.com/TanbirRamim/open-source-radar/pull/863), [#864](https://github.com/TanbirRamim/open-source-radar/pull/864), [#865](https://github.com/TanbirRamim/open-source-radar/pull/865), [#866](https://github.com/TanbirRamim/open-source-radar/pull/866), [#867](https://github.com/TanbirRamim/open-source-radar/pull/867), [#868](https://github.com/TanbirRamim/open-source-radar/pull/868), [#869](https://github.com/TanbirRamim/open-source-radar/pull/869))
 - [@arpitpatel460606](https://github.com/arpitpatel460606): Vietnamese FAQ ([#896](https://github.com/TanbirRamim/open-source-radar/pull/896))
 - [@TRevanth29](https://github.com/TRevanth29): `/` and `?` shortcuts no longer fire inside editable elements ([#898](https://github.com/TanbirRamim/open-source-radar/pull/898))
+- [@swarupexe13](https://github.com/swarupexe13): the saved issue count in the Saved issues filter ([#900](https://github.com/TanbirRamim/open-source-radar/pull/900))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
