@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, byScore, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -200,4 +200,29 @@ test("the rules filter offers no-dco and every locale labels it", () => {
   assert.equal([...i18n.matchAll(/"filters\.noDco": "/g)].length, locales);
   const english = [...i18n.matchAll(/"filters\.noDco": "No DCO detected"/g)].length;
   assert.equal(english, 1, "only the English locale should use the English label");
+});
+
+test("byScore ranks the whole list like the start picks", () => {
+  const repos = { "a/one": repo(), "b/two": repo({ external_prs: stalled }) };
+  const busy = issue({ number: 2, url: "u2", comments: 9 });
+  const good = issue({ number: 1, url: "u1" });
+  const slow = issue({ repo: "b/two", number: 3, url: "u3" });
+  const out = [slow, busy, good].sort(byScore(repos, NOW));
+  assert.deepEqual([...out].map((i) => i.number), [1, 2, 3]);
+});
+
+test("byScore breaks ties by newer issue and puts unknown projects last", () => {
+  const repos = { "a/one": repo() };
+  const older = issue({ number: 1, created: "2026-11-19" });
+  const newer = issue({ number: 2, created: "2026-11-20" });
+  const orphan = issue({ repo: "gone/repo", number: 3 });
+  assert.deepEqual([orphan, older, newer].sort(byScore(repos, NOW)).map((i) => i.number), [2, 1, 3]);
+});
+
+test("the Sort menu offers Best match and every locale labels it", () => {
+  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  assert.match(html, /<option value="best" data-i18n="filters.best">/);
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  assert.equal([...i18n.matchAll(/"filters\.best": "/g)].length, locales);
 });

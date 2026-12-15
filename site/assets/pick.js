@@ -109,6 +109,17 @@
 
   // Keep the current order but move issues from projects where outside PRs sit unmerged to the end,
   // so a newcomer scrolling the main list meets projects that actually review first-timers.
+  // Comparator for the "Best match" sort: the start-pick score over the whole list, newer issue first on ties.
+  // Scores are cached per issue so a long list isn't rescored on every comparison.
+  function byScore(repositories, now = Date.now()) {
+    const cache = new Map();
+    const value = (issue) => {
+      if (!cache.has(issue)) cache.set(issue, repositories[issue.repo] ? score(issue, repositories[issue.repo], now) : -Infinity);
+      return cache.get(issue);
+    };
+    return (a, b) => value(b) - value(a) || b.created.localeCompare(a.created);
+  }
+
   function demoteStalled(issues, repositories) {
     const keep = [];
     const stalled = [];
@@ -119,7 +130,7 @@
     return keep.concat(stalled);
   }
 
-  const api = { mergesFast, smallProject, mergeSpeed, isDocsIssue, signals, score, bestBets, mergeHealth, demoteStalled };
+  const api = { mergesFast, smallProject, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, mergeHealth, demoteStalled };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();
