@@ -1,3 +1,4 @@
+
 # Hướng dẫn đóng góp cho mã nguồn mở
 
 Lộ trình thực tế từ “tôi muốn đóng góp” đến “pull request của tôi đã được merge”. Hướng dẫn dành cho người mới bắt đầu, nhưng cũng hữu ích với những ai đã có kinh nghiệm.
@@ -19,6 +20,7 @@ Lộ trình thực tế từ “tôi muốn đóng góp” đến “pull reques
 
 Có thể hữu ích với bạn:
 
+- [Câu hỏi thường gặp](faq.md): câu trả lời nhanh về issue, CLA, DCO, AI, CI và pull request.
 - [Bảng thuật ngữ](glossary.md): fork, upstream, rebase, squash, CI, DCO và các thuật ngữ khác, mỗi thuật ngữ giải thích trong một dòng.
 
 Muốn giúp dịch tiếp? Xem [các issue dịch thuật đang mở](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation).
