@@ -135,6 +135,16 @@
   // The Saved issues option shows how many issues are bookmarked, e.g. "Saved issues (3)",
   // and stays plain when there are none.
   // The count uses the locale's digits, like the other counts on the page.
+  // Beginners often don't know what to write to ask for an issue. Kept in English on purpose:
+  // it's posted on the project's issue, where English is the common language.
+  function claimComment(issue, repo) {
+    const lines = ["Hi! I'd like to work on this one. Could you assign it to me?"];
+    const guide = repo && contributingPath(repo);
+    if (guide) lines.push(`I'll read ${guide} first and open a PR once it's ready.`);
+    else lines.push("I'll open a PR once it's ready.");
+    return lines.join(" ");
+  }
+
   function savedCountLabel(count) {
     return count > 0 ? t("filters.savedCount", { n: numberFormat.format(count) }) : t("filters.saved");
   }
@@ -827,6 +837,19 @@
       showSaved();
       updateSavedOption();
       if (savedIssues.has(issue.url)) maybeShowStarNudge();
+    });
+    const claim = node.querySelector(".claim-copy");
+    claim.textContent = t("issue.claimCopy");
+    claim.title = t("issue.claimTitle");
+    claim.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(claimComment(issue, repo));
+      } catch (error) {
+        return; // clipboard unavailable: leave the button as is
+      }
+      claim.textContent = t("issue.claimCopied");
+      queryCopyStatus.textContent = t("issue.claimCopied");
+      setTimeout(() => { claim.textContent = t("issue.claimCopy"); }, 2000);
     });
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";

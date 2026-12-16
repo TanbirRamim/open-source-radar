@@ -73,6 +73,8 @@ jobs:
         run: node --test scripts/site_first_pr.test.mjs
       - name: Mobile issue cards test
         run: node --test scripts/site_mobile_cards.test.mjs
+      - name: Copy claim comment test
+        run: node --test scripts/site_claim_copy.test.mjs
       - name: Empty state hints test
         run: node --test scripts/site_empty_hints.test.mjs
       - name: Start box how-picks link test
