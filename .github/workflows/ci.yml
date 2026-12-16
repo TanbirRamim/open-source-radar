@@ -119,6 +119,8 @@ jobs:
         run: node --test scripts/claims_command.test.mjs
       - name: Relative date formatting test
         run: node --test scripts/site_days_ago.test.mjs
+      - name: Topic title fallback test
+        run: node --test scripts/site_topic_title.test.mjs
       - name: Render smoke test
         run: python scripts/radar.py render
 
