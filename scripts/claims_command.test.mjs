@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { claimActivity, claimedReply, findCommand, isStale } from "./claims_command.mjs";
+import { claimActivity, claimedReply, commandFor, findCommand, isStale } from "./claims_command.mjs";
 
 test("findCommand recognizes claim commands on unquoted lines", () => {
   assert.equal(findCommand("/claim"), "/claim");
@@ -106,4 +106,18 @@ test("claimedReply assigns plainly and keeps the star line optional", () => {
   assert.match(text, /^It's yours, @octocat!/);
   assert.match(text, /in 7 days/);
   assert.ok(text.includes("a star helps the next beginner find it too. Totally optional."));
+});
+
+test("commandFor ignores maintainers mentioning the command mid-sentence", () => {
+  const nudge = "the claim ran out so I've freed this up. @someone if you still want it just /claim again";
+  assert.equal(commandFor(nudge, "OWNER"), undefined);
+  assert.equal(commandFor(nudge, "COLLABORATOR"), undefined);
+  assert.equal(commandFor("/claim", "OWNER"), "/claim");
+  assert.equal(commandFor("  /unclaim done here", "MEMBER"), "/unclaim");
+});
+
+test("commandFor keeps the anywhere-in-the-comment rule for everyone else", () => {
+  assert.equal(commandFor("hi, can I take this? /claim", "NONE"), "/claim");
+  assert.equal(commandFor("hi, can I take this? /claim", "CONTRIBUTOR"), "/claim");
+  assert.equal(commandFor("> /claim", "NONE"), undefined);
 });

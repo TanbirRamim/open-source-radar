@@ -31,6 +31,17 @@ export const findCommand = (text) => {
   return undefined;
 };
 
+// Maintainers often point people at the command ("just /claim it again") without
+// meaning to take the issue themselves. For them only a comment that starts with
+// the command counts; everyone else can put it anywhere.
+const MAINTAINERS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+
+export const commandFor = (text, association) => {
+  const command = findCommand(text);
+  if (!command || !MAINTAINERS.has(association)) return command;
+  return text.trim().startsWith(command) ? command : undefined;
+};
+
 export const isStale = (times, now, days) => Math.max(0, ...times) <= now - days * 86400e3;
 
 // Timestamps that count as a claimer still working on the issue: their own

@@ -39,9 +39,11 @@ jobs:
             const { owner, repo } = context.repo;
             const issue = context.payload.issue;
             const user = context.payload.comment.user.login;
-            const { claimedReply, findCommand } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/claims_command.mjs`);
+            const { claimedReply, commandFor } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/claims_command.mjs`);
             // The command can sit anywhere ("hi, can I take this? /claim"), but not inside a quote or code.
-            const body = findCommand(context.payload.comment.body);
+            // Maintainers mentioning it to someone else don't claim the issue themselves.
+            const { body: text, author_association: association } = context.payload.comment;
+            const body = commandFor(text, association);
             if (!body) return;
             const assignees = issue.assignees.map((a) => a.login);
             const reply = (text) =>
