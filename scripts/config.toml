@@ -65,6 +65,7 @@ window_days = 90
 "Dart" = "dart"
 "Scala" = "scala"
 "Elixir" = "elixir"
+"Gleam" = "gleam"
 "Haskell" = "haskell"
 "Lua" = "lua"
 "Perl" = "perl"
