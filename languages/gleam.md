@@ -7,7 +7,7 @@ Open Gleam issues: [Gleam issue list](https://tanbirramim.github.io/open-source-
 ## Setup
 
 - Install Gleam from [gleam.run](https://gleam.run/getting-started/installing/) or with a version manager such as mise or asdf, using `.tool-versions` when the project has one.
-- Most Gleam projects target Erlang/OTP (some also target JavaScript/Node.js or Deno) — check `gleam.toml` for `target = ...` and install Erlang/OTP if needed.
+- Most Gleam projects target Erlang/OTP (some also target JavaScript on Node.js or Deno). Check `gleam.toml` for `target = ...` and install Erlang/OTP if needed.
 - Check the installation with `gleam --version`.
 
 ## Common commands
@@ -24,7 +24,7 @@ Open Gleam issues: [Gleam issue list](https://tanbirramim.github.io/open-source-
 ## Tips
 
 - Check `gleam.toml` for dependencies, target runtime (`erlang` vs `javascript`), and project metadata.
-- Run `gleam format --check` before committing — Gleam has a single official formatter and most repos enforce it in CI.
+- Run `gleam format --check` before committing. Gleam has a single official formatter and most repos enforce it in CI.
 
 ## Before you push
 
