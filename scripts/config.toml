@@ -82,6 +82,7 @@ window_days = 90
 "Clojure" = "clojure"
 "OCaml" = "ocaml"
 "Erlang" = "erlang"
+"Gleam" = "gleam"
 
 # Topic buckets: a repository joins a bucket when any of its GitHub topics matches a keyword
 # (exact topic match, or the topic contains the keyword when the keyword ends with "*").

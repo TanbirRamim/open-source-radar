@@ -94,7 +94,7 @@ Open Source Radar fixes the first part with data and the second part with a guid
 9. [Keep going](guide/09-keep-going.md)
 10. [Reading a codebase](guide/10-reading-a-codebase.md)
 
-Plus a [glossary](guide/glossary.md) and [quickstarts for 33 languages](languages/README.md).
+Plus a [glossary](guide/glossary.md) and [quickstarts for 34 languages](languages/README.md).
 
 The guide is also translated: [Español](guide/es/README.md) and [Português](guide/pt-BR/README.md) (all chapters), [हिंदी](guide/hi/README.md) (most chapters), [বাংলা](guide/bn/README.md), [Italiano](guide/it/README.md), [Tiếng Việt](guide/vi/README.md), [Polski](guide/pl/README.md), [العربية](guide/ar/README.md), [Srpski](guide/sr/README.md), [עברית](guide/he/README.md) and [Українська](guide/uk/README.md) (in progress).
 
@@ -102,7 +102,7 @@ The guide is also translated: [Español](guide/es/README.md) and [Português](gu
 
 The [data pipeline](scripts/radar.py) is a single Python script with no dependencies. On each run it:
 
-1. **Discovers projects** through GitHub search: public, non-archived, non-fork repositories in 34 languages with at least 500 stars, commits in the last 60 days, and at least one open issue labeled `good first issue` or `help wanted`.
+1. **Discovers projects** through GitHub search: public, non-archived, non-fork repositories in 35 languages with at least 500 stars, commits in the last 60 days, and at least one open issue labeled `good first issue` or `help wanted`.
 2. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
 3. **Drops issues that are not available:** assigned, locked, linked to an open or merged pull request, or not updated in 180 days.
 4. **Scans contribution files** (`CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, pull request templates) for AI policies, CLA and DCO requirements, weekly.
@@ -336,7 +336,7 @@ Maintainers are people with limited time. When you use this list:
 - [@swarupexe13](https://github.com/swarupexe13): the saved issue count in the Saved issues filter ([#900](https://github.com/TanbirRamim/open-source-radar/pull/900))
 - [@saikrishna64487-maker](https://github.com/saikrishna64487-maker): the "open on GitHub" search link follows the chosen sort ([#906](https://github.com/TanbirRamim/open-source-radar/pull/906))
 - [@Vamsi-2581](https://github.com/Vamsi-2581): the FAQ answer on squashing commits when a maintainer asks ([#919](https://github.com/TanbirRamim/open-source-radar/pull/919))
-- [@luckey8031](https://github.com/luckey8031): the FAQ answer on keeping a fork up to date ([#921](https://github.com/TanbirRamim/open-source-radar/pull/921))
+- [@luckey8031](https://github.com/luckey8031): the FAQ answer on keeping a fork up to date ([#921](https://github.com/TanbirRamim/open-source-radar/pull/921)), Gleam tracking and quickstart ([#922](https://github.com/TanbirRamim/open-source-radar/pull/922)), site tests for daysAgo, topicTitle and filterLabel ([#923](https://github.com/TanbirRamim/open-source-radar/pull/923), [#924](https://github.com/TanbirRamim/open-source-radar/pull/924), [#925](https://github.com/TanbirRamim/open-source-radar/pull/925)), Ukrainian chapter 3 ([#927](https://github.com/TanbirRamim/open-source-radar/pull/927)), Polish and Hebrew glossaries ([#928](https://github.com/TanbirRamim/open-source-radar/pull/928), [#929](https://github.com/TanbirRamim/open-source-radar/pull/929))
 - [@atom2558](https://github.com/atom2558): the Thai translation of chapter 1 of the guide ([#920](https://github.com/TanbirRamim/open-source-radar/pull/920))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.

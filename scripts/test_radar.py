@@ -1249,6 +1249,14 @@ class QuickstartLinkTests(unittest.TestCase):
     def test_no_link_without_a_quickstart(self):
         self.assertEqual(radar.quickstart_link("Brainfuck", "brainfuck"), "")
 
+    def test_readme_counts_match_quickstarts_and_config(self):
+        # The README states both numbers by hand; adding a language should update them too.
+        readme = (radar.ROOT / "README.md").read_text(encoding="utf-8")
+        quickstarts = [p for p in (radar.ROOT / "languages").glob("*.md") if p.name != "README.md"]
+        tracked = len(radar.load_config()["languages"])
+        for phrase in (f"quickstarts for {len(quickstarts)} languages", f"repositories in {tracked} languages"):
+            self.assertTrue(phrase in readme, f"README.md should say {phrase!r}")
+
 
 class ShortenTests(unittest.TestCase):
     def test_shorten_keeps_short_text_and_marks_cuts(self):

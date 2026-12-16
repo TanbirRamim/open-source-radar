@@ -36,6 +36,7 @@ Short, practical notes on how projects in each language are usually built, teste
 | [Nix](nix.md) | Nix + flakes | [issues](../issues/by-language/nix.md) |
 | [Zig](zig.md) | Zig toolchain | [issues](../issues/by-language/zig.md) |
 | [Erlang](erlang.md) | Erlang/OTP + Rebar3 | [issues](../issues/by-language/erlang.md) |
+| [Gleam](gleam.md) | Gleam + Erlang/OTP or JS | [issues](https://tanbirramim.github.io/open-source-radar/?language=Gleam) |
 | [R](r.md) | R + renv / testthat | [issues](../issues/by-language/r.md) |
 
 Missing a language, or a command is out of date? [Open a pull request](../CONTRIBUTING.md), these pages are meant to be improved by the community.

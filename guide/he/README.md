@@ -20,6 +20,6 @@
 עוד דברים שימושיים:
 
 - [שאלות נפוצות למתחילים (FAQ)](../faq.md) (English): איך עושים claim ל-issue, מה עושים כשאף אחד לא עונה, CLA ו-DCO, ופתרון merge conflicts.
-- [מילון מונחים](../glossary.md) (English): fork, upstream, rebase, squash, CI, DCO ועוד, כל מונח בשורה אחת.
+- [מילון מונחים](glossary.md): fork, upstream, rebase, squash, CI, DCO ועוד, כל מונח בשורה אחת.
 
 רוצים לעזור בתרגום? הנה [ה-issues הפתוחים](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+Hebrew).

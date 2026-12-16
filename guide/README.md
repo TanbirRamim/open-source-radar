@@ -18,10 +18,10 @@ Translations, and how much of each is done (the rest falls back to English):
 | [Português (Portuguese)](pt-BR/README.md) | 12 of 12 pages (100%) | nothing |
 | [Tiếng Việt (Vietnamese)](vi/README.md) | 12 of 12 pages (100%) | nothing |
 | [العربية (Arabic)](ar/README.md) | 10 of 12 pages (83%) | 10, glossary |
-| [Polski (Polish)](pl/README.md) | 6 of 12 pages (50%) | 7, 8, 9, 10, glossary, FAQ |
+| [Polski (Polish)](pl/README.md) | 7 of 12 pages (58%) | 7, 8, 9, 10, FAQ |
+| [עברית (Hebrew)](he/README.md) | 4 of 12 pages (33%) | 4, 5, 6, 7, 8, 9, 10, FAQ |
 | [Srpski (Serbian)](sr/README.md) | 4 of 12 pages (33%) | 5, 6, 7, 8, 9, 10, glossary, FAQ |
-| [עברית (Hebrew)](he/README.md) | 3 of 12 pages (25%) | 4, 5, 6, 7, 8, 9, 10, glossary, FAQ |
-| [Українська (Ukrainian)](uk/README.md) | 2 of 12 pages (17%) | 3, 4, 5, 6, 7, 8, 9, 10, glossary, FAQ |
+| [Українська (Ukrainian)](uk/README.md) | 3 of 12 pages (25%) | 4, 5, 6, 7, 8, 9, 10, glossary, FAQ |
 | [ไทย (Thai)](th/README.md) | 1 of 12 pages (8%) | 2, 3, 4, 5, 6, 7, 8, 9, 10, glossary, FAQ |
 <!-- translation-progress:end -->
 

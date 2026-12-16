@@ -18,3 +18,14 @@ test("every locale translates the glossary link", () => {
   assert.ok(faq > 1);
   assert.equal(glossary, faq);
 });
+
+test("every localized glossary folder the site links to exists", () => {
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const folders = app.match(/const GLOSSARY_FOLDERS = \{([^}]*)\}/);
+  assert.ok(folders, "GLOSSARY_FOLDERS in site/assets/app.js");
+  const names = [...folders[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(names.includes("pl"), "Polish visitors get the Polish glossary");
+  for (const name of names) {
+    assert.ok(existsSync(new URL(`../guide/${name}/glossary.md`, import.meta.url)), `guide/${name}/glossary.md exists`);
+  }
+});
