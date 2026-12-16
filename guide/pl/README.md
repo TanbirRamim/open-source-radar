@@ -20,4 +20,4 @@ Praktyczna droga od „Chcę wnieść swój wkład” do „Mój pull request zo
 
 Przydatne materiały:
 
-- [Słownik](../glossary.md): krótkie wyjaśnienia pojęć takich jak fork, upstream, rebase, squash, CI i DCO.
+- [Słownik](glossary.md): krótkie wyjaśnienia pojęć takich jak fork, upstream, rebase, squash, CI i DCO.
