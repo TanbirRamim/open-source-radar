@@ -4,7 +4,7 @@
 
   const { locale, t } = window.RadarI18n;
   // Glossary in the visitor's language when the guide has one, else English.
-  const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pt: "pt-BR" };
+  const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pl: "pl", pt: "pt-BR" };
   const GLOSSARY_URL = "https://github.com/TanbirRamim/open-source-radar/blob/main/guide/" +
     (GLOSSARY_FOLDERS[locale] ? `${GLOSSARY_FOLDERS[locale]}/` : "") + "glossary.md";
   const { signals: pickSignals, bestBets, byScore, demoteStalled, mergesFast, smallProject, mergeSpeed, isDocsIssue } = window.RadarPick;
