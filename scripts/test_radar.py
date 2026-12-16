@@ -2093,13 +2093,13 @@ class RenderSmokeTests(unittest.TestCase):
             self.assertIn("**Legend:**", topic_page)
             self.assertTrue((root / "projects" / "README.md").exists())
             self.assertTrue((root / "site" / "feeds" / "python.xml").exists())
-                for rel in ("python/index.html", "topic/ai/index.html"):
-                    with self.subTest(beginner_page=rel):
-                        page = (root / "site" / "beginner" / rel).read_text(encoding="utf-8")
-                        self.assertRegex(
-                            page,
-                            r'<ul class="issue-links">\s*<li><a href="https://github\.com/owner/repo/issues/1">',
-                        )
+            for rel in ("python/index.html", "topic/ai/index.html"):
+                with self.subTest(beginner_page=rel):
+                    page = (root / "site" / "beginner" / rel).read_text(encoding="utf-8")
+                    self.assertRegex(
+                        page,
+                        r'<ul class="issue-links">\s*<li><a href="https://github\.com/owner/repo/issues/1">',
+                    )
 
             generated_pages = sorted((root / "site").rglob("*.html"))
             self.assertGreater(len(generated_pages), 3)
