@@ -337,6 +337,7 @@ Maintainers are people with limited time. When you use this list:
 - [@saikrishna64487-maker](https://github.com/saikrishna64487-maker): the "open on GitHub" search link follows the chosen sort ([#906](https://github.com/TanbirRamim/open-source-radar/pull/906))
 - [@Vamsi-2581](https://github.com/Vamsi-2581): the FAQ answer on squashing commits when a maintainer asks ([#919](https://github.com/TanbirRamim/open-source-radar/pull/919))
 - [@luckey8031](https://github.com/luckey8031): the FAQ answer on keeping a fork up to date ([#921](https://github.com/TanbirRamim/open-source-radar/pull/921))
+- [@atom2558](https://github.com/atom2558): the Thai translation of chapter 1 of the guide ([#920](https://github.com/TanbirRamim/open-source-radar/pull/920))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
