@@ -42,6 +42,27 @@ test("topicTitle falls back to the raw slug when neither translation nor topic_t
   assert.equal(topicTitle("machine-learning"), "machine-learning");
   const original = context.data.topic_titles;
   context.data.topic_titles = undefined;
-  assert.equal(topicTitle("web"), "web");
-  context.data.topic_titles = original;
+  try {
+    assert.equal(topicTitle("web"), "web");
+  } finally {
+    context.data.topic_titles = original;
+  }
+});
+
+test("topicTitle keeps the i18n title even when data.topic_titles has one", () => {
+  context.data.topic_titles.cli = "CLI";
+  try {
+    assert.equal(topicTitle("cli"), "Command-Line Tools");
+  } finally {
+    delete context.data.topic_titles.cli;
+  }
+});
+
+test("topicTitle skips an empty data.topic_titles entry", () => {
+  context.data.topic_titles.empty = "";
+  try {
+    assert.equal(topicTitle("empty"), "empty");
+  } finally {
+    delete context.data.topic_titles.empty;
+  }
 });
