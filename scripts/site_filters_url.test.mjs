@@ -89,7 +89,9 @@ const queryContext = {
 };
 
 vm.runInNewContext(
-  `${extractFunction(appSource, "githubQueryTerms")}
+  `${appSource.match(/  const GITHUB_SORTS = \{[\s\S]*?\n  \};/)[0]}
+   ${extractFunction(appSource, "githubSort")}
+   ${extractFunction(appSource, "githubQueryTerms")}
    ${extractFunction(appSource, "renderQuery")}`,
   queryContext,
 );
@@ -115,7 +117,7 @@ test("renderQuery follows the fewest-comments sort", () => {
 test("renderQuery preserves the default and fallback sort", () => {
   for (const sort of [
     undefined, "", "updated",
-    "stars", "open", "merges", "unknown",
+    "stars", "open", "merges", "unknown", "toString", "__proto__",
   ]) {
     queryContext.renderQuery({ sort });
 
