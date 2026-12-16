@@ -1782,7 +1782,7 @@ def _write_beginner_page(
         )
         + "</p>",
         "    </section>",
-        "    <ul>",
+        "    <ul class="issue-links">",
         *rows,
         "    </ul>",
         # Pages cap at 50 rows; say so, or readers think the lede count is wrong.
