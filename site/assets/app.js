@@ -400,7 +400,17 @@
     const url = new URL("https://github.com/search");
     url.searchParams.set("q", terms.join(" "));
     url.searchParams.set("type", "issues");
-    url.searchParams.set("s", "updated");
+    // GitHub issue search cannot sort by project
+// stars, open count, or merge speed.
+if (values.sort === "new") {
+  url.searchParams.set("s", "created");
+  url.searchParams.set("o", "desc");
+} else if (values.sort === "quiet") {
+  url.searchParams.set("s", "comments");
+  url.searchParams.set("o", "asc");
+} else {
+  url.searchParams.set("s", "updated");
+}
     queryLink.href = url.toString();
   }
 

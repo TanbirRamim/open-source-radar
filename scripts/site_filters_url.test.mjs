@@ -68,3 +68,77 @@ test("writeUrl encodes search text and falls back to the path when every filter 
   writeUrl({ language: "", topic: "", level: "", rules: "", activity: "", signal: "", sort: "", q: "" });
   assert.equal(lastUrl, "/open-source-radar/");
 });
+
+const queryContext = {
+  URL,
+  BEGINNER_LABEL: 'label:"good first issue"',
+  previousQueryTerms: new Set(),
+  queryLink: {},
+  queryText: {
+    replaceChildren() {},
+    append() {},
+  },
+  document: {
+    createElement() {
+      return {
+        append() {},
+        classList: { add() {} },
+      };
+    },
+  },
+};
+
+vm.runInNewContext(
+  `${extractFunction(appSource, "githubQueryTerms")}
+   ${extractFunction(appSource, "renderQuery")}`,
+  queryContext,
+);
+
+test("renderQuery follows the newest sort", () => {
+  queryContext.renderQuery({ sort: "new" });
+
+  const url = new URL(queryContext.queryLink.href);
+
+  assert.equal(url.searchParams.get("s"), "created");
+  assert.equal(url.searchParams.get("o"), "desc");
+});
+
+test("renderQuery follows the fewest-comments sort", () => {
+  queryContext.renderQuery({ sort: "quiet" });
+
+  const url = new URL(queryContext.queryLink.href);
+
+  assert.equal(url.searchParams.get("s"), "comments");
+  assert.equal(url.searchParams.get("o"), "asc");
+});
+
+test("renderQuery preserves the default and fallback sort", () => {
+  for (const sort of [
+    undefined, "", "updated",
+    "stars", "open", "merges", "unknown",
+  ]) {
+    queryContext.renderQuery({ sort });
+
+    const url = new URL(queryContext.queryLink.href);
+
+    assert.equal(url.searchParams.get("s"), "updated");
+    assert.equal(url.searchParams.has("o"), false);
+  }
+});
+
+test("renderQuery preserves search filters", () => {
+  queryContext.renderQuery({
+    sort: "quiet",
+    level: "beginner",
+    language: "Python",
+    q: "docs & tests",
+  });
+
+  const url = new URL(queryContext.queryLink.href);
+
+  assert.equal(url.searchParams.get("type"), "issues");
+  assert.equal(
+    url.searchParams.get("q"),
+    'is:issue is:open no:assignee -linked:pr label:"good first issue" language:Python docs & tests',
+  );
+});
