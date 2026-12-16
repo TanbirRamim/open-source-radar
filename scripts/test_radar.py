@@ -4166,7 +4166,7 @@ class LanguagePageTests(unittest.TestCase):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         crumbs = next(line for line in page.splitlines() if 'class="crumbs"' in line)
-        self.assertLess(page.index('class="crumbs"'), page.index("<ul class="issue-links">"))
+        self.assertLess(page.index('class="crumbs"'), page.index('<ul class="issue-links">'))
         self.assertIn('<a href="../../">Open Source Radar</a>', crumbs)
         self.assertIn('<a href="../../beginner/">Beginner issues</a>', crumbs)
         self.assertIn('<span aria-current="page">Rust</span>', crumbs)
