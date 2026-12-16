@@ -63,6 +63,19 @@ Open the failing job and scroll to the first error, not the last one. Run the sa
 
 No. Push more commits to the same branch and the pull request updates. Reply to each comment so the reviewer knows it is done. See [chapter 8](08-reviews.md#when-you-get-change-requests).
 
+### The maintainer asked me to squash my commits. How do I do that?
+
+Many projects squash commits automatically when they merge, so you only need to do this when a maintainer asks. From your PR branch, reset softly to where your branch split from upstream, make one commit, and force-push safely:
+
+```bash
+git fetch upstream
+git reset --soft "$(git merge-base HEAD upstream/main)"
+git commit -m "your commit message"
+git push --force-with-lease
+```
+
+`git reset --soft` keeps your changes staged, and `--force-with-lease` stops you from overwriting commits you haven't pulled. Replace `main` with the repo's default branch if it uses a different name. See [chapter 8](08-reviews.md#when-you-get-change-requests).
+
 ### My PR has merge conflicts.
 
 Update your branch from the project's main branch, fix the conflicting lines, and push:
