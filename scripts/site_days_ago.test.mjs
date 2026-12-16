@@ -53,3 +53,16 @@ test("daysAgo caps months at 11 before flipping to years at 365 days", () => {
   // 730 days ago -> 2 years
   assert.equal(daysAgo("2024-12-16"), "time.years:2:2");
 });
+
+test("daysAgo rounds to the nearest month between 60 and 364 days", () => {
+  // 75 days = 2.5 months, rounds up to 3; 89 days stays at 3
+  assert.equal(daysAgo("2026-10-02"), "time.months:3:3");
+  assert.equal(daysAgo("2026-09-18"), "time.months:3:3");
+  // 105 days = 3.5 months, rounds up to 4
+  assert.equal(daysAgo("2026-09-02"), "time.months:4:4");
+});
+
+test("daysAgo uses the days key from 2 days ago", () => {
+  // the first count past "yesterday" uses the plural days key
+  assert.equal(daysAgo("2026-12-14"), "time.days:2:2");
+});
