@@ -69,12 +69,13 @@ Many projects squash commits automatically when they merge, so you only need to 
 
 ```bash
 git fetch upstream
+git branch backup-before-squash   # a safety copy you can go back to
 git reset --soft "$(git merge-base HEAD upstream/main)"
 git commit -m "your commit message"
 git push --force-with-lease
 ```
 
-`git reset --soft` keeps your changes staged, and `--force-with-lease` stops you from overwriting commits you haven't pulled. Replace `main` with the repo's default branch if it uses a different name. See [chapter 8](08-reviews.md#when-you-get-change-requests).
+`git reset --soft` keeps your changes staged, and `--force-with-lease` stops you from overwriting commits you haven't pulled. Replace `main` with the repo's default branch if it uses a different name. If something looks wrong, `git reset --hard backup-before-squash` puts your branch back the way it was; delete the backup with `git branch -D backup-before-squash` once the PR is merged. See [chapter 8](08-reviews.md#when-you-get-change-requests).
 
 ### My PR has merge conflicts.
 

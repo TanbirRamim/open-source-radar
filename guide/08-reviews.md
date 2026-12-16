@@ -9,7 +9,7 @@ Opening the pull request is the middle of the process, not the end. How you hand
    - **Formatting or lint failure:** run the formatter or linter locally, commit the result.
    - **A test you touched fails:** fix it locally, push again.
    - **An unrelated test fails** that also fails on the default branch, or a job that looks flaky (timeouts, network errors): say so in a comment with a link to the same failure elsewhere. Do not try to fix unrelated failures in your PR unless asked.
-3. Push fixes as new commits unless the project asks you to squash.
+3. Push fixes as new commits unless the project asks you to squash ([how to squash](faq.md#the-maintainer-asked-me-to-squash-my-commits-how-do-i-do-that)).
 
 Many projects require a maintainer to approve CI runs for first-time contributors. If checks say "awaiting approval", that is normal: wait.
 
