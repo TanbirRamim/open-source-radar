@@ -336,6 +336,7 @@ Maintainers are people with limited time. When you use this list:
 - [@swarupexe13](https://github.com/swarupexe13): the saved issue count in the Saved issues filter ([#900](https://github.com/TanbirRamim/open-source-radar/pull/900))
 - [@saikrishna64487-maker](https://github.com/saikrishna64487-maker): the "open on GitHub" search link follows the chosen sort ([#906](https://github.com/TanbirRamim/open-source-radar/pull/906))
 - [@Vamsi-2581](https://github.com/Vamsi-2581): the FAQ answer on squashing commits when a maintainer asks ([#919](https://github.com/TanbirRamim/open-source-radar/pull/919))
+- [@luckey8031](https://github.com/luckey8031): the FAQ answer on keeping a fork up to date ([#921](https://github.com/TanbirRamim/open-source-radar/pull/921))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 

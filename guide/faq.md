@@ -28,7 +28,7 @@ Yes, but pick something you can size. If you can reproduce the problem and find 
 
 On your fork's GitHub page, choose **Sync fork → Update branch**. Then pull the updated `main` in your local clone before you start a new branch.
 
-Or, if you have [set up an `upstream` remote](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/configuring-a-remote-repository-for-a-fork) for the original repo, run these commands with a clean working tree:
+Or, if you have [set up an `upstream` remote](05-first-pull-request.md#1-fork-and-clone) for the original repo, run these commands with a clean working tree:
 
 ```bash
 git fetch upstream
@@ -37,7 +37,7 @@ git merge --ff-only upstream/main
 git push origin main
 ```
 
-Replace `main` if the default branch has another name. If the merge refuses because the branches have diverged, stop rather than force-pushing. See [GitHub's fork sync guide](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork).
+Replace `main` if the default branch has another name. You can also skip syncing and branch straight from upstream with `git switch -c my-fix upstream/main` after the fetch, as in [chapter 5](05-first-pull-request.md#2-create-a-branch). If the merge refuses because the branches have diverged, stop rather than force-pushing. See [GitHub's fork sync guide](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork).
 
 ## Rules and paperwork
 
