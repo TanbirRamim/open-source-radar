@@ -123,6 +123,8 @@ jobs:
         run: node --test scripts/site_topic_title.test.mjs
       - name: Filter label stripping test
         run: node --test scripts/site_filter_label.test.mjs
+      - name: Back to top link tests
+        run: node --test scripts/site_back_to_top.test.mjs
       - name: Render smoke test
         run: python scripts/radar.py render
 

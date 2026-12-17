@@ -2,7 +2,7 @@
 
 How Gleam projects are usually set up, built and tested. Always prefer the project's own `CONTRIBUTING.md` when it says something different.
 
-Open Gleam issues: [Gleam issue list](https://tanbirramim.github.io/open-source-radar/?language=Gleam)
+Open Gleam issues: [Gleam issue list](../issues/by-language/gleam.md)
 
 ## Setup
 

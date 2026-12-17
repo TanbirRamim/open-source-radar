@@ -1251,5 +1251,19 @@
     }, 1500);
   });
 
+  // Long lists get tall after "Show more"; give a quick way back to the filters.
+  const backToTop = document.getElementById("back-to-top");
+  if (backToTop) {
+    const toggleBackToTop = () => { backToTop.hidden = window.scrollY < 1200; };
+    window.addEventListener("scroll", toggleBackToTop, { passive: true });
+    backToTop.addEventListener("click", (event) => {
+      event.preventDefault();
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+      document.querySelector(".filters select")?.focus({ preventScroll: true });
+    });
+    toggleBackToTop();
+  }
+
   boot();
 })();

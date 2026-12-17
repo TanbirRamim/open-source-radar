@@ -2,7 +2,7 @@
 
 How Svelte projects are usually set up, built, tested and checked. Always prefer the project's own `CONTRIBUTING.md` when it says something different.
 
-Open Svelte issues: [Svelte issues on the website](https://tanbirramim.github.io/open-source-radar/?language=Svelte)
+Open Svelte issues: [Svelte issue list](../issues/by-language/svelte.md)
 
 ## Setup
 
