@@ -89,4 +89,4 @@ Kilka projektów prosi o dołączenie oświadczenia w pull requeście, na przyk�
 - [ ] Sprawdziłem/sprawdziłam `.github/workflows/` pod kątem automatyzacji, która mogłaby zamknąć mój PR.
 - [ ] Jeśli pomagało mi AI, wiem czy i jak muszę to ujawnić.
 
-Dalej: [Rozmowy z opiekunami projektu](../07-communication.md)
+Dalej: [Rozmowy z opiekunami projektu](07-communication.md)
