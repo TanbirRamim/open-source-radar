@@ -31,6 +31,22 @@ Uma. Reivindique a próxima depois de abrir seu primeiro pull request.
 
 Sim, mas escolha algo cujo tamanho você consiga estimar. Se conseguir reproduzir o problema e encontrar o código envolvido em até uma hora, provavelmente é uma boa escolha. Se ficar sem saber como avançar, não há problema em avisar na issue e remover sua atribuição. Veja o [capítulo 4](04-find-an-issue.md#você-consegue-concluir) (em inglês).
 
+<a id="how-do-i-keep-my-fork-up-to-date"></a>
+### Como mantenho meu fork atualizado?
+
+Na página do seu fork no GitHub, escolha **Sync fork → Update branch**. Depois, faça pull da branch `main` atualizada no seu clone local antes de começar uma nova branch.
+
+Ou, se você já [configurou um remote `upstream`](05-first-pull-request.md#1-fork-e-clone) para o repositório original, execute estes comandos com a árvore de trabalho limpa:
+
+```bash
+git fetch upstream
+git switch main
+git merge --ff-only upstream/main
+git push origin main
+```
+
+Substitua `main` se a branch padrão tiver outro nome. Você também pode pular a sincronização e criar a branch direto do upstream com `git switch -c my-fix upstream/main` após o fetch, como no [capítulo 5](05-first-pull-request.md#2-crie-uma-branch). Se o merge recusar porque as branches divergiram, pare em vez de fazer force-push. Veja o [guia do GitHub para sincronizar um fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork).
+
 <a id="rules-and-paperwork"></a>
 ## Regras e formalidades
 
@@ -78,6 +94,21 @@ Abra a tarefa que falhou e procure o primeiro erro, não o último. Execute o me
 ### O mantenedor pediu alterações. Devo abrir outro PR?
 
 Não. Faça push de novos commits para a mesma branch e o pull request será atualizado. Responda a cada comentário para que a pessoa revisora saiba que ele foi atendido. Veja o [capítulo 8](08-reviews.md#quando-você-recebe-pedidos-de-mudança) (em inglês).
+
+<a id="the-maintainer-asked-me-to-squash-my-commits-how-do-i-do-that"></a>
+### O mantenedor pediu para eu fazer squash dos meus commits. Como faço isso?
+
+Muitos projetos fazem squash dos commits automaticamente ao mesclar, então você só precisa fazer isso quando um mantenedor pedir. Na branch do seu PR, faça um reset suave para o ponto em que a sua branch se separou do upstream, crie um único commit e faça force-push com segurança:
+
+```bash
+git fetch upstream
+git branch backup-before-squash   # uma cópia de segurança para voltar se precisar
+git reset --soft "$(git merge-base HEAD upstream/main)"
+git commit -m "your commit message"
+git push --force-with-lease
+```
+
+`git reset --soft` mantém suas alterações na área de stage, e `--force-with-lease` evita que você sobrescreva commits que ainda não puxou. Substitua `main` pelo nome da branch padrão do repositório se ele usar outro nome. Se algo parecer errado, `git reset --hard backup-before-squash` restaura sua branch como estava; remova o backup com `git branch -D backup-before-squash` depois que o PR for mesclado. Veja o [capítulo 8](08-reviews.md#quando-você-recebe-pedidos-de-mudança).
 
 <a id="my-pr-has-merge-conflicts"></a>
 ### Meu PR tem conflitos de merge.
