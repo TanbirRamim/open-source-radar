@@ -56,6 +56,6 @@ Dobra strategija je da u početku doprineseš manjem, aktivnom projektu. Tamo mo
 - [ ] Projekat je imao commit-ove tokom poslednjeg meseca.
 - [ ] Nedavno je merge-ovao pull request-ove spoljnih saradnika.
 - [ ] Pročitan je vodič za doprinos projekta.
-- [ ] Mogu da ga build-ujem i pokrenem na svom računaru ([poglavlje 5](../05-first-pull-request.md) (na engleskom) objašnjava kako).
+- [ ] Mogu da ga build-ujem i pokrenem na svom računaru ([poglavlje 5](05-first-pull-request.md) objašnjava kako).
 
 Nazad: [Podešavanje alata](02-setup.md) · Dalje: [Pronađi issue koji možeš da završiš](04-find-an-issue.md)
