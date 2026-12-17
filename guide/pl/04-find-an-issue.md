@@ -55,7 +55,7 @@ Poświęć 20 do 30 minut, zanim się go podejmiesz:
 2. Odtwórz błąd albo znajdź w kodzie miejsce dla nowej funkcji.
 3. Znajdź istniejący plik z testami dla tego obszaru.
 
-Jeśli udało Ci się przejść przez wszystkie trzy kroki, zadanie ma prawdopodobnie odpowiedni rozmiar. Jeśli po 30 minutach nadal nie wiesz, od czego zacząć, wybierz inne zgłoszenie albo zadaj konkretne pytanie pod zgłoszeniem (rozdział 7).
+Jeśli udało Ci się przejść przez wszystkie trzy kroki, zadanie ma prawdopodobnie odpowiedni rozmiar. Jeśli po 30 minutach nadal nie wiesz, od czego zacząć, wybierz inne zgłoszenie albo zadaj konkretne pytanie pod zgłoszeniem ([rozdział 7](07-communication.md)).
 
 ## Lista kontrolna
 
