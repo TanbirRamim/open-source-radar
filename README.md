@@ -341,6 +341,7 @@ Maintainers are people with limited time. When you use this list:
 - [@nishant203code](https://github.com/nishant203code): faded visited issue links on the beginner pages ([#931](https://github.com/TanbirRamim/open-source-radar/pull/931))
 - [@AndresBarriosProgramacion26](https://github.com/AndresBarriosProgramacion26): a setting to turn off single-character keyboard shortcuts ([#932](https://github.com/TanbirRamim/open-source-radar/pull/932))
 - [@kumarayush08740-rgb](https://github.com/kumarayush08740-rgb): Polish guide, chapter 7 ([#933](https://github.com/TanbirRamim/open-source-radar/pull/933))
+- [@laozhej](https://github.com/laozhej): Arabic glossary ([#934](https://github.com/TanbirRamim/open-source-radar/pull/934))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
