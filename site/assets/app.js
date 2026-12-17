@@ -145,6 +145,11 @@
     return lines.join(" ");
   }
 
+  // GitHub's fork page: the usual next step once a maintainer assigns the issue.
+  function forkUrl(repo) {
+    return `${repo.url}/fork`;
+  }
+
   function savedCountLabel(count) {
     return count > 0 ? t("filters.savedCount", { n: numberFormat.format(count) }) : t("filters.saved");
   }
@@ -851,6 +856,10 @@
       queryCopyStatus.textContent = t("issue.claimCopied");
       setTimeout(() => { claim.textContent = t("issue.claimCopy"); }, 2000);
     });
+    const fork = node.querySelector(".fork-repo");
+    fork.href = forkUrl(repo);
+    fork.textContent = t("issue.fork");
+    fork.title = t("issue.forkTitle", { name: issue.repo });
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
