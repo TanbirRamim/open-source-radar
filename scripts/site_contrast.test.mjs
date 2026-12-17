@@ -72,6 +72,9 @@ test("issue links you already opened fade to the soft ink, and hover still wins"
   assert.ok(css.indexOf(".issue-title:hover") > visited, "the hover rule must come after :visited to win");
 });
 
-test("beginner pages fade visited issue titles", () => {
-  assert.match(css, /\.issue-links > li > a:first-child:visited \{ color: var\(--ink-soft\); \}/);
+test("beginner pages fade visited issue titles, and hover still wins", () => {
+  const visited = css.search(/\.issue-links > li > a:first-child:visited \{ color: var\(--ink-soft\); \}/);
+  assert.ok(visited > -1, "no :visited rule for beginner issue links");
+  const hover = css.search(/\.issue-links > li > a:first-child:hover \{ color: var\(--teal-strong\); \}/);
+  assert.ok(hover > visited, "the hover rule must come after :visited to win");
 });

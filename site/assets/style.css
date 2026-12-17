@@ -462,6 +462,8 @@ a:hover { text-decoration-thickness: 2px; }
 .issue-title:visited,
 .start-list a:visited { color: var(--ink-soft); }
 .issue-links > li > a:first-child:visited { color: var(--ink-soft); }
+/* Same specificity as the :visited rule, so it has to come after it to win on hover. */
+.issue-links > li > a:first-child:hover { color: var(--teal-strong); }
 .issue-title:hover { text-decoration: underline; color: var(--teal-strong); }
 .issue-title .num { color: var(--ink-soft); font-weight: 500; }
 

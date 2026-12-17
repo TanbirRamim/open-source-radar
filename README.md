@@ -338,6 +338,7 @@ Maintainers are people with limited time. When you use this list:
 - [@Vamsi-2581](https://github.com/Vamsi-2581): the FAQ answer on squashing commits when a maintainer asks ([#919](https://github.com/TanbirRamim/open-source-radar/pull/919))
 - [@luckey8031](https://github.com/luckey8031): the FAQ answer on keeping a fork up to date ([#921](https://github.com/TanbirRamim/open-source-radar/pull/921)), Gleam tracking and quickstart ([#922](https://github.com/TanbirRamim/open-source-radar/pull/922)), site tests for daysAgo, topicTitle and filterLabel ([#923](https://github.com/TanbirRamim/open-source-radar/pull/923), [#924](https://github.com/TanbirRamim/open-source-radar/pull/924), [#925](https://github.com/TanbirRamim/open-source-radar/pull/925)), Ukrainian chapter 3 ([#927](https://github.com/TanbirRamim/open-source-radar/pull/927)), Polish and Hebrew glossaries ([#928](https://github.com/TanbirRamim/open-source-radar/pull/928), [#929](https://github.com/TanbirRamim/open-source-radar/pull/929))
 - [@atom2558](https://github.com/atom2558): the Thai translation of chapter 1 of the guide ([#920](https://github.com/TanbirRamim/open-source-radar/pull/920))
+- [@nishant203code](https://github.com/nishant203code): faded visited issue links on the beginner pages ([#931](https://github.com/TanbirRamim/open-source-radar/pull/931))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
