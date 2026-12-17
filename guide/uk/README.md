@@ -10,7 +10,7 @@
 | 2 | [Налаштуйте свої інструменти](02-setup.md) |
 | 3 | [Оберіть проєкт](03-choose-a-project.md) |
 | 4 | [Знайдіть issue, яке зможете завершити](../04-find-an-issue.md) (English) |
-| 5 | [Ваш перший pull request, крок за кроком](../05-first-pull-request.md) (English) |
+| 5 | [Ваш перший pull request, крок за кроком](05-first-pull-request.md) |
 | 6 | [Правила, які варто перевірити перед стартом](../06-rules-before-you-start.md) (English) |
 | 7 | [Спілкування з maintainer-ами](../07-communication.md) (English) |
 | 8 | [Review, feedback і відмови](../08-reviews.md) (English) |
