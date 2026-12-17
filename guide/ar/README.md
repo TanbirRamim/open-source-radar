@@ -19,5 +19,5 @@
 
 مواد مفيدة:
 
-- [المسرد](../glossary.md) (English)
+- [المسرد](glossary.md)
 - [الأسئلة الشائعة](../faq.md) (English)
