@@ -64,4 +64,4 @@ Ako si uspeo da prođeš kroz sva tri koraka, issue je verovatno dobre veličine
 - [ ] Reprodukovao sam problem ili tačno znam gde ide izmena.
 - [ ] Maintainer-i više ne raspravljaju o pristupu.
 
-Nazad: [Izaberi projekat](03-choose-a-project.md) · Dalje: [Tvoj prvi pull request, korak po korak](../05-first-pull-request.md) (na engleskom)
+Nazad: [Izaberi projekat](03-choose-a-project.md) · Dalje: [Tvoj prvi pull request, korak po korak](05-first-pull-request.md)
