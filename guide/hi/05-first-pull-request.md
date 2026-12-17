@@ -102,7 +102,7 @@ git push -u origin fix-empty-username
 gh pr create --repo OWNER/REPO --fill   # or open the link git prints, in your browser
 ```
 
-अगर project में Pull Request template है, तो उसे भरें। [Chapter 7](../07-communication.md) में अच्छी description कैसी होनी चाहिए, इसके बारे में बताया गया है। संक्षेप में: क्या गलत था, आपने क्या बदला, आपने इसे कैसे test किया और यह किस issue को fix करता है।
+अगर project में Pull Request template है, तो उसे भरें। [Chapter 7](07-communication.md) में अच्छी description कैसी होनी चाहिए, इसके बारे में बताया गया है। संक्षेप में: क्या गलत था, आपने क्या बदला, आपने इसे कैसे test किया और यह किस issue को fix करता है।
 
 ## 10. अपनी branch को up to date रखें
 

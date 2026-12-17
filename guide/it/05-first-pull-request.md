@@ -100,7 +100,7 @@ git push -u origin fix-empty-username
 gh pr create --repo OWNER/REPO --fill   # oppure apri nel browser il link stampato da git
 ```
 
-Compila il modello della pull request del progetto, se disponibile. Il [capitolo 7](../07-communication.md) (in inglese) spiega come scrivere una buona descrizione. In breve: indica cosa non funzionava, cosa hai modificato, come hai eseguito i test e quale issue viene risolta.
+Compila il modello della pull request del progetto, se disponibile. Il [capitolo 7](07-communication.md) spiega come scrivere una buona descrizione. In breve: indica cosa non funzionava, cosa hai modificato, come hai eseguito i test e quale issue viene risolta.
 
 ## 10. Mantieni aggiornato il tuo branch
 

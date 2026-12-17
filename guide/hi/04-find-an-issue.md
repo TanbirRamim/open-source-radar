@@ -57,7 +57,7 @@ Issue को लेने से पहले 20 से 30 मिनट बि�
 2. Bug को reproduce करें, या feature के लिए code में सही जगह खोजें।
 3. उस हिस्से की मौजूदा test file खोजें।
 
-अगर आप तीनों काम कर पाए, तो issue शायद सही आकार का है। अगर 30 मिनट बाद भी आप उलझे हुए हैं, तो कोई दूसरा issue आज़माएँ, या issue पर कोई specific question पूछें ([chapter 7](../07-communication.md))।
+अगर आप तीनों काम कर पाए, तो issue शायद सही आकार का है। अगर 30 मिनट बाद भी आप उलझे हुए हैं, तो कोई दूसरा issue आज़माएँ, या issue पर कोई specific question पूछें ([chapter 7](07-communication.md))।
 
 ## Checklist
 
