@@ -58,4 +58,4 @@ https://github.com/OWNER/REPO/pulls?q=is:pr+is:merged+-author:app/dependabot+sor
 - [ ] יש לפרויקט מדריך תרומה, וקראתי אותו.
 - [ ] אני יכול/ה לבנות ולהריץ את הפרויקט במחשב שלי ([פרק 5](../05-first-pull-request.md) מסביר איך, באנגלית).
 
-הפרק הבא: [למצוא issue שאפשר להשלים](../04-find-an-issue.md) (באנגלית)
+הפרק הבא: [למצוא issue שאפשר להשלים](04-find-an-issue.md)
