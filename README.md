@@ -347,6 +347,7 @@ Maintainers are people with limited time. When you use this list:
 - [@mahdi-taghi](https://github.com/mahdi-taghi): stale English chapter links caught anywhere in a translated chapter ([#951](https://github.com/TanbirRamim/open-source-radar/pull/951))
 - [@72umesh](https://github.com/72umesh): a small-project chip on issue cards ([#954](https://github.com/TanbirRamim/open-source-radar/pull/954))
 - [@irwanmaulana1607-crypto](https://github.com/irwanmaulana1607-crypto): the Ukrainian translation of chapter 5 of the guide ([#952](https://github.com/TanbirRamim/open-source-radar/pull/952))
+- [@shankarpranith](https://github.com/shankarpranith): tests for the Radar star count edge cases ([#970](https://github.com/TanbirRamim/open-source-radar/pull/970))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 

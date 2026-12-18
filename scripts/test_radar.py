@@ -4723,16 +4723,37 @@ class RadarStarLinkTests(unittest.TestCase):
             def _request(self, method, url):
                 return {"stargazers_count": "unknown"}
 
+        class Boolean:
+            def _request(self, method, url):
+                return {"stargazers_count": True}
+
+        class Negative:
+            def _request(self, method, url):
+                return {"stargazers_count": -1}
+
+        class Valid:
+            def _request(self, method, url):
+                return {"stargazers_count": 0}
+
         self.assertIsNone(radar.fetch_radar_stars(Missing()))
         self.assertIsNone(radar.fetch_radar_stars(Invalid()))
+        self.assertIsNone(radar.fetch_radar_stars(Boolean()))
+        self.assertIsNone(radar.fetch_radar_stars(Negative()))
+        self.assertEqual(radar.fetch_radar_stars(Valid()), 0)
 
     def test_fetch_radar_stars_handles_attribute_error(self):
         class Broken:
             def _request(self, method, url):
                 raise AttributeError("request unavailable")
 
-        with patch.object(radar, "log"):
+        class NotADict:
+            def _request(self, method, url):
+                return ["not", "a", "repo"]
+
+        with patch.object(radar, "log") as log:
             self.assertIsNone(radar.fetch_radar_stars(Broken()))
+            self.assertIsNone(radar.fetch_radar_stars(NotADict()))
+        self.assertEqual(log.call_count, 2)
 
 
 class FeedIndexAgeHintTests(unittest.TestCase):

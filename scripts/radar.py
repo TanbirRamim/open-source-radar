@@ -669,7 +669,10 @@ def fetch_radar_stars(github: GitHub) -> int | None:
     except (RuntimeError, AttributeError) as error:
         log(f"could not read the Radar star count: {error}")
         return None
-    return count if isinstance(count, int) else None
+    # bool is an int subclass, so a stray `true` would otherwise render as "1 star".
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        return None
+    return count
 
 
 def radar_star_link() -> str:
