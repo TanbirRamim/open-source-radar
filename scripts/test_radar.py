@@ -4714,6 +4714,26 @@ class RadarStarLinkTests(unittest.TestCase):
             text = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
             self.assertIn(">Star on GitHub</a>", text)
 
+    def test_fetch_radar_stars_returns_none_for_missing_or_invalid_count(self):
+        class Missing:
+            def _request(self, method, url):
+                return {}
+
+        class Invalid:
+            def _request(self, method, url):
+                return {"stargazers_count": "unknown"}
+
+        self.assertIsNone(radar.fetch_radar_stars(Missing()))
+        self.assertIsNone(radar.fetch_radar_stars(Invalid()))
+
+    def test_fetch_radar_stars_handles_attribute_error(self):
+        class Broken:
+            def _request(self, method, url):
+                raise AttributeError("request unavailable")
+
+        with patch.object(radar, "log"):
+            self.assertIsNone(radar.fetch_radar_stars(Broken()))
+
 
 class FeedIndexAgeHintTests(unittest.TestCase):
     """The feed index prints the date; the browser adds how old it is, and keeps it current."""
