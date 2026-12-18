@@ -19,6 +19,10 @@ Kinds of contributions that are welcome:
 - **Report a stale or wrong listing.** If a listed issue is already taken, closed or not beginner friendly, [open a wrong listing report](https://github.com/TanbirRamim/open-source-radar/issues/new?template=wrong-listing.yml). It takes a minute and saves the next person from a dead end.
 - **Star the repository.** If the radar helped you, a star helps other newcomers find it. A lot of people fork to send a pull request and never star, which is fine. Starring is never needed for a claim, a review or a merge.
 
+### Stuck? Ask in Discussions
+
+Tests won't run, a rebase went wrong, or you can't tell what a reviewer means? Ask in the [Q&A thread for first PRs](https://github.com/TanbirRamim/open-source-radar/discussions/956) or open a new [Q&A discussion](https://github.com/TanbirRamim/open-source-radar/discussions/categories/q-a). Paste the command you ran and the error you got. Questions about other projects you found through the radar are welcome too.
+
 ### Nothing free that fits? Pick from this list
 
 These never run out and don't need an issue or a claim. Open the pull request directly and say which item it is.

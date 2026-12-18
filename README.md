@@ -79,6 +79,7 @@ Open Source Radar fixes the first part with data and the second part with a guid
 | Unsure about CLAs, DCO or AI rules | [Chapter 6: rules to check before you start](guide/06-rules-before-you-start.md) |
 | Waiting on a review | [Chapter 8: reviews, feedback and rejection](guide/08-reviews.md) |
 | Stuck on a quick question (claiming, no reply, CLA, DCO) | [Newcomer FAQ](guide/faq.md) |
+| Stuck on your first PR and the FAQ didn't cover it | [Ask in Discussions](https://github.com/TanbirRamim/open-source-radar/discussions/956), no question is too basic |
 | Setting up a project in a new language | [Language quickstarts](languages/README.md) |
 
 ## The guide
