@@ -2876,11 +2876,14 @@ class GuideTranslationLinkTests(unittest.TestCase):
         folders = [d for d in guide_dir.iterdir() if d.is_dir()]
         self.assertTrue(folders, "No guide translations were found.")
         for folder in folders:
-            for chapter in sorted(folder.glob("[0-9][0-9]-*.md")):
+            # Every page counts (chapters, README, glossary, FAQ), and so do
+            # links with an #anchor: ../07-communication.md#asking-for-help
+            # should point at the translated chapter once it exists.
+            for chapter in sorted(folder.glob("*.md")):
                 with self.subTest(chapter=f"{folder.name}/{chapter.name}"):
                     text = chapter.read_text(encoding="utf-8")
-                    for target in re.findall(r"\]\(\.\./([0-9][0-9]-[\w-]+\.md)\)", text):
-                        if target == chapter.name:  # Link back to this chapter's English original.
+                    for target in re.findall(r"\]\(\.\./([\w-]+\.md)(?:#[^)\s]*)?\)", text):
+                        if target == chapter.name:  # Link back to this page's English original.
                             continue
                         self.assertFalse(
                             (folder / target).exists(),
