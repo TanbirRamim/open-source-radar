@@ -1,67 +1,67 @@
-# 4. Find an issue you can finish
+# 4. Temukan issue yang bisa Anda selesaikan
 
-A good first issue is small, clearly described, reproducible, and not already being worked on by someone else. The last point is where most newcomers lose time.
+Issue pertama yang baik adalah Issue yang kecil, dijelaskan dengan jelas, dapat direproduksi, dan belum ditangani oleh orang lain. Poin terakhir inilah yang sering membuat para pemula kehilangan waktu.
 
-## Where to look
+## Di Mana Harus Mencari?
 
-- **This repository's [issue index](../issues/README.md)** and [website](https://tanbirramim.github.io/open-source-radar/): open newcomer-labeled issues, already filtered to exclude ones with an assignee or a linked open pull request.
-- **The project's own issue tracker**, filtered by its newcomer labels.
-- **GitHub search**, for example:
+- **[Daftar Issue](../issues/README.md) repositori ini** and [website](https://tanbirramim.github.io/open-source-radar/): issue yang diberi label “newcomer” dan masih terbuka, ang telah difilter untuk mengecualikan issue yang sudah memiliki penanggung jawab (assignee) atau pull request terbuka yang tertaut (linked open pull request).
+- **Issue tracker milik proyek**, yang telah difilter berdasarkan label “newcomer”.
+- **Pencarian GitHub**, misalnya:
 
 ```text
 is:issue is:open no:assignee -linked:pr label:"good first issue" language:python
 ```
 
-`no:assignee` hides assigned issues and `-linked:pr` hides issues that already have a pull request connected. Add `updated:>2026-06-01` (use a recent date) to skip stale ones.
+`no:assignee` menyembunyikan issue yang sudah memiliki assignee, and `-linked:pr` menyembunyikan issue yang sudah terhubung dengan pull request. Tambahkan `updated:>2026-06-01` (gunakan tanggal terbaru) untuk mengecualikan issue yang sudah lama tidak diperbarui.
 
-## Labels you will see
+## Label yang akan Anda temui
 
-| Label | Usually means |
+| Label | Biasanya berarti |
 | --- | --- |
-| `good first issue`, `first-timers-only`, `beginner`, `E-easy` | Maintainers think a newcomer can do it, often with guidance |
-| `help wanted`, `PR welcome`, `up-for-grabs` | Maintainers want someone else to do it; not always small |
-| `bug`, `confirmed`, `has: repro` | A real defect; `confirmed` means a maintainer reproduced it |
-| `needs-triage`, `needs-info`, `question` | Not ready: the problem is not understood yet |
-| `design`, `rfc`, `discussion`, `blocked` | Not ready for a pull request; a decision is pending |
+| `good first issue`, `first-timers-only`, `beginner`, `E-easy` | Maintainer menilai bahwa kontributor pemula dapat mengerjakannya, biasanya dengan arahan. |
+| `help wanted`, `PR welcome`, `up-for-grabs` | Maintainer ingin orang lain yang mengerjakannya; tidak selalu tugas kecil |
+| `bug`, `confirmed`, `has: repro` | Menunjukkan adanya masalah nyata pada proyek; `confirmed` berarti maintainer sudah berhasil mereproduksi masalah tersebut. |
+| `needs-triage`, `needs-info`, `question` | Belum siap: masalahnya belum dipahami sepenuhnya |
+| `design`, `rfc`, `discussion`, `blocked` | Belum siap untuk pull request; keputusan masih tertunda |
 
-Each project defines its own labels. Check the label descriptions on the project's **Issues → Labels** page.
+Setiap proyek memiliki definisi labelnya masing-masing. Periksa deskripsi label pada halaman **Issues → Labels** di repositori proyek tersebut.
 
-## Is anyone already working on it?
+## Apakah Ada Orang Lain yang Sedang Mengerjakannya?
 
-Before you write a line of code, check all of these:
+Sebelum Anda menulis satu baris kode, periksa semua hal berikut:
 
-1. **Assignees.** If someone is assigned, it is taken.
-2. **Linked pull requests.** Look at the right sidebar ("Development") and the timeline for "linked a pull request" or "mentioned this issue" events from PRs. An open PR means it is taken; a closed unmerged one may mean the approach was rejected, so read why.
-3. **Comments.** Look for "I'd like to work on this" or "working on it". If the claim is recent (a couple of weeks) and the person has not gone silent, pick something else.
-4. **Search open pull requests** for the issue number or keywords from the title. Not every PR links the issue properly.
+1. **Assignees.** Jika issue sudah diberikan atau diassign kepada seseorang, berarti issue tersebut sudah diambil.
+2. **Linked pull requests.** Periksa sidebar bagian kanan ("Development") dan linimasa (timeline) untuk menemukan aktivitas seperti "linked a pull request" atau "mentioned this issue" dari suatu PR. PR yang terbuka berarti issue tersebut sudah ada yang menangani;PR yang ditutup namun belum digabungkan mungkin berarti pendekatan tersebut ditolak, jadi bacalah alasannya.
+3. **Komentar.** Look for "I'd like to work on this" or "working on it". Jika pernyataan tersebut baru (beberapa minggu) dan orang tersebut belum berhenti berkomunikasi, pilihlah issue lain.
+4. **Cari pull request yang masih terbuka** menggunakan nomor issue atau kata kunci dari judulnya. Tidak semua PR mencantumkan tautan issue dengan benar.
 
-If a claim is old and the person went silent, it is usually fine to ask politely: "Hi @name, are you still working on this? If not, I'd be happy to pick it up." Then wait a few days.
+Jika klaim tersebut sudah lama dan orang tersebut tidak memberikan kabar, biasanya tidak masalah untuk bertanya dengan sopan: “Hai @nama, apakah Anda masih mengerjakan ini? Jika tidak, saya dengan senang hati akan mengambil alih.” Kemudian tunggu beberapa hari.
 
-## Can you finish it?
+## Bisakah anda menyelesaikannya?
 
-Estimate honestly. A good first issue for you:
+Berikan perkiraan yang jujur. Good first issue yang cocok untuk anda:
 
-- **Has a clear expected behaviour.** You can say in one sentence what should happen instead.
-- **Is reproducible.** The issue has steps, a snippet, or a failing command. If not, reproducing it is your first task, and posting the reproduction is already a contribution.
-- **Is local.** You can guess which file or function is involved. Search the codebase for the error message or the function name mentioned in the issue.
-- **Does not need a design decision.** If maintainers are still discussing *how* it should work, wait.
-- **Runs on your machine.** Avoid Windows-only bugs if you are on macOS, GPU bugs without a GPU, and so on.
+- **Memiliki perilaku yang diharapkan dengan jelas.** Anda bisa menjelaskan dalam satu kalimat apa yang seharusnya terjadi.
+- **Dapat direproduksi.** Issue memiliki langkah-langkah, potongan kode (snippet), atau perintah yang menunjukkan kegagalan. Jika tidak, mereproduksi issue tersebut dapat menjadi tugas pertama Anda, dan memposting cara mereproduksinya sudah merupakan kontribusi.
+- **Masalahnya bersifat lokal.** Anda bisa menebak file atau fungsi mana yang terlibat.  Cari pesan kesalahan atau nama fungsi yang disebutkan dalam issue pada basis kode (Codebase).
+- **Tidak memerlukan keputusan desain.** Jika maintainer masih mendiskusikan *bagaimana* fitur atau issue tersebut seharusnya bekerja, sebaiknya tunggu dulu.
+- **Dapat dijalankan di mesin Anda.** A Hindari bug yang hanya terjadi di Windows jika Anda menggunakan macOS, bug GPU tanpa GPU, dan sebagainya.
 
-## A quick way to size an issue
+## Cara Cepat Memperkirakan Tingkat Kesulitan Issue
 
-Spend 20 to 30 minutes before committing to it:
+Luangkan waktu 20 hingga 30 menit sebelum memutuskan untuk mengerjakannya:
 
-1. Clone the project and run its test suite once (chapter 5).
-2. Reproduce the bug, or find the place in the code for the feature.
-3. Find the existing test file for that area.
+1. Clone proyek dan jalankan seluruh rangkaian pengujiannya sekali (Bab 5).
+2. Coba reproduksi bug atau temukan bagian kode yang berkaitan dengan fitur tersebut.
+3. Temukan file pengujian yang sudah ada untuk bagian kode tersebut.
 
-If you got through all three, the issue is probably a good size. If you are still lost after 30 minutes, try a different issue, or ask a specific question on the issue (chapter 7).
+Jika Anda berhasil menyelesaikan ketiga langkah tersebut, kemungkinan besar issue tersebut memiliki tingkat kesulitan yang sesuai. Jika Anda masih bingung setelah 30 menit, cobalah issue lain, atau ajukan pertanyaan spesifik mengenai issue tersebut (bab 7).
 
 ## Checklist
 
-- [ ] No assignee, no linked open PR, no recent claim in the comments.
-- [ ] I can state the expected behaviour in one sentence.
-- [ ] I reproduced the problem, or I know exactly where the change goes.
-- [ ] Maintainers are not still debating the approach.
+- [ ] Tidak ada assignee, tidak ada PR terbuka yang terhubung, dan tidak ada klaim terbaru pada kolom komentar.
+- [ ] Saya dapat menjelaskan perilaku yang diharapkan dalam satu kalimat.
+- [ ] Saya sudah berhasil mereproduksi masalah atau mengetahui secara pasti bagian kode yang perlu diubah.
+- [ ] Maintainers tidak sedang memperdebatkan pendekatan penyelesaiannya.
 
-Next: [Your first pull request, step by step](05-first-pull-request.md)
+Selanjutnya: [*Pull request* pertama Anda, langkah demi langkah](05-first-pull-request.md)
