@@ -38,4 +38,4 @@ Kontribusi ini benar-benar dihargai, dan seringkali lebih langka daripada kode:
 - [ ] Saya sudah memiliki satu atau dua proyek yang benar-benar saya gunakan atau minati.
 - [ ] Saya berencana memulai dengan kontribusi kecil, bukan langsung mengembangkan fitur besar.
 
-Selanjutnya: [Siapkan peralatan Anda](02-setup.md)
+Selanjutnya: [Menyiapkan Perangkat Kerja](02-setup.md)
