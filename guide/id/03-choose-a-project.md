@@ -18,7 +18,7 @@ Periksa hal-hal berikut di halaman repositori. Lima menit di sini dapat menghema
 | Kontribusi dari luar yang telah digabungkan | **Pull requests → Closed**, gunakan filter `is:merged` dan perhatikan nama penulisnya | Pull request dari orang yang bukan maintainer berhasil di-merge dalam satu bulan terakhir. |
 | Kecepatan speed | Buka beberapa PR yang baru-baru ini di-merge dari kontributor luar | Tanggapan pertama dalam hitungan hari, bukan bulan |
 | Panduan kontribusi | `CONTRIBUTING.md` di direktori root atau utama, `.github/` atau `docs/` | Tersedia dan menjelaskan setup serta testing. |
-| Label untuk pemula | Halaman Issues, gunakan filter `good first issue` atau `help wanted` | Label digunakan, dan masalah yang diberi label tersebut ditindaklanjuti |
+| Label untuk pemula | Halaman Issues, gunakan filter `good first issue` atau `help wanted` | Label digunakan, dan issue yang diberi label tersebut ditindaklanjuti |
 | Sikap | Baca beberapa diskusi pada issue. | Maintainers bersikap sabar dan memberikan penjelasan yang spesifik, bahkan ketika menolak. |
 | Kode Etik | `CODE_OF_CONDUCT.md` | Tersedia |
 | CI | Periksa status PR terbaru. | Pengujian dijalankan secara otomatis pada pull request |
@@ -58,4 +58,4 @@ Strategi yang baik: lakukan satu atau dua kontribusi pertama Anda di proyek yang
 - [ ] Proyek ini memiliki panduan kontribusi, dan saya sudah membacanya.
 - [ ] Saya dapat membangun dan menjalankannya di komputer saya (bab 5 membahas hal ini).
 
-Selanjutnya: [Temukan masalah yang dapat Anda selesaikan](04-find-an-issue.md)
+Selanjutnya: [Temukan issue yang dapat Anda selesaikan](04-find-an-issue.md)
