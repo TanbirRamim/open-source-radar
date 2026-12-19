@@ -1,57 +1,34 @@
-# The Open Source Contribution Guide
+# Panduan Kontribusi Open Source
 
-A practical path from "I want to contribute" to "my pull request got merged", written for people doing it for the first time and useful for everyone after that.
+Jalur praktis dari "aku ingin berkontribusi" sampai "pull request-ku sudah di-merge", ditulis untuk orang yang baru pertama kali melakukannya dan tetap berguna bagi siapa pun sesudahnya.
 
-Read it in order the first time. Each chapter ends with a short checklist you can come back to.
+Baca secara berurutan pada kali pertama. Setiap bab diakhiri dengan checklist singkat yang bisa kamu buka kembali kapan saja.
 
-## Translations
-
-Translations, and how much of each is done (the rest falls back to English):
-
-<!-- translation-progress:start -->
-| Language | Translated | Still in English |
+| # | Bab | Yang akan kamu pelajari |
 | --- | --- | --- |
-| [বাংলা (Bengali)](bn/README.md) | 12 of 12 pages (100%) | nothing |
-| [Español (Spanish)](es/README.md) | 12 of 12 pages (100%) | nothing |
-| [हिंदी (Hindi)](hi/README.md) | 12 of 12 pages (100%) | nothing |
-| [Italiano (Italian)](it/README.md) | 12 of 12 pages (100%) | nothing |
-| [Português (Portuguese)](pt-BR/README.md) | 12 of 12 pages (100%) | nothing |
-| [Tiếng Việt (Vietnamese)](vi/README.md) | 12 of 12 pages (100%) | nothing |
-| [العربية (Arabic)](ar/README.md) | 11 of 12 pages (92%) | 10 |
-| [Polski (Polish)](pl/README.md) | 8 of 12 pages (67%) | 8, 9, 10, FAQ |
-| [עברית (Hebrew)](he/README.md) | 5 of 12 pages (42%) | 5, 6, 7, 8, 9, 10, FAQ |
-| [Srpski (Serbian)](sr/README.md) | 5 of 12 pages (42%) | 6, 7, 8, 9, 10, glossary, FAQ |
-| [Українська (Ukrainian)](uk/README.md) | 5 of 12 pages (42%) | 6, 7, 8, 9, 10, glossary, FAQ |
-| [ไทย (Thai)](th/README.md) | 1 of 12 pages (8%) | 2, 3, 4, 5, 6, 7, 8, 9, 10, glossary, FAQ |
-<!-- translation-progress:end -->
+| 1 | [Mengapa berkontribusi, dan apa saja yang dihitung](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/01-why-contribute.md) | Manfaat yang kamu dapat, dan berbagai jenis kontribusi selain kode |
+| 2 | [Siapkan peralatanmu](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/02-setup.md) | Git, akun GitHub, SSH key, editor, dan dasar-dasar command line yang benar-benar akan kamu pakai |
+| 3 | [Pilih proyek](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/03-choose-a-project.md) | Cara membedakan proyek yang sehat dan ramah dari proyek yang akan mengabaikanmu |
+| 4 | [Temukan issue yang bisa kamu selesaikan](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/04-find-an-issue.md) | Membaca label, memeriksa apakah sudah ada yang mengklaimnya, dan memperkirakan besar pekerjaan |
+| 5 | [Pull request pertamamu, langkah demi langkah](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/05-first-pull-request.md) | Fork, clone, branch, build, test, commit, push, dan membuka PR |
+| 6 | [Aturan yang perlu dicek sebelum mulai](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/06-rules-before-you-start.md) | Panduan kontribusi, CLA, sign-off DCO, kebijakan AI, dan bot anti-spam |
+| 7 | [Berkomunikasi dengan maintainer](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/07-communication.md) | Mengklaim issue, mengajukan pertanyaan yang baik, dan menulis deskripsi PR yang enak di-review |
+| 8 | [Review, masukan, dan penolakan](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/08-reviews.md) | Menangani permintaan perubahan, CI yang gagal, tidak adanya respons, dan jawaban "tidak" |
+| 9 | [Terus berkembang](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/09-keep-going.md) | Dari satu PR menjadi rekam jejak: menjadi kontributor tetap, reviewer, hingga maintainer |
 
-| # | Chapter | You will learn |
-| --- | --- | --- |
-| 1 | [Why contribute, and what counts](01-why-contribute.md) | What you get out of it, and the many kinds of contribution besides code |
-| 2 | [Set up your tools](02-setup.md) | Git, a GitHub account, SSH keys, an editor, and the command-line basics you will actually use |
-| 3 | [Choose a project](03-choose-a-project.md) | How to tell a healthy, welcoming project from one that will ignore you |
-| 4 | [Find an issue you can finish](04-find-an-issue.md) | Reading labels, checking whether someone already claimed it, sizing the work |
-| 5 | [Your first pull request, step by step](05-first-pull-request.md) | Fork, clone, branch, build, test, commit, push, and open the PR |
-| 6 | [Rules to check before you start](06-rules-before-you-start.md) | Contributing guides, CLAs, DCO sign-off, AI policies, and anti-spam bots |
-| 7 | [Talking to maintainers](07-communication.md) | Claiming an issue, asking good questions, writing PR descriptions people want to review |
-| 8 | [Reviews, feedback and rejection](08-reviews.md) | Handling change requests, CI failures, silence, and "no" |
-| 9 | [Keep going](09-keep-going.md) | From one PR to a track record: becoming a regular, a reviewer, a maintainer |
-| 10 | [Reading a codebase](10-reading-a-codebase.md) | How to navigate unfamiliar code, find entry points, and trace logic |
+Yang juga berguna:
 
-Also useful:
+- [Glosarium](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/glossary.md): fork, upstream, rebase, squash, CI, DCO, dan istilah lainnya, masing-masing dalam satu baris.
+- [Panduan singkat per bahasa pemrograman](https://github.com/TanbirRamim/open-source-radar/blob/main/languages/README.md): bagaimana proyek dalam tiap bahasa biasanya di-build dan diuji.
+- [Indeks issue](https://github.com/TanbirRamim/open-source-radar/blob/main/issues/README.md): issue terbuka yang belum diklaim, diurutkan berdasarkan bahasa dan topik, diperbarui secara otomatis.
 
-- [Newcomer FAQ](faq.md): how to claim an issue, what to do when nobody replies, CLA and DCO fixes, merge conflicts.
-- [Glossary](glossary.md): fork, upstream, rebase, squash, CI, DCO and the rest, in one line each.
-- [Language quickstarts](../languages/README.md): how projects in each language are usually built and tested.
-- [Issue index](../issues/README.md): open, unclaimed issues sorted by language and topic, refreshed automatically.
+## Versi singkatnya
 
-## The short version
-
-1. Pick a project you use or care about, that merged pull requests from outsiders in the last month.
-2. Pick an issue labeled for newcomers that nobody is assigned to and that has no linked pull request.
-3. Read the contributing guide. Follow it exactly.
-4. Reproduce the problem before you change anything.
-5. Make the smallest change that fixes it, with a test.
-6. Run the project's own tests, formatter and linter locally.
-7. Open a pull request that says what was wrong, what you changed and how you checked it.
-8. Respond to review politely and quickly. Repeat.
+1. Pilih proyek yang kamu pakai atau pedulikan, dan yang dalam sebulan terakhir pernah me-merge pull request dari orang luar.
+2. Pilih issue berlabel untuk pemula yang belum di-assign ke siapa pun dan belum memiliki pull request terkait.
+3. Baca panduan kontribusinya. Ikuti persis.
+4. Reproduksi masalahnya sebelum mengubah apa pun.
+5. Buat perubahan sekecil mungkin yang memperbaikinya, lengkap dengan test.
+6. Jalankan test, formatter, dan linter milik proyek itu di komputermu.
+7. Buka pull request yang menjelaskan apa yang salah, apa yang kamu ubah, dan bagaimana kamu memeriksanya.
+8. Tanggapi review dengan sopan dan cepat. Ulangi.
