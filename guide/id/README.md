@@ -1,8 +1,30 @@
-# Panduan Kontribusi Open Source
+# Panduan kontribusi Open Source
 
 Jalur praktis dari "aku ingin berkontribusi" sampai "pull request-ku sudah di-merge", ditulis untuk orang yang baru pertama kali melakukannya dan tetap berguna bagi siapa pun sesudahnya.
 
 Baca secara berurutan pada kali pertama. Setiap bab diakhiri dengan checklist singkat yang bisa kamu buka kembali kapan saja.
+
+## penerjemahan
+
+Translations, and how much of each is done (the rest falls back to English):
+
+<!-- translation-progress:start -->
+| Bahasa | Sudah diterjemahkan | Masih dalam bahasa Inggris |
+| --- | --- | --- |
+| [বাংলা (Bengali)](bn/README.md) | 12 dari 12 halaman (100%) | tidak ada |
+| [Español (Spanyol)](es/README.md) | 12 dari 12 halaman (100%) | tidak ada |
+| [हिंदी (Hindi)](hi/README.md) | 12 dari 12 halaman (100%) | tidak ada |
+| [Italiano (Italia)](it/README.md) | 12 dari 12 halaman (100%) | tidak ada |
+| [Português (Portugis)](pt-BR/README.md) | 12 dari 12 halaman (100%) | tidak ada |
+| [Tiếng Việt (Vietnam)](vi/README.md) | 12 dari 12 halaman (100%) | tidak ada |
+| [Bahasa (Indonesia)](id/README.md) | 12 dari 12 halaman (100%) | tidak ada |
+| [العربية (Arab)](ar/README.md) | 11 dari 12 halaman (92%) | 10 |
+| [Polski (Polandia)](pl/README.md) | 8 dari 12 halaman (67%) | 8, 9, 10, FAQ |
+| [עברית (Ibrani)](he/README.md) | 5 dari 12 halaman (42%) | 5, 6, 7, 8, 9, 10, FAQ |
+| [Srpski (Serbia)](sr/README.md) | 5 dari 12 halaman (42%) | 6, 7, 8, 9, 10, glosarium, FAQ |
+| [Українська (Ukraina)](uk/README.md) | 5 dari 12 halaman (42%) | 6, 7, 8, 9, 10, glosarium, FAQ |
+| [ไทย (Thai)](th/README.md) | 1 dari 12 halaman (8%) | 2, 3, 4, 5, 6, 7, 8, 9, 10, glosarium, FAQ |
+<!-- translation-progress:end -->
 
 | # | Bab | Yang akan kamu pelajari |
 | --- | --- | --- |
@@ -21,6 +43,7 @@ Yang juga berguna:
 - [Glosarium](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/glossary.md): fork, upstream, rebase, squash, CI, DCO, dan istilah lainnya, masing-masing dalam satu baris.
 - [Panduan singkat per bahasa pemrograman](https://github.com/TanbirRamim/open-source-radar/blob/main/languages/README.md): bagaimana proyek dalam tiap bahasa biasanya di-build dan diuji.
 - [Indeks issue](https://github.com/TanbirRamim/open-source-radar/blob/main/issues/README.md): issue terbuka yang belum diklaim, diurutkan berdasarkan bahasa dan topik, diperbarui secara otomatis.
+
 
 ## Versi singkatnya
 
