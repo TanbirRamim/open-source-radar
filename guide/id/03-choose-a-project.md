@@ -1,61 +1,61 @@
-# 3. Choose a project
+# 3. Pilih sebuah proyek
 
-The project matters more than the issue. A welcoming, active project will review your pull request in days. An inactive or overloaded one may never look at it, however good it is.
+Proyek lebih penting daripada issue yang Anda pilih. Proyek yang aktif dan terbuka akan meninjau pull request Anda dalam hitungan hari. Proyek yang tidak aktif atau memiliki terlalu banyak pekerjaan mungkin tidak akan pernah meninjaunya, seberapa bagus pun pull request tersebut.
 
-## Start from what you use
+## Mulai dari apa yang Anda gunakan
 
-The best first project is one you already use: a library in your own code, a tool you run every day, an app you like. You understand what it should do, you can test your change for real, and you care about the result.
+Proyek pertama yang terbaik adalah yang sudah Anda gunakan: sebuah library dalam kode Anda sendiri, alat yang Anda jalankan setiap hari, atau aplikasi yang Anda sukai. Anda memahami apa yang seharusnya dilakukannya, Anda dapat menguji perubahan Anda secara nyata, dan Anda peduli dengan hasilnya.
 
-If nothing comes to mind, browse the [issue index](../issues/README.md) by the language you know best, and look at which projects keep appearing.
+Jika tidak ada yang terlintas di pikiran, telusuri [daftar issue](../issues/README.md)  berdasarkan bahasa pemrograman yang paling Anda kuasai, dan perhatikan proyek mana yang terus muncul.
 
-## Signs of a healthy, welcoming project
+## Ciri-Ciri Proyek yang Sehat dan Terbuka
 
-Check these on the repository page. Five minutes here saves weeks of waiting.
+Periksa hal-hal berikut di halaman repositori. Lima menit di sini dapat menghemat waktu berminggu-minggu menunggu.
 
-| Check | Where to look | Good sign |
+| Periksa  | Di mana harus mencarinya | Indikator yang Baik |
 | --- | --- | --- |
-| Recent activity | Commits tab, "last commit" date | Commits in the last few weeks |
-| Merged outside contributions | **Pull requests → Closed**, filter `is:merged` and look at authors | Pull requests from people who are not maintainers were merged in the last month |
-| Review speed | Open a few recently merged PRs from outsiders | First response within days, not months |
-| Contributing guide | `CONTRIBUTING.md` in the root, `.github/` or `docs/` | Exists and explains setup and testing |
-| Newcomer labels | Issues, filter by `good first issue` or `help wanted` | Labels are used, and labeled issues get picked up |
-| Tone | Read a few issue threads | Maintainers are patient and specific, even when saying no |
-| Code of conduct | `CODE_OF_CONDUCT.md` | Exists |
-| CI | Checks on recent PRs | Tests run automatically on pull requests |
+| Aktivitas terbaru | Tab Commits, tanggal "last commit" | Terdapat commit dalam beberapa minggu terakhir. |
+| Kontribusi dari luar yang telah digabungkan | **Pull requests → Closed**, gunakan filter `is:merged` dan perhatikan nama penulisnya | Pull request dari orang yang bukan maintainer berhasil di-merge dalam satu bulan terakhir. |
+| Kecepatan speed | Buka beberapa PR yang baru-baru ini di-merge dari kontributor luar | Tanggapan pertama dalam hitungan hari, bukan bulan |
+| Panduan kontribusi | `CONTRIBUTING.md` di direktori root atau utama, `.github/` atau `docs/` | Tersedia dan menjelaskan setup serta testing. |
+| Label untuk pemula | Halaman Issues, gunakan filter `good first issue` atau `help wanted` | Label digunakan, dan masalah yang diberi label tersebut ditindaklanjuti |
+| Sikap | Baca beberapa diskusi pada issue. | Maintainers bersikap sabar dan memberikan penjelasan yang spesifik, bahkan ketika menolak. |
+| Kode Etik | `CODE_OF_CONDUCT.md` | Tersedia |
+| CI | Periksa status PR terbaru. | Pengujian dijalankan secara otomatis pada pull request |
 
-A quick search that shows merged PRs from outside contributors, for any repository (replace `OWNER/REPO`):
+Pencarian cepat yang menampilkan PR yang telah digabungkan dari kontributor eksternal, untuk repositori mana pun (ganti `OWNER/REPO`):
 
 ```text
 https://github.com/OWNER/REPO/pulls?q=is:pr+is:merged+-author:app/dependabot+sort:updated-desc
 ```
 
-Look at the authors: if every merged PR is from the same two people, outside contributions may not be a priority there.
+Perhatikan penulisnya: jika setiap PR yang telah digabungkan berasal dari dua orang yang sama, kontribusi dari luar mungkin bukan prioritas di proyek tersebut.
 
-## Warning signs
+## Tanda-tanda peringatan
 
-- **Hundreds of open pull requests with no review.** Yours will join the queue.
-- **A contributing guide that says the project is not accepting pull requests**, or only accepts them for issues with a specific label. Some popular projects work this way. Respect it.
-- **Every recent issue already has several competing pull requests.** Popular projects often get drive-by PRs within hours of a bug being filed. You can still contribute there, but pick less contested work (docs, tests, older confirmed bugs) or a smaller project.
-- **Maintainers asking people to stop opening low-effort pull requests.** Read those threads: they tell you exactly what not to do.
-- **No commits in months.** The project may be finished, or abandoned.
+- **Ratusan pull request terbuka yang belum ditinjau.** Pull request Anda kemungkinan akan bergabung dalam antrean.
+- **Panduan kontribusi yang menyatakan bahwa proyek tersebut tidak menerima pull request**, atau hanya menerimanya untuk issue dengan label tertentu. Beberapa proyek populer beroperasi dengan cara ini. Hormati aturan tersebut.
+- **Setiap isu terbaru sudah memiliki beberapa pull request yang bersaing.** Proyek-proyek populer sering kali menerima pull request yang diajukan secara sembarangan dalam hitungan jam setelah bug dilaporkan. Anda tetap bisa berkontribusi di sana, tetapi pilihlah pekerjaan yang kurang diperebutkan (dokumentasi, pengujian, bug lama yang sudah dikonfirmasi) atau proyek yang lebih kecil.
+- **Maintainers meminta orang-orang untuk berhenti membuka pull request yang tidak memerlukan usaha besar.** Baca diskusi tersebut: di sana dijelaskan dengan tepat apa yang tidak boleh Anda lakukan.
+- **Tidak ada commit selama berbulan-bulan.** Proyek tersebut mungkin sudah selesai, atau ditinggalkan.
 
-## Big project or small project?
+## Proyek Besar atau Proyek Kecil?
 
-| | Large, famous project | Smaller, active project |
+| | Proyek besar dan terkenal | Proyek yang lebih kecil namun aktif |
 | --- | --- | --- |
-| Competition for easy issues | Very high | Low |
-| Review speed | Varies a lot; often slow for outsiders | Often fast and personal |
-| Process | Formal: templates, CLAs, strict CI | Lighter |
-| Mentorship | Structured programs sometimes exist | Direct contact with the maintainer |
-| Signal on your profile | Strong name recognition | Strong if you become a regular |
+| Persaingan untuk issue yang mudah | Sangat Tinggi | Rendah |
+| Kecepatan Review | Sangat bervariasi; sering lambat bagi kontributor luar | Sering cepat dan bersifat personal |
+| Proses | Formal: menggunakan template, CLA, dan CI yang ketat. | Lebih sederhana |
+| Pendampingan (mentorship) | Terkadang ada program terstruktur | Kontak langsung dengan pengelola |
+| Dampak pada profil Anda | Pengakuan nama yang kuat | Kuat jika Anda menjadi kontributor tetap |
 
-A good strategy: make your first one or two contributions in a smaller, active project where you get quick feedback, then take what you learned to bigger ones.
+Strategi yang baik: lakukan satu atau dua kontribusi pertama Anda di proyek yang lebih kecil dan aktif di mana Anda mendapatkan feedback cepat, lalu terapkan apa yang Anda pelajari ke proyek-proyek yang lebih besar.
 
 ## Checklist
 
-- [ ] The project had commits in the last month.
-- [ ] It merged pull requests from outside contributors recently.
-- [ ] It has a contributing guide, and I have read it.
-- [ ] I can build and run it on my machine (chapter 5 covers this).
+- [ ] Proyek ini memiliki commit dalam sebulan terakhir.
+- [ ] Proyek ini melakukan merge pull request dari kontributor eksternal baru-baru ini.
+- [ ] Proyek ini memiliki panduan kontribusi, dan saya sudah membacanya.
+- [ ] Saya dapat membangun dan menjalankannya di komputer saya (bab 5 membahas hal ini).
 
-Next: [Find an issue you can finish](04-find-an-issue.md)
+Selanjutnya: [Temukan masalah yang dapat Anda selesaikan](04-find-an-issue.md)
