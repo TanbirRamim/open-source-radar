@@ -1,42 +1,41 @@
-# 1. Why contribute, and what counts
+# 1. Mengapa Berkontribusi dan Apa Saja yang Termasuk Kontribusi
 
-## What you get
+## Apa yang Akan Anda Dapatkan
 
-- **Real-world experience.** You work in codebases that serve thousands of users, with code review from experienced engineers. Few courses or side projects give you that.
-- **A public track record.** Merged pull requests are visible, linkable proof of what you can do. Hiring managers read them.
-- **Better skills, faster.** Reading other people's code, following their conventions and getting line-by-line feedback teaches you more than writing code alone.
-- **People.** Maintainers and regular contributors become colleagues, mentors and references.
-- **Fixing things you use.** The bug that annoys you is probably annoying someone else too.
+- **Pengalaman dunia nyata.** Kamu akan bekerja dengan basis kode yang digunakan oleh ribuan pengguna, serta mendapatkan tinjauan kode (code review) dari para engineer berpengalaman. Hanya sedikit kursus atau proyek sampingan yang dapat memberikan anda pengalaman seperti ini.
+- **Rekam jejak publik.** Pull request yang berhasil di-merge adalah bukti yang terlihat dan dapat dihubungkan mengenai kemampuan Anda. Para Manajer perekrutan membacanya.
+- **Keterampilan yang lebih baik, lebih cepat.** Membaca kode orang lain, mengikuti standar penulisan kode proyek mereka, dan mendapatkan masukan baris demi baris dapat mengajarkan Anda lebih banyak daripada hanya menulis kode sendiri.
+- **Orang-orang** Para maintainer dan kontributor tetap dapat menjadi rekan kerja, mentor, dan referensi.
+- **Memperbaiki hal-hal yang Anda gunakan.** Bug yang mengganggu Anda kemungkinan juga mengganggu orang lain.
+## Seperti apa sebenarnya bentuk kontribusi itu
 
-## What contributing actually looks like
+Sebagian besar kontribusi pertama memiliki cakupan yang kecil. Perbaikan bug satu baris yang disertai uji coba yang baik merupakan pull request pertama yang sangat bagus. Begitu pula dengan pesan error yang lebih jelas, contoh yang hilang dalam dokumentasi, atau langkah reproduksi yang mengubah laporan bug yang kurang jelas menjadi sesuatu yang dapat ditindaklanjuti oleh maintainer.
 
-Most first contributions are small. A one-line bug fix with a good test is a great first pull request. So is a clearer error message, a missing example in the docs, or a reproduction that turns a vague bug report into something a maintainer can act on.
+## Kontribusi yang bukan berupa kode
 
-## Contributions that are not code
+Kontribusi ini benar-benar dihargai, dan seringkali lebih langka daripada kode:
 
-These are genuinely valued, and often scarcer than code:
-
-| Contribution | Why it matters |
+| Kontribusi  | Mengapa hal ini penting |
 | --- | --- |
-| Reproducing bug reports | Maintainers spend a lot of time asking "can you give me steps to reproduce?". A clear reproduction on the issue saves them that. |
-| Triage | Pointing out duplicates, confirming a bug on the latest version, or noting that something is already fixed. |
-| Documentation | Fixing wrong instructions, adding missing examples, explaining a confusing option. |
-| Translations | Many projects need translators and have dedicated tooling for it. |
-| Tests | Adding coverage for untested behaviour, or turning a bug report into a failing test. |
-| Reviewing | Once you know a project, careful reviews of other people's pull requests are valuable. |
-| Design, accessibility, UX | Many projects lack designers and accessibility testers. |
-| Answering questions | In discussions, forums or chat, helping other users is a contribution. |
+| Mereproduksi laporan bug | Maintainer sering menghabiskan banyak waktu untuk bertanya, "Bisakah Anda memberikan langkah-langkah untuk mereproduksi masalah ini?". Langkah reproduksi yang jelas dalam sebuah issue dapat menghemat waktu mereka. |
+| Triage | Mengidentifikasi duplikat, mengonfirmasi bug pada versi terbaru, atau memberikan informasi bahwa suatu masalah sebenarnya sudah diperbaiki. |
+| Dokumentasi | Memperbaiki instruksi yang salah, menambahkan contoh yang belum ada, atau menjelaskan opsi yang membingungkan. |
+| Terjemahan | Banyak proyek membutuhkan penerjemah dan memiliki perangkat khusus untuk itu. |
+| Pengujian | Menambahkan pengujian untuk fitur yang belum memiliki cakupan pengujian,  atau mengubah laporan menjadi pengujian yang dapat menunjukkan kegagalan. |
+| Peninjauan | Setelah Anda memahami suatu proyek, memberikan tinjauan yang teliti terhadap pull request kontributor lain juga merupakan kontribusi yang berharga. |
+| Desain, aksesibilitas, dan UX | Banyak proyek kekurangan desainer dan penguji aksesibilitas. |
+| Menjawab pertanyaan | Dalam diskusi, forum, atau obrolan, membantu pengguna lain merupakan suatu kontribusi. |
 
-## Expectations to set for yourself
+## Ekspektasi yang Perlu Anda Tetapkan
 
-- Your first pull request will probably take longer than you expect, mostly in setup and reading. That is normal.
-- Some pull requests are never merged. The reasons are often unrelated to your code quality: the maintainer is busy, the direction changed, someone else fixed it first. Chapter 8 covers this.
-- Consistency beats volume. Five merged pull requests in one project teach you more, and look better, than one pull request in each of fifty projects.
+- Pull request pertama Anda mungkin akan memakan waktu lebih lama dari yang Anda perkirakan, terutama untuk persiapan dan membaca kode. Itu hal yang wajar.
+- Beberapa pull request mungkin tidak akan pernah di-merge. lasannya sering kali tidak berkaitan dengan kualitas kode Anda: pengelola proyek sedang sibuk, arah pengembangan berubah, atau orang lain sudah memperbaikinya lebih dulu. Bab 8 membahas hal ini.
+- Konsistensi lebih penting daripada kuantitas. Lima pull request yang berhasil di-merge dalam satu proyekakan memberi Anda pelajaran lebih banyak, dan terlihat lebih baik, daripada satu pull request di lima puluh proyek berbeda.
 
 ## Checklist
 
-- [ ] I know what kind of contribution I want to make first (code, docs, tests, triage).
-- [ ] I have one or two projects in mind that I actually use or care about.
-- [ ] I am planning for a small first contribution, not a big feature.
+- [ ] Saya sudah tahu jenis kontribusi apa yang ingin saya berikan terlebih dahulu (kode, dokumentasi, pengujian, triage).
+- [ ] Saya sudah memiliki satu atau dua proyek yang benar-benar saya gunakan atau minati.
+- [ ] Saya berencana memulai dengan kontribusi kecil, bukan langsung mengembangkan fitur besar.
 
-Next: [Set up your tools](02-setup.md)
+Selanjutnya: [Siapkan peralatan Anda](02-setup.md)
