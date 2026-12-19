@@ -2,7 +2,7 @@
 
 ## Apa yang Akan Anda Dapatkan
 
-- **Pengalaman dunia nyata.** Kamu akan bekerja dengan basis kode yang digunakan oleh ribuan pengguna, serta mendapatkan tinjauan kode (code review) dari para engineer berpengalaman. Hanya sedikit kursus atau proyek sampingan yang dapat memberikan anda pengalaman seperti ini.
+- **Pengalaman dunia nyata.** Anda akan bekerja dengan basis kode yang digunakan oleh ribuan pengguna, serta mendapatkan tinjauan kode (code review) dari para engineer berpengalaman. Hanya sedikit kursus atau proyek sampingan yang dapat memberikan anda pengalaman seperti ini.
 - **Rekam jejak publik.** Pull request yang berhasil di-merge adalah bukti yang terlihat dan dapat dihubungkan mengenai kemampuan Anda. Para Manajer perekrutan membacanya.
 - **Keterampilan yang lebih baik, lebih cepat.** Membaca kode orang lain, mengikuti standar penulisan kode proyek mereka, dan mendapatkan masukan baris demi baris dapat mengajarkan Anda lebih banyak daripada hanya menulis kode sendiri.
 - **Orang-orang** Para maintainer dan kontributor tetap dapat menjadi rekan kerja, mentor, dan referensi.
