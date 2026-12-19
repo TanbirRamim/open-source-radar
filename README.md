@@ -355,3 +355,5 @@ If you found your first issue here, starring the repository helps other newcomer
 ## License
 
 Made by [Tanbir Hossain Ramim](https://tanbirramim.com/voluntary/open-source-radar). [MIT](LICENSE). Issue titles, descriptions and project metadata belong to their respective projects and are shown with links back to GitHub.
+
+Also by Tanbir: [Orchez](https://github.com/TanbirRamim/orchez), a local app that runs a small team of AI agents on one shared board.
