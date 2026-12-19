@@ -1,20 +1,20 @@
-# 5. Your first pull request, step by step
+# 5. *Pull request* pertama Anda, langkah demi langkah
 
-This is the full workflow, from fork to open pull request. Replace `OWNER/REPO` with the project and `your-username` with your GitHub username.
+Berikut adalah alur kerja lengkapnya, mulai dari melakukan *fork* hingga membuka *pull request*. Ganti `OWNER/REPO` dengan proyek yang dituju dan `username-anda` dengan nama pengguna GitHub Anda.
 
-## 1. Fork and clone
+## 1. Melakukan *fork* dan *clone*
 
-A **fork** is your own copy of the repository on GitHub. You push to your fork, then ask the original project (called **upstream**) to pull your changes.
+***Fork*** adalah salinan repositori milik Anda sendiri di GitHub. Anda melakukan *push* ke ***fork*** tersebut, lalu meminta proyek asli (yang disebut ***upstream***) untuk menarik (***pull***) perubahan yang Anda buat.
 
 ```bash
 gh repo fork OWNER/REPO --clone
 cd REPO
 git remote -v
-# origin    https://github.com/your-username/REPO.git  (your fork)
-# upstream  https://github.com/OWNER/REPO.git          (the original)
+# origin    https://github.com/your-username/REPO.git  (fork Anda)
+# upstream  https://github.com/OWNER/REPO.git          (proyek asli)
 ```
 
-Without the GitHub CLI: click **Fork** on the repository page, then:
+Jika tidak menggunakan GitHub CLI: klik **Fork** pada halaman repositori, lalu:
 
 ```bash
 git clone https://github.com/your-username/REPO.git
@@ -22,118 +22,118 @@ cd REPO
 git remote add upstream https://github.com/OWNER/REPO.git
 ```
 
-> Large repository? `git clone --filter=blob:none URL` downloads file contents only when needed, which is much faster.
+> Repositori berukuran besar? Gunakan `git clone --filter=blob:none URL` untuk mengunduh konten berkas hanya saat diperlukan; cara ini jauh lebih cepat.
 
-## 2. Create a branch
+## 2. Membuat *branch*
 
-Never work on the default branch of your fork. Start each change from the latest upstream code:
+Jangan pernah mengerjakan perubahan langsung pada *branch* utama (*default branch*) di *fork* Anda. Awali setiap perubahan dengan mengambil kode terbaru dari upstream:
 
 ```bash
 git fetch upstream
-git switch -c fix-empty-username upstream/main   # use the project's default branch name
+git switch -c fix-empty-username upstream/main   # gunakan nama branch default dari proyek tersebut
 ```
 
-Name branches after the change, like `fix-empty-username` or `docs-install-windows`.
+Beri nama *branch* sesuai dengan perubahan yang dilakukan, contohnya `fix-empty-username` atau `docs-install-windows`.
 
-## 3. Build it and run the tests before changing anything
+## 3. Lakukan build dan jalankan pengujian sebelum mengubah apa pun
 
-Follow the project's `CONTRIBUTING.md` or `DEVELOPMENT.md`. The [language quickstarts](../languages/README.md) show the usual commands. Run the tests on the unmodified code first:
+Ikuti panduan dalam berkas `CONTRIBUTING.md` atau `DEVELOPMENT.md` pada proyek tersebut. [Panduan cepat bahasa pemrograman](../languages/README.md) memuat perintah-perintah yang umum digunakan. Jalankan pengujian pada kode yang belum diubah terlebih dahulu:
 
-- If they pass, you have a working baseline.
-- If some fail already, note which ones. Those failures are not yours, and you should mention them in your PR if they are relevant.
+- Jika semua pengujian berhasil (*pass*), berarti Anda memiliki dasar kode yang berfungsi dengan baik.
+- Jika ada pengujian yang gagal, catat bagian mana yang gagal. Kegagalan tersebut bukan disebabkan oleh Anda; sebaiknya sebutkan hal ini dalam *pull request* (PR) Anda jika memang relevan. 
 
-## 4. Reproduce the problem
+## 4. Reproduksi masalah
 
-Before fixing, prove the bug exists on your machine using the steps from the issue. Write down what happens and what should happen instead. If you cannot reproduce it, say so on the issue (with your version and environment) instead of guessing at a fix.
+Sebelum melakukan perbaikan, buktikan bahwa bug tersebut memang ada di perangkat Anda dengan mengikuti langkah-langkah yang tercantum dalam laporan masalah (issue). Catat apa yang terjadi dan apa seharusnya yang terjadi. Jika Anda tidak dapat mereproduksinya, sampaikan hal tersebut pada laporan masalah (sertakan versi dan lingkungan sistem Anda) alih-alih menebak-nebak solusinya.
 
-## 5. Write a failing test
+## 5. Buat pengujian yang gagal (failing test)
 
-Find the test file for the code you are changing and add a test that shows the bug. Run it and watch it fail. This tells you, and the reviewer, that your test really covers the bug.
+Temukan berkas pengujian untuk kode yang akan Anda ubah, lalu tambahkan pengujian yang menunjukkan keberadaan bug tersebut. Jalankan pengujian itu dan pastikan hasilnya gagal. Langkah ini menunjukkan kepada Anda—dan peninjau kode—bahwa pengujian yang Anda buat benar-benar mencakup bug tersebut.
 
-Not every change needs a test (documentation fixes, for example), but bug fixes almost always do. Many projects will not merge a fix without one.
+Tidak semua perubahan memerlukan pengujian (misalnya, perbaikan dokumentasi), tetapi perbaikan bug hampir selalu memerlukannya. Banyak proyek tidak akan menerima (*merge*) perbaikan jika tidak disertai pengujian.
 
-## 6. Make the smallest change that fixes it
+## 6. Lakukan perubahan seminimal mungkin untuk memperbaiki masalah
 
-- Change only what the issue needs. No drive-by refactors, renames, or reformatting of unrelated code: they make your pull request harder to review.
-- Follow the style of the surrounding code, even if you would write it differently.
-- Run the test from step 5 again. It should pass now.
+- Ubah hanya bagian yang diperlukan untuk mengatasi masalah tersebut. Hindari melakukan refaktorisasi, penggantian nama, atau pemformatan ulang kode yang tidak terkait; hal-hal tersebut akan membuat *pull request* Anda lebih sulit untuk ditinjau.
+- Ikuti gaya penulisan kode yang sudah ada di sekitarnya, meskipun Anda mungkin akan menulisnya dengan cara yang berbeda.
+- Jalankan kembali pengujian dari langkah 5. Kali ini, pengujian tersebut seharusnya berhasil (*pass*).
 
-## 7. Run the full checks locally
+## 7. Jalankan pemeriksaan menyeluruh secara lokal
 
-Run what the project's CI runs, at least for the area you touched:
+Jalankan proses yang sama dengan yang dilakukan oleh sistem CI (*Continuous Integration*) proyek tersebut, setidaknya untuk bagian kode yang Anda ubah:
 
-- the test suite (or the relevant part of it)
-- the formatter (for example `prettier`, `black`/`ruff format`, `cargo fmt`, `gofmt`)
-- the linter (for example `eslint`, `ruff`, `clippy`, `go vet`)
-- type checking if the project uses it (`tsc`, `mypy`)
+- rangkaian pengujian (*test suite*) atau bagian yang relevan;
+- alat pemformat kode (*formatter*), contohnya `prettier`, `black`/`ruff format`, `cargo fmt`, atau `gofmt`;
+- alat analisis kode (*linter*), contohnya `eslint`, `ruff`, `clippy`, atau `go vet`;
+- pemeriksaan tipe (*type checking*) jika proyek tersebut menggunakannya (misalnya `tsc` atau `mypy`).
 
-Some projects also want a changelog entry or a "changeset" file. The contributing guide will say.
+Beberapa proyek juga mengharuskan adanya entri dalam *changelog* atau berkas *"changeset"*. Periksa panduan kontribusi (*contributing guide*) proyek tersebut untuk mengetahui ketentuannya.
 
-## 8. Commit
+## 8. Lakukan *commit*
 
 ```bash
 git add path/to/changed/files
 git commit
 ```
 
-Write a clear message. Follow the project's convention (look at `git log --oneline -20`). A common shape:
+Tulis pesan *commit* yang jelas. Ikuti konvensi yang berlaku dalam proyek tersebut (lihat `git log --oneline -20` sebagai referensi). Contoh format yang umum digunakan:
 
 ```text
-parser: handle empty username in login prompt
+parser: menangani nama pengguna kosong pada prompt login
 
-An empty username made the prompt loop forever because validation
-rejected it without telling the user. Show the validation error and
-ask again instead.
+Nama pengguna yang kosong menyebabkan *prompt* terus berulang tanpa henti (*looping*)
+karena validasi menolaknya tanpa memberikan pemberitahuan kepada pengguna. Tampilkan pesan kesalahan validasi dan
+minta input ulang.
 
-Fixes #1234
+Memperbaiki #1234
 ```
 
-- First line: short summary, often prefixed with the area or a [Conventional Commits](https://www.conventionalcommits.org) type like `fix:` or `docs:`.
-- Body: what was wrong and why this change fixes it.
-- `Fixes #1234` closes the issue automatically when the PR is merged.
-- If the project requires DCO sign-off, use `git commit -s` (see chapter 6).
+- Baris pertama: ringkasan singkat, sering kali diawali dengan area terkait atau tipe [Conventional Commits](https://www.conventionalcommits.org) seperti `fix:` atau `docs:`.
+- Isi (body): penjelasan mengenai masalah yang ada dan alasan perubahan ini dapat memperbaikinya.
+- `Fixes #1234` akan menutup issue tersebut secara otomatis saat pull request (PR) digabungkan (merged).
+- Jika proyek mengharuskan persetujuan DCO (DCO sign-off), gunakan `git commit -s` (lihat bab 6).
 
-## 9. Push and open the pull request
+## 9. Lakukan push dan buka pull request
 
 ```bash
 git push -u origin fix-empty-username
-gh pr create --repo OWNER/REPO --fill   # or open the link git prints, in your browser
+gh pr create --repo OWNER/REPO --fill   # atau buka tautan yang ditampilkan oleh git di peramban Anda
 ```
 
-Fill in the project's pull request template if it has one. Chapter 7 covers what a good description looks like. In short: what was wrong, what you changed, how you tested it, and the issue it fixes.
+Isi templat pull request proyek tersebut jika tersedia. Bab 7 membahas seperti apa deskripsi yang baik. Singkatnya: jelaskan masalah yang terjadi, perubahan yang Anda buat, cara Anda mengujinya, serta issue yang diperbaiki oleh perubahan tersebut.
 
-## 10. Keep your branch up to date
+## 10. Pastikan branch Anda tetap mutakhir
 
-If the upstream branch moves on before your PR is merged and there are conflicts, update your branch:
+Jika branch upstream mengalami perubahan sebelum PR Anda digabungkan dan terjadi konflik, perbarui branch Anda:
 
 ```bash
 git fetch upstream
 git rebase upstream/main
-# fix any conflicts, then: git add <files> && git rebase --continue
+# perbaiki konflik yang muncul, lalu jalankan: git add <berkas> && git rebase --continue
 git push --force-with-lease
 ```
 
-`--force-with-lease` is the safe way to update a branch you rewrote; it refuses to overwrite commits you do not have locally. Some projects prefer merging `upstream/main` into your branch instead of rebasing; follow their guide.
+`--force-with-lease` adalah cara yang aman untuk memperbarui branch yang telah Anda tulis ulang (rewritten); perintah ini mencegah penimpaan commit yang belum ada di repositori lokal Anda. Beberapa proyek lebih memilih untuk menggabungkan (merge) `upstream/main` ke dalam branch Anda alih-alih melakukan rebase; ikuti panduan yang ditetapkan oleh proyek tersebut.
 
-## Small doc fixes without Git
+## Perbaikan dokumentasi sederhana tanpa Git
 
-For a typo or a broken link you can skip the clone entirely and do it in the browser:
+Untuk memperbaiki kesalahan ketik (typo) atau tautan yang rusak, Anda tidak perlu melakukan kloning repositori; Anda bisa langsung melakukannya melalui peramban:
 
-1. Open the file on GitHub in the original repository and click the pencil icon. If you can't push there, GitHub forks the repository for you.
-2. Make the change and check the Preview tab.
-3. Click "Commit changes...", choose "Create a new branch", and give it a short name like `fix-readme-typo`.
-4. Click "Propose changes", then "Create pull request" and fill in the template.
+1. Buka berkas tersebut di GitHub pada repositori asli, lalu klik ikon pensil. Jika Anda tidak memiliki izin untuk melakukan push di sana, GitHub akan secara otomatis membuat fork repositori tersebut untuk Anda.
+2. Lakukan perubahan yang diperlukan dan periksa tab Pratinjau (Preview).
+3. Klik "Commit changes...", pilih "Create a new branch", lalu beri nama singkat seperti `fix-readme-typo`.
+4. Klik "Propose changes", kemudian "Create pull request", dan lengkapi templat yang tersedia.
 
-This only suits small text changes. Anything that needs a build or tests should go through the steps above, so you can run the checks before you push.
+Cara ini hanya cocok untuk perubahan teks berskala kecil. Segala perubahan yang memerlukan proses *build* atau pengujian harus mengikuti langkah-langkah di atas, agar Anda dapat menjalankan pemeriksaan sebelum melakukan *push*.
 
-## Checklist
+## Daftar Periksa
 
-- [ ] Branch created from the latest upstream default branch.
-- [ ] Tests passed before my change (or I noted existing failures).
-- [ ] I reproduced the bug and wrote a test that failed before the fix.
-- [ ] The diff contains only changes needed for this issue.
-- [ ] Tests, formatter and linter pass locally.
-- [ ] Commit message follows the project's convention and references the issue.
-- [ ] The PR template is filled in.
+- [ ] *Branch* dibuat berdasarkan *branch* utama (*default branch*) terbaru dari repositori asal (*upstream*).
+- [ ] Pengujian telah lolos sebelum perubahan saya diterapkan (atau saya telah mencatat kegagalan yang sudah ada sebelumnya).
+- [ ] Saya telah mereproduksi *bug* tersebut dan menulis pengujian yang gagal sebelum perbaikan dilakukan.
+- [ ] *Diff* (perbedaan kode) hanya berisi perubahan yang diperlukan untuk masalah ini.
+- [ ] Pengujian, *formatter*, dan *linter* semuanya lolos saat dijalankan secara lokal.
+- [ ] Pesan *commit* mengikuti konvensi proyek dan merujuk pada masalah (*issue*) terkait.
+- [ ] Templat *pull request* (PR) telah diisi.
 
-Next: [Rules to check before you start](06-rules-before-you-start.md)
+Selanjutnya: [Aturan yang perlu diperiksa sebelum memulai](06-rules-before-you-start.md)
