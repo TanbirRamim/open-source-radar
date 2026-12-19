@@ -1,120 +1,120 @@
-# Newcomer FAQ
+# FAQ untuk Pemula
 
-Short answers to the questions people ask most before and after their first pull request. Each one links to the chapter with the full story.
+Jawaban singkat atas pertanyaan yang paling sering diajukan sebelum dan sesudah pull request pertama. Setiap jawaban menautkan ke bab yang membahasnya secara lengkap.
 
-## Before you start
+## Sebelum mulai
 
-### Do I need to ask before working on an issue?
+### Apakah aku perlu bertanya dulu sebelum mengerjakan sebuah issue?
 
-It depends on the project. Look in `CONTRIBUTING.md`: some projects want a comment first, some assign issues with a `/claim` or `/assign` command, and some say "just open a PR". If the guide says nothing and the issue is small, opening a pull request directly is usually fine. For anything bigger, comment first so nobody wastes time. See [chapter 7](07-communication.md#claiming-an-issue).
+Tergantung proyeknya. Lihat `CONTRIBUTING.md`: sebagian proyek ingin ada komentar dulu, sebagian meng-assign issue lewat perintah `/claim` atau `/assign`, dan sebagian lagi bilang "langsung saja buka PR". Jika panduannya tidak menyebut apa-apa dan issue-nya kecil, langsung membuka pull request biasanya tidak masalah. Untuk yang lebih besar, beri komentar dulu supaya tidak ada waktu yang terbuang. Lihat [bab 7](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/07-communication.md#claiming-an-issue).
 
-### How do I claim an issue without sounding like everyone else?
+### Bagaimana cara mengklaim issue tanpa terdengar seperti orang lain?
 
-Skip "Can I work on this?". Say what you found and what you plan to change, in two or three sentences. A maintainer can then say yes, or point you to a better approach before you write any code. There is an example in [chapter 7](07-communication.md#claiming-an-issue).
+Lewati kalimat "Boleh aku kerjakan ini?". Sampaikan apa yang kamu temukan dan apa yang rencananya kamu ubah, dalam dua atau tiga kalimat. Dengan begitu maintainer bisa menjawab ya, atau mengarahkanmu ke pendekatan yang lebih baik sebelum kamu menulis kode. Ada contohnya di [bab 7](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/07-communication.md#claiming-an-issue).
 
-### Someone commented "I'll take this" weeks ago and never opened a PR. Can I take it?
+### Seseorang berkomentar "Aku ambil ini" berminggu-minggu lalu dan tidak pernah membuka PR. Bolehkah aku mengambilnya?
 
-Ask on the issue first: "Are you still working on this? If not I'd like to pick it up." If there is no answer after a few days, ask a maintainer to reassign it. Do not open a competing pull request without asking. See [chapter 4](04-find-an-issue.md#is-anyone-already-working-on-it).
+Tanyakan dulu di issue-nya: "Apakah kamu masih mengerjakan ini? Kalau tidak, aku ingin mengambilnya." Jika tidak ada jawaban setelah beberapa hari, minta maintainer untuk meng-assign ulang. Jangan membuka pull request tandingan tanpa bertanya. Lihat [bab 4](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/04-find-an-issue.md#is-anyone-already-working-on-it).
 
-### How many issues should I claim at once?
+### Berapa banyak issue yang boleh kuklaim sekaligus?
 
-One. Claim the next one after your first pull request is open.
+Satu. Klaim yang berikutnya setelah pull request pertamamu terbuka.
 
-### I'm not sure I can finish it. Should I still try?
+### Aku tidak yakin bisa menyelesaikannya. Tetap coba?
 
-Yes, but pick something you can size. If you can reproduce the problem and find the code involved within an hour, it is probably a good fit. If you get stuck, it is fine to say so on the issue and unassign yourself. See [chapter 4](04-find-an-issue.md#can-you-finish-it).
+Ya, tetapi pilih sesuatu yang bisa kamu perkirakan besarnya. Jika kamu bisa mereproduksi masalahnya dan menemukan kode terkait dalam satu jam, kemungkinan itu cocok untukmu. Jika buntu, tidak apa-apa menyampaikannya di issue dan melepas assign-mu. Lihat [bab 4](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/04-find-an-issue.md#can-you-finish-it).
 
-### How do I keep my fork up to date?
+### Bagaimana cara menjaga fork-ku tetap mutakhir?
 
-On your fork's GitHub page, choose **Sync fork → Update branch**. Then pull the updated `main` in your local clone before you start a new branch.
+Di halaman GitHub fork-mu, pilih **Sync fork → Update branch**. Lalu tarik (pull) `main` yang sudah diperbarui ke clone lokalmu sebelum membuat branch baru.
 
-Or, if you have [set up an `upstream` remote](05-first-pull-request.md#1-fork-and-clone) for the original repo, run these commands with a clean working tree:
+Atau, jika kamu sudah [mengatur remote `upstream`](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/05-first-pull-request.md#1-fork-and-clone) untuk repo aslinya, jalankan perintah berikut dengan working tree yang bersih:
 
-```bash
+```
 git fetch upstream
 git switch main
 git merge --ff-only upstream/main
 git push origin main
 ```
 
-Replace `main` if the default branch has another name. You can also skip syncing and branch straight from upstream with `git switch -c my-fix upstream/main` after the fetch, as in [chapter 5](05-first-pull-request.md#2-create-a-branch). If the merge refuses because the branches have diverged, stop rather than force-pushing. See [GitHub's fork sync guide](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork).
+Ganti `main` jika default branch-nya bernama lain. Kamu juga bisa melewati sinkronisasi dan langsung membuat branch dari upstream dengan `git switch -c my-fix upstream/main` setelah fetch, seperti di [bab 5](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/05-first-pull-request.md#2-create-a-branch). Jika merge ditolak karena branch-nya sudah bercabang (diverged), berhenti dulu dan jangan force-push. Lihat [panduan sinkronisasi fork dari GitHub](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork).
 
-## Rules and paperwork
+## Aturan dan administrasi
 
-### A bot asked me to sign a CLA. Is that normal?
+### Sebuah bot memintaku menandatangani CLA. Apakah itu normal?
 
-Yes. A Contributor License Agreement gives the project rights to use your change. You sign once online and it covers later contributions. Read it, and if you contribute for an employer, check whether they need to sign too. See [chapter 6](06-rules-before-you-start.md#contributor-license-agreements-cla).
+Ya. Contributor License Agreement memberi proyek hak untuk menggunakan perubahanmu. Kamu menandatanganinya sekali secara online dan berlaku untuk kontribusi berikutnya. Bacalah, dan jika kamu berkontribusi atas nama perusahaan tempatmu bekerja, periksa apakah mereka juga perlu menandatangani. Lihat [bab 6](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/06-rules-before-you-start.md#contributor-license-agreements-cla).
 
-### The DCO check failed. How do I fix it?
+### Pemeriksaan DCO gagal. Bagaimana memperbaikinya?
 
-Every commit needs a `Signed-off-by:` line that matches your commit author. Add it to all commits on your branch and push again:
+Setiap commit memerlukan baris `Signed-off-by:` yang cocok dengan author commit-mu. Tambahkan ke semua commit di branch-mu lalu push lagi:
 
-```bash
+```
 git rebase --signoff upstream/main
 git push --force-with-lease
 ```
 
-Use `git commit -s` from then on. See [chapter 6](06-rules-before-you-start.md#developer-certificate-of-origin-dco).
+Mulai sekarang gunakan `git commit -s`. Lihat [bab 6](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/06-rules-before-you-start.md#developer-certificate-of-origin-dco).
 
-### Can I use AI tools?
+### Bolehkah aku memakai alat AI?
 
-Check the project's policy before you start. Some ban AI-generated contributions, some ask you to disclose it, and many say nothing. Whatever the rule, you are responsible for every line: understand it, test it, and be able to explain it in review. See [chapter 6](06-rules-before-you-start.md#ai-assisted-contributions).
+Periksa kebijakan proyek sebelum mulai. Sebagian melarang kontribusi yang dihasilkan AI, sebagian meminta kamu mengungkapkannya, dan banyak yang tidak menyebut apa-apa. Apa pun aturannya, kamu bertanggung jawab atas setiap baris: pahami, uji, dan mampu menjelaskannya saat review. Lihat [bab 6](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/06-rules-before-you-start.md#ai-assisted-contributions).
 
-### A bot closed my PR or labeled it as spam. What now?
+### Sebuah bot menutup PR-ku atau melabelinya sebagai spam. Sekarang bagaimana?
 
-Read the bot's message. Many projects close pull requests from first-time contributors that are not linked to an issue, or that skip the template. Fix what it asks for, or reply politely and ask a maintainer to take a look. See [chapter 6](06-rules-before-you-start.md#anti-spam-and-first-time-contributor-automation).
+Baca pesan dari bot-nya. Banyak proyek menutup pull request dari kontributor pertama kali yang tidak tertaut ke sebuah issue, atau yang melewatkan template. Perbaiki apa yang diminta, atau balas dengan sopan dan minta maintainer untuk melihatnya. Lihat [bab 6](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/06-rules-before-you-start.md#anti-spam-and-first-time-contributor-automation).
 
-## After you open the pull request
+## Setelah membuka pull request
 
-### Nobody has replied. How long should I wait?
+### Belum ada yang membalas. Berapa lama sebaiknya aku menunggu?
 
-A week or two is normal. Then leave one short, polite comment asking whether it needs anything from you. Keep the branch free of conflicts while you wait. After a month, ask if the change is still wanted. See [chapter 8](08-reviews.md#when-nothing-happens).
+Satu atau dua minggu itu wajar. Setelah itu, tinggalkan satu komentar singkat dan sopan yang menanyakan apakah ada yang perlu kamu lengkapi. Jaga branch tetap bebas konflik selama menunggu. Setelah sebulan, tanyakan apakah perubahan itu masih diinginkan. Lihat [bab 8](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/08-reviews.md#when-nothing-happens).
 
-### CI is red and I don't understand why.
+### CI-nya merah dan aku tidak mengerti kenapa.
 
-Open the failing job and scroll to the first error, not the last one. Run the same command locally. If the failure is in code you did not touch, say so in the pull request; it may be a flaky test or a problem on the main branch. See [chapter 8](08-reviews.md#when-ci-fails).
+Buka job yang gagal dan gulir ke error pertama, bukan yang terakhir. Jalankan perintah yang sama di komputermu. Jika kegagalannya ada di kode yang tidak kamu sentuh, sampaikan hal itu di pull request; bisa jadi itu test yang flaky atau masalah di main branch. Lihat [bab 8](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/08-reviews.md#when-ci-fails).
 
-### The maintainer asked for changes. Do I open a new PR?
+### Maintainer meminta perubahan. Apakah aku membuka PR baru?
 
-No. Push more commits to the same branch and the pull request updates. Reply to each comment so the reviewer knows it is done. See [chapter 8](08-reviews.md#when-you-get-change-requests).
+Tidak. Push commit tambahan ke branch yang sama dan pull request-nya akan ikut diperbarui. Balas setiap komentar agar reviewer tahu itu sudah dikerjakan. Lihat [bab 8](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/08-reviews.md#when-you-get-change-requests).
 
-### The maintainer asked me to squash my commits. How do I do that?
+### Maintainer memintaku men-squash commit. Bagaimana caranya?
 
-Many projects squash commits automatically when they merge, so you only need to do this when a maintainer asks. From your PR branch, reset softly to where your branch split from upstream, make one commit, and force-push safely:
+Banyak proyek meng-squash commit secara otomatis saat merge, jadi kamu hanya perlu melakukannya ketika maintainer memintanya. Dari branch PR-mu, lakukan reset soft ke titik tempat branch-mu bercabang dari upstream, buat satu commit, lalu force-push dengan aman:
 
-```bash
+```
 git fetch upstream
-git branch backup-before-squash   # a safety copy you can go back to
+git branch backup-before-squash   # salinan cadangan yang bisa kamu kembalikan
 git reset --soft "$(git merge-base HEAD upstream/main)"
-git commit -m "your commit message"
+git commit -m "pesan commit kamu"
 git push --force-with-lease
 ```
 
-`git reset --soft` keeps your changes staged, and `--force-with-lease` stops you from overwriting commits you haven't pulled. Replace `main` with the repo's default branch if it uses a different name. If something looks wrong, `git reset --hard backup-before-squash` puts your branch back the way it was; delete the backup with `git branch -D backup-before-squash` once the PR is merged. See [chapter 8](08-reviews.md#when-you-get-change-requests).
+`git reset --soft` mempertahankan perubahanmu dalam keadaan staged, dan `--force-with-lease` mencegahmu menimpa commit yang belum kamu tarik. Ganti `main` dengan default branch repo jika namanya berbeda. Jika ada yang terlihat salah, `git reset --hard backup-before-squash` mengembalikan branch-mu seperti semula; hapus cadangannya dengan `git branch -D backup-before-squash` setelah PR di-merge. Lihat [bab 8](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/08-reviews.md#when-you-get-change-requests).
 
-### My PR has merge conflicts.
+### PR-ku mengalami merge conflict.
 
-Update your branch from the project's main branch, fix the conflicting lines, and push:
+Perbarui branch-mu dari main branch proyek, perbaiki baris yang berkonflik, lalu push:
 
-```bash
+```
 git fetch upstream
 git rebase upstream/main
-# fix the files, then: git add <file> && git rebase --continue
+# perbaiki file-nya, lalu: git add <file> && git rebase --continue
 git push --force-with-lease
 ```
 
-See [chapter 5](05-first-pull-request.md).
+Lihat [bab 5](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/05-first-pull-request.md).
 
-### My PR was closed without merging. Did I do something wrong?
+### PR-ku ditutup tanpa di-merge. Apakah aku melakukan kesalahan?
 
-Not always. Someone may have fixed it first, or the project wants a different approach. Read the reason, say thanks, and ask whether a revised version would help. See [chapter 8](08-reviews.md#when-your-pull-request-is-closed).
+Belum tentu. Mungkin ada orang lain yang memperbaikinya lebih dulu, atau proyek menginginkan pendekatan yang berbeda. Baca alasannya, ucapkan terima kasih, dan tanyakan apakah versi yang direvisi akan membantu. Lihat [bab 8](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/08-reviews.md#when-your-pull-request-is-closed).
 
-## After the merge
+## Setelah merge
 
-### Does a merged PR in a small project count?
+### Apakah PR yang di-merge di proyek kecil dihitung?
 
-Yes. A merged pull request is real work in public, whatever the project's size. A few merged changes in one project you care about are worth more than many one-line fixes spread across repositories. See [chapter 9](09-keep-going.md).
+Ya. Pull request yang di-merge adalah pekerjaan nyata yang terlihat publik, berapa pun ukuran proyeknya. Beberapa perubahan yang di-merge di satu proyek yang kamu pedulikan lebih bernilai daripada banyak perbaikan satu baris yang tersebar di berbagai repositori. Lihat [bab 9](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/09-keep-going.md).
 
-### What should I do next?
+### Apa yang sebaiknya kulakukan selanjutnya?
 
-Stay in the same project. You already know how to build it and how its maintainers review. Pick a slightly bigger issue, help triage new ones, or review someone else's pull request. See [chapter 9](09-keep-going.md).
+Tetaplah di proyek yang sama. Kamu sudah tahu cara membangunnya dan cara maintainer-nya me-review. Pilih issue yang sedikit lebih besar, bantu melakukan triage issue baru, atau review pull request orang lain. Lihat [bab 9](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/09-keep-going.md).

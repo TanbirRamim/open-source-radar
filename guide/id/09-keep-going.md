@@ -1,59 +1,59 @@
-# 9. Keep going
+# 9. Terus berkembang
 
-One merged pull request is a great start. What really builds skills and reputation is becoming a regular somewhere.
+Satu pull request yang di-merge adalah awal yang bagus. Yang benar-benar membangun kemampuan dan reputasi adalah menjadi kontributor tetap di suatu proyek.
 
-## Go deeper, not wider
+## Dalami, jangan melebar
 
-After your first contribution to a project, do another one there. Your second pull request is much faster: you already know the setup, the tests, the conventions and the people. By the fifth, maintainers recognise your name and review you faster.
+Setelah kontribusi pertamamu di sebuah proyek, buat kontribusi lagi di sana. Pull request keduamu jauh lebih cepat: kamu sudah tahu cara setup, test, konvensi, dan orang-orangnya. Pada PR kelima, maintainer sudah mengenali namamu dan me-review lebih cepat.
 
-Signs you are becoming a regular:
+Tanda-tanda kamu mulai menjadi kontributor tetap:
 
-- Maintainers mention you on issues in your area.
-- You can triage new issues: reproduce them, label them, point out duplicates.
-- Other contributors ask you questions.
+- Maintainer menyebut (mention) kamu di issue yang berkaitan dengan bidangmu.
+- Kamu bisa melakukan triage issue baru: mereproduksinya, memberi label, dan menunjukkan duplikat.
+- Kontributor lain bertanya kepadamu.
 
-## Grow your contributions
+## Kembangkan kontribusimu
 
-A natural progression:
+Perkembangan yang wajar:
 
-1. **Bug fixes and docs** with clear scope.
-2. **Tests** for untested areas, and **triage** of new issues.
-3. **Small features** that maintainers already agreed on in an issue.
-4. **Reviews** of other people's pull requests. Ask the maintainers whether outside reviews are welcome first.
-5. **Larger work**: design proposals, refactors, releases. Discuss these before writing code.
+1. **Perbaikan bug dan dokumentasi** dengan cakupan yang jelas.
+2. **Test** untuk bagian yang belum teruji, serta **triage** issue baru.
+3. **Fitur kecil** yang sudah disetujui maintainer di dalam sebuah issue.
+4. **Review** pull request orang lain. Tanyakan dulu kepada maintainer apakah review dari luar diterima.
+5. **Pekerjaan lebih besar**: proposal desain, refactor, rilis. Diskusikan dulu sebelum menulis kode.
 
-## Programs that pay or mentor contributors
+## Program yang membayar atau membimbing kontributor
 
-These change over time, so check each program's site for current dates and eligibility:
+Program-program ini berubah dari waktu ke waktu, jadi periksa situs masing-masing untuk tanggal dan syarat terbaru:
 
-- [Google Summer of Code](https://summerofcode.withgoogle.com): paid, mentored summer projects with open source organizations.
-- [Outreachy](https://www.outreachy.org): paid internships for people from groups underrepresented in tech.
-- [LFX Mentorship](https://mentorship.lfx.linuxfoundation.org): mentored projects in Linux Foundation and CNCF projects.
-- [GitHub Sponsors](https://github.com/sponsors): some maintainers and contributors receive sponsorship once they are established.
-- Many foundations and companies run their own programs or bounties; project READMEs usually link to them.
+- [Google Summer of Code](https://summerofcode.withgoogle.com): proyek musim panas berbayar dengan bimbingan mentor bersama organisasi open source.
+- [Outreachy](https://www.outreachy.org): magang berbayar bagi orang dari kelompok yang kurang terwakili di bidang teknologi.
+- [LFX Mentorship](https://mentorship.lfx.linuxfoundation.org): proyek dengan bimbingan mentor di proyek Linux Foundation dan CNCF.
+- [GitHub Sponsors](https://github.com/sponsors): sebagian maintainer dan kontributor menerima sponsor setelah mereka mapan.
+- Banyak yayasan dan perusahaan menjalankan program atau bounty sendiri; README proyek biasanya menautkannya.
 
-## Showing your work
+## Menunjukkan hasil kerjamu
 
-- Pin your best contributions on your GitHub profile, or list them in a profile README.
-- Link specific merged pull requests on your CV, not just your profile: "Fixed an infinite loop in the login prompt (owner/project#1234)".
-- Write about what you learned. A short post about debugging a real issue in a real project is interesting to read.
+- Pin kontribusi terbaikmu di profil GitHub, atau daftarkan di README profil.
+- Cantumkan tautan pull request tertentu yang sudah di-merge di CV, bukan hanya profilmu: "Memperbaiki infinite loop pada prompt login (owner/project#1234)".
+- Tulis tentang apa yang kamu pelajari. Tulisan singkat tentang men-debug masalah nyata di proyek nyata menarik untuk dibaca.
 
-## Starting your own project
+## Memulai proyekmu sendiri
 
-When you publish something yourself, the things that made projects welcoming to you apply in reverse: a README with setup steps, a `CONTRIBUTING.md`, a license, issue labels for newcomers, and quick, kind responses to the first people who show up.
+Saat kamu merilis sesuatu sendiri, hal-hal yang membuat proyek terasa ramah bagimu berlaku sebaliknya: README dengan langkah setup, `CONTRIBUTING.md`, lisensi, label issue untuk pemula, dan respons yang cepat dan ramah kepada orang-orang pertama yang datang.
 
-## Avoid burnout
+## Hindari burnout
 
-- Contribute when it is sustainable for you. Open source is not a job unless someone pays you.
-- It is fine to unassign yourself from an issue you cannot finish. Say so on the issue.
-- It is fine to take breaks.
+- Berkontribusilah saat itu berkelanjutan bagimu. Open source bukan pekerjaan kecuali ada yang membayarmu.
+- Tidak apa-apa melepas assign dari issue yang tidak bisa kamu selesaikan. Sampaikan hal itu di issue-nya.
+- Tidak apa-apa beristirahat.
 
 ## Checklist
 
-- [ ] I picked one project to become a regular in.
-- [ ] I have a list of my merged contributions with links.
-- [ ] I know which mentorship or paid programs I might apply to.
+- [ ] Aku sudah memilih satu proyek untuk menjadi kontributor tetap.
+- [ ] Aku punya daftar kontribusiku yang sudah di-merge beserta tautannya.
+- [ ] Aku tahu program mentoring atau program berbayar mana yang mungkin bisa kuikuti.
 
-Back to the [guide index](README.md) · Find your next issue in the [issue index](../issues/README.md).
+Kembali ke [indeks panduan](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md) · Temukan issue berikutnya di [indeks issue](https://github.com/TanbirRamim/open-source-radar/blob/main/issues/README.md).
 
-Next: [Reading a codebase](10-reading-a-codebase.md)
+Selanjutnya: [Membaca codebase](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/10-reading-a-codebase.md)
