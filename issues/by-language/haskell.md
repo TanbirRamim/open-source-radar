@@ -1,10 +1,10 @@
 # Haskell issues
 
-**40** open issues (10 labeled for beginners) across **6** active Haskell projects.
+**41** open issues (11 labeled for beginners) across **7** active Haskell projects.
 
 [Haskell quickstart](../../languages/haskell.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/haskell.xml)
 
-> Updated automatically on **2026-12-18 21:56 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-19 11:36 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -42,7 +42,7 @@
 | [Make equipment capacity a stat, not a hardwired constant](https://github.com/LambdaHack/LambdaHack/issues/218) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
 | [Trusted registries don't work correctly for multi-part repo names](https://github.com/hadolint/hadolint/issues/401) 💬 9 | [hadolint/hadolint](https://github.com/hadolint/hadolint) | 12.6k | 🟡 help wanted | 2026-11-15 |  |
 | [Resurrecting the MySQL backend](https://github.com/haskell-beam/beam/issues/822) 💬 6 | [haskell-beam/beam](https://github.com/haskell-beam/beam) | 639 | 🟡 help wanted | 2026-11-10 |  |
-| [Output to STDOUT blocks reporting to STDERR](https://github.com/gren-lang/compiler/issues/388) 💬 1 | [gren-lang/compiler](https://github.com/gren-lang/compiler) | 512 | 🟢 beginner | 2026-10-23 | [📘 guide](https://github.com/gren-lang/compiler/blob/HEAD/CONTRIBUTING.md) |
+| [Output to STDOUT blocks reporting to STDERR](https://github.com/gren-lang/compiler/issues/388) 💬 1 | [gren-lang/compiler](https://github.com/gren-lang/compiler) | 511 | 🟢 beginner | 2026-10-23 | [📘 guide](https://github.com/gren-lang/compiler/blob/HEAD/CONTRIBUTING.md) |
 | [Encourage using mutual/forward declarations over interleaved mutual](https://github.com/agda/agda/issues/8018) 💬 2 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-10-21 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | ['ClashesViaRenaming' too strict](https://github.com/agda/agda/issues/8786) | [agda/agda](https://github.com/agda/agda) | 3k | 🟢 beginner | 2026-10-21 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | [New-pipeline: use Parlaylib allocator on Windows](https://github.com/AccelerateHS/accelerate/issues/576) 💬 3 | [AccelerateHS/accelerate](https://github.com/AccelerateHS/accelerate) | 1k | 🟡 help wanted | 2026-10-06 |  |
@@ -52,3 +52,4 @@
 | [Installing development version with cabal](https://github.com/agda/agda/issues/6031) 💬 8 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-09-01 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | ['withReduceDefs' does not block reduction of record projections](https://github.com/agda/agda/issues/8566) 💬 1 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-08-19 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | [Benchmark build time of user code](https://github.com/haskell-beam/beam/issues/824) | [haskell-beam/beam](https://github.com/haskell-beam/beam) | 639 | 🟡 help wanted | 2026-07-20 |  |
+| [New windows cause notifications to go to the bottom](https://github.com/xmonad/xmonad/issues/89) 💬 16 | [xmonad/xmonad](https://github.com/xmonad/xmonad) | 3.6k | 🟢 beginner | 2026-06-30 | [📘 guide](https://github.com/xmonad/xmonad/blob/HEAD/CONTRIBUTING.md) |

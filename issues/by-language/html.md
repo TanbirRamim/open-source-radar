@@ -4,7 +4,7 @@
 
 [HTML quickstart](../../languages/html-css.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/html.xml)
 
-> Updated automatically on **2026-12-18 21:56 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-19 11:36 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,7 +12,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
-| [\[Initiative\]: Cloud Native Business Continuity: whitepaper and best practices](https://github.com/cncf/toc/issues/1779) 💬 24 | [cncf/toc](https://github.com/cncf/toc) | 1.9k | 🟡 help wanted | 2026-12-18 | [📘 guide](https://github.com/cncf/toc/blob/HEAD/CONTRIBUTING.md) |
+| [\[Initiative\]: Cloud Native Business Continuity: whitepaper and best practices](https://github.com/cncf/toc/issues/1779) 💬 26 | [cncf/toc](https://github.com/cncf/toc) | 1.9k | 🟡 help wanted | 2026-12-19 | [📘 guide](https://github.com/cncf/toc/blob/HEAD/CONTRIBUTING.md) |
 | [\[Initiative\]: Scale and performance testing guidance](https://github.com/cncf/toc/issues/2233) 💬 16 | [cncf/toc](https://github.com/cncf/toc) | 1.9k | 🟡 help wanted | 2026-12-18 | [📘 guide](https://github.com/cncf/toc/blob/HEAD/CONTRIBUTING.md) |
 | [\[Initiative\]: Cloud Native Observability Personas](https://github.com/cncf/toc/issues/2037) 💬 27 | [cncf/toc](https://github.com/cncf/toc) | 1.9k | 🟡 help wanted | 2026-12-17 | [📘 guide](https://github.com/cncf/toc/blob/HEAD/CONTRIBUTING.md) |
 | [Request for two enhancements: prev/next post, & list of all posts](https://github.com/chipzoller/hugo-clarity/issues/126) 💬 5 | [chipzoller/hugo-clarity](https://github.com/chipzoller/hugo-clarity) | 652 | 🟡 help wanted | 2026-12-16 | 🔏 DCO · [📘 guide](https://github.com/chipzoller/hugo-clarity/blob/HEAD/CONTRIBUTING.md) |
@@ -30,7 +30,7 @@
 | [Anthropic HTTP agent reports exit 0 after SSE errors or premature EOF](https://github.com/nexu-io/html-video/issues/95) 💬 4 | [nexu-io/html-video](https://github.com/nexu-io/html-video) | 5k | 🟡 help wanted | 2026-11-27 | ✍️ CLA · [📘 guide](https://github.com/nexu-io/html-video/blob/HEAD/CONTRIBUTING.md) |
 | [🤖 Code Audit: 26 potential issue(s) found](https://github.com/nexu-io/html-video/issues/57) 💬 7 | [nexu-io/html-video](https://github.com/nexu-io/html-video) | 5k | 🟡 help wanted | 2026-11-27 | ✍️ CLA · [📘 guide](https://github.com/nexu-io/html-video/blob/HEAD/CONTRIBUTING.md) |
 | [Trim the input in the search box for “Installed” and “Updates” tab](https://github.com/NuGet/Home/issues/12030) 💬 12 | [NuGet/Home](https://github.com/NuGet/Home) | 1.6k | 🟢 beginner | 2026-11-27 | [📘 guide](https://github.com/NuGet/Home/blob/HEAD/CONTRIBUTING.md) |
-| [Add higher-level ops (mark_intersection / label) so the model doesn't compute coordinates](https://github.com/molly554/whiteboard-ai-tutor/issues/7) 💬 2 | [molly554/whiteboard-ai-tutor](https://github.com/molly554/whiteboard-ai-tutor) | 634 | 🟡 help wanted | 2026-11-24 | [📘 guide](https://github.com/molly554/whiteboard-ai-tutor/blob/HEAD/CONTRIBUTING.md) |
+| [Add higher-level ops (mark_intersection / label) so the model doesn't compute coordinates](https://github.com/molly554/whiteboard-ai-tutor/issues/7) 💬 2 | [molly554/whiteboard-ai-tutor](https://github.com/molly554/whiteboard-ai-tutor) | 636 | 🟡 help wanted | 2026-11-24 | [📘 guide](https://github.com/molly554/whiteboard-ai-tutor/blob/HEAD/CONTRIBUTING.md) |
 | [Confirm new ubuntu-latest GH runner image is fine](https://github.com/mozilla/bedrock/issues/17386) 💬 2 | [mozilla/bedrock](https://github.com/mozilla/bedrock) | 1.3k | 🟡 help wanted | 2026-11-20 | [📘 guide](https://github.com/mozilla/bedrock/blob/HEAD/.github/CONTRIBUTING.md) |
 | [New scraper: 'kanag' (Kansas Attorney General opinions)](https://github.com/freelawproject/juriscraper/issues/2401) 💬 1 | [freelawproject/juriscraper](https://github.com/freelawproject/juriscraper) | 677 | 🟢 beginner | 2026-11-19 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/freelawproject/juriscraper/blob/HEAD/CONTRIBUTING.md) |
 | [document using Contour with an ALB](https://github.com/projectcontour/contour/issues/5939) 💬 2 | [projectcontour/contour](https://github.com/projectcontour/contour) | 4k | 🟡 help wanted | 2026-11-17 | 🔏 DCO · [📘 guide](https://github.com/projectcontour/contour/blob/HEAD/CONTRIBUTING.md) |
