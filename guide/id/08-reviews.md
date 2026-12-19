@@ -1,67 +1,67 @@
-# 8. Reviews, feedback and rejection
+# 8. Ulasan, masukan, dan penolakan
 
-Opening the pull request is the middle of the process, not the end. How you handle review decides whether it gets merged.
+Membuka *pull request* hanyalah bagian tengah dari proses, bukan akhirnya. Cara Anda menangani ulasan akan menentukan apakah *pull request* tersebut akan digabungkan (*merged*) atau tidak.
 
-## When CI fails
+## Saat CI gagal
 
-1. Open the failing check and read the log from the first error, not the last line.
-2. Decide whether your change caused it:
-   - **Formatting or lint failure:** run the formatter or linter locally, commit the result.
-   - **A test you touched fails:** fix it locally, push again.
-   - **An unrelated test fails** that also fails on the default branch, or a job that looks flaky (timeouts, network errors): say so in a comment with a link to the same failure elsewhere. Do not try to fix unrelated failures in your PR unless asked.
-3. Push fixes as new commits unless the project asks you to squash ([how to squash](faq.md#the-maintainer-asked-me-to-squash-my-commits-how-do-i-do-that)).
+1. Buka pemeriksaan (*check*) yang gagal dan baca log mulai dari kesalahan pertama, bukan dari baris terakhir.
+2. Tentukan apakah perubahan Anda yang menyebabkannya:
+- **Kegagalan pemformatan (*formatting*) atau *linter*:** jalankan alat pemformat atau *linter* secara lokal, lalu lakukan *commit* atas hasilnya. 
+- **Pengujian (*test*) yang Anda ubah mengalami kegagalan:** perbaiki secara lokal, lalu lakukan *push* kembali. 
+- **Pengujian yang tidak terkait mengalami kegagalan** (yang juga gagal di *branch* utama/default), atau proses (*job*) yang tampak tidak stabil (*flaky*—misalnya karena *timeout* atau kesalahan jaringan): sampaikan hal ini dalam komentar, sertakan tautan yang menunjukkan kegagalan serupa di tempat lain. Jangan mencoba memperbaiki kegagalan yang tidak terkait dalam *pull request* Anda, kecuali jika diminta.
+3. Kirim perbaikan sebagai *commit* baru, kecuali jika proyek tersebut meminta Anda untuk melakukan *squash* ([cara melakukan *squash*](faq.md#the-maintainer-asked-me-to-squash-my-commits-how-do-i-do-that)).
 
-Many projects require a maintainer to approve CI runs for first-time contributors. If checks say "awaiting approval", that is normal: wait.
+Banyak proyek mengharuskan *maintainer* (pengelola proyek) untuk menyetujui proses CI bagi kontributor baru. Jika pemeriksaan menunjukkan status "menunggu persetujuan" (*awaiting approval*), itu adalah hal yang wajar: silakan tunggu.
 
-## When you get change requests
+## Saat menerima permintaan perubahan
 
-- **Read every comment before replying.** Some depend on each other.
-- **Make the requested changes, or explain why not.** Disagreeing is fine if you give a reason; ignoring a comment is not.
-- **Reply to each comment** with what you did ("Done in abc123" or "Changed to use the existing helper"). Let the reviewer resolve conversations unless the project asks you to.
-- **Push, then re-request review** using the button on the pull request, or leave a short comment saying it is ready again.
-- **Keep the scope.** If a reviewer asks for something much larger, suggest a follow-up issue instead of growing the pull request.
+- **Baca setiap komentar sebelum membalas.** Beberapa komentar mungkin saling berkaitan.
+- **Lakukan perubahan yang diminta, atau jelaskan alasannya jika tidak dilakukan.** Tidak masalah untuk tidak setuju selama Anda memberikan alasan; namun, mengabaikan komentar adalah tindakan yang tidak tepat.
+- **Balas setiap komentar** dengan penjelasan mengenai apa yang telah Anda lakukan (contoh: "Sudah diperbaiki di abc123" atau "Diubah agar menggunakan *helper* yang sudah ada"). Biarkan peninjau (*reviewer*) yang menyelesaikan percakapan tersebut, kecuali jika proyek meminta Anda untuk melakukannya.
+- **Lakukan *push*, lalu ajukan kembali permintaan ulasan** menggunakan tombol yang tersedia pada *pull request*, atau tulis komentar singkat yang menyatakan bahwa perubahan sudah siap untuk ditinjau kembali.
+- **Jaga cakupan (*scope*) pekerjaan.** Jika peninjau meminta perubahan yang jauh lebih besar, sarankan untuk membuat *issue* baru sebagai tindak lanjut, alih-alih memperluas cakupan *pull request* yang sedang berjalan.
 
-Review comments are about the code, not about you. Even experienced contributors get many rounds of feedback in a new project.
+Komentar dalam ulasan ditujukan untuk kode Anda, bukan untuk diri Anda secara pribadi. Bahkan kontributor berpengalaman pun sering kali menerima banyak masukan saat terlibat dalam proyek baru.
 
-## Automated reviewers
+## Peninjau otomatis
 
-Some projects use bots that post automated reviews. Treat their comments as suggestions: fix real problems they find, and politely note when a suggestion does not apply. Human maintainers make the final call.
+Beberapa proyek menggunakan *bot* yang memberikan ulasan secara otomatis. Anggap komentar mereka sebagai saran: perbaiki masalah nyata yang mereka temukan, dan sampaikan dengan sopan jika suatu saran tidak relevan atau tidak dapat diterapkan. Keputusan akhir tetap berada di tangan pengelola (maintainer) proyek.
 
-## When nothing happens
+## Saat tidak ada respons
 
-Silence is common and usually means "busy", not "no".
+Keheningan adalah hal yang lumrah dan biasanya berarti "sedang sibuk", bukan berarti "penolakan".
 
-- After a week or two, one polite ping (chapter 7).
-- Check whether the project has a review queue or labels like `waiting-on-review`.
-- Keep your branch mergeable: resolve conflicts when they appear.
-- After a month or more, you can ask whether the change is still wanted. If not, closing it yourself is fine and appreciated.
+- Setelah satu atau dua minggu, Anda boleh mengirimkan satu pesan tindak lanjut (ping) dengan sopan (lihat bab 7).
+- Periksa apakah proyek tersebut memiliki antrean peninjauan (review queue) atau label khusus seperti `waiting-on-review`.
+- Pastikan *branch* Anda tetap dalam kondisi yang bisa digabungkan (*mergeable*): selesaikan konflik jika muncul.
+- Setelah satu bulan atau lebih, Anda bisa menanyakan apakah perubahan tersebut masih diperlukan. Jika tidak, menutup *pull request* (PR) tersebut sendiri adalah tindakan yang baik dan akan dihargai.
 
-## When your pull request is closed
+## Saat *pull request* Anda ditutup
 
-It happens to everyone. Common reasons:
+Hal ini bisa terjadi pada siapa saja. Berikut adalah alasan yang umum:
 
-| Reason | What to do |
+| Alasan | Tindakan yang perlu dilakukan |
 | --- | --- |
-| Someone else fixed it first | Close yours, thank them, pick another issue sooner after it is filed next time |
-| The maintainers want a different approach | Ask if they would accept a revised version, or let them do it their way |
-| Out of scope for the project | Accept it; ask whether a plugin or separate package makes sense |
-| Low quality or unclear | Read the feedback carefully; your next PR in that project needs to be clearly better |
-| Closed by automation | Read the bot's message and the workflow file; fix what it asks for or contact maintainers |
-| No response, closed as stale | Ask politely whether they would like it reopened; if not, move on |
+| Masalah sudah diperbaiki oleh orang lain | Tutup PR Anda, ucapkan terima kasih kepada mereka, dan lain kali cobalah untuk mengambil *issue* lain lebih cepat setelah *issue* tersebut dilaporkan. |
+| Pengelola menginginkan pendekatan yang berbeda | Tanyakan apakah mereka bersedia menerima versi yang telah direvisi, atau biarkan mereka menanganinya dengan cara mereka sendiri. |
+| Di luar cakupan (*scope*) proyek | Terima keputusan tersebut; tanyakan apakah solusi tersebut lebih cocok dibuat sebagai *plugin* atau paket terpisah. |
+| Kualitas rendah atau tidak jelas | Baca masukan dengan saksama; pastikan PR Anda berikutnya untuk proyek tersebut jauh lebih baik. |
+| Ditutup oleh sistem otomatis | Baca pesan dari *bot* dan periksa berkas alur kerja (*workflow file*); perbaiki sesuai permintaan atau hubungi pengelola proyek. |
+| Tidak ada respons, ditutup karena dianggap tidak aktif (*stale*) | Tanyakan dengan sopan apakah PR tersebut bisa dibuka kembali; jika tidak, lanjutkan ke hal lain. |
 
-A closed pull request with a polite, constructive reply still leaves a good impression.
+*Pull request* yang ditutup dengan disertai tanggapan yang sopan dan konstruktif tetap akan meninggalkan kesan yang baik.
 
-## After the merge
+## Setelah *merge*
 
-- Delete your branch (GitHub offers a button).
-- Update your fork's default branch: `git fetch upstream && git switch main && git rebase upstream/main && git push`.
-- Note what you learned about the project's process. Your second pull request there will be much faster.
+- Hapus *branch* Anda (GitHub menyediakan tombol khusus untuk ini).
+- Perbarui *branch* utama pada *fork* Anda: `git fetch upstream && git switch main && git rebase upstream/main && git push`.
+- Catat apa yang telah Anda pelajari mengenai proses dalam proyek tersebut. *Pull request* kedua Anda di proyek yang sama akan berjalan jauh lebih cepat.
 
-## Checklist
+## Daftar periksa (*Checklist*)
 
-- [ ] I read CI logs from the first error, and separated my failures from pre-existing ones.
-- [ ] I replied to every review comment and re-requested review.
-- [ ] I kept the scope of the pull request small.
-- [ ] I followed up politely, at most once a week.
+- [ ] Saya telah membaca log CI mulai dari kesalahan pertama, serta memisahkan kegagalan yang disebabkan oleh perubahan saya dengan kegagalan yang memang sudah ada sebelumnya.
+- [ ] Saya telah menanggapi setiap komentar peninjauan dan mengajukan kembali permintaan peninjauan (*re-request review*). 
+- [ ] Saya menjaga cakupan *pull request* agar tetap kecil.
+- [ ] Saya menindaklanjuti dengan sopan, paling sering seminggu sekali.
 
-Next: [Keep going](09-keep-going.md)
+Selanjutnya: [Terus melangkah](09-keep-going.md)
