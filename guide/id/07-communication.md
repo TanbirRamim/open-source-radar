@@ -1,72 +1,70 @@
-# 7. Talking to maintainers
+# 7. Berkomunikasi dengan pengelola (maintainer)
 
-Maintainers are usually volunteers or busy engineers reviewing contributions on top of their own work. Clear, short, specific communication gets you faster and friendlier responses.
+Pengelola proyek biasanya adalah sukarelawan atau insinyur yang sibuk; mereka meninjau kontribusi di sela-sela pekerjaan utama mereka. Komunikasi yang jelas, singkat, dan spesifik akan membuat respons yang Anda terima lebih cepat dan lebih ramah.
 
-## Claiming an issue
+## Mengambil tugas (issue)
 
-Some projects want you to comment before starting; others say "just open a PR". Check the contributing guide. When you do comment, make it useful:
+Beberapa proyek mengharuskan Anda untuk berkomentar terlebih dahulu sebelum mulai mengerjakan, sementara proyek lain mungkin berkata, "langsung saja buat *pull request* (PR)". Periksa panduan kontribusi (*contributing guide*) proyek tersebut. Jika Anda berkomentar, pastikan komentar Anda bermanfaat:
 
-> I can reproduce this on 4.2.1: `tool --flag ""` loops forever instead of showing an error. The check in `src/prompt.ts` rejects empty input without printing the reason. I plan to print the validation message and re-prompt, with a test in `prompt.test.ts`. OK to go ahead?
+> Saya bisa mereproduksi masalah ini di versi 4.2.1: `tool --flag ""` menyebabkan *loop* (perulangan) tak terbatas alih-alih menampilkan pesan kesalahan. Pemeriksaan di `src/prompt.ts` menolak input kosong tanpa mencetak alasannya. Saya berencana untuk menampilkan pesan validasi dan meminta input kembali, serta menambahkan pengujian di `prompt.test.ts`. Apakah boleh saya lanjutkan?
 
-That beats "Can I work on this?" because it shows you understood the problem, and it lets the maintainer correct your approach before you spend time on it.
+Pendekatan ini jauh lebih baik daripada sekadar bertanya, "Bolehkah saya mengerjakan ini?" karena menunjukkan bahwa Anda memahami masalahnya, sekaligus memberi kesempatan kepada pengelola untuk mengoreksi pendekatan Anda sebelum Anda menghabiskan waktu untuk mengerjakannya.
 
-Do not claim several issues at once, and do not claim an issue you will not start this week.
+Jangan mengambil beberapa tugas sekaligus, dan jangan mengambil tugas jika Anda tidak berencana untuk mulai mengerjakannya minggu ini.
 
-## Asking for help
+## Meminta bantuan
 
-When you are stuck, ask on the issue (or the project's chat, if it has one), and include:
+Jika Anda mengalami kebuntuan, ajukan pertanyaan pada *issue* terkait (atau melalui saluran obrolan proyek, jika ada), dengan menyertakan informasi berikut:
 
-- what you are trying to do
-- what you tried
-- what happened, with the exact error message or output
-- your environment when it matters (OS, language version, project version)
+- apa yang ingin Anda lakukan
+- apa saja yang sudah Anda coba
+- apa yang terjadi, termasuk pesan kesalahan atau *output* yang muncul
+- lingkungan pengembangan Anda jika relevan (sistem operasi, versi bahasa pemrograman, versi proyek)
 
-Link to the line of code you are asking about. Then keep investigating while you wait: if you find the answer, post it.
+Sertakan tautan ke baris kode yang Anda tanyakan. Sembari menunggu jawaban, teruslah melakukan investigasi; jika Anda menemukan solusinya, silakan bagikan di sana.
 
-## Writing a pull request description
+## Menulis deskripsi *pull request*
 
-Reviewers read many pull requests. Make yours easy to understand in 30 seconds.
+Pihak peninjau (*reviewer*) membaca banyak *pull request*. Buatlah deskripsi yang mudah dipahami dalam waktu 30 detik.
 
-**Good:**
+**Contoh yang baik:**
 
-> Fixes #1234.
+> Memperbaiki #1234.
 >
-> `login` re-prompted forever when the username was empty, because `validateUsername` returned an error that the prompt loop ignored. The loop now prints the validation message before asking again.
+> Proses `login` terus berulang tanpa henti saat nama pengguna kosong, karena `validateUsername` mengembalikan kesalahan yang diabaikan oleh *loop* permintaan input. Sekarang, *loop* tersebut akan menampilkan pesan validasi sebelum meminta input kembali.
 >
-> Added a test in `prompt.test.ts` that fails without the change. `npm test` and `npm run lint` pass locally.
+> Menambahkan pengujian di `prompt.test.ts` yang akan gagal jika perubahan ini tidak diterapkan. Perintah `npm test` dan `npm run lint` telah berhasil dijalankan di lingkungan lokal. **Mengapa cara ini efektif:** Pendekatan ini menghubungkan ke masalah yang relevan, menjelaskan apa yang salah dan mengapa, merinci perubahan yang dilakukan, serta memaparkan bagaimana perubahan tersebut diverifikasi. Tanpa basa-basi.
 
-**Why it works:** it links the issue, says what was wrong and why, says what changed, and says how it was verified. No filler.
+Hindari:
 
-Avoid:
+- Ringkasan panjang yang dibuat secara otomatis, daftar poin untuk setiap berkas yang diubah, atau penggunaan judul untuk perubahan yang hanya terdiri dari sepuluh baris.
+- Bahasa pemasaran (contoh: "PR ini secara signifikan meningkatkan...").
+- Klaim yang belum Anda verifikasi (contoh: "memperbaiki semua masalah terkait").
+- Membiarkan teks penampung (*placeholder*) dari templat tetap ada.
 
-- Long generated summaries, bullet lists of every file changed, or headings for a ten-line change.
-- Marketing language ("This PR significantly improves...").
-- Claims you did not verify ("fixes all related issues").
-- Leaving the template's placeholder text in place.
+Jika ada sesuatu yang perlu diketahui oleh peninjau, sampaikan secara langsung: "Saya tidak yakin apakah nama pengguna kosong diperbolehkan untuk registri kustom, jadi saya tetap mempertahankan perilaku yang sudah ada."
 
-If there is something reviewers should know, say it directly: "I wasn't sure whether empty usernames should be allowed for custom registries, so I kept the existing behaviour there."
+## Nada Bicara
 
-## Tone
+- Bersikaplah sopan dan asumsikan niat baik, bahkan jika seseorang merespons dengan singkat atau ketus.
+- Ucapkan terima kasih kepada peninjau atas waktu mereka—cukup sekali saja. Anda tidak perlu berterima kasih untuk setiap komentar yang diberikan.
+- Jangan terus-menerus menyebut (*mention*) pengelola (*maintainer*) atau menghubungi orang yang tidak terlibat dalam diskusi tersebut.
+- Lakukan diskusi di dalam topik masalah (*issue*) atau *pull request* terkait, bukan melalui pesan pribadi, kecuali jika diminta.
+- Gunakan kata-kata Anda sendiri. Pengelola ingin memastikan bahwa Anda benar-benar memahami perubahan yang dibuat.
 
-- Be polite and assume good intent, including when someone is short with you.
-- Thank reviewers for their time, once. You do not need to thank them for every comment.
-- Do not @-mention maintainers repeatedly, or ping people who are not involved.
-- Keep discussion on the issue or pull request, not in private messages, unless invited.
-- Write in your own words. Maintainers want to know that a person understands the change.
+## Tindak Lanjut (*Follow-up*)
 
-## Following up
+Jika tidak ada tanggapan setelah sekitar satu minggu, Anda boleh mengirimkan satu pesan tindak lanjut yang sopan:
 
-If there is no response after about a week, one polite follow-up is fine:
+> Sekadar mengingatkan: PR ini sudah siap untuk ditinjau kapan pun ada waktu. Saya terbuka untuk melakukan perubahan jika diperlukan.
 
-> Friendly ping: this is ready for review whenever someone has time. Happy to make changes.
+Jika proyek tersebut memiliki saluran obrolan (*chat channel*) untuk kontributor, Anda juga boleh bertanya di sana satu kali saja. Setelah itu, biarkan saja; beberapa proyek memang berjalan dengan lebih lambat.
 
-If a project has a chat channel for contributors, asking there once is also fine. After that, leave it: some projects are simply slow.
+## Daftar Periksa
 
-## Checklist
+- [ ] Penjelasan saya (jika diperlukan) menunjukkan bahwa saya memahami masalahnya.
+- [ ] Deskripsi *pull request* saya memuat informasi mengenai apa yang salah, apa yang diubah, bagaimana cara saya mengujinya, serta tautan ke masalah yang relevan.
+- [ ] Saya telah menghapus teks penampung (*placeholder*) dari templat.
+- [ ] Pesan tindak lanjut yang saya kirimkan dilakukan dengan jeda waktu yang cukup dan disampaikan dengan sopan.
 
-- [ ] My claim comment (if needed) shows I understood the problem.
-- [ ] My PR description says what was wrong, what changed, how I tested, and links the issue.
-- [ ] I removed template placeholder text.
-- [ ] My follow-ups are spaced out and polite.
-
-Next: [Reviews, feedback and rejection](08-reviews.md)
+Selanjutnya: [Peninjauan, umpan balik, dan penolakan](08-reviews.md)
