@@ -1,92 +1,91 @@
-# 6. Rules to check before you start
+# 6. Aturan yang perlu diperiksa sebelum memulai
 
-Every project has rules for contributions. Some are just conventions; others decide whether your pull request can be merged at all, or whether it gets closed automatically. Check them **before** you write code.
+Setiap proyek memiliki aturan untuk kontribusi. Beberapa aturan hanyalah konvensi, sementara yang lain menentukan apakah *pull request* Anda dapat digabungkan (*merged*) atau justru akan ditutup secara otomatis. Periksalah aturan-aturan tersebut **sebelum** Anda menulis kode.
 
-The [issue index](../issues/README.md) shows automatically detected hints for each project. They are hints, not guarantees: always read the project's own files.
+[Indeks *issue*](../issues/README.md) menampilkan petunjuk yang dideteksi secara otomatis untuk setiap proyek. Ini hanyalah petunjuk, bukan jaminan; pastikan untuk selalu membaca berkas-berkas yang disediakan oleh proyek tersebut.
 
-| Note in the index | Meaning |
+| Catatan dalam indeks | Arti |
 | --- | --- |
-| ⚠️ AI restricted | The project's contribution files appear to ban or heavily restrict AI-generated contributions |
-| 🤖 disclose AI use | The project asks you to disclose AI assistance |
-| 📄 AI policy | The project has an AI policy; read it |
-| ✍️ CLA | You probably need to sign a Contributor License Agreement |
-| 🔏 DCO | Commits probably need a `Signed-off-by` line |
+| ⚠️ AI dibatasi | Berkas kontribusi proyek tersebut tampaknya melarang atau membatasi dengan ketat kontribusi yang dihasilkan oleh AI |
+| 🤖 Ungkap penggunaan AI | Proyek tersebut meminta Anda untuk mengungkapkan penggunaan bantuan AI |
+| 📄 Kebijakan AI | Proyek tersebut memiliki kebijakan terkait AI; harap dibaca |
+| ✍️ CLA | Anda mungkin perlu menandatangani *Contributor License Agreement* (Perjanjian Lisensi Kontributor) |
+| 🔏 DCO | *Commit* mungkin memerlukan baris `Signed-off-by` |
 
-## Where the rules live
+## Di mana aturan tersebut dapat ditemukan
 
-Look in all of these, not just the README:
+Periksa semua lokasi berikut, jangan hanya terpaku pada berkas `README`:
 
-- `CONTRIBUTING.md` (root, `.github/`, or `docs/`)
-- `.github/PULL_REQUEST_TEMPLATE.md` and issue templates
-- `CODE_OF_CONDUCT.md`
+- `CONTRIBUTING.md` (di direktori akar, `.github/`, atau `docs/`)
+- `.github/PULL_REQUEST_TEMPLATE.md` dan templat untuk *issue*
+- `CODE_OF_CONDUCT.md` (Kode Etik)
 - `AI_POLICY.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.github/instructions/`, `.claude/`, `.cursor/rules`
-- `DEVELOPMENT.md`, `docs/development/`, or a contributing page on the project website
-- `.github/workflows/` (automation that labels, checks or closes pull requests)
+- `DEVELOPMENT.md`, `docs/development/`, atau halaman kontribusi di situs web proyek tersebut
+- `.github/workflows/` (otomatisasi yang memberikan label, memeriksa, atau menutup *pull request*)
 
-## Contributor License Agreements (CLA)
+## Contributor License Agreement (CLA)
 
-A CLA is a legal agreement that gives the project (or the company behind it) rights to use your contribution. Many company-backed projects require one.
+CLA adalah perjanjian hukum yang memberikan hak kepada proyek (atau perusahaan di baliknya) untuk menggunakan kontribusi Anda. Banyak proyek yang didukung oleh perusahaan mewajibkan adanya perjanjian ini.
 
-- Usually a bot comments on your first pull request with a link. You sign once, online, and it covers future contributions to that project or organization.
-- Some CLAs are tied to an organization-wide account, such as the Linux Foundation's EasyCLA (used by many CNCF projects) or Google's CLA.
-- **Read what you sign.** If you contribute on behalf of an employer, your employer may need to sign a corporate CLA.
+- Biasanya, sebuah *bot* akan memberikan komentar pada *pull request* pertama Anda yang berisi tautan. Anda cukup menandatanganinya satu kali secara daring (*online*), dan perjanjian tersebut akan berlaku untuk kontribusi-kontribusi Anda selanjutnya pada proyek atau organisasi tersebut. - Beberapa CLA terikat pada akun berskala organisasi, seperti EasyCLA dari Linux Foundation (yang digunakan oleh banyak proyek CNCF) atau CLA dari Google.
+- **Baca apa yang Anda tandatangani.** Jika Anda berkontribusi atas nama perusahaan tempat Anda bekerja, perusahaan tersebut mungkin perlu menandatangani CLA korporat.
 
-## Developer Certificate of Origin (DCO)
+## Developer Certificate of Origin (DCO) / Sertifikat Asal Pengembang
 
-The DCO is a lighter alternative to a CLA: you certify that you have the right to submit the code. You do it by adding a sign-off line to every commit:
+DCO merupakan alternatif yang lebih ringan daripada CLA: Anda menyatakan bahwa Anda memiliki hak untuk mengirimkan kode tersebut. Hal ini dilakukan dengan menambahkan baris *sign-off* pada setiap *commit*:
 
 ```bash
 git commit -s -m "fix: handle empty username"
-# adds: Signed-off-by: Your Name <you@example.com>
+# menambahkan: Signed-off-by: Nama Anda <you@example.com>
 ```
 
-A DCO bot checks every commit in the pull request. If you forgot, fix it with:
+Sebuah *bot* DCO akan memeriksa setiap *commit* dalam *pull request*. Jika Anda lupa menambahkannya, perbaiki dengan cara berikut:
 
 ```bash
 git rebase --signoff upstream/main
 git push --force-with-lease
 ```
 
-The name and email in the sign-off must match your commit author.
+Nama dan alamat surel pada *sign-off* harus sama dengan informasi penulis *commit* Anda.
 
-## AI-assisted contributions
+## Kontribusi dengan bantuan AI
 
-Maintainers have seen a flood of low-quality, AI-generated pull requests, and many projects now have explicit rules. They vary a lot:
+Para pengelola proyek (*maintainers*) kini sering menerima banyak *pull request* berkualitas rendah yang dihasilkan oleh AI, sehingga banyak proyek menetapkan aturan yang jelas. Aturan-aturan ini sangat bervariasi:
 
-- **Allowed with the usual standards.** You are responsible for every line and must be able to explain it.
-- **Allowed with disclosure.** You must say in the PR description which tool you used and for what, or add a trailer such as `Assisted-by:` to commits.
-- **Human-written communication only.** AI may help with code, but issue comments and PR descriptions must be written by you.
-- **Restricted or banned.** Some projects do not accept AI-generated code or documentation at all, or do not allow AI agents to open pull requests.
+- **Diizinkan dengan standar seperti biasanya.** Anda bertanggung jawab atas setiap baris kode dan harus mampu menjelaskannya.
+- **Diizinkan dengan pengungkapan (*disclosure*).** Anda wajib mencantumkan alat apa yang digunakan dan untuk tujuan apa dalam deskripsi *pull request*, atau menambahkan keterangan seperti `Assisted-by:` pada *commit* Anda.
+- **Komunikasi harus ditulis oleh manusia.** AI boleh membantu dalam penulisan kode, tetapi komentar pada *issue* dan deskripsi *pull request* harus ditulis oleh Anda sendiri.
+- **Dibatasi atau dilarang.** Beberapa proyek sama sekali tidak menerima kode atau dokumentasi yang dihasilkan oleh AI, atau tidak mengizinkan agen AI untuk membuat *pull request*.
 
-Whatever the policy, these hold everywhere:
+Apa pun kebijakannya, prinsip-prinsip berikut tetap berlaku di mana saja:
 
-- You must understand and be able to defend every change you submit.
-- Never let a tool open pull requests or post comments in your name without reviewing them yourself.
-- Follow the disclosure rules exactly when a project has them. Hiding AI use where disclosure is required is a fast way to get banned from a project.
+- Anda harus memahami dan mampu mempertanggungjawabkan setiap perubahan yang Anda kirimkan.
+- Jangan pernah membiarkan alat apa pun membuat *pull request* atau mengirim komentar atas nama Anda tanpa Anda tinjau terlebih dahulu.
+- Patuhi aturan pengungkapan (*disclosure*) dengan saksama jika proyek tersebut memilikinya. Menyembunyikan penggunaan AI dalam situasi yang mengharuskan pengungkapan adalah cara cepat untuk terkena larangan (banned) dari suatu proyek.
 
-## Anti-spam and first-time-contributor automation
+## Otomatisasi anti-spam dan kontributor baru
 
-Because of spam, some projects run workflows that automatically close or label pull requests. Rules seen in real projects include:
+Demi menangani spam, beberapa proyek menjalankan alur kerja (workflow) yang secara otomatis menutup atau melabeli *pull request* (PR). Aturan yang diterapkan dalam proyek nyata antara lain:
 
-- closing pull requests from accounts that opened PRs to many unrelated repositories in a short time
-- closing PRs from authors with recently rejected pull requests elsewhere
-- closing PRs from branches named after AI tools (for example `claude/...` or `codex/...`)
-- requiring a linked issue, or an issue label like `help wanted`, before a PR is accepted
-- requiring a filled-in PR template with every checkbox answered
-- holding CI until a maintainer approves it for first-time contributors (this one is normal and harmless)
+- menutup *pull request* dari akun yang membuat PR di banyak repositori yang tidak saling berkaitan dalam waktu singkat;
+- menutup PR dari penulis yang *pull request*-nya baru saja ditolak di tempat lain;
+- menutup PR yang berasal dari *branch* dengan nama yang merujuk pada perangkat AI (contohnya `claude/...` atau `codex/...`);
+- mengharuskan adanya *issue* yang ditautkan, atau label *issue* seperti `help wanted`, sebelum PR dapat diterima;
+- mengharuskan pengisian templat PR dengan semua kotak centang (*checkbox*) telah ditandai;
+- menahan proses CI (*Continuous Integration*) sampai ada *maintainer* yang memberikan persetujuan bagi kontributor baru (hal ini merupakan praktik yang wajar dan tidak berbahaya).
 
-Look at `.github/workflows/` for files with names like `close-spam`, `first-interaction`, or `pr-checks` to see what applies. The practical advice: contribute steadily to a few projects rather than opening pull requests across dozens of repositories in one week.
+Periksa direktori `.github/workflows/` untuk melihat berkas dengan nama seperti `close-spam`, `first-interaction`, atau `pr-checks` guna mengetahui aturan apa saja yang berlaku. Saran praktisnya: berkontribusilah secara konsisten pada beberapa proyek tertentu, alih-alih membuat *pull request* di puluhan repositori berbeda dalam satu minggu.
 
-## Legal statements and licensing
+## Pernyataan hukum dan lisensi
 
-A few projects ask you to include a statement in your pull request, for example that you wrote the code and license it under the project's terms. Only make statements that are true. By submitting a contribution you generally license it under the project's license, so check that license is acceptable to you (and to your employer, if relevant).
+Beberapa proyek meminta Anda untuk menyertakan pernyataan dalam *pull request* Anda—misalnya, pernyataan bahwa Anda sendiri yang menulis kode tersebut dan melisensikannya sesuai dengan ketentuan proyek. Pastikan untuk hanya memberikan pernyataan yang benar. Dengan mengirimkan kontribusi, Anda umumnya melisensikan karya tersebut di bawah lisensi proyek yang bersangkutan; oleh karena itu, pastikan lisensi tersebut dapat diterima oleh Anda (dan oleh pemberi kerja Anda, jika relevan).
 
-## Checklist
+## Daftar periksa
 
-- [ ] I read the contributing guide, PR template, and any AI policy or agent instructions.
-- [ ] I know whether a CLA or DCO sign-off is needed.
-- [ ] I know the project's commit message and PR title conventions.
-- [ ] I checked `.github/workflows/` for automation that could close my PR.
-- [ ] If AI helped me, I know whether and how I must disclose it.
+- [ ] Saya telah membaca panduan kontribusi, templat PR, serta kebijakan terkait AI atau instruksi khusus lainnya.
+- [ ] Saya mengetahui kapan diperlukan persetujuan CLA atau DCO.
+- [ ] Saya memahami konvensi penulisan pesan *commit* dan judul *pull request* (PR) untuk proyek ini.
+- [ ] Saya telah memeriksa `.github/workflows/` untuk melihat apakah ada otomatisasi yang dapat menutup PR saya.
+- [ ] Jika saya mendapatkan bantuan dari AI, saya mengetahui apakah dan bagaimana saya harus mengungkapkannya.
 
-Next: [Talking to maintainers](07-communication.md)
+Selanjutnya: [Berinteraksi dengan pengelola proyek](07-communication.md)
