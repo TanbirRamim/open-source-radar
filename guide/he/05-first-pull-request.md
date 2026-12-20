@@ -26,7 +26,7 @@ git remote add upstream https://github.com/OWNER/REPO.git
 
 ## 2. צרו branch
 
-לעולם אל תעבדו ישירות על ה-branch ברירת המחדל של ה-fork שלכם. התחילו כל שינוי מהקוד העדכני ביותר של upstream:
+לעולם אל תעבדו ישירות על branch ברירת המחדל של ה-fork שלכם. התחילו כל שינוי מהקוד העדכני ביותר של upstream:
 
 ```bash
 git fetch upstream
@@ -128,7 +128,7 @@ git push --force-with-lease
 
 ## רשימת בדיקה
 
-- [ ] יצרתי branch מה-branch ברירת המחדל העדכני ביותר של upstream.
+- [ ] יצרתי branch מ-branch ברירת המחדל העדכני ביותר של upstream.
 - [ ] הבדיקות עברו לפני השינוי שלי (או שציינתי כשלים קיימים).
 - [ ] שחזרתי את הבאג וכתבתי בדיקה שנכשלה לפני התיקון.
 - [ ] ה-diff כולל רק שינויים שנחוצים עבור ה-issue הזה.
