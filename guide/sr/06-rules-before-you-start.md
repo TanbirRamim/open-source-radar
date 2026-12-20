@@ -84,7 +84,7 @@ Nekoliko projekata traži da u pull request uključiš izjavu, na primer da si s
 ## Lista za proveru
 
 - [ ] Pročitao sam vodič za doprinos, PR šablon i sva pravila za AI ili uputstva za agente.
-- [ ] Znam da li su potrebni CLA ili DCO potpis.
+- [ ] Znam da li je potreban CLA ili DCO potpis.
 - [ ] Znam konvencije projekta za poruke commit-a i naslove PR-ova.
 - [ ] Proverio sam `.github/workflows/` da vidim postoji li automatizacija koja bi mogla da zatvori moj PR.
 - [ ] Ako mi je AI pomogao, znam da li i kako moram to da navedem.
