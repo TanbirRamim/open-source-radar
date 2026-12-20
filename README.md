@@ -350,6 +350,7 @@ Maintainers are people with limited time. When you use this list:
 - [@shankarpranith](https://github.com/shankarpranith): tests for the Radar star count edge cases ([#970](https://github.com/TanbirRamim/open-source-radar/pull/970))
 - [@ConsistDust3838](https://github.com/ConsistDust3838): the storage module for the issue tracker ([#971](https://github.com/TanbirRamim/open-source-radar/pull/971))
 - [@oasisbim](https://github.com/oasisbim): the Indonesian guide and README ([#976](https://github.com/TanbirRamim/open-source-radar/pull/976))
+- [@ShashwatSingh321](https://github.com/ShashwatSingh321): asset cache-busting for the scheduled refresh deploy ([#978](https://github.com/TanbirRamim/open-source-radar/pull/978))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 

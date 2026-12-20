@@ -82,9 +82,13 @@ jobs:
 
       # Same cache-busting as pages.yml: stamp every asset link with the commit so a refresh deploy
       # doesn't overwrite the versioned pages with plain assets/*.js links (#977).
+      # Use HEAD, not GITHUB_SHA: the commit step above may have pulled newer commits, so site/
+      # can be ahead of the commit this run started on.
       - name: Version asset links
         if: ${{ !inputs.languages }}
-        run: find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9]+\.(js|css))\"#\1?v=${GITHUB_SHA::8}\"#g" {} +
+        run: |
+          v=$(git rev-parse HEAD | cut -c1-8)
+          find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9]+\.(js|css))\"#\1?v=$v\"#g" {} +
 
       - uses: actions/configure-pages@v6
         if: ${{ !inputs.languages }}
