@@ -27,11 +27,11 @@ New here? Start with the [beginner hub](https://tanbirramim.github.io/open-sourc
 ## Right now on the radar
 
 <!-- RADAR:STATS:START -->
-**3,059** open issues · **1,063** labeled for beginners · **1,080** active projects · updated 2026-12-19 11:36 UTC
+**2,996** open issues · **1,038** labeled for beginners · **1,070** active projects · updated 2026-12-19 21:03 UTC
 
-**Languages:** [C++](issues/by-language/cpp.md) (314) · [TypeScript](issues/by-language/typescript.md) (270) · [Go](issues/by-language/go.md) (257) · [Rust](issues/by-language/rust.md) (243) · [Java](issues/by-language/java.md) (235) · [Python](issues/by-language/python.md) (227) · [C#](issues/by-language/csharp.md) (212) · [Kotlin](issues/by-language/kotlin.md) (189) · [C](issues/by-language/c.md) (169) · [JavaScript](issues/by-language/javascript.md) (165) · [PHP](issues/by-language/php.md) (117) · [Swift](issues/by-language/swift.md) (93) · [all languages](issues/README.md#by-language)
+**Languages:** [C++](issues/by-language/cpp.md) (298) · [TypeScript](issues/by-language/typescript.md) (260) · [Go](issues/by-language/go.md) (260) · [Java](issues/by-language/java.md) (234) · [Rust](issues/by-language/rust.md) (228) · [Python](issues/by-language/python.md) (224) · [C#](issues/by-language/csharp.md) (208) · [Kotlin](issues/by-language/kotlin.md) (189) · [JavaScript](issues/by-language/javascript.md) (162) · [C](issues/by-language/c.md) (162) · [PHP](issues/by-language/php.md) (116) · [Swift](issues/by-language/swift.md) (97) · [all languages](issues/README.md#by-language)
 
-**Topics:** [Mobile and desktop apps](issues/by-topic/mobile.md) (536) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (452) · [AI and machine learning](issues/by-topic/ai-ml.md) (355) · [Developer tools](issues/by-topic/devtools.md) (331) · [Data and databases](issues/by-topic/data.md) (262) · [Security and privacy](issues/by-topic/security.md) (238) · [Web development](issues/by-topic/web.md) (218) · [Systems and embedded](issues/by-topic/systems.md) (184) · [Games and graphics](issues/by-topic/games-graphics.md) (176) · [Science and research](issues/by-topic/science.md) (78) · [Documentation and education](issues/by-topic/docs-education.md) (63) · [Finance and Web3](issues/by-topic/finance-web3.md) (42) · [Robotics](issues/by-topic/robotics.md) (10) · [Accessibility](issues/by-topic/accessibility.md) (8)
+**Topics:** [Mobile and desktop apps](issues/by-topic/mobile.md) (540) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (450) · [AI and machine learning](issues/by-topic/ai-ml.md) (357) · [Developer tools](issues/by-topic/devtools.md) (321) · [Data and databases](issues/by-topic/data.md) (259) · [Security and privacy](issues/by-topic/security.md) (237) · [Web development](issues/by-topic/web.md) (217) · [Systems and embedded](issues/by-topic/systems.md) (185) · [Games and graphics](issues/by-topic/games-graphics.md) (165) · [Science and research](issues/by-topic/science.md) (78) · [Documentation and education](issues/by-topic/docs-education.md) (63) · [Finance and Web3](issues/by-topic/finance-web3.md) (41) · [Robotics](issues/by-topic/robotics.md) (10) · [Accessibility](issues/by-topic/accessibility.md) (8)
 <!-- RADAR:STATS:END -->
 
 ## Using the website
@@ -355,3 +355,5 @@ If you found your first issue here, starring the repository helps other newcomer
 ## License
 
 Made by [Tanbir Hossain Ramim](https://tanbirramim.com/voluntary/open-source-radar). [MIT](LICENSE). Issue titles, descriptions and project metadata belong to their respective projects and are shown with links back to GitHub.
+
+Also by Tanbir: [Orchez](https://github.com/TanbirRamim/orchez), a local app that runs a small team of AI agents on one shared board.

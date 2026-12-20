@@ -1,10 +1,10 @@
 # Erlang issues
 
-**23** open issues (0 labeled for beginners) across **2** active Erlang projects.
+**22** open issues (0 labeled for beginners) across **2** active Erlang projects.
 
 [Erlang quickstart](../../languages/erlang.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/erlang.xml)
 
-> Updated automatically on **2026-12-19 11:36 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-19 21:03 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -13,7 +13,6 @@
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
 | [Gateway connection crashes log the full exception reason and stacktrace](https://github.com/emqx/emqx/issues/20487) | [emqx/emqx](https://github.com/emqx/emqx) | 17k | 🟡 help wanted | 2026-12-14 | ⚠️ AI restricted · [📘 guide](https://github.com/emqx/emqx/blob/HEAD/CONTRIBUTING.md) |
-| [Malformed MQTT frames on TCP/TLS listeners are counted as packet too large](https://github.com/emqx/emqx/issues/20482) | [emqx/emqx](https://github.com/emqx/emqx) | 17k | 🟡 help wanted | 2026-12-14 | ⚠️ AI restricted · [📘 guide](https://github.com/emqx/emqx/blob/HEAD/CONTRIBUTING.md) |
 | [SIGTERM sent to a port program's os_pid right after open_port/2 returns is silently discarded](https://github.com/erlang/otp/issues/12234) | [erlang/otp](https://github.com/erlang/otp) | 12.3k | 🟡 help wanted | 2026-11-23 | 🔏 DCO · [📘 guide](https://github.com/erlang/otp/blob/HEAD/CONTRIBUTING.md) |
 | [erlang:disconnect_node/1 blocks net_kernel, and every tick and connection with it, until the connection's con…](https://github.com/erlang/otp/issues/12266) | [erlang/otp](https://github.com/erlang/otp) | 12.3k | 🟡 help wanted | 2026-11-23 | 🔏 DCO · [📘 guide](https://github.com/erlang/otp/blob/HEAD/CONTRIBUTING.md) |
 | [Windows: a port with exit_status can lose a child's output that is still in the pipe when the child exits](https://github.com/erlang/otp/issues/12170) | [erlang/otp](https://github.com/erlang/otp) | 12.3k | 🟡 help wanted | 2026-11-16 | 🔏 DCO · [📘 guide](https://github.com/erlang/otp/blob/HEAD/CONTRIBUTING.md) |
