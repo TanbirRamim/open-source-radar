@@ -1311,7 +1311,7 @@
     "cla": false,
     "dco": false,
     "files": [],
-    "scanned_at": "2026-10-27T10:42:38+00:00"
+    "scanned_at": "2026-12-19T20:57:51+00:00"
   },
   "Bronya0/Kafka-King": {
     "ai": "none",
@@ -41762,6 +41762,14 @@
     "files": [],
     "scanned_at": "2026-10-25T10:36:23+00:00"
   },
+  "wagoodman/dive": {
+    "ai": "none",
+    "ai_file": null,
+    "cla": false,
+    "dco": false,
+    "files": [],
+    "scanned_at": "2026-12-19T20:57:51+00:00"
+  },
   "wagtail/wagtail": {
     "ai": "disclose",
     "ai_file": ".github/CONTRIBUTING.md",
@@ -41984,7 +41992,7 @@
     "files": [
       "CONTRIBUTING.md"
     ],
-    "scanned_at": "2026-10-27T22:05:01+00:00"
+    "scanned_at": "2026-12-19T20:57:51+00:00"
   },
   "webadderallorg/Recordly": {
     "ai": "none",

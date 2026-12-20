@@ -1,10 +1,10 @@
 # Java issues
 
-**235** open issues (90 labeled for beginners) across **80** active Java projects.
+**234** open issues (91 labeled for beginners) across **80** active Java projects.
 
 [Java quickstart](../../languages/java.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/java.xml)
 
-> Updated automatically on **2026-12-19 11:36 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-19 21:03 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -65,6 +65,7 @@
 | [\[systemd\] Refusing to accept PID outside of service control group, acquired through unsafe symlink chain](https://github.com/apolloconfig/apollo/issues/5258) 💬 4 | [apolloconfig/apollo](https://github.com/apolloconfig/apollo) | 29.8k | 🟡 help wanted | 2026-11-29 | ✍️ CLA · [📘 guide](https://github.com/apolloconfig/apollo/blob/HEAD/CONTRIBUTING.md) |
 | [\[Bug\]\[Zeta\] updateStatus swallows terminal IMap write failures while isNoErrorCompleted trusts the IMap state](https://github.com/apache/seatunnel/issues/13324) 💬 18 | [apache/seatunnel](https://github.com/apache/seatunnel) | 9.9k | 🟡 help wanted | 2026-11-29 | ✍️ CLA |
 | [\[FEATURE\] shortcut for switching camera](https://github.com/anonfaded/FadCam/issues/99) 💬 3 | [anonfaded/FadCam](https://github.com/anonfaded/FadCam) | 3k | 🟢 beginner | 2026-11-29 |  |
+| [Modifying execution labels doesn't reload Overview](https://github.com/kestra-io/kestra/issues/18766) 💬 5 | [kestra-io/kestra](https://github.com/kestra-io/kestra) | 30.6k | 🟢 beginner | 2026-11-28 | [📘 guide](https://github.com/kestra-io/kestra/blob/HEAD/.github/CONTRIBUTING.md) |
 | [\[Circuit Breaker\] resilience4j-spring-boot2 - CallNotPermittedException is thrown three times for a single re…](https://github.com/resilience4j/resilience4j/issues/1653) 💬 4 | [resilience4j/resilience4j](https://github.com/resilience4j/resilience4j) | 10.8k | 🟡 help wanted | 2026-11-27 |  |
 | [\[Bug\] Template fill fails to replace nested placeholder values correctly](https://github.com/apache/fesod/issues/295) 💬 3 | [apache/fesod](https://github.com/apache/fesod) | 6.3k | 🟡 help wanted | 2026-11-27 | ✍️ CLA · [📘 guide](https://github.com/apache/fesod/blob/HEAD/CONTRIBUTING.md) |
 | [\[FEATURE\] Fad Cam Lite](https://github.com/anonfaded/FadCam/issues/194) 💬 9 | [anonfaded/FadCam](https://github.com/anonfaded/FadCam) | 3k | 🟢 beginner | 2026-11-27 |  |
@@ -195,7 +196,7 @@
 | [Document meaning of pemWorkDirectory](https://github.com/jetty/jetty.project/issues/12795) 💬 3 | [jetty/jetty.project](https://github.com/jetty/jetty.project) | 4.1k | 🟡 help wanted | 2026-08-31 | [📘 guide](https://github.com/jetty/jetty.project/blob/HEAD/CONTRIBUTING.md) |
 | [\[Feature\] Improve the compatibility test between the new and old versions of paimon](https://github.com/apache/paimon/issues/3531) 💬 3 | [apache/paimon](https://github.com/apache/paimon) | 3.5k | 🟢 beginner | 2026-08-31 |  |
 | [Separate windows for editor and results](https://github.com/dbeaver/dbeaver/issues/34959) 💬 10 | [dbeaver/dbeaver](https://github.com/dbeaver/dbeaver) | 52.7k | 🟡 help wanted | 2026-08-27 | 🤖 disclose AI use · [📘 guide](https://github.com/dbeaver/dbeaver/blob/HEAD/.github/CONTRIBUTING.md) |
-| [\[Feature Request\]:](https://github.com/yuliskov/SmartTube/issues/4603) 💬 7 | [yuliskov/SmartTube](https://github.com/yuliskov/SmartTube) | 37.3k | 🟡 help wanted | 2026-08-26 |  |
+| [\[Feature Request\]:](https://github.com/yuliskov/SmartTube/issues/4603) 💬 7 | [yuliskov/SmartTube](https://github.com/yuliskov/SmartTube) | 37.4k | 🟡 help wanted | 2026-08-26 |  |
 | [Command line to Export ER Diagrams](https://github.com/dbeaver/dbeaver/issues/6215) 💬 7 | [dbeaver/dbeaver](https://github.com/dbeaver/dbeaver) | 52.7k | 🟡 help wanted | 2026-08-25 | 🤖 disclose AI use · [📘 guide](https://github.com/dbeaver/dbeaver/blob/HEAD/.github/CONTRIBUTING.md) |
 | [Offer a mechanism to bootstrap / provision a new Dependency-Track instance](https://github.com/DependencyTrack/dependency-track/issues/6193) 💬 2 | [DependencyTrack/dependency-track](https://github.com/DependencyTrack/dependency-track) | 4.6k | 🟡 help wanted | 2026-08-24 | 🔏 DCO · [📘 guide](https://github.com/DependencyTrack/dependency-track/blob/HEAD/CONTRIBUTING.md) |
 | [Cache metrics for http clients](https://github.com/micrometer-metrics/micrometer/issues/1700) 💬 2 | [micrometer-metrics/micrometer](https://github.com/micrometer-metrics/micrometer) | 4.9k | 🟡 help wanted | 2026-08-23 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/micrometer-metrics/micrometer/blob/HEAD/CONTRIBUTING.md) |
@@ -211,6 +212,5 @@
 | [Support Nextcloud drop folders for blobby storage](https://github.com/dtinit/data-transfer-project/issues/616) 💬 7 | [dtinit/data-transfer-project](https://github.com/dtinit/data-transfer-project) | 3.6k | 🟡 help wanted | 2026-08-18 | ✍️ CLA · [📘 guide](https://github.com/dtinit/data-transfer-project/blob/HEAD/CONTRIBUTING.md) |
 | [Spring gateway MVC - X-Foward-* header add if not present](https://github.com/spring-cloud/spring-cloud-gateway/issues/3240) 💬 2 | [spring-cloud/spring-cloud-gateway](https://github.com/spring-cloud/spring-cloud-gateway) | 4.9k | 🟡 help wanted | 2026-08-17 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/spring-cloud/spring-cloud-gateway/blob/HEAD/.github/CONTRIBUTING.md) |
 | [Support cast from varchar to day-time interval type](https://github.com/trinodb/trino/issues/4697) 💬 5 | [trinodb/trino](https://github.com/trinodb/trino) | 13.6k | 🟢 beginner | 2026-08-16 | ✍️ CLA · [📘 guide](https://github.com/trinodb/trino/blob/HEAD/.github/CONTRIBUTING.md) |
-| [Ignore SET pkfield=excluded.pkfield in INSERT ON CONFLICT](https://github.com/crate/crate/issues/17834) 💬 3 | [crate/crate](https://github.com/crate/crate) | 4.5k | 🟡 help wanted | 2026-08-13 | ⚠️ AI restricted · ✍️ CLA · [📘 guide](https://github.com/crate/crate/blob/HEAD/CONTRIBUTING.rst) |
 
-Showing the 200 most recently updated. See all 235 on the website.
+Showing the 200 most recently updated. See all 234 on the website.

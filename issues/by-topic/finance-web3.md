@@ -1,8 +1,8 @@
 # Finance and Web3 issues
 
-**42** open issues (19 labeled for beginners) across **13** projects tagged with topics like `finance`, `fintech`, `blockchain`, `ethereum`, `crypto`, `cryptocurrenc`.
+**41** open issues (18 labeled for beginners) across **13** projects tagged with topics like `finance`, `fintech`, `blockchain`, `ethereum`, `crypto`, `cryptocurrenc`.
 
-> Updated automatically on **2026-12-19 11:36 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-19 21:03 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -51,4 +51,3 @@
 | [Provide better message for transactionAPI](https://github.com/saleor/saleor/issues/13951) 💬 5 | [saleor/saleor](https://github.com/saleor/saleor) | 23.7k | 🟢 beginner | 2026-07-01 | 📄 AI policy · [📘 guide](https://github.com/saleor/saleor/blob/HEAD/CONTRIBUTING.md) |
 | [Missing type validation on public_key parameter in manifest handler](https://github.com/XRPLF/xrpld/issues/6794) 💬 1 | [XRPLF/xrpld](https://github.com/XRPLF/xrpld) | 5.3k | 🟢 beginner | 2026-06-26 | [📘 guide](https://github.com/XRPLF/xrpld/blob/HEAD/CONTRIBUTING.md) |
 | [Notify user, when response of Hub Authentication takes a long time](https://github.com/cryptomator/cryptomator/issues/3162) 💬 3 | [cryptomator/cryptomator](https://github.com/cryptomator/cryptomator) | 16.7k | 🟢 beginner | 2026-06-24 |  |
-| [AccountLines: missing type validation on peer parameter](https://github.com/XRPLF/xrpld/issues/6760) 💬 1 | [XRPLF/xrpld](https://github.com/XRPLF/xrpld) | 5.3k | 🟢 beginner | 2026-06-22 | [📘 guide](https://github.com/XRPLF/xrpld/blob/HEAD/CONTRIBUTING.md) |
