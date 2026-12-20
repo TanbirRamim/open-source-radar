@@ -67,12 +67,12 @@ Jika Anda belum pernah menggunakan Git, luangkan waktu 30 menit untuk mempelajar
 
 ## Perangkat Pengembangan Bahasa Pemrograman
 
-Instal perangkat pengembangan (toolchain) sesuai dengan proyek yang Anda pilih, , dengan menggunakan versi yang diminta oleh proyek tersebut (cari berkas seperti `.nvmrc`, `.python-version`, `rust-toolchain.toml`, `go.mod`, `.tool-versions`).[Panduan cepat bahasa pemrograman](../languages/README.md) mencantumkan perintah-perintah umum untuk setiap bahasa.
+Instal perangkat pengembangan (toolchain) sesuai dengan proyek yang Anda pilih, dengan menggunakan versi yang diminta oleh proyek tersebut (cari berkas seperti `.nvmrc`, `.python-version`, `rust-toolchain.toml`, `go.mod`, `.tool-versions`).[Panduan cepat bahasa pemrograman](../../languages/README.md) mencantumkan perintah-perintah umum untuk setiap bahasa.
 
 Version managers membuat proses ini jadi mudah::
 
 - **Beberapa bahasa pemrograman:** [mise](https://mise.jdx.dev) atau [asdf](https://asdf-vm.com)
-- **Node.js:** [fnm](https://github.com/Schniz/fnm) atau nvm. Lihat [panduan cepat JavaScript](../languages/javascript.md#setup) untuk pnpm, Yarn and Corepack setup.
+- **Node.js:** [fnm](https://github.com/Schniz/fnm) atau nvm. Lihat [panduan cepat JavaScript](../../languages/javascript.md#setup) untuk pengaturan pnpm, Yarn, dan Corepack.
 - **Python:** [uv](https://docs.astral.sh/uv/) (`uv python install 3.12`)
 - **Rust:** [rustup](https://rustup.rs)
 - **Go:** installer resmi, atau package manager anda; Go Go dapat mengunduh versi toolchain yang lebih baru secara otomatis ketika `go.mod` memintanya.

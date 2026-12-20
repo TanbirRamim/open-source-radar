@@ -37,4 +37,4 @@ Setelah menemukan file yang perlu kamu ubah, Git bisa menceritakan riwayatnya:
 - [ ] Aku mencari teks error atau teks UI dari issue untuk menemukan file yang relevan.
 - [ ] Aku memeriksa PR lama yang sudah di-merge atau riwayat git untuk memahami konvensi yang dipakai.
 
-Kembali ke [indeks panduan](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md) · Temukan issue berikutnya di [indeks issue](https://github.com/TanbirRamim/open-source-radar/blob/main/issues/README.md).
+Kembali ke [indeks panduan](README.md) · Temukan issue berikutnya di [indeks issue](../../issues/README.md).

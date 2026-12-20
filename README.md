@@ -2,7 +2,7 @@
 
 # Open Source Radar
 
-Read this in: [हिंदी](README.hi.md) · [বাংলা](README.bn.md) · [Tiếng Việt](README.vi.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es.md) · [Srpski](README.sr.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md)
+Read this in: [हिंदी](README.hi.md) · [বাংলা](README.bn.md) · [Tiếng Việt](README.vi.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es.md) · [Srpski](README.sr.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md)
 
 **Find an open source issue you can start today, and learn how to turn it into a merged pull request.**
 
@@ -349,6 +349,7 @@ Maintainers are people with limited time. When you use this list:
 - [@irwanmaulana1607-crypto](https://github.com/irwanmaulana1607-crypto): the Ukrainian translation of chapter 5 of the guide ([#952](https://github.com/TanbirRamim/open-source-radar/pull/952))
 - [@shankarpranith](https://github.com/shankarpranith): tests for the Radar star count edge cases ([#970](https://github.com/TanbirRamim/open-source-radar/pull/970))
 - [@ConsistDust3838](https://github.com/ConsistDust3838): the storage module for the issue tracker ([#971](https://github.com/TanbirRamim/open-source-radar/pull/971))
+- [@oasisbim](https://github.com/oasisbim): the Indonesian guide and README ([#976](https://github.com/TanbirRamim/open-source-radar/pull/976))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 

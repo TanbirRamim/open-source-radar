@@ -2,7 +2,7 @@
 
 Setiap proyek memiliki aturan untuk kontribusi. Beberapa aturan hanyalah konvensi, sementara yang lain menentukan apakah *pull request* Anda dapat digabungkan (*merged*) atau justru akan ditutup secara otomatis. Periksalah aturan-aturan tersebut **sebelum** Anda menulis kode.
 
-[Indeks *issue*](../issues/README.md) menampilkan petunjuk yang dideteksi secara otomatis untuk setiap proyek. Ini hanyalah petunjuk, bukan jaminan; pastikan untuk selalu membaca berkas-berkas yang disediakan oleh proyek tersebut.
+[Indeks *issue*](../../issues/README.md) menampilkan petunjuk yang dideteksi secara otomatis untuk setiap proyek. Ini hanyalah petunjuk, bukan jaminan; pastikan untuk selalu membaca berkas-berkas yang disediakan oleh proyek tersebut.
 
 | Catatan dalam indeks | Arti |
 | --- | --- |

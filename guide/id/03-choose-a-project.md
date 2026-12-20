@@ -6,7 +6,7 @@ Proyek lebih penting daripada issue yang Anda pilih. Proyek yang aktif dan terbu
 
 Proyek pertama yang terbaik adalah yang sudah Anda gunakan: sebuah library dalam kode Anda sendiri, alat yang Anda jalankan setiap hari, atau aplikasi yang Anda sukai. Anda memahami apa yang seharusnya dilakukannya, Anda dapat menguji perubahan Anda secara nyata, dan Anda peduli dengan hasilnya.
 
-Jika tidak ada yang terlintas di pikiran, telusuri [daftar issue](../issues/README.md)  berdasarkan bahasa pemrograman yang paling Anda kuasai, dan perhatikan proyek mana yang terus muncul.
+Jika tidak ada yang terlintas di pikiran, telusuri [daftar issue](../../issues/README.md)  berdasarkan bahasa pemrograman yang paling Anda kuasai, dan perhatikan proyek mana yang terus muncul.
 
 ## Ciri-Ciri Proyek yang Sehat dan Terbuka
 

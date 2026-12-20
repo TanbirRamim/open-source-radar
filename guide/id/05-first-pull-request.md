@@ -37,7 +37,7 @@ Beri nama *branch* sesuai dengan perubahan yang dilakukan, contohnya `fix-empty-
 
 ## 3. Lakukan build dan jalankan pengujian sebelum mengubah apa pun
 
-Ikuti panduan dalam berkas `CONTRIBUTING.md` atau `DEVELOPMENT.md` pada proyek tersebut. [Panduan cepat bahasa pemrograman](../languages/README.md) memuat perintah-perintah yang umum digunakan. Jalankan pengujian pada kode yang belum diubah terlebih dahulu:
+Ikuti panduan dalam berkas `CONTRIBUTING.md` atau `DEVELOPMENT.md` pada proyek tersebut. [Panduan cepat bahasa pemrograman](../../languages/README.md) memuat perintah-perintah yang umum digunakan. Jalankan pengujian pada kode yang belum diubah terlebih dahulu:
 
 - Jika semua pengujian berhasil (*pass*), berarti Anda memiliki dasar kode yang berfungsi dengan baik.
 - Jika ada pengujian yang gagal, catat bagian mana yang gagal. Kegagalan tersebut bukan disebabkan oleh Anda; sebaiknya sebutkan hal ini dalam *pull request* (PR) Anda jika memang relevan. 

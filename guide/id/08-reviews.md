@@ -9,7 +9,7 @@ Membuka *pull request* hanyalah bagian tengah dari proses, bukan akhirnya. Cara 
 - **Kegagalan pemformatan (*formatting*) atau *linter*:** jalankan alat pemformat atau *linter* secara lokal, lalu lakukan *commit* atas hasilnya. 
 - **Pengujian (*test*) yang Anda ubah mengalami kegagalan:** perbaiki secara lokal, lalu lakukan *push* kembali. 
 - **Pengujian yang tidak terkait mengalami kegagalan** (yang juga gagal di *branch* utama/default), atau proses (*job*) yang tampak tidak stabil (*flaky*—misalnya karena *timeout* atau kesalahan jaringan): sampaikan hal ini dalam komentar, sertakan tautan yang menunjukkan kegagalan serupa di tempat lain. Jangan mencoba memperbaiki kegagalan yang tidak terkait dalam *pull request* Anda, kecuali jika diminta.
-3. Kirim perbaikan sebagai *commit* baru, kecuali jika proyek tersebut meminta Anda untuk melakukan *squash* ([cara melakukan *squash*](faq.md#the-maintainer-asked-me-to-squash-my-commits-how-do-i-do-that)).
+3. Kirim perbaikan sebagai *commit* baru, kecuali jika proyek tersebut meminta Anda untuk melakukan *squash* ([cara melakukan *squash*](faq.md#maintainer-memintaku-men-squash-commit-bagaimana-caranya)).
 
 Banyak proyek mengharuskan *maintainer* (pengelola proyek) untuk menyetujui proses CI bagi kontributor baru. Jika pemeriksaan menunjukkan status "menunggu persetujuan" (*awaiting approval*), itu adalah hal yang wajar: silakan tunggu.
 

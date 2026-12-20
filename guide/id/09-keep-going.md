@@ -54,6 +54,6 @@ Saat kamu merilis sesuatu sendiri, hal-hal yang membuat proyek terasa ramah bagi
 - [ ] Aku punya daftar kontribusiku yang sudah di-merge beserta tautannya.
 - [ ] Aku tahu program mentoring atau program berbayar mana yang mungkin bisa kuikuti.
 
-Kembali ke [indeks panduan](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md) · Temukan issue berikutnya di [indeks issue](https://github.com/TanbirRamim/open-source-radar/blob/main/issues/README.md).
+Kembali ke [indeks panduan](README.md) · Temukan issue berikutnya di [indeks issue](../../issues/README.md).
 
-Selanjutnya: [Membaca codebase](https://github.com/TanbirRamim/open-source-radar/blob/main/guide/10-reading-a-codebase.md)
+Sebelumnya: [Review, masukan, dan penolakan](08-reviews.md) · Selanjutnya: [Membaca codebase](10-reading-a-codebase.md)
