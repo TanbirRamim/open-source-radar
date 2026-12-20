@@ -11,7 +11,7 @@ Praktičan put od „želim da doprinesem“ do „moj pull request je merge-ova
 | 3 | [Izaberi projekat](03-choose-a-project.md) |
 | 4 | [Pronađi issue koji možeš da završiš](04-find-an-issue.md) |
 | 5 | [Tvoj prvi pull request, korak po korak](05-first-pull-request.md) |
-| 6 | [Pravila koja treba proveriti pre početka](../06-rules-before-you-start.md) (English) |
+| 6 | [Pravila koja treba proveriti pre početka](06-rules-before-you-start.md) |
 | 7 | [Komunikacija sa maintainer-ima](../07-communication.md) (English) |
 | 8 | [Review, povratne informacije i odbijanje](../08-reviews.md) (English) |
 | 9 | [Nastavi dalje](../09-keep-going.md) (English) |

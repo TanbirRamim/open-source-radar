@@ -136,4 +136,4 @@ Ovo je samo za male izmene teksta. Za sve što traži build ili testove prođi p
 - [ ] Commit prati pravila projekta i pominje issue.
 - [ ] Popunio sam PR šablon.
 
-Nazad: [Pronađi issue koji možeš da završiš](04-find-an-issue.md) · Dalje: [Pravila koja treba proveriti pre početka](../06-rules-before-you-start.md) (na engleskom)
+Nazad: [Pronađi issue koji možeš da završiš](04-find-an-issue.md) · Dalje: [Pravila koja treba proveriti pre početka](06-rules-before-you-start.md)
