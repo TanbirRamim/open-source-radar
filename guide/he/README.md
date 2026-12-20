@@ -10,7 +10,7 @@
 | 2 | [הגדרת כלי העבודה](02-setup.md) |
 | 3 | [בחירת פרויקט](03-choose-a-project.md) |
 | 4 | [למצוא issue שאפשר להשלים](04-find-an-issue.md) |
-| 5 | [Your first pull request, step by step](../05-first-pull-request.md) (English) |
+| 5 | [ה-pull request הראשון שלכם, צעד אחר צעד](05-first-pull-request.md) |
 | 6 | [Rules to check before you start](../06-rules-before-you-start.md) (English) |
 | 7 | [Talking to maintainers](../07-communication.md) (English) |
 | 8 | [Reviews, feedback and rejection](../08-reviews.md) (English) |

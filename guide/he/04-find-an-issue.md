@@ -51,7 +51,7 @@ is:issue is:open no:assignee -linked:pr label:"good first issue" language:python
 
 הקדישו 20 עד 30 דקות לפני שמתחייבים אליו:
 
-1. בצעו clone לפרויקט והריצו את חבילת הבדיקות פעם אחת ([פרק 5](../05-first-pull-request.md), באנגלית).
+1. בצעו clone לפרויקט והריצו את חבילת הבדיקות פעם אחת ([פרק 5](05-first-pull-request.md)).
 2. שחזרו את הבאג, או מצאו את המקום בקוד עבור הפיצ'ר.
 3. מצאו את קובץ הבדיקות הקיים לאזור הזה.
 
@@ -64,4 +64,4 @@ is:issue is:open no:assignee -linked:pr label:"good first issue" language:python
 - [ ] שחזרתי את הבעיה, או שאני יודע בדיוק איפה השינוי נכנס.
 - [ ] ה-maintainers כבר לא דנים בגישה.
 
-הפרק הבא: [ה-pull request הראשון שלכם, צעד אחר צעד](../05-first-pull-request.md) (באנגלית)
+הפרק הבא: [ה-pull request הראשון שלכם, צעד אחר צעד](05-first-pull-request.md)
