@@ -136,13 +136,16 @@ jobs:
       - name: LLMs link test
         run: node --test scripts/site_llms_link.test.mjs
       - name: Check Node test enrollment
+        # Every scripts/*.test.mjs must appear on some `node --test` line above, or CI silently skips it.
         run: |
+          missing=0
           for test_file in scripts/*.test.mjs; do
-            grep -Fxq "        run: node --test $test_file" .github/workflows/ci.yml || {
-              printf 'CI is missing a Node test step for %s\n' "$test_file"
-              exit 1
-            }
+            if ! grep -Eq "node --test( [^ ]+)* $test_file( |$)" .github/workflows/ci.yml; then
+              echo "::error file=.github/workflows/ci.yml::CI is missing a Node test step for $test_file"
+              missing=1
+            fi
           done
+          exit $missing
       - name: Render smoke test
         run: python scripts/radar.py render
 
