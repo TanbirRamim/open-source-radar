@@ -147,9 +147,6 @@
   function trackerStatusLabel(status) {
     return trackerText(`tracker.status.${status}`, TRACKER_STATUS_FALLBACKS[status] || status);
   }
-  function trackerToday() {
-    return new Date().toISOString().slice(0, 10);
-  }
 
   // The Saved issues option shows how many issues are bookmarked, e.g. "Saved issues (3)",
   // and stays plain when there are none.
@@ -923,7 +920,7 @@
       };
       renderTrack();
       trackButton.addEventListener("click", () => {
-        trackedIssues = tracker.track(trackedIssues, { url: issue.url, repo: issue.repo, title: issueTitle }, trackerToday());
+        trackedIssues = tracker.track(trackedIssues, { url: issue.url, repo: issue.repo, title: issueTitle }, tracker.today());
         tracker.save(siteStorage(), trackedIssues);
         renderTrack();
         (trackNext.hidden ? trackStop : trackNext).focus();
@@ -932,7 +929,7 @@
         const entry = trackedIssues[issue.url];
         const next = entry && tracker.nextStatus(entry.status);
         if (!next) return;
-        trackedIssues = tracker.setStatus(trackedIssues, issue.url, next, trackerToday());
+        trackedIssues = tracker.setStatus(trackedIssues, issue.url, next, tracker.today());
         tracker.save(siteStorage(), trackedIssues);
         renderTrack();
         if (next === "forked") window.open(forkUrl(repo), "_blank", "noopener");

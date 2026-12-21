@@ -352,6 +352,7 @@ Maintainers are people with limited time. When you use this list:
 - [@oasisbim](https://github.com/oasisbim): the Indonesian guide and README ([#976](https://github.com/TanbirRamim/open-source-radar/pull/976))
 - [@ShashwatSingh321](https://github.com/ShashwatSingh321): asset cache-busting for the scheduled refresh deploy ([#978](https://github.com/TanbirRamim/open-source-radar/pull/978))
 - [@rajshekharbind](https://github.com/rajshekharbind): the Serbian translation of chapter 6 of the guide ([#979](https://github.com/TanbirRamim/open-source-radar/pull/979)); the Hebrew translation of chapter 5 ([#980](https://github.com/TanbirRamim/open-source-radar/pull/980))
+- [@akshayjais2007-ops](https://github.com/akshayjais2007-ops): the Track this button on issue cards ([#981](https://github.com/TanbirRamim/open-source-radar/pull/981))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 

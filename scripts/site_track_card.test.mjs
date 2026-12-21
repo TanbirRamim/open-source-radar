@@ -50,6 +50,12 @@ test("tracked status survives a reload through storage", () => {
   assert.equal(reloaded[issue.url].title, "Fix button");
 });
 
+test("today() uses the local calendar day, not the UTC one", () => {
+  const { today } = loadTracker();
+  assert.equal(today(new Date(2026, 11, 21, 0, 30)), "2026-12-21");
+  assert.equal(today(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
+});
+
 test("issue card template includes Track this controls and index loads tracker.js before app.js", () => {
   assert.match(index, /<a class="fork-repo"[^>]*>Fork<\/a>\n\s*<button type="button" class="link-button track-issue" aria-pressed="false">Track this<\/button>/);
   assert.match(index, /<span class="track-controls" hidden>/);

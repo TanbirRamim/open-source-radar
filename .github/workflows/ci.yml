@@ -49,6 +49,8 @@ jobs:
         run: node --test scripts/site_pick.test.mjs
       - name: Claim tracker tests
         run: node --test scripts/site_tracker.test.mjs
+      - name: Track this card tests
+        run: node --test scripts/site_track_card.test.mjs
       - name: Website localization tests
         run: node --test scripts/site_i18n.test.mjs
       - name: Website FAQ structured data test

@@ -59,6 +59,13 @@
     return index >= 0 && index < STATUSES.length - 1 ? STATUSES[index + 1] : null;
   }
 
+  // The local calendar day as YYYY-MM-DD. toISOString() would give UTC, which is yesterday
+  // for anyone east of UTC who tracks something just after midnight.
+  function today(date = new Date()) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
   // An empty tracker removes the key, the way saved issues drop theirs.
   function save(storage, state) {
     try {
@@ -67,7 +74,7 @@
     } catch (e) { /* storage unavailable */ }
   }
 
-  const api = { STATUSES, load, track, setStatus, untrack, nextStatus, save };
+  const api = { STATUSES, load, track, setStatus, untrack, nextStatus, today, save };
   if (typeof window !== "undefined") window.RadarTracker = api;
   if (typeof globalThis !== "undefined") globalThis.RadarTracker = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
