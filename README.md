@@ -97,7 +97,7 @@ Open Source Radar fixes the first part with data and the second part with a guid
 
 Plus a [glossary](guide/glossary.md) and [quickstarts for 34 languages](languages/README.md).
 
-The guide is also translated: [Español](guide/es/README.md) and [Português](guide/pt-BR/README.md) (all chapters), [हिंदी](guide/hi/README.md) (most chapters), [বাংলা](guide/bn/README.md), [Italiano](guide/it/README.md), [Tiếng Việt](guide/vi/README.md), [Polski](guide/pl/README.md), [العربية](guide/ar/README.md), [Srpski](guide/sr/README.md), [עברית](guide/he/README.md) and [Українська](guide/uk/README.md) (in progress).
+The guide is also translated: [Español](guide/es/README.md), [Português](guide/pt-BR/README.md), [हिंदी](guide/hi/README.md), [বাংলা](guide/bn/README.md), [Italiano](guide/it/README.md), [Tiếng Việt](guide/vi/README.md), [Bahasa Indonesia](guide/id/README.md) and [العربية](guide/ar/README.md) (all chapters), [Polski](guide/pl/README.md), [Srpski](guide/sr/README.md), [עברית](guide/he/README.md), [Українська](guide/uk/README.md) and [ไทย](guide/th/README.md) (in progress).
 
 ## How issues are selected
 
@@ -353,7 +353,7 @@ Maintainers are people with limited time. When you use this list:
 - [@ShashwatSingh321](https://github.com/ShashwatSingh321): asset cache-busting for the scheduled refresh deploy ([#978](https://github.com/TanbirRamim/open-source-radar/pull/978))
 - [@rajshekharbind](https://github.com/rajshekharbind): the Serbian translation of chapter 6 of the guide ([#979](https://github.com/TanbirRamim/open-source-radar/pull/979)); the Hebrew translation of chapter 5 ([#980](https://github.com/TanbirRamim/open-source-radar/pull/980))
 - [@akshayjais2007-ops](https://github.com/akshayjais2007-ops): the Track this button on issue cards ([#981](https://github.com/TanbirRamim/open-source-radar/pull/981))
-- [@cxi09l](https://github.com/cxi09l): a CI check that every website test file actually runs ([#984](https://github.com/TanbirRamim/open-source-radar/pull/984))
+- [@cxi09l](https://github.com/cxi09l): a CI check that every website test file actually runs ([#984](https://github.com/TanbirRamim/open-source-radar/pull/984)); the Arabic translation of chapter 10, which completes the Arabic guide ([#983](https://github.com/TanbirRamim/open-source-radar/pull/983))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
