@@ -821,6 +821,15 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
 # Rendering
 # --------------------------------------------------------------------------- #
 
+# Every generated page loads the same two web fonts as the home page, without blocking render:
+# the stylesheet swaps in when it arrives, and style.css has metric-matched fallbacks until then.
+FONTS_URL = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap"
+FONT_LINKS = [
+    '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+    f'  <link rel="stylesheet" href="{FONTS_URL}" media="print" onload="this.media=\'all\'">',
+]
+
+
 LEVEL_BADGE = {"beginner": "🟢 beginner", "help-wanted": "🟡 help wanted"}
 AI_NOTE = {
     "restricted": "⚠️ AI restricted",
@@ -1117,6 +1126,7 @@ def render_language_feeds(
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
         '  <link rel="manifest" href="../manifest.webmanifest">',
+        *FONT_LINKS,
         '  <link rel="stylesheet" href="../assets/style.css">',
         "  <title>Beginner issue RSS feeds | Open Source Radar</title>",
         f'  <meta name="description" content="{feed_description}">',
@@ -1737,6 +1747,7 @@ def _write_beginner_page(
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
         f'  <link rel="manifest" href="{up}manifest.webmanifest">',
+        *FONT_LINKS,
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
         f'  <script src="{up}assets/i18n.js" defer></script>',
         f'  <script type="application/ld+json">{json_ld}</script>',
@@ -1923,6 +1934,7 @@ def render_beginner_hub(
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
         '  <link rel="manifest" href="../manifest.webmanifest">',
+        *FONT_LINKS,
         '  <link rel="stylesheet" href="../assets/style.css">',
         '  <script src="../assets/i18n.js" defer></script>',
         "  <script>",
@@ -2090,6 +2102,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
         '  <link rel="manifest" href="../manifest.webmanifest">',
+        *FONT_LINKS,
         '  <link rel="stylesheet" href="../assets/style.css">',
         "  <script>",
         '    try { const t = localStorage.getItem("radar-theme"); '
@@ -2326,6 +2339,7 @@ def render_stats_archive() -> dict[str, str]:
             '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
             '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
             '  <link rel="manifest" href="../../manifest.webmanifest">',
+            *FONT_LINKS,
             '  <link rel="stylesheet" href="../../assets/style.css">',
             "  <script>",
             '    try { const t = localStorage.getItem("radar-theme"); '

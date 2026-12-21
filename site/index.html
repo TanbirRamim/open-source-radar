@@ -25,9 +25,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap"></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap"></noscript>
   <link rel="stylesheet" href="assets/style.css">
   <script>
     try { const t = localStorage.getItem("radar-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
@@ -108,15 +108,14 @@
 
   <main>
     <section class="hero wrap" aria-labelledby="hero-title">
-      <h1 id="hero-title" data-i18n="hero.title">Find an open source issue you can start today.</h1>
-      <p class="lede" data-i18n="hero.lede">Every issue below is open, has no assignee and no linked pull request, and
-        comes from a project that was active in the last two months. Pick one, read the project's contributing guide,
-        and make your first pull request.</p>
+      <h1 id="hero-title" data-i18n="hero.title">Find an open source issue you can start today</h1>
+      <p class="lede" data-i18n="hero.lede">Open issues with no assignee and no linked pull request, from projects
+        active in the last two months. Checked again twice a day.</p>
 
       <section class="start" id="start" aria-labelledby="start-title">
         <h2 id="start-title" data-i18n="start.title">New here? Start with these</h2>
-        <p class="start-lede" data-i18n="start.lede">Pick a language you know a little. These five look friendly right
-          now: beginner labels, quiet threads, and projects that actually merge pull requests from outside.</p>
+        <p class="start-lede" data-i18n="start.lede">Pick a language you know a little. These five have beginner labels,
+          quiet threads and maintainers who merge outside pull requests.</p>
         <form class="start-form" id="start-form">
           <label class="field">
             <span data-i18n="start.language">Language I know</span>
@@ -366,17 +365,6 @@
         <a class="issue-title" target="_blank" rel="noopener"></a>
         <p class="issue-meta">
           <a class="repo" target="_blank" rel="noopener"></a>
-          <button type="button" class="link-button only-repo" data-i18n="issue.onlyProject">Only this project</button>
-          <button type="button" class="link-button hide-repo" data-i18n="issue.hideProject">Hide project</button>
-          <button type="button" class="link-button save-issue" aria-pressed="false" data-i18n="issue.save">Save</button>
-          <button type="button" class="link-button claim-copy" data-i18n="issue.claimCopy">Copy claim comment</button>
-          <a class="fork-repo" target="_blank" rel="noopener" data-i18n="issue.fork">Fork</a>
-          <button type="button" class="link-button track-issue" aria-pressed="false">Track this</button>
-          <span class="track-controls" hidden>
-            <span class="track-status"></span>
-            <button type="button" class="link-button track-next"></button>
-            <button type="button" class="link-button track-stop">Stop tracking</button>
-          </span>
           <span class="stars"></span>
           <span class="lang"></span>
           <span class="license"></span>
@@ -386,6 +374,19 @@
         <p class="repo-desc"></p>
         <ul class="signals"></ul>
         <ul class="labels" aria-label="Issue labels" data-i18n-aria-label="issue.labels"></ul>
+        <p class="issue-actions">
+          <button type="button" class="link-button claim-copy" data-i18n="issue.claimCopy">Copy claim comment</button>
+          <a class="fork-repo" target="_blank" rel="noopener" data-i18n="issue.fork">Fork</a>
+          <button type="button" class="link-button track-issue" aria-pressed="false">Track this</button>
+          <span class="track-controls" hidden>
+            <span class="track-status"></span>
+            <button type="button" class="link-button track-next"></button>
+            <button type="button" class="link-button track-stop">Stop tracking</button>
+          </span>
+          <button type="button" class="link-button save-issue" aria-pressed="false" data-i18n="issue.save">Save</button>
+          <button type="button" class="link-button only-repo" data-i18n="issue.onlyProject">Only this project</button>
+          <button type="button" class="link-button hide-repo" data-i18n="issue.hideProject">Hide project</button>
+        </p>
       </div>
       <div class="issue-side">
         <span class="level"></span>

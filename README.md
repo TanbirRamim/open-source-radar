@@ -6,7 +6,7 @@ Read this in: [हिंदी](README.hi.md) · [বাংলা](README.bn.md)
 
 **Find an open source issue you can start today, and learn how to turn it into a merged pull request.**
 
-Open, unclaimed, newcomer-friendly issues from active open source projects, sorted by language and topic and refreshed every 12 hours, plus a complete, practical contribution guide.
+Open, unclaimed, newcomer-friendly issues from active open source projects, sorted by language and topic and refreshed every 12 hours, plus a guide to your first contribution.
 
 [**Browse issues on the website**](https://tanbirramim.github.io/open-source-radar/) &nbsp;|&nbsp; [**Read the guide**](guide/README.md) &nbsp;|&nbsp; [**Issues by language**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues by topic**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Projects directory**](projects/README.md) &nbsp;|&nbsp; [**Dataset on Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 
@@ -36,21 +36,14 @@ New here? Start with the [beginner hub](https://tanbirramim.github.io/open-sourc
 
 ## Using the website
 
-Visit the [Open Source Radar website](https://tanbirramim.github.io/open-source-radar/) to find open source issues that match your interests.
+The [website](https://tanbirramim.github.io/open-source-radar/) lists every issue with its project, stars, language, license, labels and detected project rules.
 
-- **Search:** Find issues by title, repository name, label, or repository description. Press `/` to focus the search and `Esc` to clear it.
-- **Language:** Show issues from repositories that use a selected programming language.
-- **Topic:** Filter issues by topic, such as web development, AI and machine learning, or mobile apps.
-- **Level:** Find issues with beginner or help-wanted labels.
-- **Project rules:** Filter projects based on detected AI restrictions, CLA or DCO requirements, and whether they have a contributing guide. Check each project's own policies before contributing.
-- **Sort:** Arrange results by recently updated issues, newest issues, most-starred projects, or fewest comments.
-- **Last activity:** Show issues updated within the past 7, 30, or 90 days.
-- **Signals:** Find issues with no comments, a maintainer reply, or no earlier closed pull request recorded.
-- **Only this project:** the button next to a project name shows just that project's issues, with a short card (stars, license, last push, contributing guide).
-- **Hide project:** hides a project you're not interested in, on this device only. A note above the list says how many are hidden and brings them back. With an issue focused (j / k), press h to hide its project.
-- **Clear filters:** Reset your selected filters to start a new search.
+- **Search** matches the title, repository, labels, project description and license. Press `/` to jump to it and `Esc` to clear it.
+- **Filters** narrow by language, topic, label level (beginner or help wanted), project rules (AI restrictions, CLA, DCO, contributing guide), last activity and signals such as "no comments yet" or "maintainer replied".
+- **Sort** by recent updates, newest issues, most-starred project, fewest comments, most open issues, fastest-merging projects, or best match for a first PR.
+- **Each issue** has a few actions under it: copy a claim comment, fork the project, track your progress, save the issue, show only that project, or hide it. Hidden projects and saved issues stay on your device.
 
-You can combine filters to narrow down the results and find issues that suit your interests and experience. The URL keeps your filters, so you can bookmark or share a search.
+The URL keeps your filters, so you can bookmark or share a search. Press `?` on the site for the keyboard shortcuts.
 
 Some ready-made searches (beginner labels): [Python](https://tanbirramim.github.io/open-source-radar/?language=Python&level=beginner), [JavaScript](https://tanbirramim.github.io/open-source-radar/?language=JavaScript&level=beginner), [TypeScript](https://tanbirramim.github.io/open-source-radar/?language=TypeScript&level=beginner), [Rust](https://tanbirramim.github.io/open-source-radar/?language=Rust&level=beginner), [Go](https://tanbirramim.github.io/open-source-radar/?language=Go&level=beginner), [Java](https://tanbirramim.github.io/open-source-radar/?language=Java&level=beginner), [C++](https://tanbirramim.github.io/open-source-radar/?language=C%2B%2B&level=beginner), [no comments yet, past 7 days](https://tanbirramim.github.io/open-source-radar/?level=beginner&signal=no-comments&activity=7).
 
@@ -64,8 +57,8 @@ Open Source Radar fixes the first part with data and the second part with a guid
 - **A directory of welcoming projects.** Every active project with open newcomer issues, grouped by language, with stars and rules: [projects directory](projects/README.md).
 - **Organized the way you search.** By [language](issues/README.md#by-language), by [topic](issues/README.md#by-topic) (web, developer tools, AI, data, DevOps, security, mobile, games, systems, docs, science, finance), by label level, and by project rules.
 - **Project rules up front.** Each project is scanned for AI policies, Contributor License Agreements and DCO sign-off requirements, so you know what you are signing up for before you start.
-- **Always fresh.** A GitHub Actions workflow rebuilds everything every 12 hours.
-- **A guide that covers the parts people skip.** Not just "fork and clone": how to tell whether a project will review you, how to check an issue is really free, how to handle CLAs, DCO, AI policies and anti-spam bots, and what to do when your pull request is ignored or closed.
+- **Refreshed twice a day.** A GitHub Actions workflow rebuilds everything every 12 hours.
+- **A guide for the parts people skip.** Besides fork and clone, it covers how to tell whether a project will review you, how to check an issue is really free, how to handle CLAs, DCO, AI policies and anti-spam bots, and what to do when your pull request is ignored or closed.
 
 ## Start here
 
