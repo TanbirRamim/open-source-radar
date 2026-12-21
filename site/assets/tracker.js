@@ -53,6 +53,12 @@
     return next;
   }
 
+  // Next step in the PR flow, or null once the issue is merged (or unknown).
+  function nextStatus(status) {
+    const index = STATUSES.indexOf(status);
+    return index >= 0 && index < STATUSES.length - 1 ? STATUSES[index + 1] : null;
+  }
+
   // An empty tracker removes the key, the way saved issues drop theirs.
   function save(storage, state) {
     try {
@@ -61,7 +67,7 @@
     } catch (e) { /* storage unavailable */ }
   }
 
-  const api = { STATUSES, load, track, setStatus, untrack, save };
+  const api = { STATUSES, load, track, setStatus, untrack, nextStatus, save };
   if (typeof window !== "undefined") window.RadarTracker = api;
   if (typeof globalThis !== "undefined") globalThis.RadarTracker = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

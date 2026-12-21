@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const index = read("../site/index.html");
+const app = read("../site/assets/app.js");
+const css = read("../site/assets/style.css");
+const trackerSource = read("../site/assets/tracker.js");
+
+function loadTracker() {
+  const context = { window: {} };
+  vm.runInNewContext(trackerSource, context);
+  return context.window.RadarTracker;
+}
+
+function memoryStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    getItem: (key) => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, value),
+    removeItem: (key) => map.delete(key),
+  };
+}
+
+test("nextStatus advances claimed -> forked -> pr -> merged and stops after merged", () => {
+  const { nextStatus } = loadTracker();
+  assert.equal(nextStatus("claimed"), "forked");
+  assert.equal(nextStatus("forked"), "pr");
+  assert.equal(nextStatus("pr"), "merged");
+  assert.equal(nextStatus("merged"), null);
+  assert.equal(nextStatus("unknown"), null);
+  assert.equal(nextStatus(undefined), null);
+});
+
+test("tracked status survives a reload through storage", () => {
+  const { load, track, setStatus, nextStatus, save } = loadTracker();
+  const store = memoryStorage();
+  const issue = { url: "https://github.com/acme/widget/issues/7", repo: "acme/widget", title: "Fix button" };
+
+  let state = load(store);
+  state = track(state, issue, "2026-12-21");
+  state = setStatus(state, issue.url, nextStatus(state[issue.url].status), "2026-12-21");
+  save(store, state);
+
+  const reloaded = load(store);
+  assert.equal(reloaded[issue.url].status, "forked");
+  assert.equal(reloaded[issue.url].repo, "acme/widget");
+  assert.equal(reloaded[issue.url].title, "Fix button");
+});
+
+test("issue card template includes Track this controls and index loads tracker.js before app.js", () => {
+  assert.match(index, /<a class="fork-repo"[^>]*>Fork<\/a>\n\s*<button type="button" class="link-button track-issue" aria-pressed="false">Track this<\/button>/);
+  assert.match(index, /<span class="track-controls" hidden>/);
+  assert.match(index, /<span class="track-status"><\/span>/);
+  assert.match(index, /<button type="button" class="link-button track-next"><\/button>/);
+  assert.match(index, /<button type="button" class="link-button track-stop">Stop tracking<\/button>/);
+  assert.match(index, /<script src="assets\/tracker\.js" defer><\/script>\n\s*<script src="assets\/app\.js" defer><\/script>/);
+});
+
+test("app.js wires accessible controls, persistence, forkUrl on forked, and focus management", () => {
+  assert.match(app, /trackedIssues = tracker \? tracker\.load\(siteStorage\(\)\) : \{\}/);
+  assert.match(app, /trackButton\.setAttribute\("aria-pressed", "false"\)/);
+  assert.match(app, /trackButton\.setAttribute\("aria-label"/);
+  assert.match(app, /trackNext\.setAttribute\("aria-label"/);
+  assert.match(app, /trackStop\.setAttribute\("aria-label"/);
+  assert.match(app, /if \(next === "forked"\) window\.open\(forkUrl\(repo\), "_blank", "noopener"\)/);
+  assert.match(app, /trackButton\.focus\(\)/);
+});
+
+test("tracker controls are styled for light/dark themes and omitted from print", () => {
+  assert.match(css, /\.track-issue \{ font-size: var\(--step--1\)/);
+  assert.match(css, /\.track-status \{[\s\S]*var\(--teal-strong\)/);
+  assert.match(css, /\.track-status\[data-status="merged"\]/);
+  assert.match(css, /\.hidden-repos, \.track-issue, \.track-controls,/);
+});

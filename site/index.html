@@ -371,6 +371,12 @@
           <button type="button" class="link-button save-issue" aria-pressed="false" data-i18n="issue.save">Save</button>
           <button type="button" class="link-button claim-copy" data-i18n="issue.claimCopy">Copy claim comment</button>
           <a class="fork-repo" target="_blank" rel="noopener" data-i18n="issue.fork">Fork</a>
+          <button type="button" class="link-button track-issue" aria-pressed="false">Track this</button>
+          <span class="track-controls" hidden>
+            <span class="track-status"></span>
+            <button type="button" class="link-button track-next"></button>
+            <button type="button" class="link-button track-stop">Stop tracking</button>
+          </span>
           <span class="stars"></span>
           <span class="lang"></span>
           <span class="license"></span>
@@ -391,6 +397,7 @@
 
   <script src="assets/i18n.js" defer></script>
   <script src="assets/pick.js" defer></script>
+  <script src="assets/tracker.js" defer></script>
   <script src="assets/app.js" defer></script>
 </body>
 

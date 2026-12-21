@@ -129,8 +129,27 @@
       return false;
     }
   }
+  const tracker = window.RadarTracker;
   let hiddenRepos = loadHidden(siteStorage());
   let savedIssues = loadSaved(siteStorage());
+  let trackedIssues = tracker ? tracker.load(siteStorage()) : {};
+
+  const TRACKER_STATUS_FALLBACKS = {
+    claimed: "Claimed",
+    forked: "Forked",
+    pr: "PR opened",
+    merged: "Merged",
+  };
+  function trackerText(key, fallback, vars) {
+    const translated = t(key, vars);
+    return translated === key ? fallback : translated;
+  }
+  function trackerStatusLabel(status) {
+    return trackerText(`tracker.status.${status}`, TRACKER_STATUS_FALLBACKS[status] || status);
+  }
+  function trackerToday() {
+    return new Date().toISOString().slice(0, 10);
+  }
 
   // The Saved issues option shows how many issues are bookmarked, e.g. "Saved issues (3)",
   // and stays plain when there are none.
@@ -860,6 +879,72 @@
     fork.href = forkUrl(repo);
     fork.textContent = t("issue.fork");
     fork.title = t("issue.forkTitle", { name: issue.repo });
+    const trackButton = node.querySelector(".track-issue");
+    const trackControls = node.querySelector(".track-controls");
+    const trackStatus = node.querySelector(".track-status");
+    const trackNext = node.querySelector(".track-next");
+    const trackStop = node.querySelector(".track-stop");
+    if (tracker && trackButton && trackControls) {
+      const issueTitle = displayTitle(issue.title);
+      const renderTrack = () => {
+        const entry = trackedIssues[issue.url];
+        if (!entry) {
+          const label = trackerText("tracker.track", "Track this");
+          trackButton.hidden = false;
+          trackButton.textContent = label;
+          trackButton.setAttribute("aria-pressed", "false");
+          trackButton.setAttribute("aria-label", `${label}: ${issueTitle}`);
+          trackButton.title = trackerText("tracker.trackTitle", "Track your progress on this issue");
+          trackControls.hidden = true;
+          return;
+        }
+        trackButton.hidden = true;
+        trackButton.setAttribute("aria-pressed", "true");
+        trackControls.hidden = false;
+        const currentLabel = trackerStatusLabel(entry.status);
+        trackStatus.textContent = currentLabel;
+        trackStatus.dataset.status = entry.status;
+        const next = tracker.nextStatus(entry.status);
+        if (next) {
+          const nextLabel = trackerStatusLabel(next);
+          const nextText = trackerText("tracker.next", `Next: ${nextLabel}`, { status: nextLabel });
+          trackNext.hidden = false;
+          trackNext.textContent = nextText;
+          trackNext.setAttribute("aria-label", `${nextText} (${issue.repo})`);
+          trackNext.title = next === "forked"
+            ? trackerText("tracker.nextForkTitle", `Mark as ${nextLabel} and open GitHub fork page`, { status: nextLabel })
+            : trackerText("tracker.nextTitle", `Move status to ${nextLabel}`, { status: nextLabel });
+        } else {
+          trackNext.hidden = true;
+        }
+        const stopLabel = trackerText("tracker.stop", "Stop tracking");
+        trackStop.textContent = stopLabel;
+        trackStop.setAttribute("aria-label", `${stopLabel}: ${issueTitle}`);
+      };
+      renderTrack();
+      trackButton.addEventListener("click", () => {
+        trackedIssues = tracker.track(trackedIssues, { url: issue.url, repo: issue.repo, title: issueTitle }, trackerToday());
+        tracker.save(siteStorage(), trackedIssues);
+        renderTrack();
+        (trackNext.hidden ? trackStop : trackNext).focus();
+      });
+      trackNext.addEventListener("click", () => {
+        const entry = trackedIssues[issue.url];
+        const next = entry && tracker.nextStatus(entry.status);
+        if (!next) return;
+        trackedIssues = tracker.setStatus(trackedIssues, issue.url, next, trackerToday());
+        tracker.save(siteStorage(), trackedIssues);
+        renderTrack();
+        if (next === "forked") window.open(forkUrl(repo), "_blank", "noopener");
+        if (!tracker.nextStatus(next)) trackStop.focus();
+      });
+      trackStop.addEventListener("click", () => {
+        trackedIssues = tracker.untrack(trackedIssues, issue.url);
+        tracker.save(siteStorage(), trackedIssues);
+        renderTrack();
+        trackButton.focus();
+      });
+    }
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
     node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
