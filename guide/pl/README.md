@@ -14,7 +14,7 @@ Praktyczna droga od „Chcę wnieść swój wkład” do „Mój pull request zo
 | 5 | [Twój pierwszy pull request krok po kroku](05-first-pull-request.md) |
 | 6 | [Zasady, które należy sprawdzić przed rozpoczęciem](06-rules-before-you-start.md) |
 | 7 | [Rozmowy z opiekunami projektu](07-communication.md) |
-| 8 | [Recenzje, opinie i odrzucenie zmian](../08-reviews.md) (English) |
+| 8 | [Recenzje, opinie i odrzucenie zmian](08-reviews.md) |
 | 9 | [Kontynuuj swoją przygodę](../09-keep-going.md) (English) |
 | 10 | [Poznawanie bazy kodu](../10-reading-a-codebase.md) (English) |
 
