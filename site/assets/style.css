@@ -467,10 +467,10 @@ a:hover { text-decoration-thickness: 2px; }
 .issue-title:visited,
 .start-list a:visited { color: var(--ink-soft); }
 .issue-links > li > a:first-child:visited { color: var(--ink-soft); }
-/* Beginner pages list two links per row (issue, then project); only hover underlines them. */
-.issue-links a { text-decoration: none; }
-.issue-links a:hover { text-decoration: underline; }
-.issue-links > li > a:first-child { color: var(--ink); font-weight: 500; }
+/* Beginner pages list two links per row (issue, then project). A faint underline keeps them
+   recognisable as links without two heavy underlines per row; hover makes it solid. */
+.issue-links a { text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
+.issue-links a:hover { text-decoration-color: currentColor; }
 .issue-links > li { margin-block: 0.25rem; }
 /* Same specificity as the :visited rule, so it has to come after it to win on hover. */
 .issue-links > li > a:first-child:hover { color: var(--teal-strong); }
@@ -500,11 +500,17 @@ a:hover { text-decoration-thickness: 2px; }
   font-size: var(--step--1);
 }
 .issue-actions .link-button,
-.issue-actions a { color: var(--ink-soft); font-weight: 500; text-decoration: none; }
+.issue-actions a {
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+}
 .issue-actions .link-button:hover,
-.issue-actions a:hover { color: var(--ink); text-decoration: underline; }
+.issue-actions a:hover { color: var(--ink); text-decoration-color: currentColor; }
 .issue-actions .claim-copy { color: var(--teal-strong); font-weight: 600; }
 .issue-actions .track-next { color: var(--teal-strong); font-weight: 600; }
+.issue-actions .save-issue[aria-pressed="true"] { color: var(--teal-strong); font-weight: 600; }
 
 .repo-desc {
   margin: 0.25rem 0 0;
@@ -644,7 +650,7 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 .start-before[open] summary { margin-bottom: 0.75rem; }
 .start-before .steps { margin-bottom: 0.75rem; }
 
-/* The tight tracking suits the Latin display font, but squeezes Chinese, Japanese, Korean,
+/* The headline's slight negative tracking suits Latin text, but squeezes Chinese, Japanese, Korean,
    Hindi, Bengali and Thai glyphs together, so those locales get normal spacing. */
 :is(:lang(zh), :lang(ja), :lang(ko), :lang(hi), :lang(bn), :lang(th)) :is(.hero h1) { letter-spacing: normal; }
 /* Japanese has no spaces, so let Chrome break the headline between phrases, not mid-word. */
@@ -707,7 +713,7 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 .only-repo, .hide-repo { font-size: var(--step--1); font-weight: 500; }
 .hide-repo { color: var(--ink-soft); }
 .save-issue { font-size: var(--step--1); font-weight: 500; color: var(--ink-soft); }
-.save-issue[aria-pressed="true"] { color: var(--teal); }
+.save-issue[aria-pressed="true"] { color: var(--teal-strong); }
 .fork-repo { font-size: var(--step--1); font-weight: 500; color: var(--ink-soft); }
 .track-issue { font-size: var(--step--1); font-weight: 500; color: var(--ink-soft); }
 .track-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: var(--step--1); }
@@ -864,6 +870,7 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .signals li { white-space: nowrap; line-height: 1.4; }
 .signals li.good { color: var(--teal-strong); }
 .signals li.warn { color: var(--warn); }
+/* Good signals get a dot, warnings a diamond, so they differ by shape and not only by colour. */
 .signals li.good::before,
 .signals li.warn::before {
   content: "";
@@ -875,6 +882,7 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
   background: currentColor;
   vertical-align: 0.1em;
 }
+.signals li.warn::before { border-radius: 1px; transform: rotate(45deg); }
 .signals li.neutral { color: var(--ink-soft); }
 
 @media (max-width: 40rem) {
@@ -937,6 +945,7 @@ main li code {
   padding: 0 0.25em;
   border-radius: var(--radius-s);
   background: var(--amber-wash);
+  overflow-wrap: anywhere;
 }
 
 .start-how {

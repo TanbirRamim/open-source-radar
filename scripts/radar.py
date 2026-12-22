@@ -825,8 +825,10 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
 # the stylesheet swaps in when it arrives, and style.css has metric-matched fallbacks until then.
 FONTS_URL = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap"
 FONT_LINKS = [
+    '  <link rel="preconnect" href="https://fonts.googleapis.com">',
     '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
     f'  <link rel="stylesheet" href="{FONTS_URL}" media="print" onload="this.media=\'all\'">',
+    f'  <noscript><link rel="stylesheet" href="{FONTS_URL}"></noscript>',
 ]
 
 
