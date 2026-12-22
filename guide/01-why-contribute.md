@@ -26,6 +26,7 @@ These are genuinely valued, and often scarcer than code:
 | Reviewing | Once you know a project, careful reviews of other people's pull requests are valuable. |
 | Design, accessibility, UX | Many projects lack designers and accessibility testers. |
 | Answering questions | In discussions, forums or chat, helping other users is a contribution. |
+| Community building and outreach | Help more people discover and use a project by welcoming newcomers, sharing useful examples, writing project updates, and connecting the project with relevant communities. |
 
 ## Expectations to set for yourself
 
