@@ -362,6 +362,7 @@ Maintainers are people with limited time. When you use this list:
 - [@Poda204](https://github.com/Poda204): the README and FAQ explanation of the welcomeness score ([#989](https://github.com/TanbirRamim/open-source-radar/pull/989))
 - [@olaf6630](https://github.com/olaf6630): the Polish translation of chapter 8 of the guide ([#991](https://github.com/TanbirRamim/open-source-radar/pull/991))
 - [@eshwarigs](https://github.com/eshwarigs): the Orchez link in the site footer ([#1004](https://github.com/TanbirRamim/open-source-radar/pull/1004))
+- [@emekalutm](https://github.com/emekalutm): community building and outreach as a non-code contribution in the guide ([#1005](https://github.com/TanbirRamim/open-source-radar/pull/1005))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
