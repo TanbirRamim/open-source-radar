@@ -361,6 +361,7 @@ Maintainers are people with limited time. When you use this list:
 - [@cxi09l](https://github.com/cxi09l): a CI check that every website test file actually runs ([#984](https://github.com/TanbirRamim/open-source-radar/pull/984)); the Arabic translation of chapter 10, which completes the Arabic guide ([#983](https://github.com/TanbirRamim/open-source-radar/pull/983))
 - [@Poda204](https://github.com/Poda204): the README and FAQ explanation of the welcomeness score ([#989](https://github.com/TanbirRamim/open-source-radar/pull/989))
 - [@olaf6630](https://github.com/olaf6630): the Polish translation of chapter 8 of the guide ([#991](https://github.com/TanbirRamim/open-source-radar/pull/991))
+- [@eshwarigs](https://github.com/eshwarigs): the Orchez link in the site footer ([#1004](https://github.com/TanbirRamim/open-source-radar/pull/1004))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
