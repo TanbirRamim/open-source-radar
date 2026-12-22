@@ -31,7 +31,7 @@ Niektóre projekty używają botów, które publikują automatyczne review. Trak
 
 Cisza jest częsta i zazwyczaj oznacza „zajęci”, a nie „nie”.
 
-- Po tygodniu lub dwóch napisz jedno uprzejme przypomnienie (rozdział 7).
+- Po tygodniu lub dwóch napisz jedno uprzejme przypomnienie ([rozdział 7](07-communication.md#przypomnienie-follow-up)).
 - Sprawdź, czy projekt ma kolejkę review albo etykiety w rodzaju `waiting-on-review`.
 - Pilnuj, żeby Twoja gałąź dała się scalić: rozwiązuj konflikty, gdy się pojawią.
 - Po miesiącu lub dłużej możesz zapytać, czy zmiana jest nadal potrzebna. Jeśli nie, jej samodzielne zamknięcie jest w porządku i bywa doceniane.
