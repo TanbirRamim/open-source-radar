@@ -7,9 +7,9 @@ Otwarcie pull requesta to środek procesu, a nie jego koniec. To, jak podejdzies
 1. Otwórz niespełniający wymagań check i czytaj log od pierwszego błędu, a nie od ostatniej linii.
 2. Ustal, czy to Twoja zmiana go spowodowała:
    - **Błąd formatowania lub lintera:** uruchom formater lub linter lokalnie i zatwierdź wynik.
-   - **Nie przechodzi test, który dotykałeś/dotykałaś:** napraw go lokalnie i wypchnij poprawkę.
+   - **Nie przechodzi test, którego dotykałeś/dotykałaś:** napraw go lokalnie i wypchnij poprawkę.
    - **Nie przechodzi niepowiązany test**, który nie przechodzi również na domyślnej gałęzi, albo zadanie wygląda na niestabilne (timeouty, błędy sieciowe): napisz o tym w komentarzu wraz z linkiem do tego samego błędu w innym miejscu. Nie próbuj naprawiać niepowiązanych błędów w swoim PR, chyba że zostaniesz o to poproszony/poproszona.
-3. Wypychaj poprawki jako nowe commity, chyba że projekt prosi o ich spłaszczenie/squash ([jak wykonać squash](../faq.md#the-maintainer-asked-me-to-squash-my-commits-how-do-i-do-that)).
+3. Wypychaj poprawki jako nowe commity, chyba że projekt prosi o ich spłaszczenie/squash — zobacz [jak wykonać squash](../faq.md#the-maintainer-asked-me-to-squash-my-commits-how-do-i-do-that) (po angielsku).
 
 Wiele projektów wymaga, aby opiekun zatwierdził uruchomienie CI dla osób wnoszących wkład po raz pierwszy. Jeśli przy checkach widnieje status „awaiting approval”, to normalne: poczekaj.
 
