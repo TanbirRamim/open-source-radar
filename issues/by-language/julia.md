@@ -1,10 +1,10 @@
 # Julia issues
 
-**52** open issues (36 labeled for beginners) across **20** active Julia projects.
+**51** open issues (34 labeled for beginners) across **20** active Julia projects.
 
 [Julia quickstart](../../languages/julia.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/julia.xml)
 
-> Updated automatically on **2026-12-22 13:28 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-22 22:44 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -14,12 +14,12 @@
 | --- | --- | ---: | --- | --- | --- |
 | ['RTL' (right to left) text is not rendered correctly](https://github.com/JuliaPlots/Plots.jl/issues/4127) 💬 1 | [JuliaPlots/Plots.jl](https://github.com/JuliaPlots/Plots.jl) | 2k | 🟡 help wanted | 2026-12-22 |  |
 | [Plots in VSCode shows no error when it should show](https://github.com/JuliaPlots/Plots.jl/issues/4867) 💬 3 | [JuliaPlots/Plots.jl](https://github.com/JuliaPlots/Plots.jl) | 2k | 🟢 beginner | 2026-12-22 |  |
-| [(GR) skip writing figures to disk](https://github.com/JuliaPlots/Plots.jl/issues/3513) 💬 4 | [JuliaPlots/Plots.jl](https://github.com/JuliaPlots/Plots.jl) | 2k | 🟢 beginner | 2026-12-21 |  |
+| [ImplicitEM uses an uncomputed Jacobian in its error estimate when Wfact_t is given](https://github.com/SciML/OrdinaryDiffEq.jl/issues/5428) | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 707 | 🟡 help wanted | 2026-12-22 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
 | [improvements for 'plotattr'](https://github.com/JuliaPlots/Plots.jl/issues/676) | [JuliaPlots/Plots.jl](https://github.com/JuliaPlots/Plots.jl) | 2k | 🟢 beginner | 2026-12-20 |  |
 | [juliac --trim: Laplace transform execution fails on missing runtime dispatches (has_symwrapper, Base.isequal,…](https://github.com/JuliaSymbolics/Symbolics.jl/issues/2223) 💬 1 | [JuliaSymbolics/Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) | 1.5k | 🟡 help wanted | 2026-12-20 |  |
-| [Fix mass-matrix multiplication in the AdaptiveRadau out-of-place stage rebuild](https://github.com/SciML/OrdinaryDiffEq.jl/issues/5373) | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 706 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
-| [Use dimensionless 'Inf' sentinel in out-of-place 'NLNewton' singularity return](https://github.com/SciML/OrdinaryDiffEq.jl/issues/5374) | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 706 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
-| [Check algebraic Jacobian singularity in in-place 'HybridExplicitImplicitCache' ('Tsit5DA')](https://github.com/SciML/OrdinaryDiffEq.jl/issues/5375) | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 706 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
+| [Fix mass-matrix multiplication in the AdaptiveRadau out-of-place stage rebuild](https://github.com/SciML/OrdinaryDiffEq.jl/issues/5373) | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 707 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
+| [Use dimensionless 'Inf' sentinel in out-of-place 'NLNewton' singularity return](https://github.com/SciML/OrdinaryDiffEq.jl/issues/5374) | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 707 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
+| [Check algebraic Jacobian singularity in in-place 'HybridExplicitImplicitCache' ('Tsit5DA')](https://github.com/SciML/OrdinaryDiffEq.jl/issues/5375) | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 707 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
 | [semilinear_form returns a zero coefficient for a quotient containing an element of an array-valued term](https://github.com/JuliaSymbolics/Symbolics.jl/issues/2191) 💬 1 | [JuliaSymbolics/Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) | 1.5k | 🟡 help wanted | 2026-12-17 |  |
 | [Make CSE reapplication safe for replicated entries](https://github.com/JuliaSymbolics/SymbolicUtils.jl/issues/1238) 💬 1 | [JuliaSymbolics/SymbolicUtils.jl](https://github.com/JuliaSymbolics/SymbolicUtils.jl) | 566 | 🟡 help wanted | 2026-12-17 |  |
 | [way to modify series labels after plot creation](https://github.com/JuliaPlots/Plots.jl/issues/2851) 💬 3 | [JuliaPlots/Plots.jl](https://github.com/JuliaPlots/Plots.jl) | 2k | 🟢 beginner | 2026-12-16 |  |
@@ -51,7 +51,6 @@
 | [ComplexF32 eigen can return 'NaN' unexpectedly](https://github.com/JuliaGPU/CUDA.jl/issues/2186) 💬 2 | [JuliaGPU/CUDA.jl](https://github.com/JuliaGPU/CUDA.jl) | 1.4k | 🟡 help wanted | 2026-10-19 |  |
 | [CUSPARSE: Float16 sparse arrays fail on arithmetic of opposite transpositions](https://github.com/JuliaGPU/CUDA.jl/issues/2284) | [JuliaGPU/CUDA.jl](https://github.com/JuliaGPU/CUDA.jl) | 1.4k | 🟡 help wanted | 2026-10-19 |  |
 | [Base.stack is underperforming.](https://github.com/JuliaGPU/CUDA.jl/issues/2248) 💬 2 | [JuliaGPU/CUDA.jl](https://github.com/JuliaGPU/CUDA.jl) | 1.4k | 🟢 beginner | 2026-10-19 |  |
-| [CUSPARSE: in-place copy from CuSparseCSC to SparseCSC](https://github.com/JuliaGPU/CUDA.jl/issues/1997) 💬 1 | [JuliaGPU/CUDA.jl](https://github.com/JuliaGPU/CUDA.jl) | 1.4k | 🟢 beginner | 2026-10-19 |  |
 | [Support authentication when downloading files (e.g. artifacts)](https://github.com/JuliaLang/Pkg.jl/issues/4247) 💬 4 | [JuliaLang/Pkg.jl](https://github.com/JuliaLang/Pkg.jl) | 682 | 🟡 help wanted | 2026-10-07 |  |
 | [Conjugate heat transfer, requires implementation of new temperature scalar transport equation](https://github.com/WaterLily-jl/WaterLily.jl/issues/172) 💬 15 | [WaterLily-jl/WaterLily.jl](https://github.com/WaterLily-jl/WaterLily.jl) | 862 | 🟡 help wanted | 2026-09-27 | [📘 guide](https://github.com/WaterLily-jl/WaterLily.jl/blob/HEAD/.github/CONTRIBUTING.md) |
 | [Missing Rmath derivatives](https://github.com/EnzymeAD/Enzyme.jl/issues/1620) 💬 2 | [EnzymeAD/Enzyme.jl](https://github.com/EnzymeAD/Enzyme.jl) | 597 | 🟡 help wanted | 2026-09-14 | [📘 guide](https://github.com/EnzymeAD/Enzyme.jl/blob/HEAD/CONTRIBUTING.md) |

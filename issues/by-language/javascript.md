@@ -1,10 +1,10 @@
 # JavaScript issues
 
-**161** open issues (51 labeled for beginners) across **60** active JavaScript projects.
+**160** open issues (51 labeled for beginners) across **59** active JavaScript projects.
 
 [JavaScript quickstart](../../languages/javascript.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/javascript.xml)
 
-> Updated automatically on **2026-12-22 13:28 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-22 22:44 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -49,7 +49,7 @@
 | [After testing a package, trying to run your app produces a series of errors](https://github.com/meteor/meteor/issues/12874) 💬 6 | [meteor/meteor](https://github.com/meteor/meteor) | 44.8k | 🟡 help wanted | 2026-12-05 | ✍️ CLA · [📘 guide](https://github.com/meteor/meteor/blob/HEAD/CONTRIBUTING.md) |
 | [uni-app项目案例征集](https://github.com/dcloudio/uni-app/issues/6) 💬 149 | [dcloudio/uni-app](https://github.com/dcloudio/uni-app) | 41.7k | 🟡 help wanted | 2026-12-05 | [📘 guide](https://github.com/dcloudio/uni-app/blob/HEAD/.github/CONTRIBUTING.md) |
 | [\[FEATURE\] Histograms](https://github.com/chartjs/Chart.js/issues/3900) 💬 34 | [chartjs/Chart.js](https://github.com/chartjs/Chart.js) | 67.9k | 🟡 help wanted | 2026-12-04 |  |
-| [Re-set monitor brightness after monitor returns from power saving mode.](https://github.com/xanderfrangos/twinkle-tray/issues/148) 💬 8 | [xanderfrangos/twinkle-tray](https://github.com/xanderfrangos/twinkle-tray) | 9.6k | 🟡 help wanted | 2026-12-04 |  |
+| [Re-set monitor brightness after monitor returns from power saving mode.](https://github.com/xanderfrangos/twinkle-tray/issues/148) 💬 8 | [xanderfrangos/twinkle-tray](https://github.com/xanderfrangos/twinkle-tray) | 9.7k | 🟡 help wanted | 2026-12-04 |  |
 | [Error on translation](https://github.com/huggingface/transformers.js/issues/1667) 💬 2 | [huggingface/transformers.js](https://github.com/huggingface/transformers.js) | 16.5k | 🟡 help wanted | 2026-12-03 | [📘 guide](https://github.com/huggingface/transformers.js/blob/HEAD/CONTRIBUTING.md) |
 | [Option to have a shared V8 library?](https://github.com/nodejs/node/issues/53509) 💬 18 | [nodejs/node](https://github.com/nodejs/node) | 122.7k | 🟡 help wanted | 2026-12-01 | 📄 AI policy · 🔏 DCO · [📘 guide](https://github.com/nodejs/node/blob/HEAD/CONTRIBUTING.md) |
 | [Coinbase Advanced](https://github.com/PipedreamHQ/pipedream/issues/8698) 💬 1 | [PipedreamHQ/pipedream](https://github.com/PipedreamHQ/pipedream) | 11.8k | 🟡 help wanted | 2026-11-30 | [📘 guide](https://github.com/PipedreamHQ/pipedream/blob/HEAD/CONTRIBUTING.md) |
@@ -81,7 +81,7 @@
 | [Functions do not recon with 'config.number' when converting a string into a numeric type](https://github.com/josdejong/mathjs/issues/3206) 💬 3 | [josdejong/mathjs](https://github.com/josdejong/mathjs) | 15.1k | 🟡 help wanted | 2026-11-08 | 🤖 disclose AI use · [📘 guide](https://github.com/josdejong/mathjs/blob/HEAD/CONTRIBUTING.md) |
 | [Other worlds: Moon and Mars as alternate globes](https://github.com/bilawalsidhu/gods-eye-view/issues/738) 💬 7 | [bilawalsidhu/gods-eye-view](https://github.com/bilawalsidhu/gods-eye-view) | 70k | 🟡 help wanted | 2026-11-07 | [📘 guide](https://github.com/bilawalsidhu/gods-eye-view/blob/HEAD/CONTRIBUTING.md) |
 | [Crashes when syncing in Ardia browser](https://github.com/openstyles/stylus/issues/2267) 💬 4 | [openstyles/stylus](https://github.com/openstyles/stylus) | 7.1k | 🟡 help wanted | 2026-11-07 | [📘 guide](https://github.com/openstyles/stylus/blob/HEAD/CONTRIBUTING.md) |
-| [Feature request: return a stored source in full ('ctx_get')](https://github.com/mksglu/context-mode/issues/1325) 💬 2 | [mksglu/context-mode](https://github.com/mksglu/context-mode) | 43.8k | 🟡 help wanted | 2026-11-06 | [📘 guide](https://github.com/mksglu/context-mode/blob/HEAD/CONTRIBUTING.md) |
+| [Feature request: return a stored source in full ('ctx_get')](https://github.com/mksglu/context-mode/issues/1325) 💬 2 | [mksglu/context-mode](https://github.com/mksglu/context-mode) | 43.9k | 🟡 help wanted | 2026-11-06 | [📘 guide](https://github.com/mksglu/context-mode/blob/HEAD/CONTRIBUTING.md) |
 | [Access ECR URI Natively](https://github.com/serverless/serverless/issues/12018) 💬 4 | [serverless/serverless](https://github.com/serverless/serverless) | 46.9k | 🟡 help wanted | 2026-11-05 | [📘 guide](https://github.com/serverless/serverless/blob/HEAD/CONTRIBUTING.md) |
 | [broken upside down mode with (Push) monitors' notifcation detection of important heatbeats](https://github.com/louislam/uptime-kuma/issues/5911) 💬 8 | [louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) | 95.8k | 🟡 help wanted | 2026-11-04 | ⚠️ AI restricted · [📘 guide](https://github.com/louislam/uptime-kuma/blob/HEAD/CONTRIBUTING.md) |
 | [\[ACTION\] Simplify Notion upload image affordance](https://github.com/PipedreamHQ/pipedream/issues/20537) 💬 3 | [PipedreamHQ/pipedream](https://github.com/PipedreamHQ/pipedream) | 11.8k | 🟢 beginner | 2026-11-04 | [📘 guide](https://github.com/PipedreamHQ/pipedream/blob/HEAD/CONTRIBUTING.md) |
@@ -116,7 +116,6 @@
 | [Audit proposal: Detect if React is development mode](https://github.com/GoogleChrome/lighthouse/issues/9511) 💬 8 | [GoogleChrome/lighthouse](https://github.com/GoogleChrome/lighthouse) | 31.4k | 🟢 beginner | 2026-10-09 | ✍️ CLA · [📘 guide](https://github.com/GoogleChrome/lighthouse/blob/HEAD/CONTRIBUTING.md) |
 | [Open new source to check Webhook \[TRIGGER\]](https://github.com/PipedreamHQ/pipedream/issues/21912) 💬 1 | [PipedreamHQ/pipedream](https://github.com/PipedreamHQ/pipedream) | 11.8k | 🟢 beginner | 2026-10-09 | [📘 guide](https://github.com/PipedreamHQ/pipedream/blob/HEAD/CONTRIBUTING.md) |
 | [handling impact of isInputPending on long tasks metrics?](https://github.com/GoogleChrome/lighthouse/issues/11747) 💬 5 | [GoogleChrome/lighthouse](https://github.com/GoogleChrome/lighthouse) | 31.4k | 🟢 beginner | 2026-10-08 | ✍️ CLA · [📘 guide](https://github.com/GoogleChrome/lighthouse/blob/HEAD/CONTRIBUTING.md) |
-| [Parse error for quoted export/import names](https://github.com/google/closure-compiler/issues/3961) 💬 3 | [google/closure-compiler](https://github.com/google/closure-compiler) | 7.7k | 🟡 help wanted | 2026-10-06 |  |
 | [\[Feature request\]: add some image examples](https://github.com/hovancik/stretchly/issues/1788) 💬 3 | [hovancik/stretchly](https://github.com/hovancik/stretchly) | 6.7k | 🟡 help wanted | 2026-10-05 | 🤖 disclose AI use · [📘 guide](https://github.com/hovancik/stretchly/blob/HEAD/CONTRIBUTING.md) |
 | [Error in ActiveX Command Execution module - urlencoded command](https://github.com/beefproject/beef/issues/1854) 💬 2 | [beefproject/beef](https://github.com/beefproject/beef) | 11.2k | 🟢 beginner | 2026-10-04 | [📘 guide](https://github.com/beefproject/beef/blob/HEAD/.github/CONTRIBUTING.md) |
 | [\[Help\] cf部署完毕，邮箱后台怎么进入](https://github.com/maillab/cloud-mail/issues/553) 💬 1 | [maillab/cloud-mail](https://github.com/maillab/cloud-mail) | 17.2k | 🟡 help wanted | 2026-10-03 |  |

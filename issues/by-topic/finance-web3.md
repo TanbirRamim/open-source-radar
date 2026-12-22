@@ -1,8 +1,8 @@
 # Finance and Web3 issues
 
-**43** open issues (17 labeled for beginners) across **12** projects tagged with topics like `finance`, `fintech`, `blockchain`, `ethereum`, `crypto`, `cryptocurrenc`.
+**40** open issues (17 labeled for beginners) across **11** projects tagged with topics like `finance`, `fintech`, `blockchain`, `ethereum`, `crypto`, `cryptocurrenc`.
 
-> Updated automatically on **2026-12-22 13:28 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-22 22:44 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -11,12 +11,9 @@
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
 | [🤖 \[Bug\]: mobile - custom report graphs are missing](https://github.com/actualbudget/actual/issues/10048) | [actualbudget/actual](https://github.com/actualbudget/actual) | 31k | 🟡 help wanted | 2026-12-20 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) |
-| [🤖 \[Bug\]: mobile - tapping a spent amount on the budget opens an empty transaction list](https://github.com/actualbudget/actual/issues/10047) 💬 1 | [actualbudget/actual](https://github.com/actualbudget/actual) | 31k | 🟡 help wanted | 2026-12-20 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) |
 | [🤖 \[Bug\]: mobile - nearby payees and the location button don't show reliably](https://github.com/actualbudget/actual/issues/10045) 💬 1 | [actualbudget/actual](https://github.com/actualbudget/actual) | 31k | 🟡 help wanted | 2026-12-20 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) |
-| [🤖 \[Bug\]: mobile - new transaction doesn't appear in the account list until you leave and come back](https://github.com/actualbudget/actual/issues/10044) | [actualbudget/actual](https://github.com/actualbudget/actual) | 31k | 🟡 help wanted | 2026-12-20 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) |
 | [🤖 \[Bug\]: ios - app crash-loops on startup with a large budget](https://github.com/actualbudget/actual/issues/10039) 💬 1 | [actualbudget/actual](https://github.com/actualbudget/actual) | 31k | 🟡 help wanted | 2026-12-20 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) |
 | [🤖 \[Bug\]: ios - OpenID sign-in hangs when Microsoft Edge is the default browser](https://github.com/actualbudget/actual/issues/10038) 💬 1 | [actualbudget/actual](https://github.com/actualbudget/actual) | 31k | 🟡 help wanted | 2026-12-20 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) |
-| [Use Trusted Types API in JS to prevent XSS](https://github.com/PrivateBin/PrivateBin/issues/1716) | [PrivateBin/PrivateBin](https://github.com/PrivateBin/PrivateBin) | 8.8k | 🟡 help wanted | 2026-12-14 | 🤖 disclose AI use · [📘 guide](https://github.com/PrivateBin/PrivateBin/blob/HEAD/.github/CONTRIBUTING.md) |
 | [Navigator - a minimap for the entire dataset](https://github.com/tradingview/lightweight-charts/issues/2083) 💬 2 | [tradingview/lightweight-charts](https://github.com/tradingview/lightweight-charts) | 18.4k | 🟡 help wanted | 2026-12-08 | [📘 guide](https://github.com/tradingview/lightweight-charts/blob/HEAD/CONTRIBUTING.md) |
 | [Bug: Reduce repr for checkoutInfo & checkoutLineInfo](https://github.com/saleor/saleor/issues/15123) 💬 9 | [saleor/saleor](https://github.com/saleor/saleor) | 23.7k | 🟢 beginner | 2026-11-30 | 📄 AI policy · [📘 guide](https://github.com/saleor/saleor/blob/HEAD/CONTRIBUTING.md) |
 | [\[Bug\]: Enable Banking with "imagin / CaixaBank" bank linking fails on desktop but works on mobile browser](https://github.com/actualbudget/actual/issues/8326) 💬 9 | [actualbudget/actual](https://github.com/actualbudget/actual) | 31k | 🟡 help wanted | 2026-11-27 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) |

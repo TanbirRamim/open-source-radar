@@ -27,11 +27,11 @@ New here? Start with the [beginner hub](https://tanbirramim.github.io/open-sourc
 ## Right now on the radar
 
 <!-- RADAR:STATS:START -->
-**3,033** open issues · **1,022** labeled for beginners · **1,066** active projects · updated 2026-12-22 13:28 UTC
+**2,969** open issues · **1,018** labeled for beginners · **1,067** active projects · updated 2026-12-22 22:44 UTC
 
-**Languages:** [C++](issues/by-language/cpp.md) (296) · [TypeScript](issues/by-language/typescript.md) (280) · [C#](issues/by-language/csharp.md) (259) · [Go](issues/by-language/go.md) (250) · [Java](issues/by-language/java.md) (240) · [Rust](issues/by-language/rust.md) (226) · [Python](issues/by-language/python.md) (217) · [Kotlin](issues/by-language/kotlin.md) (186) · [C](issues/by-language/c.md) (162) · [JavaScript](issues/by-language/javascript.md) (161) · [PHP](issues/by-language/php.md) (109) · [Swift](issues/by-language/swift.md) (89) · [all languages](issues/README.md#by-language)
+**Languages:** [C++](issues/by-language/cpp.md) (295) · [TypeScript](issues/by-language/typescript.md) (267) · [Go](issues/by-language/go.md) (255) · [Java](issues/by-language/java.md) (239) · [Rust](issues/by-language/rust.md) (229) · [Python](issues/by-language/python.md) (226) · [C#](issues/by-language/csharp.md) (196) · [Kotlin](issues/by-language/kotlin.md) (186) · [JavaScript](issues/by-language/javascript.md) (160) · [C](issues/by-language/c.md) (158) · [PHP](issues/by-language/php.md) (105) · [Swift](issues/by-language/swift.md) (89) · [all languages](issues/README.md#by-language)
 
-**Topics:** [Mobile and desktop apps](issues/by-topic/mobile.md) (546) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (425) · [AI and machine learning](issues/by-topic/ai-ml.md) (351) · [Developer tools](issues/by-topic/devtools.md) (330) · [Data and databases](issues/by-topic/data.md) (262) · [Security and privacy](issues/by-topic/security.md) (231) · [Web development](issues/by-topic/web.md) (216) · [Systems and embedded](issues/by-topic/systems.md) (185) · [Games and graphics](issues/by-topic/games-graphics.md) (173) · [Science and research](issues/by-topic/science.md) (76) · [Documentation and education](issues/by-topic/docs-education.md) (60) · [Finance and Web3](issues/by-topic/finance-web3.md) (43) · [Robotics](issues/by-topic/robotics.md) (10) · [Accessibility](issues/by-topic/accessibility.md) (9)
+**Topics:** [Mobile and desktop apps](issues/by-topic/mobile.md) (532) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (423) · [AI and machine learning](issues/by-topic/ai-ml.md) (349) · [Developer tools](issues/by-topic/devtools.md) (317) · [Data and databases](issues/by-topic/data.md) (255) · [Security and privacy](issues/by-topic/security.md) (227) · [Web development](issues/by-topic/web.md) (215) · [Systems and embedded](issues/by-topic/systems.md) (185) · [Games and graphics](issues/by-topic/games-graphics.md) (163) · [Science and research](issues/by-topic/science.md) (77) · [Documentation and education](issues/by-topic/docs-education.md) (60) · [Finance and Web3](issues/by-topic/finance-web3.md) (40) · [Robotics](issues/by-topic/robotics.md) (10) · [Accessibility](issues/by-topic/accessibility.md) (10)
 <!-- RADAR:STATS:END -->
 
 ## Using the website
@@ -362,6 +362,7 @@ Maintainers are people with limited time. When you use this list:
 - [@Poda204](https://github.com/Poda204): the README and FAQ explanation of the welcomeness score ([#989](https://github.com/TanbirRamim/open-source-radar/pull/989))
 - [@olaf6630](https://github.com/olaf6630): the Polish translation of chapter 8 of the guide ([#991](https://github.com/TanbirRamim/open-source-radar/pull/991))
 - [@eshwarigs](https://github.com/eshwarigs): the Orchez link in the site footer ([#1004](https://github.com/TanbirRamim/open-source-radar/pull/1004))
+- [@emekalutm](https://github.com/emekalutm): community building and outreach as a non-code contribution in the guide ([#1005](https://github.com/TanbirRamim/open-source-radar/pull/1005))
 - [@vveunchae](https://github.com/vveunchae): the Simplified Chinese guide, starting with chapter 1 ([#1003](https://github.com/TanbirRamim/open-source-radar/pull/1003))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.

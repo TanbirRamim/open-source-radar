@@ -1,10 +1,10 @@
 # Jupyter Notebook issues
 
-**10** open issues (6 labeled for beginners) across **9** active Jupyter Notebook projects.
+**9** open issues (5 labeled for beginners) across **9** active Jupyter Notebook projects.
 
 [Jupyter Notebook quickstart](../../languages/jupyter.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/jupyter.xml)
 
-> Updated automatically on **2026-12-22 13:28 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-22 22:44 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -13,7 +13,6 @@
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
 | [JaxToTorchWrapper error with jax 0.4.1](https://github.com/google/brax/issues/274) 💬 1 | [google/brax](https://github.com/google/brax) | 3.3k | 🟢 beginner | 2026-11-30 |  |
-| [Hub Contributions Ideas](https://github.com/apache/hamilton/issues/559) 💬 3 | [apache/hamilton](https://github.com/apache/hamilton) | 2.7k | 🟢 beginner | 2026-11-12 | ✍️ CLA · [📘 guide](https://github.com/apache/hamilton/blob/HEAD/CONTRIBUTING.md) |
 | [Bug on display of labels of plot.features importances](https://github.com/MAIF/shapash/issues/282) 💬 2 | [MAIF/shapash](https://github.com/MAIF/shapash) | 3.3k | 🟢 beginner | 2026-11-06 | 🤖 disclose AI use · [📘 guide](https://github.com/MAIF/shapash/blob/HEAD/CONTRIBUTING.md) |
 | [Help wanted: photos of printed sheet music](https://github.com/liebharc/homr/issues/197) | [liebharc/homr](https://github.com/liebharc/homr) | 528 | 🟡 help wanted | 2026-10-25 | [📘 guide](https://github.com/liebharc/homr/blob/HEAD/CONTRIBUTING.md) |
 | [Make default deviation depend on baudrate](https://github.com/daniestevez/gr-satellites/issues/612) 💬 2 | [daniestevez/gr-satellites](https://github.com/daniestevez/gr-satellites) | 1k | 🟢 beginner | 2026-10-17 | [📘 guide](https://github.com/daniestevez/gr-satellites/blob/HEAD/CONTRIBUTING.md) |
