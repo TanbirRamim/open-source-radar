@@ -17,9 +17,8 @@ test("first PR and badge pages include the shared translated footer", () => {
     assert.notEqual(end, -1, `${path} closes its site footer`);
     const footer = html.slice(start, end);
     for (const key of keys) {
-      assert.match(
-        footer,
-        new RegExp(`<li\\s+data-i18n-html="${key.replace(".", "\\\\.")}"`),
+      assert.ok(
+        footer.includes(`<li data-i18n-html="${key}"`),
         `${path} footer includes ${key}`,
       );
     }
