@@ -364,6 +364,7 @@ Maintainers are people with limited time. When you use this list:
 - [@eshwarigs](https://github.com/eshwarigs): the Orchez link in the site footer ([#1004](https://github.com/TanbirRamim/open-source-radar/pull/1004))
 - [@emekalutm](https://github.com/emekalutm): community building and outreach as a non-code contribution in the guide ([#1005](https://github.com/TanbirRamim/open-source-radar/pull/1005))
 - [@vveunchae](https://github.com/vveunchae): the Simplified Chinese guide, starting with chapter 1 ([#1003](https://github.com/TanbirRamim/open-source-radar/pull/1003))
+- [@medissaoui711](https://github.com/medissaoui711): the shared footer on the first PR and badge pages ([#1010](https://github.com/TanbirRamim/open-source-radar/pull/1010))
 
 If you found your first issue here, starring the repository helps other newcomers find it too.
 
