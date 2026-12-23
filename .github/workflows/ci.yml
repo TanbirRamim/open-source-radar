@@ -109,6 +109,8 @@ jobs:
         run: node --test scripts/site_stale_data.test.mjs
       - name: Footer data age test
         run: node --test scripts/site_data_age.test.mjs
+      - name: First PR and badge footer test
+        run: node --test scripts/site_page_footer.test.mjs
       - name: Site star link
         run: node --test scripts/site_star.test.mjs
       - name: Saved issues
