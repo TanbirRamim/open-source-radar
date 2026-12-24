@@ -144,3 +144,10 @@ test("renderQuery preserves search filters", () => {
     'is:issue is:open no:assignee -linked:pr label:"good first issue" language:Python docs & tests',
   );
 });
+
+test("the welcoming sort round-trips through the URL", () => {
+  writeUrl({ sort: "welcoming", q: "" });
+  assert.equal(lastUrl, "?sort=welcoming");
+  // Any sort other than the default counts as an advanced filter, so the badge and the reset button agree.
+  assert.equal(advancedFilterCount({ sort: "welcoming" }), 1);
+});

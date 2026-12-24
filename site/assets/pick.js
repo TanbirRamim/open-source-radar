@@ -121,6 +121,24 @@
     return (a, b) => value(b) - value(a) || b.created.localeCompare(a.created);
   }
 
+  // Welcomeness score, highest first, for the "Most welcoming project" sort.
+  // A project with no score yet goes after every scored one, and two unscored
+  // projects keep the order they arrived in, so the sort stays stable.
+  function byWelcoming(repositories) {
+    const scoreOf = (issue) => {
+      const value = repositories[issue.repo]?.welcome?.score;
+      return typeof value === "number" ? value : null;
+    };
+    return (a, b) => {
+      const left = scoreOf(a);
+      const right = scoreOf(b);
+      if (left === null && right === null) return 0;
+      if (left === null) return 1;
+      if (right === null) return -1;
+      return right - left;
+    };
+  }
+
   function demoteStalled(issues, repositories) {
     const keep = [];
     const stalled = [];
@@ -131,7 +149,7 @@
     return keep.concat(stalled);
   }
 
-  const api = { mergesFast, smallProject, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, mergeHealth, demoteStalled };
+  const api = { mergesFast, smallProject, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming, mergeHealth, demoteStalled };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();

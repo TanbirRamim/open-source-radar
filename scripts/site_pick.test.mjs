@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, byScore, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -273,4 +273,35 @@ test("every locale defines the welcomeness score strings", () => {
     locales,
     "every welcome.chip keeps the {score} placeholder",
   );
+});
+
+test("byWelcoming puts scored projects first, highest score first", () => {
+  const repositories = {
+    "a/one": { welcome: { score: 40 } },
+    "a/two": { welcome: { score: 90 } },
+    "a/three": { welcome: { score: 61 } },
+    "a/none": {},
+    "a/null": { welcome: null },
+  };
+  const rows = [
+    { repo: "a/none", created: "2026-11-01" },
+    { repo: "a/one", created: "2026-11-02" },
+    { repo: "a/null", created: "2026-11-03" },
+    { repo: "a/two", created: "2026-11-04" },
+    { repo: "a/three", created: "2026-11-05" },
+  ];
+  const sorted = [...rows].sort(byWelcoming(repositories));
+  assert.deepEqual(sorted.map((row) => row.repo), ["a/two", "a/three", "a/one", "a/none", "a/null"]);
+});
+
+test("byWelcoming keeps the incoming order when nothing is scored", () => {
+  const repositories = { "a/one": {}, "a/two": { welcome: null } };
+  const rows = [{ repo: "a/two", created: "2026-11-01" }, { repo: "a/one", created: "2026-11-02" }];
+  assert.deepEqual([...rows].sort(byWelcoming(repositories)).map((row) => row.repo), ["a/two", "a/one"]);
+});
+
+test("byWelcoming treats a missing score the same as no welcome object", () => {
+  const repositories = { "a/one": { welcome: {} }, "a/two": { welcome: { score: 0 } } };
+  const rows = [{ repo: "a/one", created: "2026-11-01" }, { repo: "a/two", created: "2026-11-02" }];
+  assert.deepEqual([...rows].sort(byWelcoming(repositories)).map((row) => row.repo), ["a/two", "a/one"]);
 });
