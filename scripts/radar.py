@@ -1755,7 +1755,11 @@ def render(config: dict[str, Any]) -> None:
     topic_page_slugs = render_topic_pages(
         {slug: config["topics"][slug]["title"] for slug in feed_topic_slugs}, repositories, issues, generated_at
     )
-    gsoc_count = render_gsoc_page(config.get("gsoc", {}).get("owners", []), issues, generated_at, repositories)
+    # Programs first: the GSoC page and the beginner hub link to /programs/ when it exists.
+    programs = render_programs(generated_at)
+    gsoc_count = render_gsoc_page(
+        config.get("gsoc", {}).get("owners", []), issues, generated_at, repositories, programs=programs
+    )
     language_pages = {slug: language for language, slug in languages.items() if slug in page_slugs}
     topic_pages = {slug: config["topics"][slug]["title"] for slug in topic_page_slugs}
     render_beginner_hub(
@@ -1765,6 +1769,7 @@ def render(config: dict[str, Any]) -> None:
         issues,
         generated_at,
         gsoc_count=gsoc_count,
+        programs=programs,
     )
     stats = render_stats_page(repositories, issues, generated_at)
     stats_months = render_stats_archive() if stats else {}
@@ -1776,6 +1781,7 @@ def render(config: dict[str, Any]) -> None:
         gsoc=bool(gsoc_count),
         stats=stats,
         stats_months=stats_months,
+        programs=programs,
     )
     language_counts, topic_counts = beginner_page_counts(language_pages, topic_pages, repositories, issues)
     render_llms_txt(
@@ -1787,6 +1793,7 @@ def render(config: dict[str, Any]) -> None:
         stats=stats,
         language_counts=language_counts,
         topic_counts=topic_counts,
+        programs=programs,
     )
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
 
@@ -1895,6 +1902,8 @@ def render_gsoc_page(
     issues: list[dict[str, Any]],
     generated_at: str,
     repositories: dict[str, Any] | None = None,
+    *,
+    programs: bool = False,
 ) -> int:
     """Write site/beginner/gsoc/index.html: beginner issues from recent Google Summer of Code orgs.
 
@@ -1913,7 +1922,15 @@ def render_gsoc_page(
         per_owner.setdefault(owner.lower(), [owner, 0])[1] += 1
     orgs = sorted(((name, count) for name, count in per_owner.values()), key=lambda p: (-p[1], p[0].lower()))
     if not _write_beginner_page(
-        "beginner/gsoc/", "Google Summer of Code", items, None, None, generated_at, stars=stars, orgs=orgs
+        "beginner/gsoc/",
+        "Google Summer of Code",
+        items,
+        None,
+        None,
+        generated_at,
+        stars=stars,
+        orgs=orgs,
+        extra_link=("../../programs/#gsoc", "GSoC dates and deadlines") if programs else None,
     ):
         return 0
     return len(items)
@@ -2010,6 +2027,7 @@ def _write_beginner_page(
     quickstart: str | None = None,
     stars: dict[str, int] | None = None,
     orgs: list[tuple[str, int]] | None = None,
+    extra_link: tuple[str, str] | None = None,
 ) -> bool:
     """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
 
@@ -2021,6 +2039,7 @@ def _write_beginner_page(
     ``live_params`` is the live site query that shows the same issues, or None if there is none.
     ``orgs`` is [(owner, issue count), ...], shown as a line under the lede so a reader can see
     which organizations the page covers without scrolling the list.
+    ``extra_link`` is (href, text) for one more link at the front of the links line (GSoC dates).
     """
     if not items:
         return False
@@ -2162,6 +2181,11 @@ def _write_beginner_page(
             else []
         ),
         "      <p>"
+        + (
+            f'<a href="{html.escape(extra_link[0], quote=True)}">{html.escape(extra_link[1])}</a> · '
+            if extra_link
+            else ""
+        )
         + (f'<a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · ' if live else "")
         + (
             f'<a href="{html.escape(docs_live, quote=True)}">{docs_count} documentation '
@@ -2259,6 +2283,7 @@ def render_beginner_hub(
     generated_at: str,
     *,
     gsoc_count: int = 0,
+    programs: bool = False,
 ) -> None:
     """Write site/beginner/index.html: one crawlable page linking every language and topic page.
 
@@ -2326,7 +2351,9 @@ def render_beginner_hub(
         "      <h1>Good first issues by language and topic</h1>",
         f'      <p class="lede">{description} Updated {updated_time(generated_at)}.</p>',
         '      <p><a href="../">Search everything on the live site</a> · <a href="../for-you/">Match your GitHub</a> · '
-        '<a href="../feeds/">RSS feeds</a> · <a href="../stats/">State of beginner issues</a></p>',
+        '<a href="../feeds/">RSS feeds</a> · <a href="../stats/">State of beginner issues</a>'
+        + (' · <a href="../programs/">Programs and deadlines</a>' if programs else "")
+        + "</p>",
         "    </section>",
     ]
     # Issues opened in the last 7 days, so returning visitors see what changed.
@@ -2376,6 +2403,11 @@ def render_beginner_hub(
             *links([("gsoc/", "Projects from recent GSoC orgs", gsoc_count)]),
             "    </ul>",
         ]
+        if programs:
+            page.append(
+                "    <p>GSoC dates, and other programs that pay or mentor contributors: "
+                '<a href="../programs/">Programs and deadlines</a></p>'
+            )
     page += [
         f"    <p>{radar_releases_link()}</p>",
         f'    <p class="muted">{radar_star_link()}</p>',
@@ -2782,6 +2814,893 @@ def render_stats_archive() -> dict[str, str]:
     return snapshot_dates
 
 
+# --------------------------------------------------------------------------- #
+# Programs and deadlines: data/programs.json is edited by hand, not generated
+# --------------------------------------------------------------------------- #
+
+PROGRAM_KINDS = ("mentorship", "internship", "funding", "event", "fellowship")
+# apply: you apply or sign up in this window (a single day is a deadline, open until that day).
+# event: the program runs in this window and you can join while it does.
+# info: milestones and periods you can't act on (orgs announced, coding period).
+# apply: a window you apply in, or one deadline day. event: something you join while it runs.
+# info: a milestone or period you can't act on. opens: the day applications open when no closing
+# day is published; it counts as open until the program's next date starts.
+PROGRAM_DATE_TYPES = ("apply", "event", "info", "opens")
+PROGRAM_OPEN_TO = ("students", "everyone", "underrepresented")
+PROGRAM_STATUSES = ("confirmed", "expected")
+# Radar pages a program can point to as "Prepare on Radar". The home banner has a translated
+# label for each (season.* keys in site/assets/i18n.js), so the list is closed.
+PROGRAM_RADAR_LINKS = {
+    "beginner/gsoc/": "beginner issues in past GSoC orgs",
+    "?level=beginner": "beginner issues you can start today",
+    "first-pr/": "your first PR, step by step",
+}
+PROGRAM_FIELDS: dict[str, tuple[type, bool]] = {
+    # field: (type, required)
+    "id": (str, True),
+    "name": (str, True),
+    "short": (str, False),
+    "edition": (str, False),
+    "url": (str, True),
+    "organiser": (str, True),
+    "kind": (str, True),
+    "summary": (str, True),
+    "paid": (bool, True),
+    "stipend": (str, True),
+    "who": (str, True),
+    "open_to": (list, True),
+    "remote": (bool, True),
+    "effort": (str, True),
+    "region": (str, True),
+    # Places a worldwide program leaves out, so "Where you live" can hide it there.
+    "not_open_in": (list, False),
+    "rolling": (bool, False),
+    "dates": (list, True),
+    "dates_note": (str, False),
+    "recurrence": (str, True),
+    "source": (str, True),
+    "checked": (str, True),
+    "radar_link": (str, False),
+    "banner": (bool, False),
+}
+PROGRAM_DATE_FIELDS: dict[str, tuple[type, bool]] = {
+    "label": (str, True),
+    "type": (str, True),
+    "start": (str, True),
+    "end": (str, False),
+    "status": (str, True),
+}
+PROGRAM_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+PROGRAM_SUMMARY_MAX = 140
+# Section anchors on /programs/; a program id can't take one of them.
+PROGRAM_SECTIONS = {
+    "open": "open-now",
+    "soon": "coming-up",
+    "later": "later",
+    "funding": "funding",
+    "closed": "closed",
+}
+PROGRAM_RESERVED_IDS = {*PROGRAM_SECTIONS.values(), "about", "main", "programs-filters"}
+# Entries checked longer ago than this say their dates may be out of date (scripts/check_programs.py
+# lists the same ones for the re-check issues).
+PROGRAM_STALE_DAYS = 120
+# "Coming up" is an application window or event that opens within this many days.
+PROGRAM_SOON_DAYS = 60
+# An open window that closes within this many days gets the warning diamond.
+PROGRAM_CLOSING_DAYS = 7
+PROGRAMS_PAGE_URL = f"{SITE_URL}programs/"
+PROGRAMS_CALENDAR_URL = f"{SITE_URL}feeds/programs.ics"
+# Prefilled "re-check these dates" issue for stale entries.
+PROGRAM_RECHECK_URL = f"{RADAR_REPO_URL}/issues/new"
+# Calendar UIDs must never change, or calendar apps show every deadline twice. They are kept apart
+# from SITE_URL on purpose, so moving the site to another domain keeps them the same.
+PROGRAM_UID_SUFFIX = "@programs.open-source-radar"
+
+
+def _iso_day(value: Any) -> dt.date | None:
+    """A strict YYYY-MM-DD date, or None. fromisoformat alone also takes 20270315 and 2027-W11."""
+    if not isinstance(value, str) or not ISO_DAY.match(value):
+        return None
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def check_program(program: Any, index: int = 0, today: dt.date | None = None) -> None:
+    """Raise ValueError("<id>: <field>: <problem>") for the first problem in one program entry."""
+    if not isinstance(program, dict):
+        raise ValueError(f"program #{index + 1}: should be an object")
+    raw_id = program.get("id")
+    name = raw_id if isinstance(raw_id, str) and raw_id else f"program #{index + 1}"
+
+    def fail(field: str, problem: str) -> None:
+        raise ValueError(f"{name}: {field}: {problem}")
+
+    def check_fields(entry: dict[str, Any], fields: dict[str, tuple[type, bool]], prefix: str = "") -> None:
+        for field in entry:
+            if field not in fields:
+                fail(prefix + field, "unknown field, check the spelling")
+        for field, (kind, required) in fields.items():
+            if field not in entry:
+                if required:
+                    fail(prefix + field, "missing")
+                continue
+            # bool is a subclass of int, so check it exactly: paid: 1 is a mistake, not a yes.
+            if type(entry[field]) is not kind:
+                fail(prefix + field, f"should be a {'boolean' if kind is bool else kind.__name__}")
+            if kind is str and not entry[field].strip() and field != "stipend":
+                fail(prefix + field, "is empty")
+
+    check_fields(program, PROGRAM_FIELDS)
+    if not PROGRAM_ID.match(program["id"]):
+        fail("id", "use lowercase letters, digits and single hyphens, like gsoc or lfx-mentorship")
+    if program["id"] in PROGRAM_RESERVED_IDS:
+        fail("id", "is a section name on the programs page, pick another")
+    for field in ("url", "source"):
+        if not program[field].startswith("https://"):
+            fail(field, "should start with https://")
+    if program["kind"] not in PROGRAM_KINDS:
+        fail("kind", f"should be one of {', '.join(PROGRAM_KINDS)}")
+    if len(program["summary"]) > PROGRAM_SUMMARY_MAX:
+        fail("summary", f"keep it to one line, {PROGRAM_SUMMARY_MAX} characters at most")
+    if program["paid"] and not program["stipend"].strip():
+        fail("stipend", "say what it pays, since paid is true")
+    open_to = program["open_to"]
+    if not open_to or any(value not in PROGRAM_OPEN_TO for value in open_to) or len(set(open_to)) != len(open_to):
+        fail("open_to", f"should list one or more of {', '.join(PROGRAM_OPEN_TO)}")
+    checked = _iso_day(program["checked"])
+    if checked is None:
+        fail("checked", "should be a date like 2026-12-25")
+    elif today is not None and checked > today:
+        fail("checked", "is in the future")
+    if "not_open_in" in program:
+        places = program["not_open_in"]
+        if not places or any(type(place) is not str or not place.strip() for place in places):
+            fail("not_open_in", "should list one or more place names, like India")
+        if len({place.lower() for place in places}) != len(places):
+            fail("not_open_in", "lists a place twice")
+        # The filter can only hide a program for the places it has an option for, so the card has to
+        # name them all: someone choosing "Somewhere else" still sees the program.
+        missing = [place for place in places if place.lower() not in program["who"].lower()]
+        if missing:
+            fail("not_open_in", f"name {', '.join(missing)} in who too, so the card says where it isn't open")
+    if "radar_link" in program and program["radar_link"] not in PROGRAM_RADAR_LINKS:
+        fail("radar_link", f"should be one of {', '.join(PROGRAM_RADAR_LINKS)}")
+    if not program["dates"] and not program.get("rolling"):
+        fail("dates", "add at least one date, or set rolling to true if you can apply any time")
+    labels = set()
+    for number, entry in enumerate(program["dates"], 1):
+        where = f"dates[{number}]"
+        if not isinstance(entry, dict):
+            fail(where, "should be an object")
+        check_fields(entry, PROGRAM_DATE_FIELDS, f"{where}.")
+        if entry["type"] not in PROGRAM_DATE_TYPES:
+            fail(f"{where}.type", f"should be one of {', '.join(PROGRAM_DATE_TYPES)}")
+        if entry["status"] not in PROGRAM_STATUSES:
+            fail(f"{where}.status", f"should be one of {', '.join(PROGRAM_STATUSES)}")
+        start = _iso_day(entry["start"])
+        if start is None:
+            fail(f"{where}.start", "should be a date like 2027-03-15")
+        if "end" in entry and entry["type"] == "opens":
+            fail(f"{where}.end", "leave it out: opens is only the day applications open")
+        if entry["type"] == "info" and entry["label"].lower().endswith(" open"):
+            fail(f"{where}.type", 'use "opens" for the day applications open, so the page shows them as open')
+        if "end" in entry:
+            end = _iso_day(entry["end"])
+            if end is None:
+                fail(f"{where}.end", "should be a date like 2027-03-31")
+            elif start is not None and end < start:
+                fail(f"{where}.end", "is before start")
+        if entry["label"] in labels:
+            fail(f"{where}.label", "two dates have the same label")
+        labels.add(entry["label"])
+    if any(entry["status"] == "expected" for entry in program["dates"]) and not program.get("dates_note"):
+        fail("dates_note", "say where the expected dates come from, like last year's timeline")
+
+
+def load_programs(path: Path, today: dt.date | None = None) -> list[dict[str, Any]]:
+    """Read and check data/programs.json. A missing file is an empty list.
+
+    Every problem raises ValueError naming the program id and the field, so whoever adds a
+    program sees what to fix. ``today`` (when given) also rejects ``checked`` dates in the future.
+    """
+    if not path.exists():
+        return []
+    try:
+        programs = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{path.name}: not valid JSON: {error}") from error
+    if not isinstance(programs, list):
+        raise ValueError(f"{path.name}: should be a JSON list of programs")
+    seen: set[str] = set()
+    for index, program in enumerate(programs):
+        check_program(program, index, today)
+        if program["id"] in seen:
+            raise ValueError(f"{program['id']}: id: two programs use it")
+        seen.add(program["id"])
+        fill_open_ends(program)
+    return programs
+
+
+def fill_open_ends(program: dict[str, Any]) -> None:
+    """An "opens" date has no published closing day, so it counts as open until the program's next
+    date starts. Sets entry["until"] to the day before that; the last date stays open-ended."""
+    for entry in program["dates"]:
+        if entry["type"] != "opens":
+            continue
+        later = [other["start"] for other in program["dates"] if other["start"] > entry["start"]]
+        if later:
+            entry["until"] = (dt.date.fromisoformat(min(later)) - dt.timedelta(days=1)).isoformat()
+        else:
+            entry.pop("until", None)
+
+
+def latest_check_day(generated_at: str, now: dt.datetime | None = None) -> dt.date:
+    """The latest ``checked`` date the build accepts: tomorrow by the real clock, or the day after the
+    issue data if that is later. A re-check merged before the next data refresh, or written in a time
+    zone ahead of UTC, mustn't break the deploy."""
+    day = (now or now_utc()).date()
+    return max(iso_to_datetime(generated_at).date(), day) + dt.timedelta(days=1)
+
+
+def program_title(program: dict[str, Any], *, short: bool = False) -> str:
+    """ "Google Summer of Code 2027", or "GSoC 2027" with short=True (banner, calendar)."""
+    name = program.get("short", program["name"]) if short else program["name"]
+    return f"{name} {program['edition']}" if program.get("edition") else name
+
+
+def date_bounds(entry: dict[str, Any]) -> tuple[dt.date, dt.date]:
+    start = dt.date.fromisoformat(entry["start"])
+    return start, dt.date.fromisoformat(entry["end"]) if entry.get("end") else start
+
+
+def date_state(entry: dict[str, Any], today: dt.date) -> str:
+    """'before', 'open' or 'after'. A one-day apply date is a deadline: open until that day."""
+    start, end = date_bounds(entry)
+    if entry["type"] == "apply" and "end" not in entry:
+        return "open" if today <= start else "after"
+    if today < start:
+        return "before"
+    if entry["type"] == "opens":
+        return "after" if entry.get("until") and today > dt.date.fromisoformat(entry["until"]) else "open"
+    return "open" if today <= end else "after"
+
+
+def _in_days(days: int) -> str:
+    """'today', 'tomorrow', 'in 9 days'; whole weeks from 60 days, whole months from 120.
+    Rounding down, so a far date never sounds further away than it is."""
+    if days <= 0:
+        return "today"
+    if days == 1:
+        return "tomorrow"
+    if days < 60:
+        return f"in {days} days"
+    if days < 120:
+        return f"in {days // 7} weeks"
+    return f"in {days // 30} months"
+
+
+def date_countdown(entry: dict[str, Any], today: dt.date) -> tuple[str, str]:
+    """Countdown for one date row, like ("Closes in 9 days", "good"). Tone is good, warn or ""."""
+    start, end = date_bounds(entry)
+    state = date_state(entry, today)
+    kind = entry["type"]
+    single = "end" not in entry
+
+    def closing(days: int, verb: str) -> tuple[str, str]:
+        tone = "warn" if days <= PROGRAM_CLOSING_DAYS else "good"
+        return f"{verb} {_in_days(days)}", tone
+
+    if kind == "opens":
+        if state == "open":
+            return "Open now", "good"
+        if state == "after":
+            return "Passed", ""
+        return _in_days((start - today).days).capitalize(), ""
+    if kind == "apply":
+        if state == "after":
+            return "Closed", ""
+        if single:
+            return closing((start - today).days, "Due")
+        if state == "before":
+            return f"Opens {_in_days((start - today).days)}", ""
+        return closing((end - today).days, "Closes")
+    if single:
+        days = (start - today).days
+        if days < 0:
+            return "Passed", ""
+        return _in_days(days).capitalize(), ""
+    if state == "before":
+        return f"Starts {_in_days((start - today).days)}", ""
+    if state == "open":
+        text, tone = closing((end - today).days, "Ends")
+        return text, tone if kind == "event" else ""
+    return "Ended", ""
+
+
+def date_sentence(entry: dict[str, Any], today: dt.date) -> str:
+    """The same countdown as a sentence led by the label: "Contributor applications close in 9 days".
+
+    Apply windows take a plural label ("Mentee applications"), events and periods a singular one
+    ("Coding period"); CONTRIBUTING says so for people adding programs.
+    """
+    start, end = date_bounds(entry)
+    state = date_state(entry, today)
+    label = entry["label"]
+    if entry["type"] == "opens" and state != "before":
+        return f"{label} now" if state == "open" else f"{label}: passed"
+    if entry["type"] == "apply" and "end" in entry:
+        if state == "before":
+            return f"{label} open {_in_days((start - today).days)}"
+        if state == "open":
+            return f"{label} close {_in_days((end - today).days)}"
+        return f"{label} closed"
+    if "end" not in entry:
+        days = (start - today).days
+        return f"{label} {_in_days(days)}" if days >= 0 else f"{label}: passed"
+    if state == "before":
+        return f"{label} starts {_in_days((start - today).days)}"
+    if state == "open":
+        return f"{label} ends {_in_days((end - today).days)}"
+    return f"{label} ended"
+
+
+def _actionable(program: dict[str, Any]) -> list[dict[str, Any]]:
+    return [entry for entry in program["dates"] if entry["type"] in ("apply", "event", "opens")]
+
+
+def _open_until(entry: dict[str, Any]) -> dt.date:
+    """When an open date closes, for ordering. An "opens" date has no closing day, so it goes last."""
+    return dt.date.max if entry["type"] == "opens" else date_bounds(entry)[1]
+
+
+def program_next(program: dict[str, Any], today: dt.date) -> dict[str, Any] | None:
+    """The date to act on next: the open window closing soonest, else the next one to open,
+    else the next milestone. None when nothing is ahead (and for rolling programs without dates)."""
+    actionable = _actionable(program)
+    open_now = [entry for entry in actionable if date_state(entry, today) == "open"]
+    if open_now:
+        return min(open_now, key=lambda entry: (_open_until(entry), entry["label"]))
+    upcoming = [entry for entry in actionable if date_state(entry, today) == "before"]
+    if upcoming:
+        return min(upcoming, key=lambda entry: (date_bounds(entry)[0], entry["label"]))
+    ahead = [entry for entry in program["dates"] if entry["type"] == "info" and date_bounds(entry)[1] >= today]
+    return min(ahead, key=lambda entry: (date_bounds(entry)[0], entry["label"])) if ahead else None
+
+
+def program_section(program: dict[str, Any], today: dt.date) -> str:
+    """open, soon, later, funding or closed: where the program goes on /programs/ on ``today``."""
+    if program["kind"] == "funding":
+        return "funding"
+    actionable = _actionable(program)
+    if program.get("rolling") or any(date_state(entry, today) == "open" for entry in actionable):
+        return "open"
+    # Programs that only publish milestones (like the day applications open, with no closing day)
+    # are placed by their next milestone instead.
+    pool = actionable or program["dates"]
+    starts = [date_bounds(entry)[0] for entry in pool if date_state(entry, today) == "before"]
+    if not starts:
+        return "closed"
+    return "soon" if (min(starts) - today).days <= PROGRAM_SOON_DAYS else "later"
+
+
+def program_sort_key(program: dict[str, Any], today: dt.date) -> tuple[int, dt.date, str]:
+    """Soonest deadline (or opening) first; programs with no date ahead, like rolling ones, last."""
+    entry = program_next(program, today)
+    if entry is None:
+        return (1, dt.date.max, program["name"].lower())
+    start = date_bounds(entry)[0]
+    return (0, _open_until(entry) if date_state(entry, today) == "open" else start, program["name"].lower())
+
+
+def bucket_programs(programs: list[dict[str, Any]], today: dt.date) -> dict[str, list[dict[str, Any]]]:
+    """Programs per section, each sorted by program_sort_key. Every section key is present."""
+    sections: dict[str, list[dict[str, Any]]] = {key: [] for key in PROGRAM_SECTIONS}
+    for program in programs:
+        sections[program_section(program, today)].append(program)
+    for items in sections.values():
+        items.sort(key=lambda program: program_sort_key(program, today))
+    return sections
+
+
+def later_heading(programs: list[dict[str, Any]], today: dt.date) -> str:
+    """ "Later in 2027" when every later program next opens in one year, else "Later"."""
+    years = set()
+    for program in programs:
+        entry = program_next(program, today)
+        if entry is not None:
+            years.add(date_bounds(entry)[0].year)
+    return f"Later in {years.pop()}" if len(years) == 1 else "Later"
+
+
+def program_is_stale(program: dict[str, Any], today: dt.date) -> bool:
+    return (today - dt.date.fromisoformat(program["checked"])).days > PROGRAM_STALE_DAYS
+
+
+def program_dates_passed(program: dict[str, Any], today: dt.date) -> bool:
+    """True when every date is behind us, so the next cycle's dates need adding."""
+    return not program.get("rolling") and all(date_bounds(entry)[1] < today for entry in program["dates"])
+
+
+def _program_day(value: str, *, year: bool = True) -> str:
+    day = dt.date.fromisoformat(value)
+    return f"{day:%b} {day.day}, {day.year}" if year else f"{day:%b} {day.day}"
+
+
+def program_date_range(entry: dict[str, Any]) -> str:
+    """ "Feb 18, 2027", "Mar 15 to 30, 2027", "Jan 19 to Feb 3, 2027" or across a new year."""
+    start, end = date_bounds(entry)
+    if start == end:
+        return _program_day(entry["start"])
+    if start.year != end.year:
+        return f"{_program_day(entry['start'])} to {_program_day(entry['end'])}"
+    if start.month == end.month:
+        return f"{start:%b} {start.day} to {end.day}, {end.year}"
+    return f"{_program_day(entry['start'], year=False)} to {_program_day(entry['end'])}"
+
+
+def _time_range_html(entry: dict[str, Any]) -> str:
+    """program_date_range with machine-readable <time> elements around each end of the range."""
+    text = html.escape(program_date_range(entry))
+    start, end = date_bounds(entry)
+    if start == end:
+        return f'<time datetime="{entry["start"]}">{text}</time>'
+    first, _, second = text.partition(" to ")
+    return f'<time datetime="{entry["start"]}">{first}</time> to <time datetime="{entry["end"]}">{second}</time>'
+
+
+def program_recheck_url(program: dict[str, Any]) -> str:
+    title = f"Re-check {program_title(program)} dates"
+    body = (
+        f"The dates for {program['name']} in data/programs.json were last checked on {program['checked']}.\n\n"
+        f"Source: {program['source']}\n\n"
+        "Read the official page, update the dates (confirmed or expected), set checked to today's date "
+        "and run `python3 -m unittest discover scripts`."
+    )
+    return f"{PROGRAM_RECHECK_URL}?{urllib.parse.urlencode({'title': title, 'body': body})}"
+
+
+def _program_card(program: dict[str, Any], today: dt.date, up: str) -> list[str]:
+    esc = html.escape
+    pid = program["id"]
+    next_entry = program_next(program, today)
+    if program.get("rolling"):
+        headline, tone = "You can apply any time", "good"
+    elif next_entry is not None:
+        headline = date_sentence(next_entry, today)
+        _, tone = date_countdown(next_entry, today)
+    else:
+        headline, tone = "No dates ahead yet", ""
+    region = program["region"]
+    place = region
+    if region == "global":
+        # Places it leaves out are listed under "Who can apply" (check_program makes sure).
+        place = "check eligibility for your country" if program.get("not_open_in") else "worldwide"
+    where = ("Remote" if program["remote"] else "In person") + f", {place}"
+    meta = " · ".join(
+        [program["organiser"], program["kind"].capitalize(), "Paid" if program["paid"] else "Unpaid", where]
+    )
+    pay = (
+        program["stipend"]
+        if program["paid"]
+        else "Not paid" + (f". {program['stipend']}" if program["stipend"] else "")
+    )
+    rows = []
+    for entry in sorted(program["dates"], key=lambda e: (e["start"], e.get("end", e["start"]))):
+        countdown, row_tone = date_countdown(entry, today)
+        # Only the date to act on next gets a dot or a diamond, so the mark keeps its meaning.
+        row_tone = row_tone if entry is next_entry else ""
+        past = date_state(entry, today) == "after" or (
+            "end" not in entry and entry["type"] in ("event", "info") and date_bounds(entry)[0] < today
+        )
+        expected = ' <span class="date-expected">expected</span>' if entry["status"] == "expected" else ""
+        rows.append(
+            f'          <li class="program-date{" is-past" if past else ""}" '
+            f'data-label="{esc(entry["label"], quote=True)}">'
+            f'<span class="date-label">{esc(entry["label"])}</span> '
+            f'<span class="date-when">{_time_range_html(entry)}{expected}</span> '
+            f'<span class="date-countdown{f" {row_tone}" if row_tone else ""}">{esc(countdown)}</span></li>'
+        )
+    if program.get("rolling") and not program["dates"]:
+        rows.append(
+            '          <li class="program-date"><span class="date-label">Applications</span> '
+            '<span class="date-when">Open all year</span> <span class="date-countdown good">Rolling</span></li>'
+        )
+    links = [f'<a href="{esc(program["url"], quote=True)}">Official site</a>']
+    if program["source"] != program["url"]:
+        links.append(f'<a href="{esc(program["source"], quote=True)}">Where these dates come from</a>')
+    if program.get("radar_link"):
+        links.append(
+            f'<a href="{up}{esc(program["radar_link"], quote=True)}">Prepare on Radar: '
+            f"{esc(PROGRAM_RADAR_LINKS[program['radar_link']])}</a>"
+        )
+    stale = program_is_stale(program, today)
+    return [
+        f'      <li class="program" id="{pid}" data-paid="{str(program["paid"]).lower()}" '
+        f'data-open-to="{" ".join(program["open_to"])}" data-region="{esc(region, quote=True)}">',
+        '        <div class="program-main">',
+        f'          <h3 class="program-name"><a href="{esc(program["url"], quote=True)}">'
+        f"{esc(program_title(program))}</a></h3>",
+        f'          <p class="program-meta">{esc(meta)}</p>',
+        f'          <p class="program-summary">{esc(program["summary"])}</p>',
+        f'          <ul class="signals program-next"><li class="{tone or "neutral"}">{esc(headline)}</li></ul>',
+        '          <dl class="program-facts">',
+        f"            <dt>Who can apply</dt><dd>{esc(program['who'])}</dd>",
+        f"            <dt>Pay</dt><dd>{esc(pay)}</dd>",
+        f"            <dt>Time</dt><dd>{esc(program['effort'])}</dd>",
+        f"            <dt>How often</dt><dd>{esc(program['recurrence'])}</dd>",
+        "          </dl>",
+        "        </div>",
+        '        <div class="program-when">',
+        '          <ol class="program-dates">',
+        *rows,
+        "          </ol>",
+        *([f'          <p class="program-note">{esc(program["dates_note"])}</p>'] if program.get("dates_note") else []),
+        f'          <p class="program-checked">Checked <time datetime="{program["checked"]}">'
+        f"{esc(_program_day(program['checked']))}</time></p>",
+        f'          <p class="program-stale"{"" if stale else " hidden"}>These dates may be out of date. '
+        f'<a href="{esc(program_recheck_url(program), quote=True)}">Help us re-check them</a></p>',
+        "        </div>",
+        f'        <p class="program-links">{" · ".join(links)}</p>',
+        "      </li>",
+    ]
+
+
+def _programs_for_page(programs: list[dict[str, Any]]) -> str:
+    """The data programs.js needs to redo sections and countdowns in the browser, as inline JSON."""
+    keep = (
+        "id",
+        "name",
+        "short",
+        "edition",
+        "kind",
+        "paid",
+        "open_to",
+        "region",
+        "not_open_in",
+        "rolling",
+        "dates",
+        "checked",
+    )
+    slim = [{key: program[key] for key in keep if key in program} for program in programs]
+    # "</" inside a string must not end the script element early.
+    return json.dumps(slim, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> bool:
+    """Write site/programs/index.html: every program, grouped by what you can do now.
+
+    Sections and countdowns are worked out for the build day here, and again in the browser by
+    site/assets/programs.js (same rules, tested in scripts/site_programs.test.mjs), so a page
+    built yesterday still says "closes today". False and no page when there are no programs.
+    """
+    if not programs:
+        return False
+    today = iso_to_datetime(generated_at).date()
+    up = "../"
+    url = PROGRAMS_PAGE_URL
+    sections = bucket_programs(programs, today)
+    regions = sorted({program["region"] for program in programs if program["region"] != "global"})
+    count = len(programs)
+    oldest_check = min(program["checked"] for program in programs)
+    title = "Open source programs and deadlines"
+    description = (
+        f"{count} programs that mentor, pay or fund open source contributors, from Google Summer of Code and "
+        "Outreachy to NLnet grants: who can apply, what they pay and the dates, checked on each official site."
+    )
+    webcal = "webcal://" + PROGRAMS_CALENDAR_URL.removeprefix("https://")
+    google = "https://calendar.google.com/calendar/r?" + urllib.parse.urlencode({"cid": webcal})
+    headings = {
+        "open": "Open now",
+        "soon": f"Coming up in the next {PROGRAM_SOON_DAYS} days",
+        "later": later_heading(sections["later"], today),
+        "funding": "Funding for your own project",
+        "closed": "Closed for now",
+    }
+    intros = {
+        "open": "Applications or sign-ups are open today.",
+        "soon": "Applications open soon. Read each program's rules now, so you're ready when it opens.",
+        "later": "Further out. Many programs want to see a contribution before you apply, so starting early helps.",
+        "funding": "Grants and funds for open source work you already do or want to start. "
+        "Most take applications all year or close every few months.",
+        "closed": "Applications closed for this round. They usually come back next year.",
+    }
+    structured = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": title,
+        "url": url,
+        "dateModified": max(program["checked"] for program in programs),
+        "isPartOf": {"@type": "WebSite", "name": "Open Source Radar", "url": SITE_URL},
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": count,
+            "itemListElement": [
+                {"@type": "ListItem", "position": n, "url": f"{url}#{program['id']}", "name": program_title(program)}
+                for n, program in enumerate((program for key in PROGRAM_SECTIONS for program in sections[key]), start=1)
+            ],
+        },
+    }
+    json_ld = json.dumps(structured, ensure_ascii=False).replace("</", "<\\/")
+    page = [
+        "<!doctype html>",
+        '<html lang="en" data-i18n-fragments>',
+        "<head>",
+        '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"  <title>{title}: GSoC, Outreachy, LFX and more | Open Source Radar</title>",
+        f'  <meta name="description" content="{html.escape(description, quote=True)}">',
+        f'  <link rel="canonical" href="{url}">',
+        f'  <meta property="og:title" content="{title}">',
+        f'  <meta property="og:description" content="{html.escape(description, quote=True)}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:url" content="{url}">',
+        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
+        '  <meta name="twitter:card" content="summary_large_image">',
+        '  <link rel="alternate" type="text/calendar" title="Open source program deadlines" '
+        f'href="{up}feeds/programs.ics">',
+        f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
+        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
+        f'  <link rel="manifest" href="{up}manifest.webmanifest">',
+        *FONT_LINKS,
+        f'  <link rel="stylesheet" href="{up}assets/style.css">',
+        f'  <script src="{up}assets/i18n.js" defer></script>',
+        f'  <script src="{up}assets/programs.js" defer></script>',
+        f'  <script type="application/ld+json">{json_ld}</script>',
+        "  <script>",
+        '    try { const t = localStorage.getItem("radar-theme"); '
+        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
+        "  </script>",
+        "</head>",
+        "<body>",
+        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <main class="wrap programs-page" id="main">',
+        '    <nav class="crumbs" aria-label="Breadcrumb">'
+        f'<a href="{up}">Open Source Radar</a> <span aria-hidden="true">›</span> '
+        '<span aria-current="page">Programs and deadlines</span></nav>',
+        '    <section class="hero">',
+        f"      <h1>{title}</h1>",
+        f'      <p class="lede">{html.escape(description)}</p>',
+        '      <p class="programs-subscribe">Put every deadline in your calendar: '
+        f'<a href="{html.escape(webcal, quote=True)}">Apple or Outlook</a> · '
+        f'<a href="{html.escape(google, quote=True)}">Google Calendar</a> · '
+        f'<a href="{up}feeds/programs.ics" download>.ics file</a></p>',
+        f'      <p class="muted">Every program was checked on its official site on or after '
+        f'<time datetime="{oldest_check}">{_program_day(oldest_check)}</time>. Dates marked '
+        "<span class=\"date-expected\">expected</span> aren't announced yet and follow last year's timeline. "
+        "Always check the official page before you apply.</p>",
+        "    </section>",
+        '    <form class="programs-filters" id="programs-filters" aria-label="Filter programs" hidden>',
+        '      <fieldset class="programs-toggles">',
+        '        <legend class="visually-hidden">Show only programs that are</legend>',
+        '        <label><input type="checkbox" name="paid" value="1"> Paid</label>',
+        '        <label><input type="checkbox" name="students" value="1"> Open to students</label>',
+        '        <label><input type="checkbox" name="everyone" value="1"> Open to everyone</label>',
+        '        <label><input type="checkbox" name="underrepresented" value="1"> For underrepresented groups</label>',
+        "      </fieldset>",
+        '      <label class="field programs-region"><span>Where you live</span>',
+        '        <select name="region">',
+        '          <option value="">Anywhere</option>',
+        *[
+            f'          <option value="{html.escape(region.lower(), quote=True)}">{html.escape(region)}</option>'
+            for region in regions
+        ],
+        '          <option value="elsewhere">Somewhere else</option>',
+        "        </select>",
+        "      </label>",
+        "    </form>",
+        '    <p class="visually-hidden" id="programs-status" aria-live="polite" aria-atomic="true"></p>',
+        '    <p class="programs-count" id="programs-count" hidden>'
+        '<span id="programs-count-text"></span> '
+        '<button type="button" class="link-button" id="programs-clear">Clear filters</button></p>',
+    ]
+    for key, anchor in PROGRAM_SECTIONS.items():
+        items = sections[key]
+        page += [
+            # The id stays on the h2 (its anchor link), so the section is labelled by it, not a second id.
+            f'    <section class="programs-section" data-section="{key}" aria-labelledby="{anchor}"'
+            f"{'' if items else ' hidden'}>",
+            section_heading(anchor, headings[key]).replace("    <h2", "      <h2", 1),
+            f'      <p class="programs-intro">{html.escape(intros[key])}</p>',
+            '      <ol class="program-list">',
+        ]
+        for program in items:
+            page += _program_card(program, today, up)
+        page += ["      </ol>", "    </section>"]
+    page += [
+        '    <p class="programs-empty" id="programs-empty" hidden>No program matches all of these. '
+        '<button type="button" class="link-button" id="programs-empty-clear">Clear filters</button></p>',
+        '    <section class="programs-about" aria-labelledby="about">',
+        section_heading("about", "How these dates are checked").replace("    <h2", "      <h2", 1),
+        "      <p>Every program here is free to join. Dates come from each program's own site, never from blogs, "
+        "and each card links the page they came from. A date is <em>confirmed</em> when the program has announced it "
+        "for this round, and <em>expected</em> when it follows last year's timeline. Entries not checked for "
+        f"{PROGRAM_STALE_DAYS} days ask for a re-check.</p>",
+        "      <p>Countdowns use your device's date, and deadlines usually fall at a set hour in one time zone, "
+        "so give yourself a day of margin.</p>",
+        '      <p>Missing a program, or found a wrong date? The list lives in <a href="'
+        f'{RADAR_REPO_URL}/blob/main/data/programs.json">data/programs.json</a>. '
+        f'<a href="{RADAR_REPO_URL}/blob/main/CONTRIBUTING.md#keeping-programs-current">How to add or fix one</a>.</p>',
+        "    </section>",
+        f'    <p><a href="{up}">Find an issue on Open Source Radar</a> · <a href="{up}beginner/">Beginner issues by '
+        f"language and topic</a> · {radar_star_link()}</p>",
+        f"    <p>{radar_releases_link()}</p>",
+        "  </main>",
+        # No age hint here: the first <time> is the day the dates were checked, not a refresh time.
+        f'  <script type="application/json" id="programs-data">{_programs_for_page(programs)}</script>',
+        "</body>",
+        "</html>",
+        "",
+    ]
+    path = ROOT / "site" / "programs" / "index.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(page), encoding="utf-8")
+    return True
+
+
+# --------------------------------------------------------------------------- #
+# Calendar feed (RFC 5545)
+# --------------------------------------------------------------------------- #
+
+ICS_LINE_OCTETS = 75
+
+
+def ics_escape(text: str) -> str:
+    """Escape a TEXT value: backslash, semicolon, comma and line breaks (RFC 5545 3.3.11)."""
+    text = text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    return text.replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
+
+
+def ics_fold(line: str) -> str:
+    """Fold one content line at 75 octets (RFC 5545 3.1), never inside a UTF-8 character.
+    Continuation lines start with one space, which counts toward their 75."""
+    out: list[str] = []
+    current, size, limit = "", 0, ICS_LINE_OCTETS
+    for char in line:
+        width = len(char.encode("utf-8"))
+        if size + width > limit:
+            out.append(current)
+            current, size, limit = " ", 1, ICS_LINE_OCTETS
+        current += char
+        size += width
+    out.append(current)
+    return "\r\n".join(out)
+
+
+def _ics_slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+MONTH_NAMES = frozenset(
+    (
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    )
+)
+
+
+def _lower_first(label: str, keep: frozenset[str] = frozenset()) -> str:
+    """ "Contributor applications" -> "contributor applications" for the middle of a sentence.
+
+    Names keep their capital: acronyms ("LFX term 1"), months ("January call deadline") and any
+    word in `keep`, such as the program's own name ("Outreachy contribution period").
+    """
+    first = label.split(" ", 1)[0]
+    if first[1:].islower() and first[0].isupper() and first not in MONTH_NAMES and first not in keep:
+        return label[0].lower() + label[1:]
+    return label
+
+
+def program_calendar_events(program: dict[str, Any]) -> list[dict[str, Any]]:
+    """Calendar entries for one program: windows you apply in get an "open" and a "close" day,
+    deadlines and milestones one day, events one entry for their whole run. Periods you can't
+    act on (a coding period) are left out to keep the calendar quiet."""
+    title = program_title(program, short=True)
+    names = frozenset(f"{program['name']} {program.get('short', '')}".split())
+    events = []
+    for entry in program["dates"]:
+        start, end = date_bounds(entry)
+        label = _lower_first(entry["label"], names)
+        base = f"{program['id']}-{_ics_slug(entry['label'])}-{start.year}"
+        if entry["type"] == "apply" and "end" in entry:
+            found = [
+                {"uid": f"{base}-open", "day": start, "until": start, "summary": f"{title}: {label} open"},
+                {"uid": f"{base}-close", "day": end, "until": end, "summary": f"{title}: {label} close"},
+            ]
+        elif entry["type"] == "event" and "end" in entry:
+            found = [{"uid": base, "day": start, "until": end, "summary": title}]
+        elif "end" not in entry:
+            found = [{"uid": base, "day": start, "until": start, "summary": f"{title}: {label}"}]
+        else:
+            found = []
+        events += [{**event, "entry": entry} for event in found]
+    return events
+
+
+def render_programs_calendar(programs: list[dict[str, Any]], generated_at: str) -> str:
+    """Write site/feeds/programs.ics and return its text. All-day events, stable UIDs, CRLF, folded lines.
+
+    DTSTAMP is the day the program was last checked, so the file only changes when the data does.
+    Expected dates are TENTATIVE and say "expected" in the title.
+    """
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Open Source Radar//Programs and deadlines//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:Open source programs and deadlines",
+        "X-WR-CALDESC:"
+        + ics_escape(
+            "Application windows, deadlines and events for GSoC, Outreachy, LFX, Hacktoberfest, NLnet and more, "
+            f"from Open Source Radar. Details and sources: {PROGRAMS_PAGE_URL}"
+        ),
+        "REFRESH-INTERVAL;VALUE=DURATION:PT12H",
+        "X-PUBLISHED-TTL:PT12H",
+    ]
+    for program in sorted(programs, key=lambda p: p["id"]):
+        stamp = program["checked"].replace("-", "") + "T000000Z"
+        for event in sorted(program_calendar_events(program), key=lambda e: (e["day"], e["uid"])):
+            entry = event["entry"]
+            expected = entry["status"] == "expected"
+            summary = event["summary"] + (" (expected date)" if expected else "")
+            description = [program["summary"], f"Who can apply: {program['who']}"]
+            if program["paid"]:
+                description.append(f"Pay: {program['stipend']}")
+            if expected:
+                description.append(program.get("dates_note") or "Expected date, not announced yet.")
+            description += [
+                f"Dates from: {program['source']} (checked {program['checked']})",
+                f"More: {PROGRAMS_PAGE_URL}#{program['id']}",
+            ]
+            lines += [
+                "BEGIN:VEVENT",
+                f"UID:{event['uid']}{PROGRAM_UID_SUFFIX}",
+                f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{event['day']:%Y%m%d}",
+                # All-day ends are exclusive, so a one-day event ends the next day.
+                f"DTEND;VALUE=DATE:{event['until'] + dt.timedelta(days=1):%Y%m%d}",
+                f"SUMMARY:{ics_escape(summary)}",
+                f"DESCRIPTION:{ics_escape(chr(10).join(description))}",
+                f"URL:{program['url']}",
+                f"STATUS:{'TENTATIVE' if expected else 'CONFIRMED'}",
+                "TRANSP:TRANSPARENT",
+                f"CATEGORIES:{ics_escape(program['kind'])}",
+                "END:VEVENT",
+            ]
+    lines.append("END:VCALENDAR")
+    text = "\r\n".join(ics_fold(line) for line in lines) + "\r\n"
+    path = ROOT / "site" / "feeds" / "programs.ics"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+    return text
+
+
+def render_programs(generated_at: str) -> bool:
+    """Load data/programs.json, then write /programs/, the calendar and site/data/programs.json.
+    Returns whether the page was written (for the sitemap and llms.txt)."""
+    programs = load_programs(ROOT / "data" / "programs.json", latest_check_day(generated_at))
+    if not programs:
+        return False
+    render_programs_calendar(programs, generated_at)
+    write_json(ROOT / "site" / "data" / "programs.json", programs, compact=True)
+    return render_programs_page(programs, generated_at)
+
+
 def query_only_languages(names: Iterable[str], slugs: dict[str, str], page_slugs: Iterable[str]) -> list[str]:
     """Languages that need a ?language= search URL in the sitemap because they have no static page.
 
@@ -2801,6 +3720,7 @@ def render_sitemap(
     gsoc: bool = False,
     stats: bool = False,
     stats_months: dict[str, str] | None = None,
+    programs: bool = False,
 ) -> None:
     """Write site/sitemap.xml: the home page, the feed index and one beginner search per language.
 
@@ -2817,6 +3737,8 @@ def render_sitemap(
     urls += [(f"{SITE_URL}beginner/topic/{slug}/", lastmod) for slug in topic_slugs]
     if gsoc:
         urls.append((f"{SITE_URL}beginner/gsoc/", lastmod))
+    if programs:
+        urls.append((PROGRAMS_PAGE_URL, lastmod))
     if stats:
         urls.append((f"{SITE_URL}stats/", lastmod))
         # An archived month keeps the date of its snapshot; it does not change again.
@@ -2849,6 +3771,7 @@ def render_llms_txt(
     stats: bool = False,
     language_counts: dict[str, int] | None = None,
     topic_counts: dict[str, int] | None = None,
+    programs: bool = False,
 ) -> None:
     """Write site/llms.txt: a short markdown summary that AI assistants and crawlers can read and cite.
 
@@ -2878,6 +3801,12 @@ def render_llms_txt(
         " and for someone with merged PRs elsewhere, issues in those projects first (Next step)",
         f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
     ]
+    if programs:
+        lines.append(
+            f"- [Programs and deadlines]({PROGRAMS_PAGE_URL}): GSoC, Outreachy, LFX, Hacktoberfest, NLnet and other"
+            " programs that mentor, pay or fund contributors, with who can apply, pay and dates checked on each"
+            " official site"
+        )
     if stats:
         lines.append(f"- [Stats]({SITE_URL}stats/): beginner issues by language and age, plus welcoming projects")
     lines += [
@@ -2891,6 +3820,8 @@ def render_llms_txt(
     ]
     if stats:
         lines.append(f"- [stats.json]({SITE_URL}stats/stats.json): the numbers behind the stats page")
+    if programs:
+        lines.append(f"- [programs.ics]({PROGRAMS_CALENDAR_URL}): the program deadlines as a calendar feed")
 
     def format_page_link(href: str, label: str, count: int | None) -> str:
         if count is None:

@@ -1,0 +1,1048 @@
+[
+  {
+    "id": "24-pull-requests",
+    "name": "24 Pull Requests",
+    "edition": "2027",
+    "url": "https://24pullrequests.com/",
+    "organiser": "24 Pull Requests community",
+    "kind": "event",
+    "summary": "A December challenge: send a pull request to open source every day from December 1 to 24.",
+    "paid": false,
+    "stipend": "",
+    "who": "Anyone with a GitHub account. Code, docs and design all count.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "One pull request a day, if you can, for 24 days.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Event",
+        "type": "event",
+        "start": "2027-12-01",
+        "end": "2027-12-24",
+        "status": "confirmed"
+      }
+    ],
+    "dates_note": "The site says it's back on December 1, 2027, and its about page sets the challenge as December 1 to 24.",
+    "recurrence": "Every year, December 1 to 24.",
+    "source": "https://24pullrequests.com/",
+    "checked": "2026-12-25",
+    "radar_link": "?level=beginner",
+    "banner": true
+  },
+  {
+    "id": "alpha-omega",
+    "name": "Alpha-Omega",
+    "url": "https://alpha-omega.dev/",
+    "organiser": "Alpha-Omega (Linux Foundation)",
+    "kind": "funding",
+    "summary": "Security grants for critical open source projects, foundations and ecosystem services.",
+    "paid": true,
+    "stipend": "No fixed range. The amount is agreed in a work plan written with the Alpha-Omega team.",
+    "who": "Open source projects, foundations and core ecosystem services under an OSI-approved license, where money can clearly improve security.",
+    "open_to": [
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "A 12-week cycle: apply in the first month, plan the work in the second, hear back in the third.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "January applications",
+        "type": "apply",
+        "start": "2027-01-01",
+        "end": "2027-01-31",
+        "status": "expected"
+      },
+      {
+        "label": "April applications",
+        "type": "apply",
+        "start": "2027-04-01",
+        "end": "2027-04-30",
+        "status": "expected"
+      },
+      {
+        "label": "July applications",
+        "type": "apply",
+        "start": "2027-07-01",
+        "end": "2027-07-31",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "The site lists a fixed yearly calendar (applications in January, April, July and October) and says the next season starts in January 2027; these days follow that calendar.",
+    "recurrence": "Four intakes a year: applications in January, April, July and October.",
+    "source": "https://alpha-omega.dev/grants/how-to-apply/",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "c4gt-dmp",
+    "name": "C4GT Dedicated Mentoring Program",
+    "short": "C4GT DMP",
+    "edition": "2027",
+    "url": "https://codeforgoodtech.in/dmp-2026",
+    "organiser": "Code for GoodTech (C4GT), IIIT Hyderabad",
+    "kind": "mentorship",
+    "summary": "A paid three-month mentorship on open source digital public goods, run by C4GT at IIIT Hyderabad.",
+    "paid": true,
+    "stipend": "INR 100,000 for the three months, paid in two parts after the mid-point and final reviews.",
+    "who": "Students and early-career developers, chosen through a competitive application (about 2,000 people applied for 40 places in 2026).",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "About 20 hours a week for three months.",
+    "region": "India",
+    "dates": [
+      {
+        "label": "Applications usually close",
+        "type": "info",
+        "start": "2027-05-09",
+        "status": "expected"
+      },
+      {
+        "label": "Cohort announced",
+        "type": "info",
+        "start": "2027-06-02",
+        "status": "expected"
+      },
+      {
+        "label": "Coding period",
+        "type": "info",
+        "start": "2027-06-09",
+        "end": "2027-09-09",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "DMP 2027 isn't announced yet. These follow 2026, when applications closed on May 10, the cohort was announced on June 3 and coding ran June 10 to September 10. The 2026 opening day isn't on the official pages.",
+    "recurrence": "Every year: applications in spring, coding from June to September.",
+    "source": "https://pl-app.iiit.ac.in/c4gt/dmp2026",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "djangonaut-space",
+    "name": "Djangonaut Space",
+    "url": "https://djangonaut.space/",
+    "organiser": "Djangonaut Space",
+    "kind": "mentorship",
+    "summary": "Free eight-week group mentoring for contributing to Django and related Python packages.",
+    "paid": false,
+    "stipend": "",
+    "who": "Anyone in the Django community who wants to start or grow their contributions, no experience needed. They can take only about one in ten applicants.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "Four to five hours a week for eight weeks, with a weekly team call.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Session 8 applications",
+        "type": "apply",
+        "start": "2027-02-01",
+        "end": "2027-02-23",
+        "status": "confirmed"
+      },
+      {
+        "label": "Session 8 invitations",
+        "type": "info",
+        "start": "2027-03-04",
+        "status": "confirmed"
+      },
+      {
+        "label": "Session 8",
+        "type": "info",
+        "start": "2027-03-22",
+        "end": "2027-05-16",
+        "status": "confirmed"
+      }
+    ],
+    "recurrence": "About two sessions a year.",
+    "source": "https://djangonaut.space/sessions/2027-session-8/",
+    "checked": "2026-12-25",
+    "radar_link": "first-pr/"
+  },
+  {
+    "id": "floss-fund",
+    "name": "FLOSS/fund",
+    "url": "https://floss.fund/",
+    "organiser": "Zerodha",
+    "kind": "funding",
+    "summary": "Zerodha's fund of USD 1M a year for existing, widely used free and open source projects anywhere.",
+    "paid": true,
+    "stipend": "USD 10,000 to 100,000 per project a year.",
+    "who": "Anyone behind an existing, widely used free and open source project, anywhere. Very new or little-used projects aren't considered for now.",
+    "open_to": [
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "Publish a funding.json file that says what you need, then submit its link.",
+    "region": "global",
+    "rolling": true,
+    "dates": [],
+    "recurrence": "Submit any time. Reviews are planned every quarter, though payouts so far came at irregular times.",
+    "source": "https://floss.fund/faq/",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "foss-hack",
+    "name": "FOSS Hack",
+    "edition": "2027",
+    "url": "https://fossunited.org/fosshack",
+    "organiser": "FOSS United",
+    "kind": "event",
+    "summary": "A month-long hackathon by FOSS United to build or contribute to open source, with prizes.",
+    "paid": false,
+    "stipend": "No pay. Prizes come from a INR 500,000 pool.",
+    "who": "Indian nationals with a bank account and PAN, in teams of one to four. Designers, translators and other non-coders are welcome.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "February 1 to 28, 2027, at your own pace. Only work done in February counts.",
+    "region": "India",
+    "dates": [
+      {
+        "label": "Registrations",
+        "type": "apply",
+        "start": "2027-01-15",
+        "end": "2027-02-15",
+        "status": "confirmed"
+      },
+      {
+        "label": "Hacking period",
+        "type": "event",
+        "start": "2027-02-01",
+        "end": "2027-02-28",
+        "status": "confirmed"
+      },
+      {
+        "label": "Final submission",
+        "type": "info",
+        "start": "2027-02-28",
+        "status": "confirmed"
+      }
+    ],
+    "recurrence": "Every year. Since 2026 it lasts a whole month: March in 2026, February in 2027.",
+    "source": "https://fossunited.org/fosshack/2027",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "github-secure-open-source-fund",
+    "name": "GitHub Secure Open Source Fund",
+    "url": "https://github.com/open-source/github-secure-open-source-fund",
+    "organiser": "GitHub",
+    "kind": "funding",
+    "summary": "USD 10,000 per project and a three-week security sprint with GitHub Security Lab experts.",
+    "paid": true,
+    "stipend": "USD 10,000 per project, paid in three parts over a year, plus Azure credits.",
+    "who": "Maintainers of an open source project with an active community, alone or in pairs. You need to be 18 or older and live where GitHub Sponsors works.",
+    "open_to": [
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "About 20 hours: a three-week online sprint, then two short check-ins.",
+    "region": "global",
+    "rolling": true,
+    "dates": [],
+    "recurrence": "One application counts for every future session. Session dates aren't published ahead of time.",
+    "source": "https://github.com/open-source/github-secure-open-source-fund",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "gsoc",
+    "name": "Google Summer of Code",
+    "short": "GSoC",
+    "edition": "2027",
+    "url": "https://summerofcode.withgoogle.com/",
+    "organiser": "Google",
+    "kind": "mentorship",
+    "summary": "A paid summer coding project with an open source organization, guided by its mentors.",
+    "paid": true,
+    "stipend": "USD 750 to 6,600, by project size and the country you live in (India: 750, 1,500 or 3,000).",
+    "who": "Students and people new to open source, 18 or older, who may legally work where they live. Not open in US-embargoed countries, and you can take part at most twice.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "90, 175 or 350 hours. Most projects run 12 weeks, some 8 to 22.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Organization applications",
+        "type": "info",
+        "start": "2027-01-18",
+        "end": "2027-02-02",
+        "status": "confirmed"
+      },
+      {
+        "label": "Accepted organizations announced",
+        "type": "info",
+        "start": "2027-02-18",
+        "status": "confirmed"
+      },
+      {
+        "label": "Contributor applications",
+        "type": "apply",
+        "start": "2027-03-15",
+        "end": "2027-03-30",
+        "status": "confirmed"
+      },
+      {
+        "label": "Accepted contributors announced",
+        "type": "info",
+        "start": "2027-04-29",
+        "status": "confirmed"
+      },
+      {
+        "label": "Coding period",
+        "type": "info",
+        "start": "2027-05-24",
+        "end": "2027-08-23",
+        "status": "confirmed"
+      }
+    ],
+    "dates_note": "Contributor applications open and close at 18:00 UTC. Organizations apply from January 18 to February 2.",
+    "recurrence": "Every year: contributor applications in March, coding from late May.",
+    "source": "https://developers.google.com/open-source/gsoc/timeline",
+    "checked": "2026-12-25",
+    "radar_link": "beginner/gsoc/",
+    "banner": true
+  },
+  {
+    "id": "gssoc",
+    "name": "GirlScript Summer of Code",
+    "short": "GSSoC",
+    "edition": "2027",
+    "url": "https://gssoc.girlscript.org/",
+    "organiser": "GirlScript Foundation",
+    "kind": "mentorship",
+    "summary": "A three-month open source program with mentors, a points leaderboard and prizes for top contributors.",
+    "paid": false,
+    "stipend": "No stipend. Top contributors on the leaderboard can win prizes.",
+    "who": "Anyone, anywhere: students, working developers and hobbyists at any level. Women get reserved places and extra support.",
+    "open_to": [
+      "students",
+      "everyone",
+      "underrepresented"
+    ],
+    "remote": true,
+    "effort": "About three months, mid-May to mid-August in 2026.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Applications open",
+        "type": "opens",
+        "start": "2027-03-23",
+        "status": "expected"
+      },
+      {
+        "label": "Contribution period",
+        "type": "info",
+        "start": "2027-05-14",
+        "end": "2027-08-14",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "GSSoC 2027 isn't announced yet. These follow 2026, when applications opened on March 24 with no published closing day and contributions counted from May 15 to August 15. The timing changes from year to year (2025 started in July), so treat these as rough.",
+    "recurrence": "Every year, at different times. In 2026 applications opened in late March.",
+    "source": "https://gssoc.girlscript.org/updates",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "hacktoberfest",
+    "name": "Hacktoberfest",
+    "edition": "2027",
+    "url": "https://hacktoberfest.com/",
+    "organiser": "MLH and DEV, with DigitalOcean",
+    "kind": "event",
+    "summary": "A yearly October event. Since 2026 it's about building with open source AI, online and at local events.",
+    "paid": false,
+    "stipend": "",
+    "who": "Anyone, online or at an in-person event near you.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "Through October.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Event",
+        "type": "event",
+        "start": "2027-10-01",
+        "end": "2027-10-31",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "Hacktoberfest 2027 isn't announced yet. The 2026 edition ran October 1 to 31.",
+    "recurrence": "Every October since 2014.",
+    "source": "https://hacktoberfest.com/llms.txt",
+    "checked": "2026-12-25",
+    "banner": true
+  },
+  {
+    "id": "igalia-coding-experience",
+    "name": "Igalia Coding Experience",
+    "edition": "2027",
+    "url": "https://www.igalia.com/coding-experience/",
+    "organiser": "Igalia",
+    "kind": "internship",
+    "summary": "A paid program to spend a few months on Igalia's open source projects, working with its engineers.",
+    "paid": true,
+    "stipend": "A paid grant. The 2025 round paid EUR 7,000 for about 450 hours; the 2026 amount isn't published.",
+    "who": "People learning computer science, IT or free software, at university or on their own. The 2025 round also welcomed career changers and allowed remote work from anywhere.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "About 450 hours: three months full time or six months part time.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Applications",
+        "type": "apply",
+        "start": "2027-02-22",
+        "end": "2027-04-02",
+        "status": "expected"
+      },
+      {
+        "label": "Work period",
+        "type": "info",
+        "start": "2027-06-01",
+        "end": "2027-12-31",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "The 2027 round isn't announced yet. These follow 2026, when applications ran February 23 to April 3, people were picked in mid-May, and work started from June and finished by the end of the year.",
+    "recurrence": "Every year, with one application window from late February to early April.",
+    "source": "https://web.archive.org/web/20260307123024/https://www.igalia.com/coding-experience/",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "kwoc",
+    "name": "Kharagpur Winter of Code",
+    "short": "KWoC",
+    "edition": "2026",
+    "url": "https://kwoc.kossiitkgp.org/",
+    "organiser": "Kharagpur Open Source Society, IIT Kharagpur",
+    "kind": "mentorship",
+    "summary": "A five-week winter program from IIT Kharagpur's open source society for students new to open source.",
+    "paid": false,
+    "stipend": "",
+    "who": "Students from any college, not only IIT Kharagpur. Beginners are welcome and there's no selection: signing up gets you in.",
+    "open_to": [
+      "students"
+    ],
+    "remote": true,
+    "effort": "About five weeks, one to two hours a day.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Coding period",
+        "type": "event",
+        "start": "2026-12-10",
+        "end": "2027-01-15",
+        "status": "confirmed"
+      },
+      {
+        "label": "Mid evaluations",
+        "type": "info",
+        "start": "2026-12-31",
+        "status": "confirmed"
+      },
+      {
+        "label": "Reports due",
+        "type": "info",
+        "start": "2027-01-20",
+        "status": "confirmed"
+      },
+      {
+        "label": "Results announced",
+        "type": "info",
+        "start": "2027-01-31",
+        "status": "confirmed"
+      }
+    ],
+    "dates_note": "Sign-up opened on December 5, 2026 and was still open on December 25; no closing day is given. To continue you need at least one merged pull request by the mid evaluations on December 31.",
+    "recurrence": "Every winter: sign-up in early December, coding until mid-January.",
+    "source": "https://kwoc.kossiitkgp.org/timeline",
+    "checked": "2026-12-25",
+    "radar_link": "?level=beginner"
+  },
+  {
+    "id": "lfx-mentorship",
+    "name": "LFX Mentorship",
+    "short": "LFX",
+    "edition": "2027",
+    "url": "https://mentorship.linuxfoundation.org/",
+    "organiser": "The Linux Foundation",
+    "kind": "mentorship",
+    "summary": "The Linux Foundation's mentorship platform, used by CNCF, the Linux kernel, RISC-V and other projects.",
+    "paid": true,
+    "stipend": "USD 1,000 to 6,600 on paid programs, by the country you live in (India: 1,300). Some programs are unpaid.",
+    "who": "Anyone 18 or older who may legally work where they live. You can complete one LFX mentorship in total.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "Usually 12 weeks. CNCF terms are full time.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "CNCF term 1 applications",
+        "type": "apply",
+        "start": "2027-02-03",
+        "end": "2027-02-16",
+        "status": "confirmed"
+      },
+      {
+        "label": "CNCF term 1",
+        "type": "info",
+        "start": "2027-03-08",
+        "end": "2027-05-28",
+        "status": "confirmed"
+      },
+      {
+        "label": "CNCF term 2 applications",
+        "type": "apply",
+        "start": "2027-05-04",
+        "end": "2027-05-18",
+        "status": "expected"
+      },
+      {
+        "label": "CNCF term 3 applications",
+        "type": "apply",
+        "start": "2027-08-02",
+        "end": "2027-08-17",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "Each project on LFX sets its own dates; these are CNCF's, the largest group. CNCF has published term 1, and terms 2 and 3 follow 2026 a year later. RISC-V's spring programs, for example, take applications from January 8 to February 7, 2027.",
+    "recurrence": "Three terms a year, starting around March, June and September. Applications open about a month before each term.",
+    "source": "https://github.com/cncf/mentoring/blob/main/programs/lfx-mentorship/2027/01-Mar-May/README.md",
+    "checked": "2026-12-25",
+    "radar_link": "?level=beginner",
+    "banner": true
+  },
+  {
+    "id": "lkmp",
+    "name": "Linux Kernel Mentorship Program",
+    "short": "LKMP",
+    "edition": "2027",
+    "url": "https://wiki.linuxfoundation.org/lkmp",
+    "organiser": "The Linux Foundation",
+    "kind": "mentorship",
+    "summary": "Six months of mentoring on getting your first patches into the upstream Linux kernel.",
+    "paid": false,
+    "stipend": "",
+    "who": "Students and developers 18 or older. You apply through LFX after finishing the free LFD103 kernel course, and people from underrepresented groups are encouraged to apply.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "24 weeks. To graduate you need at least five patches accepted upstream.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Spring applications open",
+        "type": "opens",
+        "start": "2027-01-11",
+        "status": "expected"
+      },
+      {
+        "label": "Spring session",
+        "type": "info",
+        "start": "2027-03-15",
+        "end": "2027-08-15",
+        "status": "expected"
+      },
+      {
+        "label": "Summer applications open",
+        "type": "opens",
+        "start": "2027-04-12",
+        "status": "expected"
+      },
+      {
+        "label": "Summer session",
+        "type": "info",
+        "start": "2027-06-14",
+        "end": "2027-11-14",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "The 2027 sessions aren't on LFX yet, so these follow 2026 a year later (applications opened January 12 and April 13, 2026). No closing day is published, so only the day applications open is listed.",
+    "recurrence": "Two sessions a year: spring, with applications from mid-January, and summer, with applications from mid-April.",
+    "source": "https://wiki.linuxfoundation.org/lkmp",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "mlh-fellowship",
+    "name": "MLH Fellowship",
+    "url": "https://fellowship.mlh.com/",
+    "organiser": "Major League Hacking (MLH)",
+    "kind": "fellowship",
+    "summary": "A 12-week remote fellowship where small teams of fellows work on partner projects, including open source.",
+    "paid": true,
+    "stipend": "Some tracks pay an educational stipend, others give university credit. Amounts aren't published.",
+    "who": "People 18 or older who code in at least one language, can give 20 hours a week and have joined an MLH hackathon or Global Hack Week, and don't live in a country under US embargo. MLH says it doesn't expect to have projects right now for fellows living in Afghanistan, Australia, Bangladesh, Bhutan, Cambodia, China, India, Indonesia, Japan, Kazakhstan, Korea, Kyrgyzstan, Laos, Malaysia, Micronesia and the Pacific Islands, Mongolia, Myanmar, Nepal, New Zealand, Pakistan, Papua New Guinea, Philippines, Singapore, Sri Lanka, Tajikistan, Thailand, Turkmenistan, Uzbekistan or Vietnam. You can still apply from there, but those applications will likely be closed without review.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "At least 20 hours a week for 12 weeks.",
+    "region": "global",
+    "not_open_in": [
+      "Afghanistan",
+      "Australia",
+      "Bangladesh",
+      "Bhutan",
+      "Cambodia",
+      "China",
+      "India",
+      "Indonesia",
+      "Japan",
+      "Kazakhstan",
+      "Korea",
+      "Kyrgyzstan",
+      "Laos",
+      "Malaysia",
+      "Micronesia and the Pacific Islands",
+      "Mongolia",
+      "Myanmar",
+      "Nepal",
+      "New Zealand",
+      "Pakistan",
+      "Papua New Guinea",
+      "Philippines",
+      "Singapore",
+      "Sri Lanka",
+      "Tajikistan",
+      "Thailand",
+      "Turkmenistan",
+      "Uzbekistan",
+      "Vietnam"
+    ],
+    "dates": [
+      {
+        "label": "Spring 2027 deadline",
+        "type": "apply",
+        "start": "2027-01-04",
+        "status": "confirmed"
+      },
+      {
+        "label": "Spring 2027 batch",
+        "type": "info",
+        "start": "2027-01-25",
+        "end": "2027-04-16",
+        "status": "confirmed"
+      }
+    ],
+    "dates_note": "The application form sets January 4, 2027 as the deadline for applicants from all regions, for the batch that starts January 25. The form calls it Spring 2027 Software Engineering; the Open Source track page lists the same batch, January 25 to April 16.",
+    "recurrence": "Batches start every few months, each with its own deadline.",
+    "source": "https://fellowship.mlh.com/apply",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "nlnet-open-calls",
+    "name": "NLnet open calls",
+    "short": "NLnet",
+    "url": "https://nlnet.nl/funding/",
+    "organiser": "NLnet Foundation",
+    "kind": "funding",
+    "summary": "Grants for open source software, hardware and standards that make the internet more open and secure.",
+    "paid": true,
+    "stipend": "EUR 5,000 to 50,000 for a first project, more for follow-ups. Paid per finished milestone.",
+    "who": "Anyone: individuals, groups, non-profits, universities or companies. The EU-funded calls want a European link, usually most of the team and of the money in countries that can join Horizon Europe.",
+    "open_to": [
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "A milestone plan, usually done within a year. Review takes three to six months.",
+    "region": "Europe",
+    "dates": [
+      {
+        "label": "January call deadline",
+        "type": "apply",
+        "start": "2027-01-03",
+        "status": "confirmed"
+      },
+      {
+        "label": "March call deadline",
+        "type": "apply",
+        "start": "2027-03-03",
+        "status": "confirmed"
+      },
+      {
+        "label": "May call deadline",
+        "type": "apply",
+        "start": "2027-05-03",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "Deadlines are at 12:00 CET. January 3 covers Restack, CodeSupply and the general call; March 3 is the first GeoCommons deadline. May 3 follows NLnet's rule of a deadline on the 3rd of every odd month and isn't announced yet.",
+    "recurrence": "Calls run back to back, with a deadline on the 3rd of every odd month.",
+    "source": "https://nlnet.nl/funding/",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "ospp",
+    "name": "Open Source Promotion Plan",
+    "short": "OSPP",
+    "url": "https://summer.ospp.ac.cn/",
+    "organiser": "Institute of Software, Chinese Academy of Sciences (ISCAS)",
+    "kind": "mentorship",
+    "summary": "A paid, year-round program from ISCAS in China: apply to a listed project and finish it with a mentor.",
+    "paid": true,
+    "stipend": "Paid when you finish, by project level: RMB 3,500 or 5,000 in the Classic Track, RMB 6,000 to 10,000 in the Pioneer Program, before tax.",
+    "who": "University students anywhere, 18 or older, who stay enrolled for the whole project. Many projects are in Chinese only.",
+    "open_to": [
+      "students"
+    ],
+    "remote": true,
+    "effort": "Set by each project. The 2026 summer projects took about three months.",
+    "region": "global",
+    "rolling": true,
+    "dates": [],
+    "dates_note": "No fixed dates: since 2026, projects are published all year and you apply while one is open (one project per student). The 2026 summer round took applications from May 12 to June 22.",
+    "recurrence": "All year since 2026. Earlier editions had one summer round.",
+    "source": "https://docs2026-en.summer.ospp.ac.cn/archives/student-guide",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "otf-internet-freedom-fund",
+    "name": "Internet Freedom Fund",
+    "short": "OTF",
+    "url": "https://www.opentech.fund/funds/internet-freedom-fund/",
+    "organiser": "Open Technology Fund",
+    "kind": "funding",
+    "summary": "Funds tools and research that help people get around censorship and surveillance. Open source preferred.",
+    "paid": true,
+    "stipend": "USD 10,000 to 900,000 for up to two years. Most requests are USD 50,000 to 200,000.",
+    "who": "People 18 or older or organisations of any nationality, except in countries under US sanctions. First-time applicants get priority.",
+    "open_to": [
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "A contract, paid as the agreed deliverables are done.",
+    "region": "global",
+    "rolling": true,
+    "dates": [],
+    "recurrence": "Send a short concept note any time. Expect an answer in six to eight weeks.",
+    "source": "https://www.opentech.fund/funds/internet-freedom-fund/",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "outreachy",
+    "name": "Outreachy",
+    "edition": "2027",
+    "url": "https://www.outreachy.org/",
+    "organiser": "Software Freedom Conservancy",
+    "kind": "internship",
+    "summary": "Paid, remote open source internships for people underrepresented in tech, starting in May and December.",
+    "paid": true,
+    "stipend": "USD 7,000 for the internship, paid in two parts.",
+    "who": "People 18 or older who face under-representation, bias or discrimination in tech where they live, and haven't been an Outreachy or GSoC intern. Students in India can only apply for the May cohort.",
+    "open_to": [
+      "students",
+      "underrepresented"
+    ],
+    "remote": true,
+    "effort": "30 hours a week for about three months.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "May cohort initial applications",
+        "type": "apply",
+        "start": "2027-02-05",
+        "end": "2027-02-12",
+        "status": "expected"
+      },
+      {
+        "label": "May cohort contribution period",
+        "type": "info",
+        "start": "2027-03-19",
+        "end": "2027-04-14",
+        "status": "expected"
+      },
+      {
+        "label": "May cohort internship",
+        "type": "info",
+        "start": "2027-05-17",
+        "end": "2027-08-16",
+        "status": "expected"
+      },
+      {
+        "label": "December cohort initial applications",
+        "type": "apply",
+        "start": "2027-08-23",
+        "end": "2027-08-30",
+        "status": "expected"
+      },
+      {
+        "label": "December cohort contribution period",
+        "type": "info",
+        "start": "2027-10-11",
+        "end": "2027-11-08",
+        "status": "expected"
+      },
+      {
+        "label": "December cohort internship",
+        "type": "info",
+        "start": "2027-12-06",
+        "end": "2028-03-06",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "Outreachy hasn't posted 2027 dates yet, so these follow the 2026 rounds a year later (initial applications were February 6 to 13 and August 24 to 31, 2026). Deadlines are at 4pm UTC. Only people whose initial application is approved go on to the contribution period.",
+    "recurrence": "Twice a year: initial applications in February and August, internships from May and December.",
+    "source": "https://www.outreachy.org/docs/applicant/",
+    "checked": "2026-12-25",
+    "radar_link": "first-pr/",
+    "banner": true
+  },
+  {
+    "id": "prototype-fund",
+    "name": "Prototype Fund",
+    "url": "https://www.prototypefund.de/en/",
+    "organiser": "Open Knowledge Foundation Germany",
+    "kind": "funding",
+    "summary": "Six months of pay for individuals and small teams in Germany to build open source software.",
+    "paid": true,
+    "stipend": "Up to EUR 47,500 per person or 95,000 per team for six months, more if picked for the second stage.",
+    "who": "People 18 or older who live and pay tax in Germany, alone or in teams of up to four. Companies can't apply. A separate track is for people 25 or younger, students and IT apprentices.",
+    "open_to": [
+      "everyone",
+      "students"
+    ],
+    "remote": true,
+    "effort": "Full time for six months, June to November, plus an optional four-month second stage.",
+    "region": "Germany",
+    "dates": [
+      {
+        "label": "Applications for round 4",
+        "type": "apply",
+        "start": "2027-10-01",
+        "end": "2027-11-30",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "The site says round 4 applications open on October 1, 2027. The November 30 close follows its usual October to November window; the exact closing day isn't published yet.",
+    "recurrence": "One window a year, October to November. Funding starts the next June.",
+    "source": "https://www.prototypefund.de/en/application",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "season-of-kde",
+    "name": "Season of KDE",
+    "short": "SoK",
+    "edition": "2027",
+    "url": "https://mentorship.kde.org/sok/",
+    "organiser": "KDE",
+    "kind": "mentorship",
+    "summary": "KDE's mentored winter program, for code and for docs, translation, design or web work.",
+    "paid": false,
+    "stipend": "",
+    "who": "Anyone, not only students. You post a proposal on KDE's GitLab, ideally after agreeing on it with a mentor.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "About eight weeks, late January to March.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Contributor applications",
+        "type": "apply",
+        "start": "2026-12-15",
+        "end": "2027-01-14",
+        "status": "confirmed"
+      },
+      {
+        "label": "Accepted projects announced",
+        "type": "info",
+        "start": "2027-01-21",
+        "status": "confirmed"
+      },
+      {
+        "label": "Work period",
+        "type": "info",
+        "start": "2027-01-23",
+        "end": "2027-03-20",
+        "status": "confirmed"
+      },
+      {
+        "label": "Results announced",
+        "type": "info",
+        "start": "2027-03-27",
+        "status": "confirmed"
+      }
+    ],
+    "recurrence": "Every year: applications in December, work from late January to March.",
+    "source": "https://mentorship.kde.org/sok/",
+    "checked": "2026-12-25",
+    "radar_link": "first-pr/",
+    "banner": true
+  },
+  {
+    "id": "sovereign-tech-fund",
+    "name": "Sovereign Tech Fund",
+    "short": "STF",
+    "url": "https://www.sovereign.tech/programs/fund",
+    "organiser": "Sovereign Tech Agency",
+    "kind": "funding",
+    "summary": "Paid contracts to maintain and improve open source components that a lot of other software depends on.",
+    "paid": true,
+    "stipend": "Contracts above EUR 50,000, with no published maximum, paid against invoices.",
+    "who": "Maintainers, communities or organisations anywhere, for an established open source component that other software depends on. New projects and prototypes don't qualify.",
+    "open_to": [
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "Agreed milestones under a contract. Expect about six months from first contact to start.",
+    "region": "global",
+    "rolling": true,
+    "dates": [],
+    "recurrence": "No rounds or deadlines: send an expression of interest any time.",
+    "source": "https://www.sovereign.tech/programs/fund",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "sovereign-tech-resilience",
+    "name": "Sovereign Tech Resilience",
+    "url": "https://www.sovereign.tech/programs/resilience",
+    "organiser": "Sovereign Tech Agency",
+    "kind": "funding",
+    "summary": "Free security audits, tech-debt and supply-chain work, plus fix bounties, for critical open source.",
+    "paid": false,
+    "stipend": "No cash grant. The agency pays partner firms to do the work, and maintainers can earn fix bounties through its bug bounty program.",
+    "who": "Widely used, under-resourced open source projects that other software is built on. The supported code must be openly licensed.",
+    "open_to": [
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "Partner firms do the work, scoped together with the maintainers.",
+    "region": "global",
+    "rolling": true,
+    "dates": [],
+    "recurrence": "Applications are reviewed as they come in.",
+    "source": "https://www.sovereign.tech/programs/resilience",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "summer-of-bitcoin",
+    "name": "Summer of Bitcoin",
+    "edition": "2027",
+    "url": "https://www.summerofbitcoin.org/",
+    "organiser": "Summer of Bitcoin",
+    "kind": "internship",
+    "summary": "A summer internship for students on Bitcoin open source projects, paid in bitcoin.",
+    "paid": true,
+    "stipend": "USD 3,000 to 6,600, paid in bitcoin, by the country you live in (India: 3,000).",
+    "who": "University or high school students with solid coding or design skills who can work full time over the summer.",
+    "open_to": [
+      "students"
+    ],
+    "remote": true,
+    "effort": "A four-week challenge round, then about 12 weeks full time.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Student applications",
+        "type": "apply",
+        "start": "2027-01-31",
+        "end": "2027-02-14",
+        "status": "expected"
+      },
+      {
+        "label": "Challenge round",
+        "type": "info",
+        "start": "2027-02-15",
+        "end": "2027-03-19",
+        "status": "expected"
+      },
+      {
+        "label": "Proposal round",
+        "type": "info",
+        "start": "2027-03-31",
+        "end": "2027-04-24",
+        "status": "expected"
+      },
+      {
+        "label": "Accepted students announced",
+        "type": "info",
+        "start": "2027-05-03",
+        "status": "expected"
+      },
+      {
+        "label": "Project period",
+        "type": "info",
+        "start": "2027-05-17",
+        "end": "2027-08-15",
+        "status": "expected"
+      }
+    ],
+    "dates_note": "The site still shows 2026, so these follow the 2026 timeline a year later (applications were February 1 to 15, 2026, until 23:59 UTC).",
+    "recurrence": "Every year since 2021: applications in early February, projects from May to August.",
+    "source": "https://www.summerofbitcoin.org/how-it-works",
+    "checked": "2026-12-25"
+  },
+  {
+    "id": "swoc",
+    "name": "Social Winter of Code",
+    "short": "SWoC",
+    "edition": "Season 7",
+    "url": "https://www.swoc.in/",
+    "organiser": "Social Winter of Code team",
+    "kind": "mentorship",
+    "summary": "A winter open source season: merged pull requests earn leaderboard points, and two merges earn a certificate.",
+    "paid": false,
+    "stipend": "",
+    "who": "Anyone: students, working developers and first-time contributors. No experience needed.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "January 1 to March 30, 2027. Two merged pull requests earn the certificate.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Contributor registrations",
+        "type": "apply",
+        "start": "2026-08-20",
+        "end": "2026-12-31",
+        "status": "confirmed"
+      },
+      {
+        "label": "Coding period",
+        "type": "info",
+        "start": "2027-01-01",
+        "end": "2027-03-30",
+        "status": "confirmed"
+      },
+      {
+        "label": "Leaderboard opens",
+        "type": "info",
+        "start": "2027-01-05",
+        "status": "confirmed"
+      }
+    ],
+    "recurrence": "Every winter: registrations from late August to December 31, coding from January to March.",
+    "source": "https://www.swoc.in/",
+    "checked": "2026-12-25",
+    "radar_link": "?level=beginner"
+  }
+]

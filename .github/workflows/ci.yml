@@ -44,7 +44,7 @@ jobs:
           ruff check scripts
           ruff format --check scripts
       - name: Website script syntax
-        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js && node --check site/assets/for-you.js && node --check site/assets/history.js
+        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js && node --check site/assets/for-you.js && node --check site/assets/history.js && node --check site/assets/programs.js
       - name: Website pick tests
         run: node --test scripts/site_pick.test.mjs
       - name: For you matching tests
@@ -127,6 +127,8 @@ jobs:
         run: node --test scripts/site_badge.test.mjs
       - name: Claim command tests
         run: node --test scripts/claims_command.test.mjs
+      - name: Programs page and season banner tests
+        run: node --test scripts/site_programs.test.mjs
       - name: Relative date formatting test
         run: node --test scripts/site_days_ago.test.mjs
       - name: Topic title fallback test

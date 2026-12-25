@@ -1,0 +1,91 @@
+{
+  "_comment": "Shared by scripts/test_programs.py and scripts/site_programs.test.mjs, so radar.py and site/assets/programs.js follow the same date rules.",
+  "dates": [
+    {"entry": {"label": "Contributor applications", "type": "apply", "start": "2027-03-15", "end": "2027-03-30", "status": "confirmed"}, "cases": [
+      {"today": "2026-06-01", "state": "before", "countdown": "Opens in 9 months", "tone": "", "sentence": "Contributor applications open in 9 months"},
+      {"today": "2026-12-25", "state": "before", "countdown": "Opens in 11 weeks", "tone": "", "sentence": "Contributor applications open in 11 weeks"},
+      {"today": "2027-03-01", "state": "before", "countdown": "Opens in 14 days", "tone": "", "sentence": "Contributor applications open in 14 days"},
+      {"today": "2027-03-14", "state": "before", "countdown": "Opens tomorrow", "tone": "", "sentence": "Contributor applications open tomorrow"},
+      {"today": "2027-03-15", "state": "open", "countdown": "Closes in 15 days", "tone": "good", "sentence": "Contributor applications close in 15 days"},
+      {"today": "2027-03-22", "state": "open", "countdown": "Closes in 8 days", "tone": "good", "sentence": "Contributor applications close in 8 days"},
+      {"today": "2027-03-23", "state": "open", "countdown": "Closes in 7 days", "tone": "warn", "sentence": "Contributor applications close in 7 days"},
+      {"today": "2027-03-29", "state": "open", "countdown": "Closes tomorrow", "tone": "warn", "sentence": "Contributor applications close tomorrow"},
+      {"today": "2027-03-30", "state": "open", "countdown": "Closes today", "tone": "warn", "sentence": "Contributor applications close today"},
+      {"today": "2027-03-31", "state": "after", "countdown": "Closed", "tone": "", "sentence": "Contributor applications closed"}
+    ]},
+    {"entry": {"label": "Call deadline", "type": "apply", "start": "2027-02-01", "status": "confirmed"}, "cases": [
+      {"today": "2027-01-20", "state": "open", "countdown": "Due in 12 days", "tone": "good", "sentence": "Call deadline in 12 days"},
+      {"today": "2027-01-28", "state": "open", "countdown": "Due in 4 days", "tone": "warn", "sentence": "Call deadline in 4 days"},
+      {"today": "2027-02-01", "state": "open", "countdown": "Due today", "tone": "warn", "sentence": "Call deadline today"},
+      {"today": "2027-02-02", "state": "after", "countdown": "Closed", "tone": "", "sentence": "Call deadline: passed"}
+    ]},
+    {"entry": {"label": "Event", "type": "event", "start": "2027-10-01", "end": "2027-10-31", "status": "expected"}, "cases": [
+      {"today": "2027-09-25", "state": "before", "countdown": "Starts in 6 days", "tone": "", "sentence": "Event starts in 6 days"},
+      {"today": "2027-10-01", "state": "open", "countdown": "Ends in 30 days", "tone": "good", "sentence": "Event ends in 30 days"},
+      {"today": "2027-10-28", "state": "open", "countdown": "Ends in 3 days", "tone": "warn", "sentence": "Event ends in 3 days"},
+      {"today": "2027-11-01", "state": "after", "countdown": "Ended", "tone": "", "sentence": "Event ended"}
+    ]},
+    {"entry": {"label": "Accepted organizations announced", "type": "info", "start": "2027-02-18", "status": "confirmed"}, "cases": [
+      {"today": "2027-02-01", "state": "before", "countdown": "In 17 days", "tone": "", "sentence": "Accepted organizations announced in 17 days"},
+      {"today": "2027-02-17", "state": "before", "countdown": "Tomorrow", "tone": "", "sentence": "Accepted organizations announced tomorrow"},
+      {"today": "2027-02-18", "state": "open", "countdown": "Today", "tone": "", "sentence": "Accepted organizations announced today"},
+      {"today": "2027-02-19", "state": "after", "countdown": "Passed", "tone": "", "sentence": "Accepted organizations announced: passed"}
+    ]},
+    {"entry": {"label": "Spring applications open", "type": "opens", "start": "2027-01-11", "until": "2027-03-14", "status": "expected"}, "cases": [
+      {"today": "2026-12-25", "state": "before", "countdown": "In 17 days", "tone": "", "sentence": "Spring applications open in 17 days"},
+      {"today": "2027-01-10", "state": "before", "countdown": "Tomorrow", "tone": "", "sentence": "Spring applications open tomorrow"},
+      {"today": "2027-01-11", "state": "open", "countdown": "Open now", "tone": "good", "sentence": "Spring applications open now"},
+      {"today": "2027-03-14", "state": "open", "countdown": "Open now", "tone": "good", "sentence": "Spring applications open now"},
+      {"today": "2027-03-15", "state": "after", "countdown": "Passed", "tone": "", "sentence": "Spring applications open: passed"}
+    ]},
+    {"entry": {"label": "Applications open", "type": "opens", "start": "2027-03-23", "status": "expected"}, "cases": [
+      {"today": "2027-03-22", "state": "before", "countdown": "Tomorrow", "tone": "", "sentence": "Applications open tomorrow"},
+      {"today": "2027-09-01", "state": "open", "countdown": "Open now", "tone": "good", "sentence": "Applications open now"}
+    ]},
+    {"entry": {"label": "Coding period", "type": "info", "start": "2027-05-24", "end": "2027-08-23", "status": "confirmed"}, "cases": [
+      {"today": "2027-05-01", "state": "before", "countdown": "Starts in 23 days", "tone": "", "sentence": "Coding period starts in 23 days"},
+      {"today": "2027-06-01", "state": "open", "countdown": "Ends in 11 weeks", "tone": "", "sentence": "Coding period ends in 11 weeks"},
+      {"today": "2027-08-24", "state": "after", "countdown": "Ended", "tone": "", "sentence": "Coding period ended"}
+    ]}
+  ],
+  "programs": [
+    {"id": "summer", "name": "Summer Code", "kind": "mentorship", "banner": true, "radar_link": "beginner/gsoc/", "paid": true, "open_to": ["students"], "region": "global", "checked": "2026-12-25", "dates": [
+      {"label": "Organization applications", "type": "info", "start": "2027-01-18", "end": "2027-02-02", "status": "confirmed"},
+      {"label": "Accepted organizations announced", "type": "info", "start": "2027-02-18", "status": "confirmed"},
+      {"label": "Contributor applications", "type": "apply", "start": "2027-03-15", "end": "2027-03-30", "status": "confirmed"},
+      {"label": "Coding period", "type": "info", "start": "2027-05-24", "end": "2027-08-23", "status": "confirmed"}
+    ]},
+    {"id": "october", "name": "October Fest", "kind": "event", "banner": true, "radar_link": "?level=beginner", "paid": false, "open_to": ["students", "everyone"], "region": "global", "checked": "2026-12-25", "dates": [
+      {"label": "Event", "type": "event", "start": "2027-10-01", "end": "2027-10-31", "status": "expected"}
+    ]},
+    {"id": "intern", "name": "Inclusive Internships", "kind": "internship", "banner": true, "paid": true, "open_to": ["students", "underrepresented"], "region": "global", "checked": "2026-12-25", "dates": [
+      {"label": "Initial applications", "type": "apply", "start": "2027-01-15", "end": "2027-02-05", "status": "confirmed"},
+      {"label": "Internship", "type": "info", "start": "2027-05-24", "end": "2027-08-23", "status": "expected"}
+    ]},
+    {"id": "anytime", "name": "Anytime Mentoring", "kind": "mentorship", "rolling": true, "paid": false, "open_to": ["everyone"], "region": "India", "checked": "2026-12-25", "dates": []},
+    {"id": "grants", "name": "Grants Fund", "kind": "funding", "paid": true, "open_to": ["everyone"], "region": "global", "checked": "2026-12-25", "dates": [
+      {"label": "Call deadline", "type": "apply", "start": "2027-02-01", "status": "confirmed"},
+      {"label": "Next call deadline", "type": "apply", "start": "2027-04-01", "status": "expected"}
+    ]},
+    {"id": "gone", "name": "Gone Program", "kind": "mentorship", "paid": false, "open_to": ["students"], "region": "China", "checked": "2026-06-01", "dates": [
+      {"label": "Applications", "type": "apply", "start": "2026-03-01", "end": "2026-03-10", "status": "confirmed"}
+    ]}
+  ],
+  "sections": [
+    {"today": "2026-12-24", "open": ["anytime"], "soon": ["intern"], "later": ["summer", "october"], "funding": ["grants"], "closed": ["gone"], "later_heading": "Later in 2027"},
+    {"today": "2026-12-25", "open": ["anytime"], "soon": ["intern"], "later": ["summer", "october"], "funding": ["grants"], "closed": ["gone"], "later_heading": "Later in 2027"},
+    {"today": "2027-01-20", "open": ["intern", "anytime"], "soon": ["summer"], "later": ["october"], "funding": ["grants"], "closed": ["gone"], "later_heading": "Later in 2027"},
+    {"today": "2027-03-20", "open": ["summer", "anytime"], "soon": [], "later": ["october"], "funding": ["grants"], "closed": ["intern", "gone"], "later_heading": "Later in 2027"},
+    {"today": "2027-09-15", "open": ["anytime"], "soon": ["october"], "later": [], "funding": ["grants"], "closed": ["gone", "intern", "summer"], "later_heading": "Later"},
+    {"today": "2027-10-05", "open": ["october", "anytime"], "soon": [], "later": [], "funding": ["grants"], "closed": ["gone", "intern", "summer"], "later_heading": "Later"}
+  ],
+  "banner": [
+    {"today": "2026-12-24", "pick": null},
+    {"today": "2026-12-25", "pick": {"id": "intern", "label": "Initial applications", "state": "before", "days": 21}},
+    {"today": "2027-01-20", "pick": {"id": "intern", "label": "Initial applications", "state": "open", "days": 16}},
+    {"today": "2027-03-20", "pick": {"id": "summer", "label": "Contributor applications", "state": "open", "days": 10}},
+    {"today": "2027-04-15", "pick": null},
+    {"today": "2027-09-15", "pick": null, "why": "October Fest's dates are expected, and the banner has no room to say so"},
+    {"today": "2027-10-05", "pick": null}
+  ]
+}
