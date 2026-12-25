@@ -22,7 +22,7 @@ Create a short launch-style brag video for Open Source Radar.
   - 258 issues in 82 projects match.
   - Beginner label
   - Refreshed every 12 hours.
-  - tanbirramim.github.io/open-source-radar
+  - radar.tanbirramim.com
 
 ## Creative Direction
 - Tone preset: polished

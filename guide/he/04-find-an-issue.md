@@ -4,7 +4,7 @@ good first issue טוב הוא קטן, מתואר בבירור, ניתן לשח�
 
 ## איפה לחפש
 
-- **[אינדקס ה-issues](../../issues/README.md) של המאגר הזה** ו[האתר](https://tanbirramim.github.io/open-source-radar/): issues פתוחים המסומנים למתחילים, שכבר סוננו כך שלא יכללו כאלה עם assignee או pull request פתוח מקושר.
+- **[אינדקס ה-issues](../../issues/README.md) של המאגר הזה** ו[האתר](https://radar.tanbirramim.com/): issues פתוחים המסומנים למתחילים, שכבר סוננו כך שלא יכללו כאלה עם assignee או pull request פתוח מקושר.
 - **מערכת ה-issues של הפרויקט עצמו**, מסוננת לפי תוויות המתחילים שלו.
 - **חיפוש ב-GitHub**, לדוגמה:
 

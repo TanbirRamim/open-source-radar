@@ -19,7 +19,7 @@ What is on the radar right now:
 
 It is MIT licensed and the whole pipeline is a single stdlib-only Python script, so you can read exactly how issues are selected.
 
-Try it: tanbirramim.github.io/open-source-radar
+Try it: radar.tanbirramim.com
 Repo: github.com/TanbirRamim/open-source-radar
 
 If you maintain a project that welcomes newcomers, open an issue on the repo and I will add it.
@@ -32,7 +32,7 @@ Most "good first issue" lists are stale. Half are already taken.
 
 Open Source Radar lists issues you can start today: open, unassigned, no linked PR, from projects active in the last 2 months. Refreshed every 12 hours. AI/CLA/DCO rules shown up front.
 
-Free and MIT: tanbirramim.github.io/open-source-radar
+Free and MIT: radar.tanbirramim.com
 
 ## Reddit (r/opensource, r/learnprogramming, r/github)
 
@@ -45,14 +45,14 @@ Open Source Radar checks all of that up front. Every issue listed is open, has n
 
 Right now: 3,571 issues, 1,389 with a beginner label, 1,208 projects.
 
-Site: https://tanbirramim.github.io/open-source-radar/
+Site: https://radar.tanbirramim.com/
 Source (MIT, stdlib-only Python): https://github.com/TanbirRamim/open-source-radar
 
 Happy to take suggestions for projects to add or things the guide is missing.
 
 ## Discord / Slack
 
-Open Source Radar is live: open, unclaimed, beginner-friendly issues from active projects, refreshed every 12 hours, with AI/CLA/DCO rules shown before you start. Free and MIT. https://tanbirramim.github.io/open-source-radar/
+Open Source Radar is live: open, unclaimed, beginner-friendly issues from active projects, refreshed every 12 hours, with AI/CLA/DCO rules shown before you start. Free and MIT. https://radar.tanbirramim.com/
 
 ## Hacker News (Show HN)
 

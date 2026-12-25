@@ -4,7 +4,7 @@ Issue pertama yang baik adalah Issue yang kecil, dijelaskan dengan jelas, dapat 
 
 ## Di Mana Harus Mencari?
 
-- **[Daftar Issue](../../issues/README.md) repositori ini** and [website](https://tanbirramim.github.io/open-source-radar/): issue yang diberi label “newcomer” dan masih terbuka, ang telah difilter untuk mengecualikan issue yang sudah memiliki penanggung jawab (assignee) atau pull request terbuka yang tertaut (linked open pull request).
+- **[Daftar Issue](../../issues/README.md) repositori ini** and [website](https://radar.tanbirramim.com/): issue yang diberi label “newcomer” dan masih terbuka, ang telah difilter untuk mengecualikan issue yang sudah memiliki penanggung jawab (assignee) atau pull request terbuka yang tertaut (linked open pull request).
 - **Issue tracker milik proyek**, yang telah difilter berdasarkan label “newcomer”.
 - **Pencarian GitHub**, misalnya:
 

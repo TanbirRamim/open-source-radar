@@ -32,6 +32,7 @@ jobs:
       - name: Version asset links
         run: find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9]+\.(js|css))\"#\1?v=${GITHUB_SHA::8}\"#g" {} +
       - uses: actions/configure-pages@v6
+        id: pages
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
@@ -44,10 +45,13 @@ jobs:
         run: sleep 30
       - if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
-      # Fail loudly if the live page isn't the build we just shipped.
+      # Fail loudly if the live page isn't the build we just shipped. The address comes from the Pages
+      # settings, so this checks the custom domain once it's set (and the github.io one before that).
       - name: Smoke check the live site
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
         run: |
-          url="https://tanbirramim.github.io/open-source-radar/"
+          url="${SITE%/}/"
           for i in 1 2 3 4 5 6 7 8 9 10; do
             if curl -fsSL "$url?nocache=$GITHUB_RUN_ID-$i" | grep -q "?v=${GITHUB_SHA::8}"; then
               echo "live site serves ${GITHUB_SHA::8}"; exit 0

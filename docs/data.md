@@ -3,10 +3,12 @@
 Everything behind the website is published as one JSON file that anyone can use in their own tools, bots, newsletters or dashboards:
 
 ```text
-https://tanbirramim.github.io/open-source-radar/data/issues.json
+https://radar.tanbirramim.com/data/issues.json
 ```
 
 It is refreshed twice a day. The same data, without the website extras, is committed at [`data/issues.json`](../data/issues.json). Please cache it rather than downloading it on every request, and link back to this project when you publish something built on it.
+
+The site used to live at `tanbirramim.github.io/open-source-radar`. Old links redirect here with a 301, but `curl` without `-L` doesn't follow redirects, so point scripts at the new address.
 
 ## Shape
 
@@ -136,7 +138,7 @@ Each listed project also gets a README badge at `badges/<owner>/<name>.svg` (low
 ## Example: five newest beginner issues in Go
 
 ```bash
-curl -s https://tanbirramim.github.io/open-source-radar/data/issues.json \
+curl -s https://radar.tanbirramim.com/data/issues.json \
   | jq -r '.repositories as $r | [.issues[] | select(.level == "beginner" and $r[.repo].language == "Go")]
            | sort_by(.created) | reverse | .[:5][] | "\(.title)\n  \(.url)"'
 ```
@@ -147,13 +149,13 @@ A snapshot of this data is also published as a dataset on Hugging Face: [TanbirR
 
 Every language and topic has an RSS feed of beginner issues, so you can follow new ones in any feed reader.
 
-- Feed index: https://tanbirramim.github.io/open-source-radar/feeds/
-- One language: `https://tanbirramim.github.io/open-source-radar/feeds/<slug>.xml`, for example [python.xml](https://tanbirramim.github.io/open-source-radar/feeds/python.xml). The slugs are in `language_slugs` in `issues.json` (`cpp`, `csharp`, `go`, ...).
-- One topic: `https://tanbirramim.github.io/open-source-radar/feeds/topics/<slug>.xml`, for example [ai-ml.xml](https://tanbirramim.github.io/open-source-radar/feeds/topics/ai-ml.xml). The slugs are in `topic_feed_slugs`.
+- Feed index: https://radar.tanbirramim.com/feeds/
+- One language: `https://radar.tanbirramim.com/feeds/<slug>.xml`, for example [python.xml](https://radar.tanbirramim.com/feeds/python.xml). The slugs are in `language_slugs` in `issues.json` (`cpp`, `csharp`, `go`, ...).
+- One topic: `https://radar.tanbirramim.com/feeds/topics/<slug>.xml`, for example [ai-ml.xml](https://radar.tanbirramim.com/feeds/topics/ai-ml.xml). The slugs are in `topic_feed_slugs`.
 
 ## llms.txt
 
-[llms.txt](https://tanbirramim.github.io/open-source-radar/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
+[llms.txt](https://radar.tanbirramim.com/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
 
 ## Python example
 
@@ -163,7 +165,7 @@ Standard library only. It downloads `issues.json`, looks up each issue's reposit
 import json
 import urllib.request
 
-DATA_URL = "https://tanbirramim.github.io/open-source-radar/data/issues.json"
+DATA_URL = "https://radar.tanbirramim.com/data/issues.json"
 LANGUAGE = "Python"
 
 with urllib.request.urlopen(DATA_URL, timeout=30) as response:

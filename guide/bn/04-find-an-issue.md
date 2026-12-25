@@ -4,7 +4,7 @@
 
 ## কোথায় খুঁজবেন
 
-- **এই repository-এর [issue index](../../issues/README.md)** এবং [website](https://tanbirramim.github.io/open-source-radar/): নতুনদের জন্য label-যুক্ত open issue, যেখান থেকে assignee থাকা বা linked open pull request থাকা issue-গুলো আগেই বাদ দেওয়া হয়েছে।
+- **এই repository-এর [issue index](../../issues/README.md)** এবং [website](https://radar.tanbirramim.com/): নতুনদের জন্য label-যুক্ত open issue, যেখান থেকে assignee থাকা বা linked open pull request থাকা issue-গুলো আগেই বাদ দেওয়া হয়েছে।
 - **প্রজেক্টের নিজস্ব issue tracker**, নতুনদের জন্য ব্যবহৃত label দিয়ে filter করে।
 - **GitHub search**, উদাহরণস্বরূপ:
 

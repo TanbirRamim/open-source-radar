@@ -1696,7 +1696,7 @@ def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *
         + f"> Updated automatically on **{generated_at[:16].replace('T', ' ')} UTC**. "
         "Every issue listed here was open, unassigned and without an open or merged pull request when it was "
         "collected. Always read the issue and the project's contributing guide before you start.\n>\n"
-        "> Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). "
+        f"> Prefer filters and search? Use the [website]({SITE_URL}). "
         "New here? Start with the [guide](../../guide/README.md).\n\n"
         + (
             "**Legend:** 🟢 beginner label · 🟡 help wanted · 💬 comments · ⚠️ AI restricted · 🤖 disclose AI use · "
@@ -1748,7 +1748,7 @@ def _build_rss_tree(
         channel,
         f"{{{ATOM_NAMESPACE}}}link",
         {
-            "href": f"https://tanbirramim.github.io/open-source-radar/feeds/{feed_url_prefix}{slug}.xml",
+            "href": f"{SITE_URL}feeds/{feed_url_prefix}{slug}.xml",
             "rel": "self",
             "type": "application/rss+xml",
         },
@@ -2043,7 +2043,7 @@ def render(config: dict[str, Any]) -> None:
             continue
         repo_count = len({issue["repo"] for issue in subset})
         beginner = sum(1 for issue in subset if issue["level"] == "beginner")
-        feed_link = f"[RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/{slug}.xml)"
+        feed_link = f"[RSS feed]({SITE_URL}feeds/{slug}.xml)"
         quickstart = quickstart_link(language, slug)
         if quickstart:
             feed_link = f"{quickstart} · {feed_link}"
@@ -2194,7 +2194,12 @@ def render(config: dict[str, Any]) -> None:
     log(f"welcomeness: {scored} of {len(repositories)} projects scored, {badge_count} badges")
 
 
-SITE_URL = "https://tanbirramim.github.io/open-source-radar/"
+# Where the website lives. Every absolute link to it (canonical, Open Graph, JSON-LD, sitemap,
+# robots.txt, feeds, llms.txt, the Markdown pages) is built from this. The static pages in site/,
+# site/assets/badge.js and the docs repeat it, and scripts/test_site_url.py fails if they drift.
+# Links between pages stay relative, so the site also works one folder down, the way GitHub Pages
+# serves a project site (a fork, or this repo before the custom domain).
+SITE_URL = "https://radar.tanbirramim.com/"
 # Size and alt text of assets/og.png, so link previews render the large card
 # straight away on every generated page (the home page has these too).
 OG_IMAGE_META = (
@@ -2444,12 +2449,11 @@ def _write_beginner_page(
     projects = len({issue["repo"] for issue in items})
     url = f"{SITE_URL}{rel}"
     # None when the live site has no filter for this page (GSoC), so we don't link to "these".
-    live = f"{SITE_URL}?{urllib.parse.urlencode(live_params)}" if live_params else None
+    # Relative like every other link between pages, so the site works under a path prefix too.
+    live = f"{up}?{urllib.parse.urlencode(live_params)}" if live_params else None
     docs_count = sum(1 for issue in items if _is_docs_issue(issue))
     docs_live = (
-        f"{SITE_URL}?{urllib.parse.urlencode({**live_params, 'signal': 'docs'})}"
-        if docs_count and live_params
-        else None
+        f"{up}?{urllib.parse.urlencode({**live_params, 'signal': 'docs'})}" if docs_count and live_params else None
     )
     name = html.escape(label)
     issue_word = "issue" if len(items) == 1 else "issues"

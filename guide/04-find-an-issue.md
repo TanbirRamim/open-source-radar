@@ -4,7 +4,7 @@ A good first issue is small, clearly described, reproducible, and not already be
 
 ## Where to look
 
-- **This repository's [issue index](../issues/README.md)** and [website](https://tanbirramim.github.io/open-source-radar/): open newcomer-labeled issues, already filtered to exclude ones with an assignee or a linked open pull request.
+- **This repository's [issue index](../issues/README.md)** and [website](https://radar.tanbirramim.com/): open newcomer-labeled issues, already filtered to exclude ones with an assignee or a linked open pull request.
 - **The project's own issue tracker**, filtered by its newcomer labels.
 - **GitHub search**, for example:
 

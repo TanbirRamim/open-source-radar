@@ -160,7 +160,7 @@ test("first PR page offers user-initiated share links", () => {
   for (const host of ["bsky.app/intent/compose?text=", "mastodonshare.com/?text=", "x.com/intent/post?text=", "linkedin.com/sharing/share-offsite/?url="]) {
     assert.ok(share[0].includes(host), host);
   }
-  assert.ok(share[0].includes(encodeURIComponent("https://tanbirramim.github.io/open-source-radar/")));
+  assert.ok(share[0].includes(encodeURIComponent("https://radar.tanbirramim.com/")));
   assert.doesNotMatch(share[0], /<script|onclick/);
   // Same locales that translate the rest of the page.
   assert.equal([...i18nSrc.matchAll(/"firstPr\.shareLabel": "/g)].length, [...i18nSrc.matchAll(/"firstPr\.title": "/g)].length);

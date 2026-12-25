@@ -207,3 +207,39 @@ test("every locale translates the badge page's sentences, so no page shows two l
     assert.match(table["listed.scoreIntro"], /<a href="\.\.\/welcoming\/">[^<]+<\/a>/, locale);
   }
 });
+
+test("snippets use the public address from SITE_URL in scripts/radar.py", () => {
+  const { SITE, IMAGE } = badgeApi();
+  const siteUrl = read("radar.py").match(/^SITE_URL = "([^"]+)"$/m)[1];
+  assert.equal(SITE, siteUrl);
+  assert.equal(IMAGE, `${siteUrl}assets/listed.svg`);
+});
+
+test("the preview links on the page stay on the address they were opened from", async () => {
+  const elements = {};
+  for (const id of ["badge-repo", "badge-hint", "badge-status", "badge-markdown", "badge-html", "badge-preview", "badge-image"]) {
+    elements[id] = {
+      id, value: "", hidden: false, href: "", src: "", alt: "", textContent: "", style: {},
+      addEventListener() {}, getAttribute(name) { return this[name] || null; }, removeAttribute() {},
+    };
+  }
+  const document = { getElementById: (id) => elements[id] ?? null, querySelectorAll: () => [] };
+  const window = { addEventListener() {} };
+  const fetch = async () => ({ ok: true, json: async () => index });
+  const context = { window, document, location: { search: "?repo=rust-lang/rust" }, URLSearchParams, fetch, setTimeout, clearTimeout };
+  vm.runInNewContext(script, context);
+  // Before projects.json is in, the page shows the plain badge, which links to Radar filtered to the repository.
+  const plain = elements["badge-preview"].href;
+  assert.equal(plain, "../?repo=rust-lang%2Frust");
+  assert.ok(elements["badge-markdown"].value.endsWith(`(${SITE}?repo=rust-lang%2Frust)`));
+  // Once it's in, a listed project gets its own badge, which links to its score on /welcoming/.
+  for (let i = 0; i < 5 && elements["badge-preview"].href === plain; i++) await new Promise((r) => setTimeout(r, 0));
+  const project = elements["badge-preview"].href;
+  assert.equal(project, "../welcoming/?repo=rust-lang%2Frust");
+  assert.ok(elements["badge-markdown"].value.endsWith(`(${SITE}welcoming/?repo=rust-lang%2Frust)`));
+  // From /badge/ the relative links resolve on whichever address serves the site.
+  for (const root of [SITE, "https://octocat.github.io/open-source-radar/"]) {
+    assert.equal(new URL(plain, `${root}badge/`).href, `${root}?repo=rust-lang%2Frust`);
+    assert.equal(new URL(project, `${root}badge/`).href, `${root}welcoming/?repo=rust-lang%2Frust`);
+  }
+});

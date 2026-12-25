@@ -563,3 +563,14 @@ test("projects you know only offer issues that pass the same quality bar", () =>
   assert.deepEqual(plain(picks.map((match) => match.issue.repo)), ["k/decent"],
     "more merged PRs don't carry an issue under the bar, and the bar doesn't drop decent help wanted issues");
 });
+
+test("the share link stays on the address the page was opened from", () => {
+  // radar.tanbirramim.com serves the site at the root; a github.io project site (a fork, or this repo
+  // before the custom domain) serves it one folder down.
+  for (const root of ["https://radar.tanbirramim.com/", "https://octocat.github.io/open-source-radar/"]) {
+    const link = new URL(shareUrl(`${root}for-you/?u=old&skip=Go#results`, "octocat"));
+    assert.equal(`${link.origin}${link.pathname}`, `${root}for-you/`);
+    assert.equal(link.search, "?u=octocat");
+    assert.equal(link.hash, "");
+  }
+});

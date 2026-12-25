@@ -8,7 +8,7 @@ Auch verfügbar auf: [English](README.md)
 
 Offene, nicht vergebene, einsteigerfreundliche Issues aus aktiven Open-Source-Projekten, nach Sprache und Thema sortiert und alle 12 Stunden aktualisiert, dazu ein vollständiger, praxisnaher Leitfaden zum Mitwirken.
 
-[**Issues auf der Website durchsuchen**](https://tanbirramim.github.io/open-source-radar/) &nbsp;|&nbsp; [**Leitfaden lesen**](guide/README.md) &nbsp;|&nbsp; [**Issues nach Sprache**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues nach Thema**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Projektverzeichnis**](projects/README.md) &nbsp;|&nbsp; [**Datensatz auf Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
+[**Issues auf der Website durchsuchen**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Leitfaden lesen**](guide/README.md) &nbsp;|&nbsp; [**Issues nach Sprache**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues nach Thema**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Projektverzeichnis**](projects/README.md) &nbsp;|&nbsp; [**Datensatz auf Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 
 [![Refresh issue data](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml)
 [![CI](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml)
@@ -20,6 +20,6 @@ Hilfreich? Ein Stern hilft anderen Einsteigern, den Radar zu finden.
 
 </div>
 
-Neu hier? Starte mit dem [Einsteigerbereich](https://tanbirramim.github.io/open-source-radar/beginner/). Neugierig, wie viele Einsteiger-Issues tatsächlich frei bleiben? Sieh dir die [Statistikseite](https://tanbirramim.github.io/open-source-radar/stats/) an.
+Neu hier? Starte mit dem [Einsteigerbereich](https://radar.tanbirramim.com/beginner/). Neugierig, wie viele Einsteiger-Issues tatsächlich frei bleiben? Sieh dir die [Statistikseite](https://radar.tanbirramim.com/stats/) an.
 
 Dies ist eine Übersetzung des Anfangsteils der README. Den vollständigen Inhalt findest du in der [englischen README](README.md). Die Website stellt sich automatisch auf Deutsch um, wenn dein Browser auf Deutsch eingestellt ist.

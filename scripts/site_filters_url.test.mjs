@@ -12,9 +12,12 @@ function extractFunction(source, name) {
 }
 
 let lastUrl = null;
+// The site is served at the domain root (radar.tanbirramim.com) and, on a github.io project site,
+// one folder down. writeUrl must work in both, so the tests switch location.pathname between them.
+const BASES = ["/", "/open-source-radar/"];
 const context = {
   URLSearchParams,
-  location: { pathname: "/open-source-radar/" },
+  location: { pathname: "/" },
   history: {
     replaceState(_state, _title, url) {
       lastUrl = url;
@@ -48,25 +51,43 @@ test("advancedFilterCount ignores sort=updated and counts other sorts", () => {
 });
 
 test("writeUrl omits empty values and sort=updated", () => {
-  lastUrl = null;
-  writeUrl({ language: "", topic: "", sort: "updated", q: "" });
-  assert.equal(lastUrl, "/open-source-radar/");
+  for (const base of BASES) {
+    context.location.pathname = base;
+    lastUrl = null;
+    writeUrl({ language: "", topic: "", sort: "updated", q: "" });
+    assert.equal(lastUrl, base);
 
-  writeUrl({ language: "Python", topic: "", level: "beginner", sort: "updated", q: "" });
-  assert.equal(lastUrl, "?language=Python&level=beginner");
+    writeUrl({ language: "Python", topic: "", level: "beginner", sort: "updated", q: "" });
+    assert.equal(lastUrl, "?language=Python&level=beginner");
 
-  writeUrl({ language: "Python", topic: "web", sort: "stars", q: "" });
-  assert.equal(lastUrl, "?language=Python&topic=web&sort=stars");
+    writeUrl({ language: "Python", topic: "web", sort: "stars", q: "" });
+    assert.equal(lastUrl, "?language=Python&topic=web&sort=stars");
+  }
 });
 
 test("writeUrl encodes search text and falls back to the path when every filter is cleared", () => {
-  lastUrl = null;
-  writeUrl({ q: "good first & docs", sort: "stars" });
-  assert.equal(lastUrl, "?q=good+first+%26+docs&sort=stars");
-  assert.equal(new URLSearchParams(lastUrl.slice(1)).get("q"), "good first & docs");
+  for (const base of BASES) {
+    context.location.pathname = base;
+    lastUrl = null;
+    writeUrl({ q: "good first & docs", sort: "stars" });
+    assert.equal(lastUrl, "?q=good+first+%26+docs&sort=stars");
+    assert.equal(new URLSearchParams(lastUrl.slice(1)).get("q"), "good first & docs");
 
-  writeUrl({ language: "", topic: "", level: "", rules: "", activity: "", signal: "", sort: "", q: "" });
-  assert.equal(lastUrl, "/open-source-radar/");
+    writeUrl({ language: "", topic: "", level: "", rules: "", activity: "", signal: "", sort: "", q: "" });
+    assert.equal(lastUrl, base);
+  }
+});
+
+test("writeUrl keeps the address on the folder the site is served from", () => {
+  for (const origin of ["https://radar.tanbirramim.com", "https://octocat.github.io"]) {
+    for (const base of BASES) {
+      context.location.pathname = base;
+      for (const values of [{ language: "Go", level: "beginner" }, { q: "docs" }, {}]) {
+        writeUrl(values);
+        assert.equal(new URL(lastUrl, `${origin}${base}`).pathname, base, `${origin}${base} ${JSON.stringify(values)}`);
+      }
+    }
+  }
 });
 
 const queryContext = {
