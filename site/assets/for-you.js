@@ -655,8 +655,9 @@
 
   function claimComment(repo) {
     const guide = CONTRIBUTING_PATHS.has(repo.contributing) ? repo.contributing : null;
-    return "Hi! I'd like to work on this one. Could you assign it to me? " +
-      (guide ? `I'll read ${guide} first and open a PR once it's ready.` : "I'll open a PR once it's ready.");
+    // Same text as claimComment() in app.js: a plan, not a request to be assigned.
+    return "Hi! I'd like to work on this. My plan: ... " +
+      (guide ? `I'll read ${guide} first.` : "I'll read the contributing guide first.") + " Is anyone else on it?";
   }
 
   function badge(list, text, href, className, title) {
@@ -1028,6 +1029,10 @@
     const line = el("p", "for-you-history-line");
     line.append(el("span", "for-you-label", t("forYou.historyLabel")), ` ${text} `, all);
     box.append(line);
+    // site.js turns on the "What next" rows for people with merged PRs (a CV line, their page).
+    if (summary.total > 0 && typeof CustomEvent === "function") {
+      document.dispatchEvent?.(new CustomEvent("radar:history", { detail: { merged: summary.total } }));
+    }
     const list = el("ul", "for-you-projects");
     list.setAttribute("aria-label", t("forYou.topProjects"));
     for (const group of summary.top) {
@@ -1258,7 +1263,11 @@
     empty.querySelector(".for-you-empty-text").textContent = message;
     const list = empty.querySelector(".for-you-empty-links");
     list.replaceChildren();
-    // The user's own languages first, then the languages with the most beginner issues right now.
+    // No repos to match on yet: the home page picker gives five first-PR picks for any language.
+    const picks = el("li");
+    picks.append(link("../#start", t("go.start")));
+    list.append(picks);
+    // Then the user's own languages, then the languages with the most beginner issues right now.
     const slugs = data?.language_slugs || {};
     const counts = new Map();
     for (const issue of data?.issues || []) {

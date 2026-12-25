@@ -69,13 +69,9 @@ test("404 page links resolve to real site files at the root and under a folder",
   assert.ok(page.includes('href="beginner/"'), "links the beginner hub");
 });
 
-test("404 page offers the star link, styled like the other pages", () => {
-  // same class and label as radar_star_link() in scripts/radar.py
-  assert.ok(
-    page.includes(
-      '<a class="star-link" href="https://github.com/TanbirRamim/open-source-radar" aria-label="Star Open Source Radar on GitHub">Star on GitHub</a>',
-    ),
-  );
+test("404 page offers the star link in the shared header and footer", () => {
+  assert.match(page, /<a href="https:\/\/github\.com\/TanbirRamim\/open-source-radar" class="repo-link star-cta"/);
+  assert.match(page, /<span data-i18n-html="footer\.star"><a href="https:\/\/github\.com\/TanbirRamim\/open-source-radar">Star it on GitHub<\/a>/);
 });
 
 test("404 page is not indexed", () => {

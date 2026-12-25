@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "scripts/radar.py", "scripts/config.toml", "data/programs.json"]
+    paths: ["site/**", "scripts/radar.py", "scripts/chrome.py", "scripts/config.toml", "data/programs.json"]
   workflow_dispatch:
 
 permissions:
@@ -27,10 +27,13 @@ jobs:
           python-version: "3.12"
       - name: Build site data from the committed issue data
         run: python scripts/radar.py render
+      # The header's Star link shows the count from the committed data, on every page. Deploy only.
+      - name: Star count in the header
+        run: python scripts/radar.py chrome --stars
       # Browsers keep old copies of app.js and i18n.js, which then miss new strings (a raw
       # "filters.more" showed up for a while). Stamp every asset link with the commit so a deploy busts them.
       - name: Version asset links
-        run: find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9]+\.(js|css))\"#\1?v=${GITHUB_SHA::8}\"#g" {} +
+        run: find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9-]+\.(js|css))\"#\1?v=${GITHUB_SHA::8}\"#g" {} +
       - uses: actions/configure-pages@v6
         id: pages
       - uses: actions/upload-pages-artifact@v5

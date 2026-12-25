@@ -181,7 +181,7 @@ test("every page key exists in all locales, so the page never falls back to Engl
   const all = messages();
   const keys = [...html.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)].map((m) => m[1]);
   keys.push(
-    "listed.copied", "footer.badge", "listed.checking", "listed.statusEmpty", "listed.statusScored",
+    "listed.copied", "listed.checking", "listed.statusEmpty", "listed.statusScored",
     "listed.statusListed", "listed.statusFew", "listed.statusNoMerges", "listed.statusBusy", "listed.statusNotListed",
     "listed.statusUnknown",
   );

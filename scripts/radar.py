@@ -43,6 +43,8 @@ from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
 
+import chrome
+
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "scripts" / "config.toml"
 DATA_DIR = ROOT / "data"
@@ -1442,6 +1444,11 @@ def radar_star_link() -> str:
     )
 
 
+def how_to_line(up: str) -> str:
+    """The line under a beginner page's lede that says how to take one of the issues listed."""
+    return f'      <p class="how-to">How to take one: <a href="{up}first-pr/">Your first PR, step by step</a></p>'
+
+
 def radar_releases_link() -> str:
     """Release notes link for static pages, same text and i18n key as the home page footer."""
     return (
@@ -1879,14 +1886,13 @@ def render_language_feeds(
     )
     feed_index = [
         "<!doctype html>",
-        '<html lang="en">',
+        '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        '  <link rel="manifest" href="../manifest.webmanifest">',
         *FONT_LINKS,
         '  <link rel="stylesheet" href="../assets/style.css">',
         "  <title>Beginner issue RSS feeds | Open Source Radar</title>",
@@ -1899,15 +1905,13 @@ def render_language_feeds(
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
         *OG_IMAGE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
-        # Apply the light/dark choice saved by the main site, like site/index.html does.
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
+        # Theme, site.js and i18n.js, shared with every page (scripts/chrome.py).
+        chrome.marker("head"),
         *autodiscovery_links,
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="issues"),
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         "      <h1>Beginner issue RSS feeds</h1>",
@@ -1989,8 +1993,9 @@ def render_language_feeds(
             "    </section>",
             *STALE_NOTE_SCRIPT,
             *AGE_HINT_SCRIPT,
-            f'    <p><a href="../">← Back to Open Source Radar</a> · {radar_star_link()}</p>',
+            chrome.marker("next", "    ", kind="feeds"),
             "  </main>",
+            chrome.marker("footer"),
             "</body>",
             "</html>",
         ]
@@ -2189,6 +2194,8 @@ def render(config: dict[str, Any]) -> None:
         welcoming=ranked > 0,
         discovery=config.get("discovery"),
     )
+    # Last, so the chrome only links pages that exist in the finished site.
+    chrome.stamp_site(ROOT / "site")
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
     scored = sum(1 for repo in repositories.values() if repo.get("welcome"))
     log(f"welcomeness: {scored} of {len(repositories)} projects scored, {badge_count} badges")
@@ -2449,12 +2456,20 @@ def _write_beginner_page(
     projects = len({issue["repo"] for issue in items})
     url = f"{SITE_URL}{rel}"
     # None when the live site has no filter for this page (GSoC), so we don't link to "these".
-    # Relative like every other link between pages, so the site works under a path prefix too.
+    # Relative, so the links follow the site to any host (and work in a local preview).
     live = f"{up}?{urllib.parse.urlencode(live_params)}" if live_params else None
     docs_count = sum(1 for issue in items if _is_docs_issue(issue))
     docs_live = (
         f"{up}?{urllib.parse.urlencode({**live_params, 'signal': 'docs'})}" if docs_count and live_params else None
     )
+    if rel == "beginner/gsoc/":
+        chrome_next = chrome.marker("next", "    ", kind="beginner-gsoc")
+    elif rel.startswith("beginner/topic/"):
+        chrome_next = chrome.marker(
+            "next", "    ", kind="beginner-topic", slug=rel.split("/")[2], docs="yes" if docs_count else None
+        )
+    else:
+        chrome_next = chrome.marker("next", "    ", kind="beginner-language", lang=(live_params or {}).get("language"))
     name = html.escape(label)
     issue_word = "issue" if len(items) == 1 else "issues"
     # A live count in the title gives every page a unique, current search result line.
@@ -2542,18 +2557,14 @@ def _write_beginner_page(
         f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        f'  <link rel="manifest" href="{up}manifest.webmanifest">',
         *FONT_LINKS,
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
-        f'  <script src="{up}assets/i18n.js" defer></script>',
         f'  <script type="application/ld+json">{json_ld}</script>',
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
+        chrome.marker("head"),
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="issues"),
         '  <main class="wrap" id="main">',
         # The way back used to sit only under the 50 rows; put it on top too.
         '    <nav class="crumbs" aria-label="Breadcrumb">'
@@ -2567,6 +2578,7 @@ def _write_beginner_page(
         + (f", {quiet} with no comments yet" if quiet else "")
         + (f", {fresh} opened in the last 7 days" if fresh else "")
         + f". Updated {updated_time(generated_at)}.</p>",
+        how_to_line(up),
         *(
             [
                 '      <p class="muted">Orgs: '
@@ -2586,7 +2598,7 @@ def _write_beginner_page(
             if extra_link
             else ""
         )
-        + (f'<a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · ' if live else "")
+        + (f'<a href="{html.escape(live, quote=True)}">Filter these on the issue list</a> · ' if live else "")
         + (
             f'<a href="{html.escape(docs_live, quote=True)}">{docs_count} documentation '
             f"{'issue' if docs_count == 1 else 'issues'}</a> · "
@@ -2594,7 +2606,7 @@ def _write_beginner_page(
             else ""
         )
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
-        + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'
+        + '<a class="guide-link" href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md">'
         "First contribution guide</a>"
         + (
             f' · <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/languages/{quickstart}">'
@@ -2632,10 +2644,9 @@ def _write_beginner_page(
             if related and related[1]
             else []
         ),
-        f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a>'
-        f" · {radar_star_link()}</p>",
-        f"    <p>{radar_releases_link()}</p>",
+        chrome_next,
         "  </main>",
+        chrome.marker("footer"),
         *STALE_NOTE_SCRIPT,
         *AGE_HINT_SCRIPT,
         "</body>",
@@ -2735,25 +2746,18 @@ def render_beginner_hub(
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        '  <link rel="manifest" href="../manifest.webmanifest">',
         *FONT_LINKS,
         '  <link rel="stylesheet" href="../assets/style.css">',
-        '  <script src="../assets/i18n.js" defer></script>',
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
+        chrome.marker("head"),
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="issues"),
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         "      <h1>Good first issues by language and topic</h1>",
         f'      <p class="lede">{description} Updated {updated_time(generated_at)}.</p>',
-        '      <p><a href="../">Search everything on the live site</a> · <a href="../for-you/">Match your GitHub</a> · '
-        '<a href="../feeds/">RSS feeds</a> · <a href="../stats/">State of beginner issues</a>'
-        + (' · <a href="../programs/">Programs and deadlines</a>' if programs else "")
-        + "</p>",
+        how_to_line("../"),
         "    </section>",
     ]
     # Issues opened in the last 7 days, so returning visitors see what changed.
@@ -2809,9 +2813,9 @@ def render_beginner_hub(
                 '<a href="../programs/">Programs and deadlines</a></p>'
             )
     page += [
-        f"    <p>{radar_releases_link()}</p>",
-        f'    <p class="muted">{radar_star_link()}</p>',
+        chrome.marker("next", "    ", kind="beginner-hub"),
         "  </main>",
+        chrome.marker("footer"),
         *STALE_NOTE_SCRIPT,
         *AGE_HINT_SCRIPT,
         "</body>",
@@ -2889,7 +2893,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
 
     page = [
         "<!doctype html>",
-        '<html lang="en">',
+        '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -2910,23 +2914,19 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        '  <link rel="manifest" href="../manifest.webmanifest">',
         *FONT_LINKS,
         '  <link rel="stylesheet" href="../assets/style.css">',
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
+        chrome.marker("head"),
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="issues"),
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         f"      <h1>{html.escape(title)}</h1>",
         f'      <p class="lede">{html.escape(description)}</p>',
         f'      <p class="muted">Last updated {updated_time(generated_at)}. '
         "Radar rescans twice a day, so the numbers move.</p>",
-        '      <p><a href="../">Search the issues</a> · <a href="../beginner/">By language and topic</a></p>',
         "    </section>",
         section_heading("short-version", "The short version"),
         "    <ul>",
@@ -2994,8 +2994,9 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         "still open today, so they say how long the current ones have waited, not how fast issues get picked up. "
         "Merge numbers cover the last 100 PRs at most, from authors who are not owners, members or collaborators. "
         'The same numbers are in <a href="stats.json">stats.json</a> if you want to chart or quote them.</p>',
-        f'    <p class="muted">{radar_star_link()}</p>',
+        chrome.marker("next", "    ", kind="stats"),
         "  </main>",
+        chrome.marker("footer"),
         *AGE_HINT_SCRIPT,
         "</body>",
         "</html>",
@@ -3467,18 +3468,15 @@ def render_welcoming_page(
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        '  <link rel="manifest" href="../manifest.webmanifest">',
         *FONT_LINKS,
         '  <link rel="stylesheet" href="../assets/style.css">',
-        '  <script src="../assets/i18n.js" defer></script>',
+        # Theme, site.js and i18n.js (before welcoming.js), shared with every page (scripts/chrome.py).
+        chrome.marker("head"),
         '  <script src="../assets/welcoming.js" defer></script>',
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="issues"),
         '  <main class="wrap welcoming" id="main">',
         '    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Open Source Radar</a> '
         '<span aria-hidden="true">›</span> <span aria-current="page">Welcoming projects</span></nav>',
@@ -3492,7 +3490,7 @@ def render_welcoming_page(
         "team in the last 90 days: the share that got merged, how fast, and whether maintainers reply on "
         f"newcomer issues. Updated {updated_time(generated_at)}.</p>",
         '      <p><a href="#how">How the score works</a> · <a href="#maintainers">For maintainers: get your badge</a>'
-        ' · <a href="../">All issues</a></p>',
+        "</p>",
         "    </section>",
         *(
             []
@@ -3596,9 +3594,10 @@ def render_welcoming_page(
         "Radar only scores projects it lists, and it lists projects with open, unclaimed issues like these.</li>",
         "      </ul>",
         "    </div>",
-        f'    <p class="muted">Data: <a href="projects.json">projects.json</a> · {radar_star_link()}</p>',
-        f"    <p>{radar_releases_link()}</p>",
+        '    <p class="muted">Data: <a href="projects.json">projects.json</a></p>',
+        chrome.marker("next", "    ", kind="welcoming"),
         "  </main>",
+        chrome.marker("footer"),
         *STALE_NOTE_SCRIPT,
         *AGE_HINT_SCRIPT,
         "</body>",
@@ -3652,7 +3651,7 @@ def render_stats_archive() -> dict[str, str]:
 
         page = [
             "<!doctype html>",
-            '<html lang="en">',
+            '<html lang="en" data-i18n-fragments>',
             "<head>",
             '  <meta charset="utf-8">',
             '  <meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -3669,22 +3668,18 @@ def render_stats_archive() -> dict[str, str]:
             '  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">',
             '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
             '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-            '  <link rel="manifest" href="../../manifest.webmanifest">',
             *FONT_LINKS,
             '  <link rel="stylesheet" href="../../assets/style.css">',
-            "  <script>",
-            '    try { const t = localStorage.getItem("radar-theme"); '
-            "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-            "  </script>",
+            chrome.marker("head"),
             "</head>",
             "<body>",
-            '  <a class="skip" href="#main">Skip to content</a>',
+            '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+            chrome.marker("header", section="issues"),
             '  <main class="wrap" id="main">',
             '    <section class="hero">',
             f"      <h1>{html.escape(title)}</h1>",
             f'      <p class="lede">The {html.escape(label)} snapshot, kept as it was.</p>',
             f'      <p class="muted">Taken {updated_time(snap["generated_at"])}.</p>',
-            '      <p><a href="../">Latest numbers</a> · <a href="../../">Search the issues</a></p>',
             *([f"      {archive_nav}"] if archive_nav else []),
             "    </section>",
             "    <ul>",
@@ -3723,8 +3718,10 @@ def render_stats_archive() -> dict[str, str]:
             page.append("    </table></div>")
         page += [
             f'    <p class="muted">Raw numbers: <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/'
-            f'data/stats/{month}.json">data/stats/{month}.json</a> · {radar_star_link()}</p>',
+            f'data/stats/{month}.json">data/stats/{month}.json</a></p>',
+            chrome.marker("next", "    ", kind="stats-month", prev=months[index - 1] if index > 0 else None),
             "  </main>",
+            chrome.marker("footer"),
             "</body>",
             "</html>",
             "",
@@ -4367,19 +4364,16 @@ def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> b
         f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        f'  <link rel="manifest" href="{up}manifest.webmanifest">',
         *FONT_LINKS,
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
-        f'  <script src="{up}assets/i18n.js" defer></script>',
+        # Theme, site.js and i18n.js (before programs.js), shared with every page (scripts/chrome.py).
+        chrome.marker("head"),
         f'  <script src="{up}assets/programs.js" defer></script>',
         f'  <script type="application/ld+json">{json_ld}</script>',
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="programs"),
         '  <main class="wrap programs-page" id="main">',
         '    <nav class="crumbs" aria-label="Breadcrumb">'
         f'<a href="{up}">Open Source Radar</a> <span aria-hidden="true">›</span> '
@@ -4448,10 +4442,9 @@ def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> b
         f'{RADAR_REPO_URL}/blob/main/data/programs.json">data/programs.json</a>. '
         f'<a href="{RADAR_REPO_URL}/blob/main/CONTRIBUTING.md#keeping-programs-current">How to add or fix one</a>.</p>',
         "    </section>",
-        f'    <p><a href="{up}">Find an issue on Open Source Radar</a> · <a href="{up}beginner/">Beginner issues by '
-        f"language and topic</a> · {radar_star_link()}</p>",
-        f"    <p>{radar_releases_link()}</p>",
+        chrome.marker("next", "    ", kind="programs"),
         "  </main>",
+        chrome.marker("footer"),
         # No age hint here: the first <time> is the day the dates were checked, not a refresh time.
         f'  <script type="application/json" id="programs-data">{_programs_for_page(programs)}</script>',
         "</body>",
@@ -4987,14 +4980,39 @@ def select_languages(languages: dict[str, str], selection: str) -> tuple[dict[st
     return {name: slug for name, slug in languages.items() if name in wanted}, unknown
 
 
+def run_chrome(*, check: bool = False, stars: bool = False) -> int:
+    """Stamp the header, What next and footer into every page under site/ (see scripts/chrome.py)."""
+    count = None
+    if stars:
+        count = (read_json(ISSUES_PATH, {}) or {}).get("radar_stars")
+        count = count if isinstance(count, int) and not isinstance(count, bool) else None
+    changed = chrome.stamp_site(ROOT / "site", check=check, stars=count)
+    if check and changed:
+        print("Chrome is out of date. Run: python scripts/radar.py chrome", file=sys.stderr)
+        print(f"{len(changed)} page(s) differ, first: site/{changed[0][0]}", file=sys.stderr)
+        print(chrome.first_diff(changed), file=sys.stderr)
+        return 1
+    log(f"chrome: {len(changed)} page(s) {'differ' if check else 'updated'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["discover", "fetch", "render", "all"])
+    parser.add_argument("command", choices=["discover", "fetch", "render", "all", "chrome"])
     parser.add_argument("--languages", help="comma-separated subset of configured languages (for local testing)")
     parser.add_argument(
         "--force", action="store_true", help="write results even if far fewer issues were found than last time"
     )
+    parser.add_argument(
+        "--check", action="store_true", help="chrome: exit 1 if a page's header, What next or footer is out of date"
+    )
+    parser.add_argument(
+        "--stars", action="store_true", help="chrome: write the star count from data/issues.json (deploy only)"
+    )
     args = parser.parse_args(argv)
+
+    if args.command == "chrome":
+        return run_chrome(check=args.check, stars=args.stars)
 
     config = load_config()
     if args.languages:

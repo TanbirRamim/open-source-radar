@@ -44,7 +44,7 @@ jobs:
           ruff check scripts
           ruff format --check scripts
       - name: Website script syntax
-        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js && node --check site/assets/for-you.js && node --check site/assets/history.js && node --check site/assets/programs.js && node --check site/assets/welcoming.js && node --check site/assets/contributor.js
+        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js && node --check site/assets/for-you.js && node --check site/assets/history.js && node --check site/assets/programs.js && node --check site/assets/welcoming.js && node --check site/assets/contributor.js && node --check site/assets/site.js
       - name: Website pick tests
         run: node --test scripts/site_pick.test.mjs
       - name: For you matching tests
@@ -153,6 +153,8 @@ jobs:
         run: node --test scripts/site_llms_link.test.mjs
       - name: Contributor page tests
         run: node --test scripts/site_contributor.test.mjs
+      - name: Chrome behaviour test
+        run: node --test scripts/site_chrome.test.mjs
       - name: Check Node test enrollment
         # Every scripts/*.test.mjs must appear on some `node --test` line above, or CI silently skips it.
         run: |
@@ -166,6 +168,13 @@ jobs:
           exit $missing
       - name: Render smoke test
         run: python scripts/radar.py render
+      - name: Site journey
+        # The header, "What next" and footer are stamped by scripts/chrome.py. A render of the committed
+        # data must leave the committed pages as they are, and every built page must pass the link checks.
+        run: |
+          python scripts/radar.py chrome --check
+          git diff --exit-code -- site/
+          node --test scripts/site_chrome.test.mjs scripts/site_links.test.mjs
 
   links:
     name: Markdown links

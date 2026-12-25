@@ -9,7 +9,7 @@ const i18n = read("../site/assets/i18n.js");
 
 test("footer links to llms.txt", () => {
   const footer = index.slice(index.indexOf("<footer"), index.indexOf("</footer>"));
-  assert.match(footer, /<a href="llms\.txt"\s+data-i18n="footer\.llms">/);
+  assert.match(footer, /<a href="llms\.txt"><span data-i18n="footer\.llms">/);
 });
 
 test("every locale translates the llms.txt label and keeps the file name", () => {

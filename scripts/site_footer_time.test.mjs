@@ -153,5 +153,5 @@ test("the tooltip uses the current locale for both date and relative age", () =>
 test("the main footer links to the stats archive", () => {
   const page = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
   const footer = page.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1];
-  assert.match(footer, /<a href="stats\/" data-i18n="footer\.stats">/);
+  assert.match(footer, /<a href="stats\/"><span data-i18n="footer\.stats">/);
 });

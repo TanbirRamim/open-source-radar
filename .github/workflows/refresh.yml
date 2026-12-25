@@ -87,6 +87,10 @@ jobs:
       - name: Render the site from HEAD
         if: ${{ !inputs.languages }}
         run: python scripts/radar.py render
+      # Same as pages.yml: the header's Star count, stamped for the deploy only (not committed).
+      - name: Star count in the header
+        if: ${{ !inputs.languages }}
+        run: python scripts/radar.py chrome --stars
 
       # Same cache-busting as pages.yml: stamp every asset link with the commit so a refresh deploy
       # doesn't overwrite the versioned pages with plain assets/*.js links (#977).
@@ -96,7 +100,7 @@ jobs:
         if: ${{ !inputs.languages }}
         run: |
           v=$(git rev-parse HEAD | cut -c1-8)
-          find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9]+\.(js|css))\"#\1?v=$v\"#g" {} +
+          find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9-]+\.(js|css))\"#\1?v=$v\"#g" {} +
 
       - uses: actions/configure-pages@v6
         if: ${{ !inputs.languages }}

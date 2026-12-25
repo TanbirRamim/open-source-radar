@@ -7,7 +7,8 @@ const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "u
 
 test("footer links to the guide glossary", () => {
   const footer = index.slice(index.indexOf("<footer"), index.indexOf("</footer>"));
-  const match = footer.match(/<a href="[^"]*\/blob\/main\/(guide\/glossary\.md)"\s+data-i18n="footer\.glossary">/);
+  // The footer is stamped by scripts/chrome.py: the label is a keyed span inside the link.
+  const match = footer.match(/<a href="[^"]*\/blob\/main\/(guide\/glossary\.md)"><span (?:class="ext-label" )?data-i18n="footer\.glossary">/);
   assert.ok(match, "footer has the glossary link");
   assert.ok(existsSync(new URL(`../${match[1]}`, import.meta.url)), "glossary file exists");
 });

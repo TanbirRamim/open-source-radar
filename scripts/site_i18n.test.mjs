@@ -410,15 +410,19 @@ test("an English fragment page gets no lang attributes on its links", () => {
   assert.equal(page.documentElement.lang, "en");
 });
 
-test("footer translate link lands on the guide's translation progress heading", () => {
-  const link = indexSource.match(/href="[^"]*guide\/README\.md#([\w-]+)"\s+data-i18n="footer\.translate"/);
-  assert.ok(link, "footer has a translate link into guide/README.md");
-  const guide = readFileSync(new URL("../guide/README.md", import.meta.url), "utf8");
-  const anchors = [...guide.matchAll(/^#{1,6} (.+)$/gm)]
-    .map((match) => match[1].trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-"));
-  assert.ok(anchors.includes(link[1]), `guide/README.md has no heading for #${link[1]}`);
-  const afterHeading = guide.slice(guide.indexOf("## Translations"));
-  assert.ok(afterHeading.indexOf("translation-progress:start") < 400, "progress table sits right under the heading");
+test("footer translate link lands on Radar's open translation issues", () => {
+  // The shared footer (scripts/chrome.py) sends translators to the open translation issues; the guide's
+  // progress table is one click from there.
+  const footer = indexSource.match(/<footer class="site-footer[\s\S]*?<\/footer>/)[0];
+  assert.match(
+    footer,
+    /<a href="https:\/\/github\.com\/TanbirRamim\/open-source-radar\/issues\?q=is%3Aissue\+is%3Aopen\+label%3Atranslation"><span (?:class="ext-label" )?data-i18n="footer\.translateRadar">/,
+  );
+  const { messages } = loadI18n("en");
+  for (const [locale, table] of Object.entries(messages)) {
+    assert.ok(table["footer.translateRadar"], `${locale} footer.translateRadar`);
+    if (locale !== "en") assert.notEqual(table["footer.translateRadar"], messages.en["footer.translateRadar"], locale);
+  }
 });
 
 const forYouSource = readFileSync(new URL("../site/for-you/index.html", import.meta.url), "utf8");
@@ -446,7 +450,7 @@ test("the for-you HTML matches the English messages", () => {
 });
 
 test("the home page links to for-you in the nav and the hero, in every locale", () => {
-  assert.match(indexSource, /<a href="for-you\/" data-i18n="nav.forYou">/);
+  assert.match(indexSource, /<a href="for-you\/" data-dest="for-you"[^>]*><span class="nav-label" data-i18n="nav.forYou">/);
   assert.match(indexSource, /<a class="strong-link" href="for-you\/" data-i18n="hero.forYou">/);
   for (const locale of Object.keys(loadI18n("en").messages)) {
     const i18n = loadI18n(locale);

@@ -8,7 +8,8 @@ const index = read("../site/index.html");
 const i18n = read("../site/assets/i18n.js");
 
 test("the footer links to the latest release notes", () => {
-  assert.match(index, /<a href="https:\/\/github.com\/TanbirRamim\/open-source-radar\/releases\/latest"\s+data-i18n="footer.releases">/);
+  const footer = index.slice(index.indexOf("<footer"), index.indexOf("</footer>"));
+  assert.match(footer, /<a href="https:\/\/github.com\/TanbirRamim\/open-source-radar\/releases\/latest"><span (?:class="ext-label" )?data-i18n="footer.releases">/);
 });
 
 test("every locale has its own release notes label", () => {

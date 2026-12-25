@@ -18,6 +18,7 @@ from unittest.mock import call, patch
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote
 
+import chrome
 import radar
 
 
@@ -3641,7 +3642,7 @@ class LanguageFeedTests(unittest.TestCase):
                     '<link rel="stylesheet" href="../assets/style.css">',
                     index_html,
                 )
-                self.assertIn('localStorage.getItem("radar-theme")', index_html)
+                self.assertIn("<!-- chrome:head --><!-- /chrome:head -->", index_html)
                 # A shared /feeds/ link gets a real preview, not just the page title.
                 feed_count = index_html.count('rel="alternate" type="application/rss+xml"')
                 self.assertGreater(feed_count, 0)
@@ -3921,31 +3922,15 @@ class FeedIndexStaleNoteTests(StaleScriptHarness, unittest.TestCase):
     def test_index_is_the_same_for_the_same_generated_at(self):
         self.assertEqual(self.render_index(), self.render_index())
 
-    def star_line(self, index_html: str) -> str:
-        """The closing line of the page: the back link and the star link, inside <main>."""
-        main = index_html.split('<main class="wrap" id="main">', 1)[1].split("</main>", 1)[0]
-        lines = [line.strip() for line in main.splitlines() if "star-link" in line]
-        self.assertEqual(len(lines), 1, "the star link should appear exactly once")
-        return lines[0]
-
-    def test_index_shows_the_star_count_when_known(self):
+    def test_index_leaves_the_star_and_way_back_to_the_shared_chrome(self):
+        # The header (with the star count, stamped at deploy) and the footer replace the old closing line.
         with patch.object(radar, "RADAR_STARS", 1234):
             index_html = self.render_index()
-            expected = radar.radar_star_link()
-
-        self.assertIn("Star on GitHub (1.2k)", expected)
-        self.assertEqual(
-            self.star_line(index_html),
-            f'<p><a href="../">← Back to Open Source Radar</a> · {expected}</p>',
-        )
-
-    def test_index_shows_the_star_link_without_a_count_when_unknown(self):
-        with patch.object(radar, "RADAR_STARS", None):
-            index_html = self.render_index()
-
-        line = self.star_line(index_html)
-        self.assertIn('aria-label="Star Open Source Radar on GitHub">Star on GitHub</a></p>', line)
-        self.assertNotIn("(", line)
+        self.assertNotIn("star-link", index_html)
+        self.assertNotIn("Back to Open Source Radar", index_html)
+        main = index_html.split('<main class="wrap" id="main">', 1)[1].split("</main>", 1)[0]
+        self.assertTrue(main.rstrip().endswith("<!-- chrome:next kind=feeds --><!-- /chrome:next -->"))
+        self.assertIn("<!-- chrome:footer --><!-- /chrome:footer -->", index_html)
 
     def test_script_reads_the_limit_and_note_from_the_constants(self):
         script = self.stale_script(self.render_index())
@@ -5227,16 +5212,14 @@ class BeginnerHubTests(unittest.TestCase):
             radar.render_beginner_hub(
                 {"go": "Go"}, {}, {"a/b": {"language": "Go", "buckets": []}}, [issue], "2026-11-08T10:00:00Z"
             )
-            for page, up in (
-                ("beginner/index.html", "../"),
-                ("beginner/go/index.html", "../../"),
-                ("beginner/topic/web/index.html", "../../../"),
-            ):
+            for page in ("beginner/index.html", "beginner/go/index.html", "beginner/topic/web/index.html"):
                 with self.subTest(page=page):
                     text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
                     self.assertIn('<html lang="en" data-i18n-fragments>', text)
-                    self.assertIn(f'<script src="{up}assets/i18n.js" defer></script>', text)
-                    self.assertIn(radar.radar_releases_link(), text)
+                    # i18n.js, site.js and the release notes link now come from the shared chrome.
+                    self.assertIn("<!-- chrome:head --><!-- /chrome:head -->", text)
+                    self.assertIn("<!-- chrome:footer --><!-- /chrome:footer -->", text)
+                    self.assertNotIn(radar.radar_releases_link(), text)
 
     def test_language_with_only_help_wanted_issues_gets_no_page_or_sibling_link(self):
         repositories = {"a/b": {"language": "Go", "buckets": []}, "c/d": {"language": "Rust", "buckets": []}}
@@ -5280,10 +5263,12 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertIn('<a href="topic/web/">Web development <span class="muted">2 issues</span></a>', hub)
         self.assertLess(hub.index('href="cpp/"'), hub.index('href="go/"'))
         self.assertIn('<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">', hub)
-        self.assertIn(radar.radar_releases_link(), hub)
         self.assertIn("<loc>https://radar.tanbirramim.com/beginner/</loc>", sitemap)
         self.assertIn("<loc>https://radar.tanbirramim.com/for-you/</loc>", sitemap)
-        self.assertIn('<a href="../for-you/">Match your GitHub</a>', hub)
+        # The hero link row is gone: the shared header and footer link For you, feeds and stats.
+        self.assertNotIn("Search everything on the live site", hub)
+        self.assertIn('How to take one: <a href="../first-pr/">Your first PR, step by step</a>', hub)
+        self.assertIn("<!-- chrome:next kind=beginner-hub --><!-- /chrome:next -->", hub)
 
     def test_beginner_hub_headings_have_anchor_links(self):
         import re
@@ -5675,7 +5660,8 @@ class LanguagePageTests(unittest.TestCase):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         body = page.split("<body>", 1)[1].lstrip()
-        self.assertTrue(body.startswith('<a class="skip" href="#main">Skip to content</a>'))
+        self.assertTrue(body.startswith('<a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>'))
+        self.assertIn("<!-- chrome:header section=issues --><!-- /chrome:header -->", body.split("<main", 1)[0])
         self.assertIn('<main class="wrap" id="main">', page)
 
     def test_static_pages_carry_theme_color_and_manifest(self):
@@ -5688,7 +5674,9 @@ class LanguagePageTests(unittest.TestCase):
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         self.assertIn('<meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">', page)
         self.assertIn('<meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">', page)
-        self.assertIn('<link rel="manifest" href="../../manifest.webmanifest">', page)
+        # The manifest link comes with the shared head block (scripts/chrome.py head_html).
+        self.assertIn("<!-- chrome:head --><!-- /chrome:head -->", page)
+        self.assertIn('<link rel="manifest" href="../../manifest.webmanifest">', "\n".join(chrome.head_html("../../")))
 
     def test_static_pages_describe_the_share_image(self):
         import tempfile
@@ -5925,7 +5913,11 @@ class GsocPageTests(unittest.TestCase):
         self.assertNotIn('?level=beginner"', page)
         self.assertNotIn("Filter these on the live site", page)
         self.assertIn(f'<p class="muted">Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {total}.</p>', page)
-        self.assertIn('<p><a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">', page)
+        self.assertIn(
+            '<p><a class="guide-link" href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md">',
+            page,
+        )
+        self.assertIn("<!-- chrome:next kind=beginner-gsoc --><!-- /chrome:next -->", page)
 
     def test_no_gsoc_page_without_matches(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
@@ -6149,7 +6141,9 @@ class RadarStarLinkTests(unittest.TestCase):
         self.assertIn(">Star on GitHub</a>", link)
         self.assertNotIn("stars", link)
 
-    def test_beginner_pages_carry_the_star_link(self):
+    def test_generated_pages_leave_the_star_link_to_the_shared_header(self):
+        # The header's Star link carries the count (stamped at deploy by `radar.py chrome --stars`),
+        # so generated pages no longer write their own star line.
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch.object(radar, "ROOT", Path(tmp)),
@@ -6159,34 +6153,20 @@ class RadarStarLinkTests(unittest.TestCase):
             radar.render_beginner_hub(
                 {"go": "Go"}, {}, {"a/b": {"language": "Go", "buckets": []}}, [dict(self.ISSUE)], "2026-11-08T10:00:00Z"
             )
-            for page in ("beginner/go/index.html", "beginner/index.html"):
-                text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
-                self.assertIn("Star on GitHub (66)</a>", text, page)
-
-    def test_stats_pages_carry_the_star_link(self):
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            patch.object(radar, "ROOT", Path(tmp)),
-            patch.object(radar, "RADAR_STARS", 66),
-        ):
-            radar.render_stats_page(
-                {"a/b": {"language": "Go"}},
-                [dict(self.ISSUE)],
-                "2026-11-08T10:00:00Z",
-            )
+            radar.render_stats_page({"a/b": {"language": "Go"}}, [dict(self.ISSUE)], "2026-11-08T10:00:00Z")
             radar.render_stats_archive()
             for page in (
+                "beginner/go/index.html",
+                "beginner/index.html",
                 "stats/index.html",
                 "stats/2026-11/index.html",
             ):
                 text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
-                self.assertEqual(text.count('class="star-link"'), 1, page)
-                self.assertIn("Star on GitHub (66)</a>", text, page)
-            # Without a build-time count the link still renders, just without the number.
-            with patch.object(radar, "RADAR_STARS", None):
-                radar.render_stats_archive()
-            text = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
-            self.assertIn(">Star on GitHub</a>", text)
+                self.assertNotIn('class="star-link"', text, page)
+                self.assertIn("<!-- chrome:header section=issues --><!-- /chrome:header -->", text, page)
+            chrome.stamp_site(Path(tmp) / "site", stars=1234)
+            text = (Path(tmp) / "site" / "stats" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<span class="repo-stars" id="repo-stars">1.2K</span>', text)
 
     def test_fetch_radar_stars_returns_none_for_missing_or_invalid_count(self):
         class Missing:

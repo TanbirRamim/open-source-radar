@@ -164,10 +164,12 @@
   // Beginners often don't know what to write to ask for an issue. Kept in English on purpose:
   // it's posted on the project's issue, where English is the common language.
   function claimComment(issue, repo) {
-    const lines = ["Hi! I'd like to work on this one. Could you assign it to me?"];
+    // The guide (07-communication.md, "Claiming an issue") says to show a plan, not to ask to be
+    // assigned, so the comment leaves room for one and asks whether anyone else is on it.
+    const lines = ["Hi! I'd like to work on this. My plan: ..."];
     const guide = repo && contributingPath(repo);
-    if (guide) lines.push(`I'll read ${guide} first and open a PR once it's ready.`);
-    else lines.push("I'll open a PR once it's ready.");
+    lines.push(guide ? `I'll read ${guide} first.` : "I'll read the contributing guide first.");
+    lines.push("Is anyone else on it?");
     return lines.join(" ");
   }
 
@@ -218,16 +220,7 @@
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   updateSavedOption();
 
-  // ---- Theme -------------------------------------------------------------------------------
-
-  document.querySelector(".theme-toggle").addEventListener("click", () => {
-    const root = document.documentElement;
-    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const current = root.dataset.theme || (systemDark ? "dark" : "light");
-    const next = current === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try { localStorage.setItem("radar-theme", next); } catch (e) { /* storage unavailable */ }
-  });
+  // The theme toggle, the phone menu and Back to top are in site.js, shared by every page.
 
   // ---- Star count in the header (best effort: hidden when the API is unavailable) ------------
 
@@ -1484,20 +1477,6 @@
       const view = pathsList.getBoundingClientRect();
       if (box.left < view.left || box.right > view.right) door.scrollIntoView({ inline: "start", block: "nearest" });
     });
-  }
-
-  // Long lists get tall after "Show more"; give a quick way back to the filters.
-  const backToTop = document.getElementById("back-to-top");
-  if (backToTop) {
-    const toggleBackToTop = () => { backToTop.hidden = window.scrollY < 1200; };
-    window.addEventListener("scroll", toggleBackToTop, { passive: true });
-    backToTop.addEventListener("click", (event) => {
-      event.preventDefault();
-      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
-      document.querySelector(".filters select")?.focus({ preventScroll: true });
-    });
-    toggleBackToTop();
   }
 
   boot();

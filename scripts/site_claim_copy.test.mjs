@@ -24,15 +24,24 @@ vm.runInNewContext(
 );
 const { claimComment } = context;
 
-test("the claim comment asks to be assigned and points at the contributing guide", () => {
+// guide/07-communication.md ("Claiming an issue") says to show a plan and not to just ask for the
+// issue, so the copied comment leaves room for a plan and never asks to be assigned.
+test("the claim comment leaves room for a plan and points at the contributing guide", () => {
   const text = claimComment({ number: 5 }, { contributing: "CONTRIBUTING.md" });
-  assert.match(text, /^Hi! I'd like to work on this one\. Could you assign it to me\?/);
-  assert.match(text, /I'll read CONTRIBUTING\.md first/);
+  assert.equal(text, "Hi! I'd like to work on this. My plan: ... I'll read CONTRIBUTING.md first. Is anyone else on it?");
+  assert.doesNotMatch(text, /assign/i);
 });
 
-test("without a contributing guide the comment skips that sentence", () => {
+test("without a contributing guide the comment points at the project's guide in general", () => {
   const text = claimComment({ number: 5 }, { contributing: null });
-  assert.equal(text, "Hi! I'd like to work on this one. Could you assign it to me? I'll open a PR once it's ready.");
+  assert.equal(text, "Hi! I'd like to work on this. My plan: ... I'll read the contributing guide first. Is anyone else on it?");
+});
+
+test("For you copies the same comment as the home page", () => {
+  const forYou = readFileSync(new URL("../site/assets/for-you.js", import.meta.url), "utf8");
+  assert.match(forYou, /"Hi! I'd like to work on this\. My plan: \.\.\. "/);
+  assert.match(forYou, /" Is anyone else on it\?"/);
+  assert.doesNotMatch(forYou, /Could you assign it to me/);
 });
 
 test("every issue card has the copy claim comment button", () => {

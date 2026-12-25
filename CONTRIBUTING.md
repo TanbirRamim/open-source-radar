@@ -53,8 +53,9 @@ These are rebuilt by the scheduled workflow, and manual edits are overwritten:
 - `projects/README.md`
 - `data/*.json` except `data/programs.json`, which is written by hand (see [Keeping programs current](#keeping-programs-current)), and `site/data/` and `site/feeds/`, which are built at deploy time and not committed
 - the block between `RADAR:STATS:START` and `RADAR:STATS:END` in `README.md`
+- the blocks between `<!-- chrome:... -->` and `<!-- /chrome:... -->` in every page under `site/` (the shared header, "What next" and footer)
 
-To change what they contain, change `scripts/config.toml` or `scripts/radar.py`.
+To change what they contain, change `scripts/config.toml` or `scripts/radar.py`. The header, "What next" and footer live in `scripts/chrome.py`: edit it, run `python scripts/radar.py chrome`, and commit the pages it updates. CI runs `python scripts/radar.py chrome --check`.
 
 ## Suggesting that a project be excluded
 
