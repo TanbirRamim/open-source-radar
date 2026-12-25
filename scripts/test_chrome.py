@@ -278,25 +278,16 @@ class StampTests(unittest.TestCase):
             self.assertEqual([rel for rel, *_ in changed], ["first-pr/index.html"])
             self.assertIn("-", chrome.first_diff(changed))
 
+    @unittest.skipUnless(
+        (SITE / "beginner" / "index.html").exists(),
+        "needs a render first; CI's Site journey step renders, then runs chrome --check and git diff",
+    )
     def test_committed_pages_are_stamped(self):
-        # The committed pages are stamped as a render of the committed data leaves them. Give a copy
-        # the generated pages their chrome links to, and stamping it must change nothing.
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "site"
-            shutil.copytree(SITE, root, ignore=shutil.ignore_patterns("data", "beginner", "stats", "feeds", "*.xml"))
-            for rel in STATIC_PAGES:
-                text = (root / rel).read_text(encoding="utf-8")
-                for region in re.findall(r"<!-- chrome:\w+[^>]*-->(.*?)<!-- /chrome:", text, re.S):
-                    for href in re.findall(r'href="([^"#?]*)', region):
-                        if href.startswith("http") or not href or href in ("./", "../"):
-                            continue
-                        target = (root / rel).parent / href if rel != "404.html" else root / href
-                        target = target / "index.html" if href.endswith("/") else target
-                        if not target.exists():
-                            target.parent.mkdir(parents=True, exist_ok=True)
-                            target.write_text("<html><body><main></main></body></html>", encoding="utf-8")
-            changed = chrome.stamp_site(root, check=True)
-            self.assertEqual([rel for rel, *_ in changed if rel in STATIC_PAGES], [], chrome.first_diff(changed))
+        # After `radar.py render` the committed pages must be exactly as stamped: the links they carry
+        # depend on which generated pages a render of the committed data builds.
+        self.assertEqual(
+            chrome.stamp_site(SITE, check=True), [], chrome.first_diff(chrome.stamp_site(SITE, check=True))
+        )
 
     def test_star_count_is_stamped_only_when_asked(self):
         self.assertEqual(chrome.format_stars(83), "83")

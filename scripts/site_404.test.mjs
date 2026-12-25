@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
+const GENERATED = readFileSync(new URL("../.gitignore", import.meta.url), "utf8")
+  .split("\n").filter((line) => line.startsWith("site/")).map((line) => line.slice("site/".length));
+
 const page = readFileSync(new URL("../site/404.html", import.meta.url), "utf8");
 
 // The inline script that moves <base> on a github.io project site, run against a fake page.
@@ -60,8 +63,9 @@ test("404 page links resolve to real site files at the root and under a folder",
       const url = new URL(ref, base);
       assert.ok(url.href.startsWith(root), `${ref} stays inside ${root}`);
       const path = url.pathname.slice(new URL(root).pathname.length);
-      // beginner/ is rendered by scripts/radar.py at deploy time, so it isn't in the checkout.
-      if (path === "beginner/") continue;
+      // Pages scripts/radar.py renders at deploy time (gitignored) aren't in a fresh checkout;
+      // scripts/site_links.test.mjs checks them on the built site.
+      if (GENERATED.some((prefix) => path === prefix || path.startsWith(prefix))) continue;
       const file = path === "" || path.endsWith("/") ? `${path}index.html` : path;
       assert.ok(existsSync(new URL(`../site/${file}`, import.meta.url)), `${file} exists`);
     }
