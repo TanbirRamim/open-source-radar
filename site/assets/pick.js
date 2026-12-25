@@ -35,6 +35,17 @@
     return typeof repo?.stars === "number" && repo.stars < SMALL_PROJECT_STARS;
   }
 
+  // Projects where outside contributors come back for another PR: at least 3 returning authors, and
+  // at least a fifth of all outside authors when the pipeline gives that count too. Repositories
+  // without returning_authors (the pipeline doesn't count it yet) are never marked.
+  function keepsContributors(repo) {
+    const stats = repo?.external_prs;
+    const returning = stats?.returning_authors;
+    if (typeof returning !== "number" || returning < 3) return false;
+    const outside = stats.outside_authors;
+    return typeof outside !== "number" || outside <= 0 || returning / outside >= 0.2;
+  }
+
   // Median hours to merge an outside PR, for the "Fastest to merge outside PRs" sort.
   // Infinity when mergeHealth can't tell, so those projects sort last instead of first.
   function mergeSpeed(repo) {
@@ -155,7 +166,7 @@
     return keep.concat(stalled);
   }
 
-  const api = { mergesFast, smallProject, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled };
+  const api = { mergesFast, smallProject, keepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();

@@ -6,13 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">
-  <title data-i18n="forYou.metaTitle">Beginner issues that match your GitHub | Open Source Radar</title>
+  <title data-i18n="forYou.metaTitle">Your first or next PR, matched to your GitHub | Open Source Radar</title>
   <meta name="description" data-i18n-content="forYou.metaDescription"
-    content="Type a GitHub username and get open, unclaimed beginner issues in the languages and topics you already work with.">
+    content="Type a GitHub username and get open issues in the languages and topics you already work with: beginner issues for a first PR, and issues in projects you've already merged in for the next one.">
   <link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/for-you/">
-  <meta property="og:title" data-i18n-content="forYou.title" content="Beginner issues that match your GitHub">
+  <meta property="og:title" data-i18n-content="forYou.title" content="Your first or next PR, matched to your GitHub">
   <meta property="og:description" data-i18n-content="forYou.metaDescription"
-    content="Type a GitHub username and get open, unclaimed beginner issues in the languages and topics you already work with.">
+    content="Type a GitHub username and get open issues in the languages and topics you already work with: beginner issues for a first PR, and issues in projects you've already merged in for the next one.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://tanbirramim.github.io/open-source-radar/for-you/">
   <meta property="og:image" content="https://tanbirramim.github.io/open-source-radar/assets/og.png">
@@ -33,9 +33,11 @@
   <main class="wrap for-you">
     <section class="hero">
       <p><a href="../">Open Source Radar</a></p>
-      <h1 data-i18n="forYou.title">Beginner issues that match your GitHub</h1>
+      <h1 data-i18n="forYou.title">Your first or next PR, matched to your GitHub</h1>
       <p class="lede" data-i18n="forYou.lede">Type a GitHub username. Radar reads the languages and topics of its public
-        repositories and picks open beginner issues that fit, from projects that merge outside pull requests.</p>
+        repositories and picks open issues that fit, from projects that merge outside pull requests. You get beginner
+        issues for a first PR. If you've already had PRs merged elsewhere, you get issues in those projects first, then
+        bigger ones.</p>
 
       <form class="for-you-form" id="for-you-form" role="search" aria-describedby="for-you-privacy" novalidate>
         <label for="for-you-user" data-i18n="forYou.label">GitHub username</label>
@@ -48,9 +50,10 @@
           <input id="for-you-remember" type="checkbox">
           <span data-i18n="forYou.remember">Remember on this device</span>
         </label>
-        <p class="for-you-privacy" id="for-you-privacy" data-i18n="forYou.privacy">Your browser asks GitHub directly, so Radar
-          never sees your username. The lookup is forgotten when you close the tab, unless you choose to remember it on
-          this device.</p>
+        <p class="for-you-privacy" id="for-you-privacy" data-i18n="forYou.privacy">Your browser asks GitHub directly: it
+          reads the account's public repositories and stars, and searches for its merged pull requests. Radar never sees
+          your username, and the lookup is forgotten when you close the tab, unless you choose to remember it on this
+          device.</p>
       </form>
     </section>
 
@@ -109,6 +112,7 @@
   <script src="../assets/i18n.js" defer></script>
   <script src="../assets/pick.js" defer></script>
   <script src="../assets/tracker.js" defer></script>
+  <script src="../assets/history.js" defer></script>
   <script src="../assets/for-you.js" defer></script>
 </body>
 

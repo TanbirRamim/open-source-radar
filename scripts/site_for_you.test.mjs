@@ -4,12 +4,15 @@ import test from "node:test";
 import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const context = { window: {}, URL };
+const context = { window: {}, URL, Intl };
 vm.runInNewContext(read("../site/assets/pick.js"), context);
+vm.runInNewContext(read("../site/assets/history.js"), context);
 vm.runInNewContext(read("../site/assets/for-you.js"), context);
 const {
-  parseUsername, slimRepo, buildProfile, rankIssues, groupPicks, whyParts, apiError, shareUrl, isGenericTopic, isMetaIssue,
+  parseUsername, slimRepo, buildProfile, rankIssues, rankKnown, groupPicks, whyParts, apiError, shareUrl, isGenericTopic,
+  isMetaIssue, decideMode, parseMode, modeSettings, monthLabel, sinceLabel,
 } = context.window.RadarForYou;
+const history = context.window.RadarHistory;
 const pick = context.window.RadarPick;
 const { mergeHealth } = pick;
 // Values made inside the vm have their own Array/Object prototypes, so compare plain copies.
@@ -321,4 +324,153 @@ test("a URL username takes precedence over a remembered lookup", () => {
   assert.equal(initialLookup(new URLSearchParams("u="), remembered), null);
   assert.equal(initialLookup(new URLSearchParams("u=%3Cbad%3E"), remembered), null);
   assert.equal(initialLookup(new URLSearchParams(), null), null);
+});
+
+// ---- Next step ---------------------------------------------------------------------------------
+
+// English messages, read the way the page reads them (i18n.js wants a document, so give it a bare one).
+const i18nContext = {
+  window: {}, navigator: { language: "en" }, localStorage: { getItem: () => "en", setItem() { } }, location: { reload() { } },
+  document: { documentElement: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [] },
+};
+vm.runInNewContext(read("../site/assets/i18n.js"), i18nContext);
+const { t } = i18nContext.window.RadarI18n;
+const say = (parts) => parts.map((part) => t(part.key, part.values)).join(" · ");
+
+const merged = (repo, count, last) => Array.from({ length: count }, (_, i) => ({
+  repository_url: `https://api.github.com/repos/${repo}`, number: i + 1, title: `PR ${i + 1}`,
+  html_url: `https://github.com/${repo}/pull/${i + 1}`, closed_at: last, pull_request: { merged_at: last },
+}));
+const knownFrom = (items) => history.byRepo(history.parseSearch({ total_count: items.length, items }));
+
+test("the view follows the history: none or an organization means First issues, one merged PR means Next step", () => {
+  assert.equal(decideMode(null), "first");
+  assert.equal(decideMode({ total: 0, prs: [] }), "first");
+  assert.equal(decideMode({ total: 1, prs: [] }), "next");
+  assert.equal(decideMode({ total: 40, prs: [] }, { isOrg: true }), "first", "organizations skip history");
+  assert.equal(parseMode("next"), "next");
+  assert.equal(parseMode("all"), "all");
+  assert.equal(parseMode("first"), "first");
+  assert.equal(parseMode("everything"), null);
+  assert.equal(parseMode(null), null);
+});
+
+test("each view sets which levels the language lists take and how much help wanted is lifted", () => {
+  assert.deepEqual(plain(modeSettings("first", 50)), { levels: ["beginner"], known: false, levelBoost: 0 });
+  assert.deepEqual(plain(modeSettings("next", 1)), { levels: ["beginner", "help-wanted"], known: true, levelBoost: 1.5 });
+  assert.deepEqual(plain(modeSettings("next", 3)), { levels: ["beginner", "help-wanted"], known: true, levelBoost: 3 });
+  assert.deepEqual(plain(modeSettings("all", 30)), { levels: ["beginner", "help-wanted"], known: true, levelBoost: 0 });
+});
+
+test("the override travels in the link as &mode=, and nothing else is added", () => {
+  const base = "https://tanbirramim.github.io/open-source-radar/for-you/?u=old&mode=all#x";
+  assert.equal(shareUrl(base, "octocat", [], "next"), "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat&mode=next");
+  assert.equal(shareUrl(base, "octocat", new Set(["Go"]), "first"),
+    "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat&skip=Go&mode=first");
+  assert.equal(shareUrl(base, "octocat", [], null), "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat",
+    "the automatic view needs no parameter");
+  assert.equal(shareUrl(base, "octocat", [], "bogus"), "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat");
+});
+
+test("help wanted issues only join the language lists in Next step and Everything", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  const radarData = data([["x/hw", repo("Go"), { level: "help-wanted" }], ["x/b", repo("Go")]]);
+  const first = rankIssues(radarData, profile, { now: NOW, pick, ...modeSettings("first") });
+  assert.deepEqual(plain(first.map((match) => match.issue.repo)), ["x/b"]);
+  const next = rankIssues(radarData, profile, { now: NOW, pick, ...modeSettings("next", 1) });
+  assert.deepEqual(plain(next.map((match) => match.issue.repo).sort()), ["x/b", "x/hw"]);
+  assert.deepEqual(plain(rankIssues(radarData, profile, { now: NOW, pick }).map((match) => match.issue.repo)), ["x/b"],
+    "the default is still beginner only, so First issues is unchanged (#1019 can pass levels for its fallback)");
+});
+
+test("from three merged PRs, bigger issues move ahead of beginner ones", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  // Same project signals and thread; only the level differs.
+  const radarData = data([["x/hw", repo("Go"), { level: "help-wanted" }], ["x/b", repo("Go")]]);
+  const order = (mode, count) => plain(rankIssues(radarData, profile, { now: NOW, pick, ...modeSettings(mode, count) })
+    .map((match) => match.issue.repo));
+  assert.deepEqual(order("all", 10), ["x/b", "x/hw"], "Everything keeps Radar's usual order, beginner first");
+  assert.deepEqual(order("next", 1), ["x/b", "x/hw"], "with one or two merges help wanted is lifted, not ahead");
+  const big = rankIssues(radarData, profile, { now: NOW, pick, ...modeSettings("next", 3) });
+  assert.equal(big[0].score, big[1].score, "with three it's level with beginner on the same signals");
+  const weaker = data([["x/hw", repo("Go"), { level: "help-wanted" }], ["x/b", repo("Go"), { comments: 2 }]]);
+  assert.deepEqual(plain(rankIssues(weaker, profile, { now: NOW, pick, ...modeSettings("next", 3) }).map((m) => m.issue.repo)),
+    ["x/hw", "x/b"], "so a quieter help wanted issue now wins");
+  assert.deepEqual(plain(rankIssues(weaker, profile, { now: NOW, pick, ...modeSettings("next", 2) }).map((m) => m.issue.repo)),
+    ["x/b", "x/hw"], "but not before the third merge");
+});
+
+test("projects you already know: any level, up to three each, best of every project first", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  const radarData = { issues: [], repositories: {} };
+  const add = (name, repoData, list) => {
+    radarData.repositories[name] = repoData;
+    list.forEach((overrides, i) => radarData.issues.push(issue(name, { number: i + 1, url: `https://github.com/${name}/issues/${i + 1}`, ...overrides })));
+  };
+  add("deep/project", repo("Rust"), [
+    { level: "help-wanted", created: "2026-12-24" }, { level: "help-wanted", created: "2026-12-23" },
+    { created: "2026-12-22" }, { level: "help-wanted", created: "2026-12-21" },
+  ]);
+  add("once/project", repo("Python"), [{ level: "help-wanted" }, {}]);
+  add("me/own", repo("Go"), [{}]);
+  add("deep/stalled", repo("Go", { external_prs: stalled }), [{}]);
+  add("deep/tracker", repo("Go"), [{ title: "[Tracking] everything for v2" }]);
+  add("not/known", repo("Go"), [{}]);
+  const known = knownFrom([
+    ...merged("deep/project", 6, "2026-11-20T00:00:00Z"), ...merged("once/project", 1, "2025-02-01T00:00:00Z"),
+    ...merged("me/own", 2, "2026-12-01T00:00:00Z"), ...merged("deep/stalled", 3, "2026-12-01T00:00:00Z"),
+    ...merged("deep/tracker", 3, "2026-12-01T00:00:00Z"),
+  ]);
+  const picks = rankKnown(radarData, known, profile, { now: NOW, pick });
+  assert.deepEqual(plain(picks.map((match) => `${match.issue.repo}#${match.issue.number}`)), [
+    "deep/project#1", "once/project#1", "deep/project#2", "once/project#2", "deep/project#3",
+  ], "three from the project you merged in most, never your own, stalled or tracker issues, and no language needed");
+  assert.deepEqual(plain(picks[0].known), { count: 6, last: "2026-11-20T00:00:00Z" });
+  assert.ok(picks.some((match) => match.issue.level === "help-wanted") && picks.some((match) => match.issue.level === "beginner"));
+  const hidden = rankKnown(radarData, known, profile, { now: NOW, pick, hidden: new Set(["deep/project"]) });
+  assert.deepEqual(plain([...new Set(hidden.map((match) => match.issue.repo))]), ["once/project"], "a hidden project stays hidden");
+  const noRust = rankKnown(radarData, known, profile, { now: NOW, pick, skip: new Set(["Rust"]) });
+  assert.ok(noRust.every((match) => match.repo.language !== "Rust"), "a language you switched off stays off here too");
+  assert.equal(rankKnown(radarData, new Map(), profile, { now: NOW, pick }).length, 0);
+
+  const exclude = new Set(picks.map((match) => match.issue.repo.toLowerCase()));
+  const lists = rankIssues(radarData, profile, { now: NOW, pick, ...modeSettings("next", 6), exclude });
+  assert.deepEqual(plain(lists.map((match) => match.issue.repo)), ["not/known"],
+    "projects already shown above don't come back in the language lists, which keep one issue per project");
+});
+
+test("projects where outside contributors come back get a lift and say so, once the data has it", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  const stays = { ...fast, returning_authors: 4, outside_authors: 10 };
+  const radarData = data([["x/stays", repo("Go", { external_prs: stays })], ["x/plain", repo("Go")]]);
+  const [first, second] = rankIssues(radarData, profile, { now: NOW, pick });
+  assert.equal(first.issue.repo, "x/stays");
+  assert.equal(first.score - second.score, 2);
+  assert.deepEqual(plain(whyParts(first, mergeHealth, { keepsContributors: pick.keepsContributors }).map((part) => part.key)),
+    ["forYou.whyLanguage", "forYou.whyComesBack", "forYou.whyMergeDays"]);
+  assert.ok(!whyParts(second, mergeHealth, { keepsContributors: pick.keepsContributors }).some((part) => part.key === "forYou.whyComesBack"));
+
+  // Without returning_authors (today's data) nothing changes: same score, no line.
+  const today = data([["x/a", repo("Go")], ["x/b", repo("Go")]]);
+  const [a, b] = rankIssues(today, profile, { now: NOW, pick });
+  assert.equal(a.score, b.score);
+  assert.equal(pick.keepsContributors(repo("Go")), false);
+  assert.equal(pick.keepsContributors(repo("Go", { external_prs: { ...fast, returning_authors: 2, outside_authors: 4 } })), false);
+  assert.equal(pick.keepsContributors(repo("Go", { external_prs: { ...fast, returning_authors: 3, outside_authors: 20 } })), false,
+    "3 of 20 is under a fifth");
+  assert.equal(pick.keepsContributors(repo("Go", { external_prs: { ...fast, returning_authors: 3 } })), true);
+});
+
+test("why lines for projects you know say how many PRs and when", () => {
+  const month = (iso) => monthLabel(iso, { now: NOW, locale: "en" });
+  const card = (count, last) => ({ repo: repo("Go"), language: null, topics: [], starred: false, known: { count, last } });
+  assert.equal(say(whyParts(card(3, "2026-10-05T08:00:00Z"), null, { month })), "You've merged 3 PRs here, last in October");
+  assert.equal(say(whyParts(card(1, "2025-03-02T08:00:00Z"), null, { month })), "Your PR was merged here in March 2025");
+  assert.equal(say(whyParts(card(2, "2026-12-01T00:00:00Z"), mergeHealth, { month })),
+    "You've merged 2 PRs here, last in December · Outside PRs merged in about 2 days");
+  assert.equal(sinceLabel("2024-06-01T00:00:00Z", { now: NOW }), "2024");
+  assert.equal(sinceLabel("2026-03-14T00:00:00Z", { now: NOW }), "March");
+  assert.equal(t("forYou.history", { prs: t("forYou.prs", { count: "23", n: 23 }), projects: t("forYou.projects", { count: "9", n: 9 }), since: "2024" }),
+    "23 merged PRs in 9 projects since 2024.");
+  assert.equal(t("forYou.prs", { count: "1", n: 1 }), "1 merged PR");
 });
