@@ -572,6 +572,7 @@ test("a pasted link GitHub can't find says so and can be changed or removed", as
   const bad = page.panel.find("my-pr-bad-link");
   assert.match(bad.textContent, /^GitHub can't find a pull request at that link\./);
   assert.equal(page.panel.find("my-prs-note"), undefined, "the issue isn't called missing");
+  assert.equal(page.panel.find("my-pr-next"), undefined, "no 'watch the linked PR' when there is no PR to watch");
   bad.all.find((node) => node.textContent === "Change the link").fire("click");
   assert.equal(page.panel.find("my-prs-form").all.find((node) => node.tagName === "INPUT").value, BAD);
   page.panel.find("my-pr-bad-link").all.find((node) => node.textContent === "Remove the link").fire("click");

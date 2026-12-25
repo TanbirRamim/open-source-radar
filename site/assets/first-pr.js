@@ -551,7 +551,8 @@
       if (failing) item.append(note(text.issueFailed(), true));
       if (now.step === "merged") item.append(mergedBlock(url, issue.repo, now));
       else if (now.step === "done") item.append(doneLine(url));
-      else item.append(nextLine(url, tracker.nextStep(url, entry, now), now));
+      // With a link GitHub can't find, fixing the link is the next step; there's no PR to watch yet.
+      else if (!now.badPr) item.append(nextLine(url, tracker.nextStep(url, entry, now), now));
     }
     if (pasting === url && !missing) item.append(prForm(url));
     item.append(actions(url, title, now, missing));

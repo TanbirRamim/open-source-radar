@@ -978,7 +978,8 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .my-pr-done { color: var(--ink); }
 .my-pr-done a, .my-pr-another a { font-weight: 600; }
 span.my-pr-title { color: var(--ink-soft); }
-.my-pr-pr { font-variant-numeric: tabular-nums; }
+.my-pr-pr { display: flex; flex-wrap: wrap; align-items: baseline; font-variant-numeric: tabular-nums; }
+.my-pr-pr > * { white-space: nowrap; }
 .my-pr-pr a { font-weight: 600; }
 .my-pr-next { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .my-pr-next a:first-child { font-weight: 600; }

@@ -104,7 +104,7 @@ test("parseIssueUrl reads the repo and number from an issue link only", () => {
 
 test("parseLogin takes a username, @name or profile link and rejects junk", () => {
   assert.equal(T.parseLogin("octocat"), "octocat");
-  assert.equal(T.parseLogin(" @Octo-Cat "), "Octo-Cat");
+  assert.equal(T.parseLogin(" @Radar-Demo-Cat "), "Radar-Demo-Cat");
   assert.equal(T.parseLogin("https://github.com/octocat?tab=repositories"), "octocat");
   for (const bad of ["", "-octocat", "octo--cat", "octo cat", "<b>x</b>", "a".repeat(40)]) {
     assert.equal(T.parseLogin(bad), "", bad);
@@ -222,12 +222,12 @@ test("an open pull request means PR opened, and beats a closed one", () => {
   const both = {
     at: NOW,
     prs: [
-      { url: "https://github.com/apache/airflow/pull/1", number: 1, state: "closed", author: "me", created: "2026-12-13T00:00:00Z", at: "2026-12-14T00:00:00Z" },
-      { url: "https://github.com/apache/airflow/pull/2", number: 2, state: "open", author: "me", created: "2026-12-15T00:00:00Z", at: "2026-12-15T00:00:00Z" },
+      { url: "https://github.com/apache/airflow/pull/1", number: 1, state: "closed", author: "radar-demo-me", created: "2026-12-13T00:00:00Z", at: "2026-12-14T00:00:00Z" },
+      { url: "https://github.com/apache/airflow/pull/2", number: 2, state: "open", author: "radar-demo-me", created: "2026-12-15T00:00:00Z", at: "2026-12-15T00:00:00Z" },
     ],
     people: [],
   };
-  const result = T.derive(entry(), both, "me");
+  const result = T.derive(entry(), both, "radar-demo-me");
   assert.equal(result.step, "pr");
   assert.equal(result.pr.number, 2);
 });
@@ -486,7 +486,7 @@ test("checks are saved per issue and broken cache data reads as empty", () => {
 
 test("nextStep points to the issue, the fork, the compare page or the PR", () => {
   const prUrl = "https://github.com/apache/airflow/pull/79476";
-  const pr = { url: prUrl, number: 79476, state: "open", author: "me" };
+  const pr = { url: prUrl, number: 79476, state: "open", author: "radar-demo-me" };
   assert.deepEqual(plain(T.nextStep(ISSUE, entry("claimed"), { step: "tracked", pr: null })), { kind: "comment", href: ISSUE });
   assert.deepEqual(plain(T.nextStep(ISSUE, entry("claimed"), { step: "engaged", pr: null })), { kind: "fork", href: "https://github.com/apache/airflow/fork" });
   assert.deepEqual(plain(T.nextStep(ISSUE, entry("forked"), { step: "engaged", pr: null })), { kind: "compare", href: "https://github.com/apache/airflow/compare" });
@@ -499,7 +499,7 @@ test("after a merge the next step is For you in next-step mode", () => {
   assert.equal(T.forYouUrl("octocat"), "../for-you/?u=octocat&mode=next");
   assert.equal(T.forYouUrl(""), "../for-you/");
   assert.equal(T.forYouUrl("<script>"), "../for-you/");
-  assert.equal(T.forYouUrl("Octo-Cat", "../../for-you/"), "../../for-you/?u=Octo-Cat&mode=next");
+  assert.equal(T.forYouUrl("Radar-Demo-Cat", "../../for-you/"), "../../for-you/?u=Radar-Demo-Cat&mode=next");
 });
 
 // ---- Refill from a GitHub username ------------------------------------------------------------
@@ -530,8 +530,8 @@ const OPEN_ISSUE = "https://github.com/apache/airflow/issues/78779";
 
 test("the refill asks GitHub's search for one user's last 3 months of pull requests to other people's repos", () => {
   assert.equal(
-    T.importUrl("Octo-Cat", TODAY),
-    "https://api.github.com/search/issues?q=type%3Apr%20author%3AOcto-Cat%20-user%3AOcto-Cat%20created%3A%3E%3D2026-09-26&sort=created&order=desc&per_page=30",
+    T.importUrl("Radar-Demo-Cat", TODAY),
+    "https://api.github.com/search/issues?q=type%3Apr%20author%3ARadar-Demo-Cat%20-user%3ARadar-Demo-Cat%20created%3A%3E%3D2026-09-26&sort=created&order=desc&per_page=30",
   );
   assert.equal(T.importUrl("https://github.com/octocat", TODAY), T.importUrl("octocat", TODAY));
   assert.equal(T.importUrl("<script>", TODAY), null);
