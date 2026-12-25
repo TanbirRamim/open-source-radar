@@ -53,7 +53,7 @@ SCANNED = ("README*.md", "*.md", "docs/**/*", "guide/**/*", "languages/**/*", "s
 SCANNED += ("data/stats/*.json",)
 SCANNED_SCRIPTS = ("scripts/*.py", "scripts/*.mjs", "scripts/*.toml")
 TEXT_SUFFIXES = {".md", ".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".txt", ".xml", ".yml"}
-TEXT_SUFFIXES |= {".yaml", ".toml", ".py", ".svg"}
+TEXT_SUFFIXES |= {".yaml", ".toml", ".py", ".svg", ".ics"}
 PREFIX = "/open-source-radar"
 
 
@@ -83,9 +83,15 @@ def scanned_files() -> list[str]:
     return sorted(found)
 
 
+def unfold(rel: str, text: str) -> str:
+    """Join an iCalendar file's folded lines (RFC 5545 3.1: a line break followed by one space or tab),
+    so a URL split across two lines is still found. Other files come back as they are."""
+    return re.sub(r"\r?\n[ \t]", "", text) if rel.endswith(".ics") else text
+
+
 def old_address_lines(rel: str, text: str) -> list[str]:
     problems = []
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, line in enumerate(unfold(rel, text).splitlines(), 1):
         if (OLD_SITE.search(line) or OLD_FOLDER.search(line)) and (rel, line) not in ALLOWED:
             problems.append(f"{rel}:{number}: {line.strip()[:160]}")
     return problems
@@ -361,18 +367,21 @@ def broken_links(site: Path, base_url: str, prefix: str) -> list[str]:
         override = f"{prefix}/" if prefix and "site-base" in parser.scripts else None
         check_page(base_url + missing, f"404 at /{missing}", html, override)
 
-    # Machine-read files: every SITE_URL link in them must exist here too.
+    # Machine-read files: every SITE_URL link in them must exist here too. Calendar lines are unfolded
+    # first, and a backslash ends a link there because it starts an escape (\, or \n).
     for rel in (
         "sitemap.xml",
         "robots.txt",
         "llms.txt",
         *sorted(p.relative_to(site).as_posix() for p in site.rglob("*.xml")),
+        *sorted(p.relative_to(site).as_posix() for p in site.rglob("*.ics")),
     ):
         status, body = fetch(base_url + rel)
         if status != 200:
             problems.append(f"{rel}: {status}")
             continue
-        for value in re.findall(rf"{re.escape(radar.SITE_URL)}[^\s\"'<>)\]]*", body.decode("utf-8")):
+        text = unfold(rel, body.decode("utf-8"))
+        for value in re.findall(rf"{re.escape(radar.SITE_URL)}[^\s\"'<>)\]\\]*", text):
             check(value, rel, "absolute link")
 
     # The manifest's start_url and scope must be the folder the site is served from.
@@ -425,7 +434,7 @@ class SiteUrlTests(unittest.TestCase):
             for path in sorted((self.site_root / folder).rglob("*")):
                 if path.is_file() and path.suffix in TEXT_SUFFIXES:
                     rel = path.relative_to(self.site_root).as_posix()
-                    text = path.read_text(encoding="utf-8")
+                    text = unfold(rel, path.read_text(encoding="utf-8"))
                     problems += old_address_lines(rel, text)
                     # Links to the new address are spelled exactly like SITE_URL (https, no port).
                     for url in re.findall(r"https?://[^\s\"'<>)\\]+", text):
@@ -458,6 +467,25 @@ class SiteUrlTests(unittest.TestCase):
                 if urllib.parse.urlsplit(url).netloc.lower() == host:
                     self.assertTrue(url.startswith(radar.SITE_URL), f"{rel}: {url}")
         self.assertGreaterEqual(checked, 10)
+
+    def test_calendar_feed_uses_site_url(self):
+        calendar = self.site_root / "site" / "feeds" / "programs.ics"
+        text = unfold("programs.ics", calendar.read_text(encoding="utf-8"))
+        self.assertIn(f"Details and sources: {radar.SITE_URL}programs/", text)
+        self.assertIn(f"More: {radar.SITE_URL}programs/#", text)
+        page = (self.site_root / "site" / "programs" / "index.html").read_text(encoding="utf-8")
+        webcal = "webcal://" + radar.SITE_URL.removeprefix("https://") + "feeds/programs.ics"
+        self.assertIn(f'href="{webcal}"', page)
+
+    def test_old_address_check_reads_folded_calendar_lines(self):
+        # A long calendar line is folded at 75 octets, which can split a URL in two. Pad the line so
+        # the fold lands inside the old address, then check the scan still finds it.
+        old = "https://tanbirramim.github.io/open-source-radar/programs/"
+        line = "X-WR-CALDESC:" + "x" * (radar.ICS_LINE_OCTETS - len("X-WR-CALDESC:") - 20) + old
+        folded = radar.ics_fold(line) + "\r\n"
+        self.assertFalse(any(OLD_SITE.search(part) for part in folded.splitlines()), "fold did not split the URL")
+        self.assertEqual(len(old_address_lines("site/feeds/programs.ics", folded)), 1)
+        self.assertEqual(old_address_lines("site/feeds/programs.txt", folded), [])
 
     def test_badge_snippets_use_site_url(self):
         script = (ROOT / "site" / "assets" / "badge.js").read_text(encoding="utf-8")
