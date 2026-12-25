@@ -4,32 +4,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- GitHub Pages serves this page for every missing path, at any depth, so every link and asset
+       below is relative to this base: the site root. On the custom domain that is "/". -->
+  <base href="/">
+  <script id="site-base">
+    // A project site on <owner>.github.io lives one folder down, at /<repo>/ (a fork, or this repo
+    // before the custom domain), so move the base there. Without JavaScript the base stays "/".
+    (function () {
+      var project = /\.github\.io$/i.test(location.hostname) && /^\/[^/]+\//.exec(location.pathname);
+      if (project) document.querySelector("base").setAttribute("href", project[0]);
+    })();
+  </script>
   <title>Page not found | Open Source Radar</title>
   <meta name="robots" content="noindex">
-  <link rel="icon" href="/open-source-radar/assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap"></noscript>
-  <link rel="stylesheet" href="/open-source-radar/assets/style.css">
+  <link rel="stylesheet" href="assets/style.css">
   <script>
     try { const t = localStorage.getItem("radar-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
   </script>
 </head>
 
 <body>
-  <!-- GitHub Pages serves this for any missing path, at any depth, so every link here is absolute. -->
   <main class="wrap">
     <section class="hero">
-      <p><a href="/open-source-radar/">Open Source Radar</a></p>
+      <p><a href="./">Open Source Radar</a></p>
       <h1>This page isn't here</h1>
       <p class="lede">The link might be old, or a language or topic page went away because it has no open beginner
         issues right now. Try one of these instead.</p>
     </section>
     <ul class="steps">
-      <li><a href="/open-source-radar/">Search all beginner issues</a></li>
-      <li><a href="/open-source-radar/beginner/">Browse beginner issues by language</a></li>
-      <li><a href="/open-source-radar/first-pr/">Checklist for your first pull request</a></li>
+      <li><a href="./">Search all beginner issues</a></li>
+      <li><a href="beginner/">Browse beginner issues by language</a></li>
+      <li><a href="first-pr/">Checklist for your first pull request</a></li>
       <li><a id="report-link" href="https://github.com/TanbirRamim/open-source-radar/issues/new">Tell us about the broken link</a></li>
       <li><a class="star-link" href="https://github.com/TanbirRamim/open-source-radar" aria-label="Star Open Source Radar on GitHub">Star on GitHub</a></li>
     </ul>

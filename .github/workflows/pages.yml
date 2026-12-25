@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "scripts/radar.py", "scripts/config.toml"]
+    paths: ["site/**", "scripts/radar.py", "scripts/config.toml", "data/programs.json"]
   workflow_dispatch:
 
 permissions:

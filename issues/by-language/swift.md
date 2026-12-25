@@ -1,10 +1,10 @@
 # Swift issues
 
-**85** open issues (33 labeled for beginners) across **48** active Swift projects.
+**84** open issues (32 labeled for beginners) across **48** active Swift projects.
 
 [Swift quickstart](../../languages/swift.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/swift.xml)
 
-> Updated automatically on **2026-12-25 13:47 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-25 18:49 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -14,7 +14,6 @@
 | --- | --- | ---: | --- | --- | --- |
 | [Support documenting tuple return value elements individually](https://github.com/swiftlang/swift-docc/issues/1171) 💬 13 | [swiftlang/swift-docc](https://github.com/swiftlang/swift-docc) | 1.4k | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/swiftlang/swift-docc/blob/HEAD/CONTRIBUTING.md) |
 | [🚀 功能建议：希望增加批量选择图片OCR功能](https://github.com/tisfeng/Easydict/issues/615) 💬 4 | [tisfeng/Easydict](https://github.com/tisfeng/Easydict) | 15.7k | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/tisfeng/Easydict/blob/HEAD/CONTRIBUTING.md) |
-| [🚀 Feature Request: Transcriptions for non-Latin script languages](https://github.com/tisfeng/Easydict/issues/458) 💬 7 | [tisfeng/Easydict](https://github.com/tisfeng/Easydict) | 15.7k | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/tisfeng/Easydict/blob/HEAD/CONTRIBUTING.md) |
 | [🚀 功能建议：增加对在线词典的支持（如MDX Server）](https://github.com/tisfeng/Easydict/issues/241) 💬 11 | [tisfeng/Easydict](https://github.com/tisfeng/Easydict) | 15.7k | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/tisfeng/Easydict/blob/HEAD/CONTRIBUTING.md) |
 | [\[BUG\] Smart Capitalization changes identifier case inside inline code](https://github.com/altic-dev/FluidVoice/issues/1568) 💬 1 | [altic-dev/FluidVoice](https://github.com/altic-dev/FluidVoice) | 13.8k | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/altic-dev/FluidVoice/blob/HEAD/CONTRIBUTING.md) |
 | [Sleep Timer: Sleep after multiple chapters or a specific chapter](https://github.com/TortugaPower/BookPlayer/issues/300) 💬 5 | [TortugaPower/BookPlayer](https://github.com/TortugaPower/BookPlayer) | 2.3k | 🟡 help wanted | 2026-12-23 | [📘 guide](https://github.com/TortugaPower/BookPlayer/blob/HEAD/CONTRIBUTING.md) |
@@ -58,7 +57,7 @@
 | [Give workspaces and surfaces one visible, stable handle that agents and people share, and autolink it](https://github.com/manaflow-ai/cmux/issues/15355) | [manaflow-ai/cmux](https://github.com/manaflow-ai/cmux) | 29.3k | 🟡 help wanted | 2026-11-04 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/manaflow-ai/cmux/blob/HEAD/CONTRIBUTING.md) |
 | [Run CmuxCloud Swift package tests in PR CI](https://github.com/manaflow-ai/cmux/issues/15351) | [manaflow-ai/cmux](https://github.com/manaflow-ai/cmux) | 29.3k | 🟡 help wanted | 2026-11-04 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/manaflow-ai/cmux/blob/HEAD/CONTRIBUTING.md) |
 | [Remove special handling of '_SWIFTPM_SKIP_TESTS_LIST' environment variables](https://github.com/swiftlang/swift-package-manager/issues/8533) 💬 3 | [swiftlang/swift-package-manager](https://github.com/swiftlang/swift-package-manager) | 10.3k | 🟢 beginner | 2026-11-04 | [📘 guide](https://github.com/swiftlang/swift-package-manager/blob/HEAD/CONTRIBUTING.md) |
-| [Android: help test reconnecting after a network change (mDNS discovery)](https://github.com/Louis-CFM/coucou/issues/902) 💬 3 | [Louis-CFM/coucou](https://github.com/Louis-CFM/coucou) | 7.7k | 🟡 help wanted | 2026-11-02 | [📘 guide](https://github.com/Louis-CFM/coucou/blob/HEAD/CONTRIBUTING.md) |
+| [Android: help test reconnecting after a network change (mDNS discovery)](https://github.com/Louis-CFM/coucou/issues/902) 💬 3 | [Louis-CFM/coucou](https://github.com/Louis-CFM/coucou) | 7.8k | 🟡 help wanted | 2026-11-02 | [📘 guide](https://github.com/Louis-CFM/coucou/blob/HEAD/CONTRIBUTING.md) |
 | [Feature - show sample rate](https://github.com/BLeeEZ/amperfy/issues/657) 💬 2 | [BLeeEZ/amperfy](https://github.com/BLeeEZ/amperfy) | 1.9k | 🟢 beginner | 2026-10-31 |  |
 | [\[SR-7230\] Improve error message for statement that begins with open brace](https://github.com/swiftlang/swift/issues/49778) 💬 2 | [swiftlang/swift](https://github.com/swiftlang/swift) | 70.8k | 🟢 beginner | 2026-10-30 | [📘 guide](https://github.com/swiftlang/swift/blob/HEAD/CONTRIBUTING.md) |
 | [Theme Search: Make theme search more flexible to provide more results](https://github.com/wordpress-mobile/WordPress-iOS/issues/4680) 💬 5 | [wordpress-mobile/WordPress-iOS](https://github.com/wordpress-mobile/WordPress-iOS) | 3.9k | 🟢 beginner | 2026-10-28 | [📘 guide](https://github.com/wordpress-mobile/WordPress-iOS/blob/HEAD/CONTRIBUTING.md) |

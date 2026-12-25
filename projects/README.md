@@ -1,6 +1,6 @@
 # Projects welcoming contributors
 
-**1,116** active open source projects that currently have open, unclaimed issues labeled for newcomers or help wanted, grouped by language. Updated 2026-12-25 13:47 UTC.
+**1,081** active open source projects that currently have open, unclaimed issues labeled for newcomers or help wanted, grouped by language. Updated 2026-12-25 18:49 UTC.
 
 Use this page to find a project first, then pick an issue in it. Before contributing, check that the project merged pull requests from outside contributors recently ([how](../guide/03-choose-a-project.md)).
 
@@ -10,140 +10,31 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Languages
 
-[C++ (98)](#language-cpp) · [Python (93)](#language-python) · [TypeScript (89)](#language-typescript) · [Rust (83)](#language-rust) · [Go (82)](#language-go) · [Java (82)](#language-java) · [Kotlin (70)](#language-kotlin) · [C# (69)](#language-csharp) · [JavaScript (62)](#language-javascript) · [C (52)](#language-c) · [Swift (48)](#language-swift) · [Shell (46)](#language-shell) · [PHP (40)](#language-php) · [Dart (29)](#language-dart) · [HTML (26)](#language-html) · [Ruby (24)](#language-ruby) · [Julia (22)](#language-julia) · [Scala (18)](#language-scala) · [Lua (10)](#language-lua) · [Vue (9)](#language-vue) · [Jupyter Notebook (9)](#language-jupyter) · [Haskell (8)](#language-haskell) · [Nix (7)](#language-nix) · [Clojure (7)](#language-clojure) · [PowerShell (6)](#language-powershell) · [OCaml (5)](#language-ocaml) · [Perl (4)](#language-perl) · [CSS (4)](#language-css) · [Elixir (4)](#language-elixir) · [Zig (4)](#language-zig) · [R (2)](#language-r) · [Svelte (1)](#language-svelte) · [Erlang (1)](#language-erlang) · [Solidity (1)](#language-solidity) · [Gleam (1)](#language-gleam)
-
-<a name="language-cpp"></a>
-
-## C++
-
-98 projects · [open issues](../issues/by-language/cpp.md) · [back to languages](#languages)
-
-| Project | Stars | Open issues | Beginner | Rules | What it is |
-| --- | ---: | ---: | ---: | --- | --- |
-| [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/issues) | 140.7k | 2 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/ggml-org/llama.cpp/blob/HEAD/CONTRIBUTING.md) | LLM inference in C/C++ |
-| [react/react-native](https://github.com/react/react-native/issues) | 127.2k | 1 | 1 | 🔏 DCO · [📘 guide](https://github.com/react/react-native/blob/HEAD/CONTRIBUTING.md) | A framework for building native applications using React |
-| [microsoft/terminal](https://github.com/microsoft/terminal/issues) | 105.8k | 10 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/microsoft/terminal/blob/HEAD/CONTRIBUTING.md) | The new Windows Terminal and the original Windows console host, all in the same place! |
-| [ocornut/imgui](https://github.com/ocornut/imgui/issues) | 77.6k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/ocornut/imgui/blob/HEAD/docs/CONTRIBUTING.md) | Dear ImGui: Bloat-free Graphical User interface for C++ with minimal dependencies |
-| [protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf/issues) | 72.3k | 14 | 0 | ✍️ CLA · [📘 guide](https://github.com/protocolbuffers/protobuf/blob/HEAD/CONTRIBUTING.md) | Protocol Buffers - Google's data interchange format |
-| [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/issues) | 56.4k | 1 | 1 | ⚠️ AI restricted · [📘 guide](https://github.com/ggml-org/whisper.cpp/blob/HEAD/CONTRIBUTING.md) | Port of OpenAI's Whisper model in C/C++ |
-| [ClickHouse/ClickHouse](https://github.com/ClickHouse/ClickHouse/issues) | 51.8k | 18 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/ClickHouse/ClickHouse/blob/HEAD/CONTRIBUTING.md) | ClickHouse® is a real-time analytics database management system |
-| [x64dbg/x64dbg](https://github.com/x64dbg/x64dbg/issues) | 50.7k | 2 | 2 | 🤖 disclose AI use · [📘 guide](https://github.com/x64dbg/x64dbg/blob/HEAD/.github/CONTRIBUTING.md) | An open-source user mode debugger for Windows. Optimized for reverse engineering and malware analysis. |
-| [zen-browser/desktop](https://github.com/zen-browser/desktop/issues) | 46.6k | 5 | 4 | [📘 guide](https://github.com/zen-browser/desktop/blob/HEAD/CONTRIBUTING.md) | Welcome to a calmer internet |
-| [google/googletest](https://github.com/google/googletest/issues) | 39.9k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/google/googletest/blob/HEAD/CONTRIBUTING.md) | GoogleTest - Google Testing and Mocking Framework |
-| [FreeCAD/FreeCAD](https://github.com/FreeCAD/FreeCAD/issues) | 36.9k | 13 | 7 | ⚠️ AI restricted · [📘 guide](https://github.com/FreeCAD/FreeCAD/blob/HEAD/CONTRIBUTING.md) | Official source code of FreeCAD, a free and opensource multiplatform 3D parametric modeler. |
-| [TheAlgorithms/C-Plus-Plus](https://github.com/TheAlgorithms/C-Plus-Plus/issues) | 35k | 1 | 0 | [📘 guide](https://github.com/TheAlgorithms/C-Plus-Plus/blob/HEAD/CONTRIBUTING.md) | Collection of various algorithms in mathematics, machine learning, computer science and physics implemented in C++ for… |
-| [telegramdesktop/tdesktop](https://github.com/telegramdesktop/tdesktop/issues) | 34k | 2 | 0 | [📘 guide](https://github.com/telegramdesktop/tdesktop/blob/HEAD/.github/CONTRIBUTING.md) | Telegram Desktop messaging app |
-| [carbon-language/carbon-lang](https://github.com/carbon-language/carbon-lang/issues) | 34k | 1 | 1 | ⚠️ AI restricted · ✍️ CLA · [📘 guide](https://github.com/carbon-language/carbon-lang/blob/HEAD/CONTRIBUTING.md) | Carbon Language's main repository: documents, design, implementation, and related tools. (NOTE: Carbon Language is expe… |
-| [deskflow/deskflow](https://github.com/deskflow/deskflow/issues) | 32.9k | 1 | 1 | [📘 guide](https://github.com/deskflow/deskflow/blob/HEAD/.github/CONTRIBUTING.md) | Share a single keyboard and mouse between multiple computers. |
-| [dragonflydb/dragonfly](https://github.com/dragonflydb/dragonfly/issues) | 32.1k | 1 | 1 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/dragonflydb/dragonfly/blob/HEAD/CONTRIBUTING.md) | A modern replacement for Redis and Memcached |
-| [envoyproxy/envoy](https://github.com/envoyproxy/envoy/issues) | 29.5k | 8 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/envoyproxy/envoy/blob/HEAD/CONTRIBUTING.md) | Cloud-native high-performance edge/middle/service proxy |
-| [dmlc/xgboost](https://github.com/dmlc/xgboost/issues) | 29.2k | 2 | 0 |  | Scalable, Portable and Distributed Gradient Boosting (GBDT, GBRT or GBM) Library, for Python, R, Java, Scala, C and mor… |
-| [google/flatbuffers](https://github.com/google/flatbuffers/issues) | 26.7k | 2 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/google/flatbuffers/blob/HEAD/CONTRIBUTING.md) | FlatBuffers: Memory Efficient Serialization Library |
-| [simdjson/simdjson](https://github.com/simdjson/simdjson/issues) | 24.9k | 1 | 1 | 📄 AI policy · [📘 guide](https://github.com/simdjson/simdjson/blob/HEAD/CONTRIBUTING.md) | Parsing gigabytes of JSON per second : used by Facebook/Meta Velox, the Node.js runtime, ClickHouse, WatermelonDB, Apac… |
-| [pqrs-org/Karabiner-Elements](https://github.com/pqrs-org/Karabiner-Elements/issues) | 23.3k | 1 | 0 |  | Karabiner-Elements is a powerful tool for customizing keyboards on macOS |
-| [TranslucentTB/TranslucentTB](https://github.com/TranslucentTB/TranslucentTB/issues) | 21.3k | 1 | 0 | [📘 guide](https://github.com/TranslucentTB/TranslucentTB/blob/HEAD/CONTRIBUTING.md) | A lightweight utility that makes the Windows taskbar translucent/transparent. |
-| [rizinorg/cutter](https://github.com/rizinorg/cutter/issues) | 20.4k | 6 | 4 | 🤖 disclose AI use · [📘 guide](https://github.com/rizinorg/cutter/blob/HEAD/CONTRIBUTING.md) | Free and Open Source Reverse Engineering Platform powered by rizin |
-| [sandboxie-plus/Sandboxie](https://github.com/sandboxie-plus/Sandboxie/issues) | 20.4k | 3 | 0 | [📘 guide](https://github.com/sandboxie-plus/Sandboxie/blob/HEAD/CONTRIBUTING.md) | Sandboxie Plus & Classic |
-| [audacity/audacity](https://github.com/audacity/audacity/issues) | 19.5k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/audacity/audacity/blob/HEAD/CONTRIBUTING.md) | Audio Editor |
-| [wled/WLED](https://github.com/wled/WLED/issues) | 19.3k | 7 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/wled/WLED/blob/HEAD/CONTRIBUTING.md) | Control WS2812B and many more types of digital RGB LEDs with an ESP32 over WiFi! |
-| [lightgbm-org/LightGBM](https://github.com/lightgbm-org/LightGBM/issues) | 19.1k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/lightgbm-org/LightGBM/blob/HEAD/CONTRIBUTING.md) | A fast, distributed, high performance gradient boosting (GBT, GBDT, GBRT, GBM or MART) framework based on decision tree… |
-| [pybind/pybind11](https://github.com/pybind/pybind11/issues) | 18.1k | 1 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/pybind/pybind11/blob/HEAD/.github/CONTRIBUTING.md) | Seamless operability between C++11 and Python |
-| [MarlinFirmware/Marlin](https://github.com/MarlinFirmware/Marlin/issues) | 17.7k | 1 | 1 |  | Marlin is a firmware for RepRap 3D printers optimized for both 8 and 32 bit microcontrollers. Marlin supports all commo… |
-| [microsoft/react-native-windows](https://github.com/microsoft/react-native-windows/issues) | 17.4k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/microsoft/react-native-windows/blob/HEAD/CONTRIBUTING.md) | A framework for building native Windows apps with React. |
-| [M2Team/NanaZip](https://github.com/M2Team/NanaZip/issues) | 17.1k | 1 | 0 | [📘 guide](https://github.com/M2Team/NanaZip/blob/HEAD/CONTRIBUTING.md) | The 7-Zip derivative intended for the modern Windows experience |
-| [esp8266/Arduino](https://github.com/esp8266/Arduino/issues) | 16.7k | 1 | 0 |  | ESP8266 core for Arduino |
-| [OpenRCT2/OpenRCT2](https://github.com/OpenRCT2/OpenRCT2/issues) | 16.7k | 3 | 3 | [📘 guide](https://github.com/OpenRCT2/OpenRCT2/blob/HEAD/CONTRIBUTING.md) | An open source re-implementation of RollerCoaster Tycoon 2 🎢 |
-| [ArduPilot/ardupilot](https://github.com/ArduPilot/ardupilot/issues) | 16.7k | 2 | 2 | 🤖 disclose AI use · [📘 guide](https://github.com/ArduPilot/ardupilot/blob/HEAD/.github/CONTRIBUTING.md) | ArduPlane, ArduCopter, ArduRover, ArduSub source |
-| [organicmaps/organicmaps](https://github.com/organicmaps/organicmaps/issues) | 16.4k | 6 | 6 | 🔏 DCO · [📘 guide](https://github.com/organicmaps/organicmaps/blob/HEAD/CONTRIBUTING.md) | 🍃 Organic Maps is a free Android & iOS offline maps app for more than 12M travelers, tourists, hikers, and cyclists. It… |
-| [alibaba/zvec](https://github.com/alibaba/zvec/issues) | 16.4k | 2 | 0 | [📘 guide](https://github.com/alibaba/zvec/blob/HEAD/CONTRIBUTING.md) | A lightweight, lightning-fast, in-process vector database |
-| [xournalpp/xournalpp](https://github.com/xournalpp/xournalpp/issues) | 15.9k | 3 | 3 | [📘 guide](https://github.com/xournalpp/xournalpp/blob/HEAD/CONTRIBUTING.md) | Xournal++ is a handwriting notetaking software with PDF annotation support. Written in C++ with GTK3, supporting Linux… |
-| [musescore/MuseScore](https://github.com/musescore/MuseScore/issues) | 15.7k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/musescore/MuseScore/blob/HEAD/CONTRIBUTING.md) | MuseScore is an open source and free music notation software. For support, contribution, bug reports, visit MuseScore.o… |
-| [transmission/transmission](https://github.com/transmission/transmission/issues) | 15.6k | 10 | 1 | [📘 guide](https://github.com/transmission/transmission/blob/HEAD/CONTRIBUTING.md) | Official Transmission BitTorrent client repository |
-| [isl-org/Open3D](https://github.com/isl-org/Open3D/issues) | 14.4k | 1 | 0 |  | Open3D: A Modern Library for 3D Data Processing |
-| [CleverRaven/Cataclysm-DDA](https://github.com/CleverRaven/Cataclysm-DDA/issues) | 13.7k | 5 | 4 | [📘 guide](https://github.com/CleverRaven/Cataclysm-DDA/blob/HEAD/CONTRIBUTING.md) | Cataclysm - Dark Days Ahead. A turn-based survival game set in a post-apocalyptic world. |
-| [colmap/colmap](https://github.com/colmap/colmap/issues) | 13.5k | 1 | 0 | [📘 guide](https://github.com/colmap/colmap/blob/HEAD/CONTRIBUTING.md) | COLMAP - Structure-from-Motion and Multi-View Stereo |
-| [ninja-build/ninja](https://github.com/ninja-build/ninja/issues) | 13.4k | 1 | 0 | [📘 guide](https://github.com/ninja-build/ninja/blob/HEAD/CONTRIBUTING.md) | a small build system with a focus on speed |
-| [assimp/assimp](https://github.com/assimp/assimp/issues) | 13.4k | 1 | 0 | [📘 guide](https://github.com/assimp/assimp/blob/HEAD/CONTRIBUTING.md) | The official Open-Asset-Importer-Library Repository. Loads 40+ 3D-file-formats into one unified and clean data structur… |
-| [hluk/CopyQ](https://github.com/hluk/CopyQ/issues) | 12.9k | 19 | 0 |  | Clipboard manager with advanced features |
-| [Alexays/Waybar](https://github.com/Alexays/Waybar/issues) | 12.3k | 1 | 1 | [📘 guide](https://github.com/Alexays/Waybar/blob/HEAD/CONTRIBUTING.md) | Highly customizable Wayland bar for Sway and Wlroots based compositors. :v: :tada: |
-| [nasa/fprime](https://github.com/nasa/fprime/issues) | 12k | 1 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/nasa/fprime/blob/HEAD/CONTRIBUTING.md) | F´ - A flight software and embedded systems framework |
-| [PrismLauncher/PrismLauncher](https://github.com/PrismLauncher/PrismLauncher/issues) | 11.5k | 6 | 3 | ⚠️ AI restricted · 🔏 DCO · [📘 guide](https://github.com/PrismLauncher/PrismLauncher/blob/HEAD/CONTRIBUTING.md) | A custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once (Fork of M… |
-| [microsoft/STL](https://github.com/microsoft/STL/issues) | 11.2k | 1 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/microsoft/STL/blob/HEAD/CONTRIBUTING.md) | MSVC's implementation of the C++ Standard Library. |
-| [filecxx/FileCentipede](https://github.com/filecxx/FileCentipede/issues) | 11k | 2 | 2 |  | Cross-platform internet upload/download manager for HTTP(S), FTP(S), SSH, magnet-link, BitTorrent, m3u8, mpd, ed2k, and… |
-| [WasmEdge/WasmEdge](https://github.com/WasmEdge/WasmEdge/issues) | 10.9k | 4 | 0 | 🔏 DCO · [📘 guide](https://github.com/WasmEdge/WasmEdge/blob/HEAD/docs/CONTRIBUTING.md) | WasmEdge is a lightweight, high-performance, and extensible WebAssembly runtime for cloud native, edge, and decentraliz… |
-| [LMMS/lmms](https://github.com/LMMS/lmms/issues) | 10.9k | 1 | 1 |  | Cross-platform music production software |
-| [google/benchmark](https://github.com/google/benchmark/issues) | 10.6k | 3 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/google/benchmark/blob/HEAD/CONTRIBUTING.md) | A microbenchmark support library |
-| [cemu-project/Cemu](https://github.com/cemu-project/Cemu/issues) | 10.4k | 1 | 1 | [📘 guide](https://github.com/cemu-project/Cemu/blob/HEAD/CONTRIBUTING.md) | Cemu - Wii U emulator |
-| [Stellarium/stellarium](https://github.com/Stellarium/stellarium/issues) | 10.3k | 1 | 0 | [📘 guide](https://github.com/Stellarium/stellarium/blob/HEAD/CONTRIBUTING.md) | Stellarium is a free GPL software which renders realistic skies in real time with OpenGL. It is available for Linux/Uni… |
-| [opencv/opencv_contrib](https://github.com/opencv/opencv_contrib/issues) | 10.3k | 1 | 1 | [📘 guide](https://github.com/opencv/opencv_contrib/blob/HEAD/CONTRIBUTING.md) | Repository for OpenCV's extra modules |
-| [diasurgical/DevilutionX](https://github.com/diasurgical/DevilutionX/issues) | 10.1k | 2 | 2 | [📘 guide](https://github.com/diasurgical/DevilutionX/blob/HEAD/docs/CONTRIBUTING.md) | Diablo build for modern operating systems |
-| [owasp-modsecurity/ModSecurity](https://github.com/owasp-modsecurity/ModSecurity/issues) | 9.9k | 1 | 0 |  | ModSecurity is an open source, cross platform web application firewall (WAF) engine for Apache, IIS and Nginx. It has a… |
-| [NVIDIA/cudf](https://github.com/NVIDIA/cudf/issues) | 9.8k | 1 | 1 | ⚠️ AI restricted · [📘 guide](https://github.com/NVIDIA/cudf/blob/HEAD/CONTRIBUTING.md) | cuDF - GPU DataFrame Library |
-| [canonical/multipass](https://github.com/canonical/multipass/issues) | 9.5k | 5 | 2 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/canonical/multipass/blob/HEAD/CONTRIBUTING.md) | Multipass orchestrates virtual Ubuntu instances |
-| [catboost/catboost](https://github.com/catboost/catboost/issues) | 9.3k | 1 | 1 | [📘 guide](https://github.com/catboost/catboost/blob/HEAD/CONTRIBUTING.md) | A fast, scalable, high performance Gradient Boosting on Decision Trees library, used for ranking, classification, regre… |
-| [azerothcore/azerothcore-wotlk](https://github.com/azerothcore/azerothcore-wotlk/issues) | 9.3k | 14 | 7 | [📘 guide](https://github.com/azerothcore/azerothcore-wotlk/blob/HEAD/.github/CONTRIBUTING.md) | Complete Open Source and Modular solution for MMO |
-| [love2d/love](https://github.com/love2d/love/issues) | 9.1k | 1 | 0 |  | LÖVE is an awesome 2D game framework for Lua. |
-| [LibreSprite/LibreSprite](https://github.com/LibreSprite/LibreSprite/issues) | 9.1k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/LibreSprite/LibreSprite/blob/HEAD/CONTRIBUTING.md) | Animated sprite editor & pixel art tool -- Fork of the last GPLv2 commit of Aseprite |
-| [azahar-emu/azahar](https://github.com/azahar-emu/azahar/issues) | 9.1k | 2 | 0 | 🤖 disclose AI use | An open-source 3DS emulator project based on Citra. |
-| [project-chip/connectedhomeip](https://github.com/project-chip/connectedhomeip/issues) | 9k | 1 | 1 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/project-chip/connectedhomeip/blob/HEAD/CONTRIBUTING.md) | Matter (formerly Project CHIP) creates more connections between more objects, simplifying development for manufacturers… |
-| [microsoft/microsoft-ui-xaml](https://github.com/microsoft/microsoft-ui-xaml/issues) | 8.7k | 7 | 0 | ✍️ CLA · [📘 guide](https://github.com/microsoft/microsoft-ui-xaml/blob/HEAD/CONTRIBUTING.md) | WinUI: a modern UI framework with a rich set of controls and styles to build dynamic and high-performing Windows applic… |
-| [OpenTTD/OpenTTD](https://github.com/OpenTTD/OpenTTD/issues) | 8.6k | 3 | 3 | ⚠️ AI restricted · [📘 guide](https://github.com/OpenTTD/OpenTTD/blob/HEAD/CONTRIBUTING.md) | OpenTTD is an open source simulation game based upon Transport Tycoon Deluxe |
-| [brndnmtthws/conky](https://github.com/brndnmtthws/conky/issues) | 8.6k | 3 | 3 |  | Light-weight system monitor for X, Wayland, and other things, too |
-| [mumble-voip/mumble](https://github.com/mumble-voip/mumble/issues) | 8.5k | 5 | 3 |  | Mumble is an open-source, low-latency, high quality voice chat software. |
-| [zeek/zeek](https://github.com/zeek/zeek/issues) | 8.4k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/zeek/zeek/blob/HEAD/CONTRIBUTING.md) | Zeek is a powerful network analysis framework that is much different from the typical IDS you may know. |
-| [TigerVNC/tigervnc](https://github.com/TigerVNC/tigervnc/issues) | 7.9k | 1 | 0 | 🤖 disclose AI use | High performance, multi-platform VNC client and server |
-| [PixarAnimationStudios/OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD/issues) | 7.8k | 2 | 2 | ✍️ CLA · [📘 guide](https://github.com/PixarAnimationStudios/OpenUSD/blob/HEAD/CONTRIBUTING.md) | Universal Scene Description |
-| [FlaxEngine/FlaxEngine](https://github.com/FlaxEngine/FlaxEngine/issues) | 7.2k | 2 | 0 | [📘 guide](https://github.com/FlaxEngine/FlaxEngine/blob/HEAD/CONTRIBUTING.md) | Flax Engine – multi-platform 3D game engine |
-| [wesnoth/wesnoth](https://github.com/wesnoth/wesnoth/issues) | 7k | 3 | 3 | [📘 guide](https://github.com/wesnoth/wesnoth/blob/HEAD/CONTRIBUTING.md) | An open source, turn-based strategy game with a high fantasy theme. |
-| [TwilitRealm/dusklight](https://github.com/TwilitRealm/dusklight/issues) | 6.7k | 1 | 1 |  | Dusklight brings a classic adventure to PC and mobile platforms with a variety of fixes and improvements. |
-| [defold/defold](https://github.com/defold/defold/issues) | 6.5k | 2 | 2 | ✍️ CLA · [📘 guide](https://github.com/defold/defold/blob/HEAD/CONTRIBUTING.md) | Defold is a completely free to use game engine for development of desktop, console, mobile and web games. |
-| [gnuradio/gnuradio](https://github.com/gnuradio/gnuradio/issues) | 6.4k | 2 | 2 | 🔏 DCO · [📘 guide](https://github.com/gnuradio/gnuradio/blob/HEAD/CONTRIBUTING.md) | GNU Radio – the Free and Open Software Radio Ecosystem |
-| [Redot-Engine/redot-engine](https://github.com/Redot-Engine/redot-engine/issues) | 6.2k | 3 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/Redot-Engine/redot-engine/blob/HEAD/CONTRIBUTING.md) | Redot Engine – Multi-platform 2D and 3D game engine |
-| [GothenburgBitFactory/taskwarrior](https://github.com/GothenburgBitFactory/taskwarrior/issues) | 6.2k | 1 | 0 | [📘 guide](https://github.com/GothenburgBitFactory/taskwarrior/blob/HEAD/CONTRIBUTING.md) | Taskwarrior - Command line Task Management |
-| [jellyfin/jellyfin-desktop](https://github.com/jellyfin/jellyfin-desktop/issues) | 6.2k | 5 | 0 | [📘 guide](https://github.com/jellyfin/jellyfin-desktop/blob/HEAD/CONTRIBUTING.md) | Jellyfin Desktop Client |
-| [jbeder/yaml-cpp](https://github.com/jbeder/yaml-cpp/issues) | 6.1k | 7 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/jbeder/yaml-cpp/blob/HEAD/CONTRIBUTING.md) | A YAML parser and emitter in C++ |
-| [dokan-dev/dokany](https://github.com/dokan-dev/dokany/issues) | 6k | 3 | 0 | [📘 guide](https://github.com/dokan-dev/dokany/blob/HEAD/CONTRIBUTING.md) | User mode file system library for windows with FUSE Wrapper |
-| [hedge-dev/UnleashedRecomp](https://github.com/hedge-dev/UnleashedRecomp/issues) | 5.5k | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/hedge-dev/UnleashedRecomp/blob/HEAD/CONTRIBUTING.md) | An unofficial PC port of the Xbox 360 version of Sonic Unleashed created through the process of static recompilation. |
-| [MaaXYZ/MaaFramework](https://github.com/MaaXYZ/MaaFramework/issues) | 5.4k | 3 | 0 |  | 基于图像识别的自动化黑盒测试框架 \| An automation black-box testing framework based on image recognition |
-| [ProjectPhysX/FluidX3D](https://github.com/ProjectPhysX/FluidX3D/issues) | 5.4k | 1 | 0 |  | The fastest and most memory efficient lattice Boltzmann CFD software, running on all GPUs and CPUs via OpenCL. Free for… |
-| [panda3d/panda3d](https://github.com/panda3d/panda3d/issues) | 5.3k | 2 | 2 | [📘 guide](https://github.com/panda3d/panda3d/blob/HEAD/CONTRIBUTING.md) | Powerful, mature open-source cross-platform game engine for Python and C++, developed by Disney and CMU |
-| [XRPLF/xrpld](https://github.com/XRPLF/xrpld/issues) | 5.3k | 10 | 10 | [📘 guide](https://github.com/XRPLF/xrpld/blob/HEAD/CONTRIBUTING.md) | Decentralized cryptocurrency blockchain daemon implementing the XRP Ledger protocol in C++ |
-| [ros-navigation/navigation2](https://github.com/ros-navigation/navigation2/issues) | 5.3k | 3 | 0 | 🔏 DCO · [📘 guide](https://github.com/ros-navigation/navigation2/blob/HEAD/CONTRIBUTING.md) | ROS 2 Navigation Framework and System |
-| [f3d-app/f3d](https://github.com/f3d-app/f3d/issues) | 5.2k | 6 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/f3d-app/f3d/blob/HEAD/CONTRIBUTING.md) | Fast and minimalist 3D viewer. |
-| [KDAB/hotspot](https://github.com/KDAB/hotspot/issues) | 5.2k | 2 | 0 | [📘 guide](https://github.com/KDAB/hotspot/blob/HEAD/CONTRIBUTING.md) | The Linux perf GUI for performance analysis. |
-| [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/issues) | 5.1k | 1 | 0 | [📘 guide](https://github.com/0xShug0/audio.cpp/blob/HEAD/CONTRIBUTING.md) | An all-in-one, pure C++ inference engine for audio models, powered by ggml. Supports TTS, STT, VAD, voice conversion, m… |
-| [mpusz/mp-units](https://github.com/mpusz/mp-units/issues) | 1.5k | 3 | 1 | 📄 AI policy · [📘 guide](https://github.com/mpusz/mp-units/blob/HEAD/CONTRIBUTING.md) | The Domain-Correct Quantities and Units Library for C++ — full quantity kind safety, ISO 80000 compliant, C++29 standar… |
-| [gemrb/gemrb](https://github.com/gemrb/gemrb/issues) | 1.3k | 2 | 2 | [📘 guide](https://github.com/gemrb/gemrb/blob/HEAD/CONTRIBUTING.md) | GemRB is a portable open-source implementation of Bioware’s Infinity Engine. |
-| [vincentlaucsb/csv-parser](https://github.com/vincentlaucsb/csv-parser/issues) | 1.1k | 1 | 1 |  | The fastest production-grade parallel C++ CSV parser and serializer. Fast even on a single core. Write less code; run i… |
-| [brunnojob/ofs2x-offshore-operations](https://github.com/brunnojob/ofs2x-offshore-operations/issues) | 437 | 3 | 1 |  | C++20 offshore crew eligibility, muster station staffing, drill timing and audit core. |
-| [aethersdr/AetherSDR](https://github.com/aethersdr/AetherSDR/issues) | 282 | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/aethersdr/AetherSDR/blob/HEAD/CONTRIBUTING.md) | Native amateur-radio workstation for FlexRadio (FLEX-6000/8000/Aurora) — Linux, macOS, Windows · Qt6 + C++20 |
-| [lrvx/lrvx](https://github.com/lrvx/lrvx/issues) | 234 | 2 | 2 | [📘 guide](https://github.com/lrvx/lrvx/blob/HEAD/.github/CONTRIBUTING.md) | Framework for building trading systems |
+[Python (92)](#language-python) · [C++ (91)](#language-cpp) · [TypeScript (89)](#language-typescript) · [Rust (82)](#language-rust) · [Go (81)](#language-go) · [Java (80)](#language-java) · [Kotlin (67)](#language-kotlin) · [C# (66)](#language-csharp) · [JavaScript (60)](#language-javascript) · [C (51)](#language-c) · [Swift (48)](#language-swift) · [Shell (44)](#language-shell) · [PHP (36)](#language-php) · [Dart (28)](#language-dart) · [HTML (24)](#language-html) · [Ruby (24)](#language-ruby) · [Julia (19)](#language-julia) · [Scala (18)](#language-scala) · [Lua (10)](#language-lua) · [Vue (9)](#language-vue) · [Haskell (8)](#language-haskell) · [Jupyter Notebook (8)](#language-jupyter) · [Nix (7)](#language-nix) · [Clojure (7)](#language-clojure) · [PowerShell (6)](#language-powershell) · [OCaml (5)](#language-ocaml) · [Perl (4)](#language-perl) · [Elixir (4)](#language-elixir) · [Zig (4)](#language-zig) · [CSS (3)](#language-css) · [R (2)](#language-r) · [Svelte (1)](#language-svelte) · [Erlang (1)](#language-erlang) · [Solidity (1)](#language-solidity) · [Gleam (1)](#language-gleam)
 
 <a name="language-python"></a>
 
 ## Python
 
-93 projects · [open issues](../issues/by-language/python.md) · [back to languages](#languages)
+92 projects · [open issues](../issues/by-language/python.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
-| [practical-tutorials/project-based-learning](https://github.com/practical-tutorials/project-based-learning/issues) | 292.3k | 4 | 4 | [📘 guide](https://github.com/practical-tutorials/project-based-learning/blob/HEAD/CONTRIBUTING.md) | Curated list of project-based tutorials |
-| [microsoft/markitdown](https://github.com/microsoft/markitdown/issues) | 204.3k | 1 | 1 |  | Python tool for converting files and office documents to Markdown. |
+| [microsoft/markitdown](https://github.com/microsoft/markitdown/issues) | 204.4k | 1 | 1 |  | Python tool for converting files and office documents to Markdown. |
 | [Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT/issues) | 188.7k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/Significant-Gravitas/AutoGPT/blob/HEAD/CONTRIBUTING.md) | AutoGPT gives you a team of AI experts for research, content, sales, and operations. Use the managed platform or self-h… |
 | [langchain-ai/langchain](https://github.com/langchain-ai/langchain/issues) | 151.2k | 1 | 0 | ⚠️ AI restricted | The agent engineering platform. |
 | [pytorch/pytorch](https://github.com/pytorch/pytorch/issues) | 106.4k | 4 | 4 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/pytorch/pytorch/blob/HEAD/CONTRIBUTING.md) | Tensors and Dynamic neural networks in Python with strong GPU acceleration |
 | [home-assistant/core](https://github.com/home-assistant/core/issues) | 93.2k | 16 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/home-assistant/core/blob/HEAD/CONTRIBUTING.md) | :house_with_garden: Open source home automation that puts local control and privacy first. |
-| [jingyaogong/minimind](https://github.com/jingyaogong/minimind/issues) | 77.8k | 1 | 0 |  | 🧠 两小时从 0 训出你的 64M 大模型。Train your own 64M LLM from scratch in 2 hours. |
+| [jingyaogong/minimind](https://github.com/jingyaogong/minimind/issues) | 77.9k | 1 | 0 |  | 🧠 两小时从 0 训出你的 64M 大模型。Train your own 64M LLM from scratch in 2 hours. |
 | [hiyouga/LlamaFactory](https://github.com/hiyouga/LlamaFactory/issues) | 76.7k | 1 | 1 | [📘 guide](https://github.com/hiyouga/LlamaFactory/blob/HEAD/.github/CONTRIBUTING.md) | Unified Efficient Fine-Tuning of 100+ LLMs & VLMs (ACL 2024) |
 | [asgeirtj/system_prompts_leaks](https://github.com/asgeirtj/system_prompts_leaks/issues) | 75.3k | 1 | 0 |  | Leaked system prompts of ChatGPT, Claude, Gemini and more. The hidden system prompt of every popular chatbot, in full,… |
 | [scikit-learn/scikit-learn](https://github.com/scikit-learn/scikit-learn/issues) | 68.7k | 7 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/scikit-learn/scikit-learn/blob/HEAD/CONTRIBUTING.md) | scikit-learn: machine learning in Python |
 | [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv/issues) | 66.6k | 1 | 0 | [📘 guide](https://github.com/Gathin23/cleanyourtv/blob/HEAD/CONTRIBUTING.md) | Debloat any Android or Google TV over Wi-Fi and get an Apple TV-style home. |
 | [scrapy/scrapy](https://github.com/scrapy/scrapy/issues) | 66k | 1 | 0 | [📘 guide](https://github.com/scrapy/scrapy/blob/HEAD/CONTRIBUTING.md) | Scrapy, a fast high-level web crawling & scraping framework for Python. |
 | [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code/issues) | 60.7k | 1 | 0 | [📘 guide](https://github.com/hesreallyhim/awesome-claude-code/blob/HEAD/CONTRIBUTING.md) | A hand-picked collection of the finest of resources for the most awesome of agents, Claude Code, the undisputed champio… |
-| [run-llama/llama_index](https://github.com/run-llama/llama_index/issues) | 53.4k | 1 | 1 | 📄 AI policy · [📘 guide](https://github.com/run-llama/llama_index/blob/HEAD/CONTRIBUTING.md) | LlamaIndex is the document processing platform for AI |
 | [HKUDS/nanobot](https://github.com/HKUDS/nanobot/issues) | 51k | 1 | 1 |  | Your lightweight open-source personal agent. |
-| [apache/airflow](https://github.com/apache/airflow/issues) | 48.1k | 2 | 2 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/apache/airflow/blob/HEAD/CONTRIBUTING.rst) | Apache Airflow - A platform to programmatically author, schedule, and monitor workflows |
-| [mitmproxy/mitmproxy](https://github.com/mitmproxy/mitmproxy/issues) | 48.1k | 2 | 0 | [📘 guide](https://github.com/mitmproxy/mitmproxy/blob/HEAD/CONTRIBUTING.md) | An interactive TLS-capable intercepting HTTP proxy for penetration testers and software developers. |
+| [apache/airflow](https://github.com/apache/airflow/issues) | 48.1k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/apache/airflow/blob/HEAD/CONTRIBUTING.rst) | Apache Airflow - A platform to programmatically author, schedule, and monitor workflows |
+| [mitmproxy/mitmproxy](https://github.com/mitmproxy/mitmproxy/issues) | 48.1k | 1 | 0 | [📘 guide](https://github.com/mitmproxy/mitmproxy/blob/HEAD/CONTRIBUTING.md) | An interactive TLS-capable intercepting HTTP proxy for penetration testers and software developers. |
 | [9001/copyparty](https://github.com/9001/copyparty/issues) | 47.7k | 2 | 0 | 🔏 DCO · [📘 guide](https://github.com/9001/copyparty/blob/HEAD/CONTRIBUTING.md) | Portable file server with accelerated resumable uploads, dedup, WebDAV, SFTP, FTP, TFTP, zeroconf, media indexer, thumb… |
 | [langchain-ai/langgraph](https://github.com/langchain-ai/langgraph/issues) | 46.8k | 2 | 0 | ⚠️ AI restricted | Build resilient agents. |
 | [ray-project/ray](https://github.com/ray-project/ray/issues) | 44.6k | 6 | 6 | 🔏 DCO · [📘 guide](https://github.com/ray-project/ray/blob/HEAD/CONTRIBUTING.md) | Ray is an AI compute engine. Ray consists of a core distributed runtime and a set of AI Libraries for accelerating ML w… |
@@ -157,23 +48,23 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [explosion/spaCy](https://github.com/explosion/spaCy/issues) | 34.2k | 1 | 0 | [📘 guide](https://github.com/explosion/spaCy/blob/HEAD/CONTRIBUTING.md) | 💫 Industrial-strength Natural Language Processing (NLP) in Python |
 | [0xAX/linux-insides](https://github.com/0xAX/linux-insides/issues) | 33.8k | 5 | 0 | [📘 guide](https://github.com/0xAX/linux-insides/blob/HEAD/CONTRIBUTING.md) | A book-in-progress about the Linux kernel and its insides. |
 | [oraios/serena](https://github.com/oraios/serena/issues) | 32.5k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/oraios/serena/blob/HEAD/CONTRIBUTING.md) | A powerful MCP toolkit for coding, providing semantic retrieval and editing capabilities - the IDE for your agent |
-| [Lightning-AI/pytorch-lightning](https://github.com/Lightning-AI/pytorch-lightning/issues) | 31.6k | 2 | 0 | [📘 guide](https://github.com/Lightning-AI/pytorch-lightning/blob/HEAD/.github/CONTRIBUTING.md) | Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes. |
+| [Lightning-AI/pytorch-lightning](https://github.com/Lightning-AI/pytorch-lightning/issues) | 31.6k | 1 | 0 | [📘 guide](https://github.com/Lightning-AI/pytorch-lightning/blob/HEAD/.github/CONTRIBUTING.md) | Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes. |
 | [AtsushiSakai/PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics/issues) | 31.2k | 1 | 0 | [📘 guide](https://github.com/AtsushiSakai/PythonRobotics/blob/HEAD/CONTRIBUTING.md) | Python sample codes and textbook for robotics algorithms. |
 | [huggingface/smolagents](https://github.com/huggingface/smolagents/issues) | 31k | 1 | 0 | [📘 guide](https://github.com/huggingface/smolagents/blob/HEAD/CONTRIBUTING.md) | 🤗 smolagents: a barebones library for agents that think in code. |
-| [subframe7536/maple-font](https://github.com/subframe7536/maple-font/issues) | 30.4k | 2 | 0 |  | Maple Mono: Open source monospace font with round corner, ligatures and Nerd-Font icons for IDE and terminal, fine-grai… |
-| [mlflow/mlflow](https://github.com/mlflow/mlflow/issues) | 30.1k | 12 | 0 | 🔏 DCO · [📘 guide](https://github.com/mlflow/mlflow/blob/HEAD/CONTRIBUTING.md) | The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, ev… |
+| [subframe7536/maple-font](https://github.com/subframe7536/maple-font/issues) | 30.5k | 2 | 0 |  | Maple Mono: Open source monospace font with round corner, ligatures and Nerd-Font icons for IDE and terminal, fine-grai… |
+| [mlflow/mlflow](https://github.com/mlflow/mlflow/issues) | 30.2k | 12 | 0 | 🔏 DCO · [📘 guide](https://github.com/mlflow/mlflow/blob/HEAD/CONTRIBUTING.md) | The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, ev… |
 | [ArchiveBox/ArchiveBox](https://github.com/ArchiveBox/ArchiveBox/issues) | 29.3k | 1 | 0 | [📘 guide](https://github.com/ArchiveBox/ArchiveBox/blob/HEAD/.github/CONTRIBUTING.md) | 🗃 Open source self-hosted web archiving. Takes URLs/browser history/bookmarks/Pocket/Pinboard/etc., saves HTML, JS, PDF… |
-| [ungoogled-software/ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium/issues) | 28.6k | 14 | 0 |  | Google Chromium, sans integration with Google |
-| [modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk/issues) | 25.2k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/modelcontextprotocol/python-sdk/blob/HEAD/CONTRIBUTING.md) | The official Python SDK for Model Context Protocol servers and clients |
+| [ungoogled-software/ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium/issues) | 28.6k | 12 | 0 |  | Google Chromium, sans integration with Google |
+| [modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk/issues) | 25.3k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/modelcontextprotocol/python-sdk/blob/HEAD/CONTRIBUTING.md) | The official Python SDK for Model Context Protocol servers and clients |
 | [marimo-team/marimo](https://github.com/marimo-team/marimo/issues) | 24.1k | 5 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/marimo-team/marimo/blob/HEAD/CONTRIBUTING.md) | The reactive Python notebook: pair program with agents, execute as a script, share as an app, and version with Git. |
 | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs/issues) | 23.8k | 1 | 0 | [📘 guide](https://github.com/img2threejs/img2threejs/blob/HEAD/CONTRIBUTING.md) | Rebuild the object in a reference image as a code-only, procedural, quality-gated, animation-ready Three.js model. Toke… |
-| [saleor/saleor](https://github.com/saleor/saleor/issues) | 23.7k | 5 | 2 | 📄 AI policy · [📘 guide](https://github.com/saleor/saleor/blob/HEAD/CONTRIBUTING.md) | Saleor Core: the high performance, composable, headless commerce API. |
+| [saleor/saleor](https://github.com/saleor/saleor/issues) | 23.7k | 3 | 2 | 📄 AI policy · [📘 guide](https://github.com/saleor/saleor/blob/HEAD/CONTRIBUTING.md) | Saleor Core: the high performance, composable, headless commerce API. |
 | [Free-TV/IPTV](https://github.com/Free-TV/IPTV/issues) | 22.8k | 1 | 0 |  | M3U Playlist for free TV channels |
 | [onnx/onnx](https://github.com/onnx/onnx/issues) | 21.9k | 3 | 1 | 🤖 disclose AI use · ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/onnx/onnx/blob/HEAD/CONTRIBUTING.md) | Open standard for machine learning interoperability |
 | [mikf/gallery-dl](https://github.com/mikf/gallery-dl/issues) | 21k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/mikf/gallery-dl/blob/HEAD/CONTRIBUTING.md) | Command-line program to download image galleries and collections from several image hosting sites |
-| [astral-sh/ty](https://github.com/astral-sh/ty/issues) | 20.7k | 1 | 0 | [📘 guide](https://github.com/astral-sh/ty/blob/HEAD/CONTRIBUTING.md) | An extremely fast Python type checker and language server, written in Rust. |
+| [astral-sh/ty](https://github.com/astral-sh/ty/issues) | 20.8k | 1 | 0 | [📘 guide](https://github.com/astral-sh/ty/blob/HEAD/CONTRIBUTING.md) | An extremely fast Python type checker and language server, written in Rust. |
 | [kvcache-ai/ktransformers](https://github.com/kvcache-ai/ktransformers/issues) | 19.8k | 1 | 0 | [📘 guide](https://github.com/kvcache-ai/ktransformers/blob/HEAD/.github/CONTRIBUTING.md) | A Flexible Framework for Experiencing Heterogeneous LLM Inference/Fine-tune Optimizations |
-| [rocketride-org/rocketride-server](https://github.com/rocketride-org/rocketride-server/issues) | 19.8k | 3 | 0 | [📘 guide](https://github.com/rocketride-org/rocketride-server/blob/HEAD/CONTRIBUTING.md) | RocketRide is an open source AI meta-harness with the only enterprise-grade runtime built on C++. Build, test and publi… |
+| [rocketride-org/rocketride-server](https://github.com/rocketride-org/rocketride-server/issues) | 19.8k | 1 | 0 | [📘 guide](https://github.com/rocketride-org/rocketride-server/blob/HEAD/CONTRIBUTING.md) | RocketRide is an open source AI meta-harness with the only enterprise-grade runtime built on C++. Build, test and publi… |
 | [microsoft/agent-lightning](https://github.com/microsoft/agent-lightning/issues) | 19.2k | 5 | 0 |  | The absolute trainer to light up AI agents. |
 | [plotly/plotly.py](https://github.com/plotly/plotly.py/issues) | 19k | 1 | 1 | [📘 guide](https://github.com/plotly/plotly.py/blob/HEAD/CONTRIBUTING.md) | The interactive graphing library for Python :sparkles: |
 | [k2-fsa/OmniVoice](https://github.com/k2-fsa/OmniVoice/issues) | 18.8k | 1 | 0 | [📘 guide](https://github.com/k2-fsa/OmniVoice/blob/HEAD/CONTRIBUTING.md) | High-Quality Voice Cloning TTS for 600+ Languages |
@@ -195,17 +86,15 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [pytest-dev/pytest](https://github.com/pytest-dev/pytest/issues) | 15k | 3 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/pytest-dev/pytest/blob/HEAD/CONTRIBUTING.rst) | The pytest framework makes it easy to write small tests, yet scales to support complex functional testing |
 | [nltk/nltk](https://github.com/nltk/nltk/issues) | 14.8k | 1 | 1 | [📘 guide](https://github.com/nltk/nltk/blob/HEAD/CONTRIBUTING.md) | NLTK Source |
 | [EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness/issues) | 14.7k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/EleutherAI/lm-evaluation-harness/blob/HEAD/docs/CONTRIBUTING.md) | A framework for few-shot evaluation of language models. |
-| [OpenByteInc/QuantDinger](https://github.com/OpenByteInc/QuantDinger/issues) | 14.7k | 7 | 0 | 🔏 DCO · [📘 guide](https://github.com/OpenByteInc/QuantDinger/blob/HEAD/CONTRIBUTING.md) | The most complete open-source, self-hosted Agentic Trading OS—AI research, Python strategies, factor discovery, backtes… |
-| [BasedHardware/omi](https://github.com/BasedHardware/omi/issues) | 14.2k | 9 | 0 | [📘 guide](https://github.com/BasedHardware/omi/blob/HEAD/CONTRIBUTING.md) | AI that sees your screen, listens to your conversations and tells you what to do |
+| [OpenByteInc/QuantDinger](https://github.com/OpenByteInc/QuantDinger/issues) | 14.7k | 2 | 0 | 🔏 DCO · [📘 guide](https://github.com/OpenByteInc/QuantDinger/blob/HEAD/CONTRIBUTING.md) | The most complete open-source, self-hosted Agentic Trading OS—AI research, Python strategies, factor discovery, backtes… |
+| [BasedHardware/omi](https://github.com/BasedHardware/omi/issues) | 14.2k | 7 | 0 | [📘 guide](https://github.com/BasedHardware/omi/blob/HEAD/CONTRIBUTING.md) | AI that sees your screen, listens to your conversations and tells you what to do |
 | [EverMind-AI/EverOS](https://github.com/EverMind-AI/EverOS/issues) | 14.2k | 1 | 0 | [📘 guide](https://github.com/EverMind-AI/EverOS/blob/HEAD/CONTRIBUTING.md) | Shared, local-first Markdown memory for every AI agent — Claude Code, Codex, OpenClaw, Hermes, and DeepSeek Harness. |
-| [DLR-RM/stable-baselines3](https://github.com/DLR-RM/stable-baselines3/issues) | 14.2k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/DLR-RM/stable-baselines3/blob/HEAD/CONTRIBUTING.md) | PyTorch version of Stable Baselines, reliable implementations of reinforcement learning algorithms. |
 | [borgbackup/borg](https://github.com/borgbackup/borg/issues) | 14.1k | 3 | 0 | [📘 guide](https://github.com/borgbackup/borg/blob/HEAD/CONTRIBUTING.md) | Deduplicating archiver with compression and authenticated encryption. |
 | [Gallopsled/pwntools](https://github.com/Gallopsled/pwntools/issues) | 13.9k | 1 | 1 | [📘 guide](https://github.com/Gallopsled/pwntools/blob/HEAD/CONTRIBUTING.md) | CTF framework and exploit development library |
 | [StarTrail-org/LEANN](https://github.com/StarTrail-org/LEANN/issues) | 13.9k | 1 | 1 | [📘 guide](https://github.com/StarTrail-org/LEANN/blob/HEAD/docs/CONTRIBUTING.md) | \[MLsys2026 Best Paper\]: https://arxiv.org/abs/2506.08276. RAG on Everything with LEANN. Enjoy 97% storage savings while… |
 | [Arize-ai/phoenix](https://github.com/Arize-ai/phoenix/issues) | 12.8k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/Arize-ai/phoenix/blob/HEAD/CONTRIBUTING.md) | AI Observability & Evaluation |
 | [LMCache/LMCache](https://github.com/LMCache/LMCache/issues) | 12.7k | 1 | 1 | 🔏 DCO · [📘 guide](https://github.com/LMCache/LMCache/blob/HEAD/CONTRIBUTING.md) | LMCache: Supercharge Your LLM with the Fastest KV Cache Layer |
-| [sqlalchemy/sqlalchemy](https://github.com/sqlalchemy/sqlalchemy/issues) | 12.4k | 3 | 0 | [📘 guide](https://github.com/sqlalchemy/sqlalchemy/blob/HEAD/.github/CONTRIBUTING.md) | The Database Toolkit for Python |
-| [offa/android-foss](https://github.com/offa/android-foss/issues) | 12k | 1 | 0 | [📘 guide](https://github.com/offa/android-foss/blob/HEAD/CONTRIBUTING.md) | A list of Free and Open Source Software (FOSS) for Android – saving Freedom and Privacy. |
+| [sqlalchemy/sqlalchemy](https://github.com/sqlalchemy/sqlalchemy/issues) | 12.4k | 2 | 0 | [📘 guide](https://github.com/sqlalchemy/sqlalchemy/blob/HEAD/.github/CONTRIBUTING.md) | The Database Toolkit for Python |
 | [simonw/datasette](https://github.com/simonw/datasette/issues) | 11.9k | 1 | 0 |  | An open source multi-tool for exploring and publishing data |
 | [statsmodels/statsmodels](https://github.com/statsmodels/statsmodels/issues) | 11.8k | 2 | 2 | 🤖 disclose AI use · [📘 guide](https://github.com/statsmodels/statsmodels/blob/HEAD/CONTRIBUTING.md) | Statsmodels: statistical modeling and econometrics in Python |
 | [pwndbg/pwndbg](https://github.com/pwndbg/pwndbg/issues) | 11.3k | 6 | 3 | 📄 AI policy · [📘 guide](https://github.com/pwndbg/pwndbg/blob/HEAD/.github/CONTRIBUTING.md) | Exploit Development and Reverse Engineering with GDB & LLDB Made Easy |
@@ -218,8 +107,111 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [fossasia/visdom](https://github.com/fossasia/visdom/issues) | 10.4k | 1 | 0 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/fossasia/visdom/blob/HEAD/CONTRIBUTING.md) | Tool for real-time visualization, monitoring and collaborative analysis of AI/ML experiments and live data. Supports Py… |
 | [py-pdf/pypdf](https://github.com/py-pdf/pypdf/issues) | 10.3k | 1 | 1 | 📄 AI policy · [📘 guide](https://github.com/py-pdf/pypdf/blob/HEAD/CONTRIBUTING.md) | A pure-python PDF library capable of splitting, merging, cropping, and transforming the pages of PDF files |
 | [sktime/sktime](https://github.com/sktime/sktime/issues) | 10.2k | 2 | 2 | [📘 guide](https://github.com/sktime/sktime/blob/HEAD/CONTRIBUTING.md) | A unified framework for machine learning with time series |
-| [Django-CRM/Django-CRM](https://github.com/Django-CRM/Django-CRM/issues) | 2.5k | 2 | 2 | [📘 guide](https://github.com/Django-CRM/Django-CRM/blob/HEAD/CONTRIBUTING.md) | BottleCRM: free, open-source (MIT) Django CRM with sales, support tickets and invoicing in one app. Unlimited users; se… |
-| [OWASP/DockSec](https://github.com/OWASP/DockSec/issues) | 522 | 19 | 1 | 📄 AI policy · [📘 guide](https://github.com/OWASP/DockSec/blob/HEAD/CONTRIBUTING.md) | AI-powered Docker security scanner that explains vulnerabilities in plain English. An OWASP Lab Project. |
+| [LearningCircuit/local-deep-research](https://github.com/LearningCircuit/local-deep-research/issues) | 9.9k | 1 | 1 | [📘 guide](https://github.com/LearningCircuit/local-deep-research/blob/HEAD/CONTRIBUTING.md) | ~95% on SimpleQA (e.g. Qwen3.6-27B on a 3090). Supports all local and cloud LLMs (llama.cpp, Ollama, Google, ...). 10+… |
+| [stumpy-dev/stumpy](https://github.com/stumpy-dev/stumpy/issues) | 4.2k | 1 | 0 | [📘 guide](https://github.com/stumpy-dev/stumpy/blob/HEAD/CONTRIBUTING.md) | STUMPY is a powerful and scalable Python library for modern time series analysis |
+| [graphistry/pygraphistry](https://github.com/graphistry/pygraphistry/issues) | 2.6k | 12 | 11 | [📘 guide](https://github.com/graphistry/pygraphistry/blob/HEAD/CONTRIBUTING.md) | PyGraphistry is a Python library to quickly load, shape, embed, and explore big graphs with the GPU-accelerated Graphis… |
+| [shuxiachai/academic-commercialization-agent](https://github.com/shuxiachai/academic-commercialization-agent/issues) | 693 | 12 | 7 | 🤖 disclose AI use · [📘 guide](https://github.com/shuxiachai/academic-commercialization-agent/blob/HEAD/CONTRIBUTING.md) | AI multi-agent tool that turns research papers into cited commercialization and tech-transfer assessments: TRL, patent… |
+| [OWASP/DockSec](https://github.com/OWASP/DockSec/issues) | 522 | 15 | 1 | 📄 AI policy · [📘 guide](https://github.com/OWASP/DockSec/blob/HEAD/CONTRIBUTING.md) | AI-powered Docker security scanner that explains vulnerabilities in plain English. An OWASP Lab Project. |
+
+<a name="language-cpp"></a>
+
+## C++
+
+91 projects · [open issues](../issues/by-language/cpp.md) · [back to languages](#languages)
+
+| Project | Stars | Open issues | Beginner | Rules | What it is |
+| --- | ---: | ---: | ---: | --- | --- |
+| [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/issues) | 140.7k | 2 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/ggml-org/llama.cpp/blob/HEAD/CONTRIBUTING.md) | LLM inference in C/C++ |
+| [microsoft/terminal](https://github.com/microsoft/terminal/issues) | 105.8k | 10 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/microsoft/terminal/blob/HEAD/CONTRIBUTING.md) | The new Windows Terminal and the original Windows console host, all in the same place! |
+| [ocornut/imgui](https://github.com/ocornut/imgui/issues) | 77.6k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/ocornut/imgui/blob/HEAD/docs/CONTRIBUTING.md) | Dear ImGui: Bloat-free Graphical User interface for C++ with minimal dependencies |
+| [protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf/issues) | 72.3k | 14 | 0 | ✍️ CLA · [📘 guide](https://github.com/protocolbuffers/protobuf/blob/HEAD/CONTRIBUTING.md) | Protocol Buffers - Google's data interchange format |
+| [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp/issues) | 56.5k | 1 | 1 | ⚠️ AI restricted · [📘 guide](https://github.com/ggml-org/whisper.cpp/blob/HEAD/CONTRIBUTING.md) | Port of OpenAI's Whisper model in C/C++ |
+| [ClickHouse/ClickHouse](https://github.com/ClickHouse/ClickHouse/issues) | 51.8k | 18 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/ClickHouse/ClickHouse/blob/HEAD/CONTRIBUTING.md) | ClickHouse® is a real-time analytics database management system |
+| [x64dbg/x64dbg](https://github.com/x64dbg/x64dbg/issues) | 50.7k | 2 | 2 | 🤖 disclose AI use · [📘 guide](https://github.com/x64dbg/x64dbg/blob/HEAD/.github/CONTRIBUTING.md) | An open-source user mode debugger for Windows. Optimized for reverse engineering and malware analysis. |
+| [zen-browser/desktop](https://github.com/zen-browser/desktop/issues) | 46.6k | 5 | 4 | [📘 guide](https://github.com/zen-browser/desktop/blob/HEAD/CONTRIBUTING.md) | Welcome to a calmer internet |
+| [google/googletest](https://github.com/google/googletest/issues) | 39.9k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/google/googletest/blob/HEAD/CONTRIBUTING.md) | GoogleTest - Google Testing and Mocking Framework |
+| [FreeCAD/FreeCAD](https://github.com/FreeCAD/FreeCAD/issues) | 36.9k | 13 | 7 | ⚠️ AI restricted · [📘 guide](https://github.com/FreeCAD/FreeCAD/blob/HEAD/CONTRIBUTING.md) | Official source code of FreeCAD, a free and opensource multiplatform 3D parametric modeler. |
+| [TheAlgorithms/C-Plus-Plus](https://github.com/TheAlgorithms/C-Plus-Plus/issues) | 35k | 1 | 0 | [📘 guide](https://github.com/TheAlgorithms/C-Plus-Plus/blob/HEAD/CONTRIBUTING.md) | Collection of various algorithms in mathematics, machine learning, computer science and physics implemented in C++ for… |
+| [telegramdesktop/tdesktop](https://github.com/telegramdesktop/tdesktop/issues) | 34k | 2 | 0 | [📘 guide](https://github.com/telegramdesktop/tdesktop/blob/HEAD/.github/CONTRIBUTING.md) | Telegram Desktop messaging app |
+| [carbon-language/carbon-lang](https://github.com/carbon-language/carbon-lang/issues) | 34k | 1 | 1 | ⚠️ AI restricted · ✍️ CLA · [📘 guide](https://github.com/carbon-language/carbon-lang/blob/HEAD/CONTRIBUTING.md) | Carbon Language's main repository: documents, design, implementation, and related tools. (NOTE: Carbon Language is expe… |
+| [deskflow/deskflow](https://github.com/deskflow/deskflow/issues) | 32.9k | 1 | 1 | [📘 guide](https://github.com/deskflow/deskflow/blob/HEAD/.github/CONTRIBUTING.md) | Share a single keyboard and mouse between multiple computers. |
+| [dragonflydb/dragonfly](https://github.com/dragonflydb/dragonfly/issues) | 32.1k | 1 | 1 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/dragonflydb/dragonfly/blob/HEAD/CONTRIBUTING.md) | A modern replacement for Redis and Memcached |
+| [envoyproxy/envoy](https://github.com/envoyproxy/envoy/issues) | 29.5k | 8 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/envoyproxy/envoy/blob/HEAD/CONTRIBUTING.md) | Cloud-native high-performance edge/middle/service proxy |
+| [dmlc/xgboost](https://github.com/dmlc/xgboost/issues) | 29.2k | 2 | 0 |  | Scalable, Portable and Distributed Gradient Boosting (GBDT, GBRT or GBM) Library, for Python, R, Java, Scala, C and mor… |
+| [google/flatbuffers](https://github.com/google/flatbuffers/issues) | 26.7k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/google/flatbuffers/blob/HEAD/CONTRIBUTING.md) | FlatBuffers: Memory Efficient Serialization Library |
+| [simdjson/simdjson](https://github.com/simdjson/simdjson/issues) | 24.9k | 1 | 1 | 📄 AI policy · [📘 guide](https://github.com/simdjson/simdjson/blob/HEAD/CONTRIBUTING.md) | Parsing gigabytes of JSON per second : used by Facebook/Meta Velox, the Node.js runtime, ClickHouse, WatermelonDB, Apac… |
+| [pqrs-org/Karabiner-Elements](https://github.com/pqrs-org/Karabiner-Elements/issues) | 23.3k | 1 | 0 |  | Karabiner-Elements is a powerful tool for customizing keyboards on macOS |
+| [TranslucentTB/TranslucentTB](https://github.com/TranslucentTB/TranslucentTB/issues) | 21.3k | 1 | 0 | [📘 guide](https://github.com/TranslucentTB/TranslucentTB/blob/HEAD/CONTRIBUTING.md) | A lightweight utility that makes the Windows taskbar translucent/transparent. |
+| [rizinorg/cutter](https://github.com/rizinorg/cutter/issues) | 20.4k | 6 | 4 | 🤖 disclose AI use · [📘 guide](https://github.com/rizinorg/cutter/blob/HEAD/CONTRIBUTING.md) | Free and Open Source Reverse Engineering Platform powered by rizin |
+| [sandboxie-plus/Sandboxie](https://github.com/sandboxie-plus/Sandboxie/issues) | 20.4k | 3 | 0 | [📘 guide](https://github.com/sandboxie-plus/Sandboxie/blob/HEAD/CONTRIBUTING.md) | Sandboxie Plus & Classic |
+| [audacity/audacity](https://github.com/audacity/audacity/issues) | 19.5k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/audacity/audacity/blob/HEAD/CONTRIBUTING.md) | Audio Editor |
+| [wled/WLED](https://github.com/wled/WLED/issues) | 19.3k | 6 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/wled/WLED/blob/HEAD/CONTRIBUTING.md) | Control WS2812B and many more types of digital RGB LEDs with an ESP32 over WiFi! |
+| [lightgbm-org/LightGBM](https://github.com/lightgbm-org/LightGBM/issues) | 19.1k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/lightgbm-org/LightGBM/blob/HEAD/CONTRIBUTING.md) | A fast, distributed, high performance gradient boosting (GBT, GBDT, GBRT, GBM or MART) framework based on decision tree… |
+| [pybind/pybind11](https://github.com/pybind/pybind11/issues) | 18.1k | 1 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/pybind/pybind11/blob/HEAD/.github/CONTRIBUTING.md) | Seamless operability between C++11 and Python |
+| [MarlinFirmware/Marlin](https://github.com/MarlinFirmware/Marlin/issues) | 17.7k | 1 | 1 |  | Marlin is a firmware for RepRap 3D printers optimized for both 8 and 32 bit microcontrollers. Marlin supports all commo… |
+| [microsoft/react-native-windows](https://github.com/microsoft/react-native-windows/issues) | 17.4k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/microsoft/react-native-windows/blob/HEAD/CONTRIBUTING.md) | A framework for building native Windows apps with React. |
+| [M2Team/NanaZip](https://github.com/M2Team/NanaZip/issues) | 17.1k | 1 | 0 | [📘 guide](https://github.com/M2Team/NanaZip/blob/HEAD/CONTRIBUTING.md) | The 7-Zip derivative intended for the modern Windows experience |
+| [esp8266/Arduino](https://github.com/esp8266/Arduino/issues) | 16.7k | 1 | 0 |  | ESP8266 core for Arduino |
+| [OpenRCT2/OpenRCT2](https://github.com/OpenRCT2/OpenRCT2/issues) | 16.7k | 3 | 3 | [📘 guide](https://github.com/OpenRCT2/OpenRCT2/blob/HEAD/CONTRIBUTING.md) | An open source re-implementation of RollerCoaster Tycoon 2 🎢 |
+| [ArduPilot/ardupilot](https://github.com/ArduPilot/ardupilot/issues) | 16.7k | 2 | 2 | 🤖 disclose AI use · [📘 guide](https://github.com/ArduPilot/ardupilot/blob/HEAD/.github/CONTRIBUTING.md) | ArduPlane, ArduCopter, ArduRover, ArduSub source |
+| [organicmaps/organicmaps](https://github.com/organicmaps/organicmaps/issues) | 16.4k | 6 | 6 | 🔏 DCO · [📘 guide](https://github.com/organicmaps/organicmaps/blob/HEAD/CONTRIBUTING.md) | 🍃 Organic Maps is a free Android & iOS offline maps app for more than 12M travelers, tourists, hikers, and cyclists. It… |
+| [alibaba/zvec](https://github.com/alibaba/zvec/issues) | 16.4k | 2 | 0 | [📘 guide](https://github.com/alibaba/zvec/blob/HEAD/CONTRIBUTING.md) | A lightweight, lightning-fast, in-process vector database |
+| [xournalpp/xournalpp](https://github.com/xournalpp/xournalpp/issues) | 15.9k | 1 | 1 | [📘 guide](https://github.com/xournalpp/xournalpp/blob/HEAD/CONTRIBUTING.md) | Xournal++ is a handwriting notetaking software with PDF annotation support. Written in C++ with GTK3, supporting Linux… |
+| [musescore/MuseScore](https://github.com/musescore/MuseScore/issues) | 15.7k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/musescore/MuseScore/blob/HEAD/CONTRIBUTING.md) | MuseScore is an open source and free music notation software. For support, contribution, bug reports, visit MuseScore.o… |
+| [transmission/transmission](https://github.com/transmission/transmission/issues) | 15.6k | 11 | 1 | [📘 guide](https://github.com/transmission/transmission/blob/HEAD/CONTRIBUTING.md) | Official Transmission BitTorrent client repository |
+| [isl-org/Open3D](https://github.com/isl-org/Open3D/issues) | 14.4k | 1 | 0 |  | Open3D: A Modern Library for 3D Data Processing |
+| [CleverRaven/Cataclysm-DDA](https://github.com/CleverRaven/Cataclysm-DDA/issues) | 13.7k | 5 | 4 | [📘 guide](https://github.com/CleverRaven/Cataclysm-DDA/blob/HEAD/CONTRIBUTING.md) | Cataclysm - Dark Days Ahead. A turn-based survival game set in a post-apocalyptic world. |
+| [colmap/colmap](https://github.com/colmap/colmap/issues) | 13.5k | 1 | 0 | [📘 guide](https://github.com/colmap/colmap/blob/HEAD/CONTRIBUTING.md) | COLMAP - Structure-from-Motion and Multi-View Stereo |
+| [ninja-build/ninja](https://github.com/ninja-build/ninja/issues) | 13.4k | 1 | 0 | [📘 guide](https://github.com/ninja-build/ninja/blob/HEAD/CONTRIBUTING.md) | a small build system with a focus on speed |
+| [hluk/CopyQ](https://github.com/hluk/CopyQ/issues) | 12.9k | 19 | 0 |  | Clipboard manager with advanced features |
+| [Alexays/Waybar](https://github.com/Alexays/Waybar/issues) | 12.3k | 1 | 1 | [📘 guide](https://github.com/Alexays/Waybar/blob/HEAD/CONTRIBUTING.md) | Highly customizable Wayland bar for Sway and Wlroots based compositors. :v: :tada: |
+| [nasa/fprime](https://github.com/nasa/fprime/issues) | 12k | 1 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/nasa/fprime/blob/HEAD/CONTRIBUTING.md) | F´ - A flight software and embedded systems framework |
+| [PrismLauncher/PrismLauncher](https://github.com/PrismLauncher/PrismLauncher/issues) | 11.5k | 5 | 2 | ⚠️ AI restricted · 🔏 DCO · [📘 guide](https://github.com/PrismLauncher/PrismLauncher/blob/HEAD/CONTRIBUTING.md) | A custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once (Fork of M… |
+| [filecxx/FileCentipede](https://github.com/filecxx/FileCentipede/issues) | 11k | 2 | 2 |  | Cross-platform internet upload/download manager for HTTP(S), FTP(S), SSH, magnet-link, BitTorrent, m3u8, mpd, ed2k, and… |
+| [WasmEdge/WasmEdge](https://github.com/WasmEdge/WasmEdge/issues) | 10.9k | 4 | 0 | 🔏 DCO · [📘 guide](https://github.com/WasmEdge/WasmEdge/blob/HEAD/docs/CONTRIBUTING.md) | WasmEdge is a lightweight, high-performance, and extensible WebAssembly runtime for cloud native, edge, and decentraliz… |
+| [LMMS/lmms](https://github.com/LMMS/lmms/issues) | 10.9k | 1 | 1 |  | Cross-platform music production software |
+| [google/benchmark](https://github.com/google/benchmark/issues) | 10.6k | 3 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/google/benchmark/blob/HEAD/CONTRIBUTING.md) | A microbenchmark support library |
+| [cemu-project/Cemu](https://github.com/cemu-project/Cemu/issues) | 10.4k | 1 | 1 | [📘 guide](https://github.com/cemu-project/Cemu/blob/HEAD/CONTRIBUTING.md) | Cemu - Wii U emulator |
+| [Stellarium/stellarium](https://github.com/Stellarium/stellarium/issues) | 10.3k | 1 | 0 | [📘 guide](https://github.com/Stellarium/stellarium/blob/HEAD/CONTRIBUTING.md) | Stellarium is a free GPL software which renders realistic skies in real time with OpenGL. It is available for Linux/Uni… |
+| [opencv/opencv_contrib](https://github.com/opencv/opencv_contrib/issues) | 10.3k | 1 | 1 | [📘 guide](https://github.com/opencv/opencv_contrib/blob/HEAD/CONTRIBUTING.md) | Repository for OpenCV's extra modules |
+| [diasurgical/DevilutionX](https://github.com/diasurgical/DevilutionX/issues) | 10.1k | 2 | 2 | [📘 guide](https://github.com/diasurgical/DevilutionX/blob/HEAD/docs/CONTRIBUTING.md) | Diablo build for modern operating systems |
+| [owasp-modsecurity/ModSecurity](https://github.com/owasp-modsecurity/ModSecurity/issues) | 9.9k | 1 | 0 |  | ModSecurity is an open source, cross platform web application firewall (WAF) engine for Apache, IIS and Nginx. It has a… |
+| [NVIDIA/cudf](https://github.com/NVIDIA/cudf/issues) | 9.8k | 1 | 1 | ⚠️ AI restricted · [📘 guide](https://github.com/NVIDIA/cudf/blob/HEAD/CONTRIBUTING.md) | cuDF - GPU DataFrame Library |
+| [canonical/multipass](https://github.com/canonical/multipass/issues) | 9.5k | 5 | 2 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/canonical/multipass/blob/HEAD/CONTRIBUTING.md) | Multipass orchestrates virtual Ubuntu instances |
+| [catboost/catboost](https://github.com/catboost/catboost/issues) | 9.3k | 1 | 1 | [📘 guide](https://github.com/catboost/catboost/blob/HEAD/CONTRIBUTING.md) | A fast, scalable, high performance Gradient Boosting on Decision Trees library, used for ranking, classification, regre… |
+| [azerothcore/azerothcore-wotlk](https://github.com/azerothcore/azerothcore-wotlk/issues) | 9.3k | 14 | 7 | [📘 guide](https://github.com/azerothcore/azerothcore-wotlk/blob/HEAD/.github/CONTRIBUTING.md) | Complete Open Source and Modular solution for MMO |
+| [LibreSprite/LibreSprite](https://github.com/LibreSprite/LibreSprite/issues) | 9.1k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/LibreSprite/LibreSprite/blob/HEAD/CONTRIBUTING.md) | Animated sprite editor & pixel art tool -- Fork of the last GPLv2 commit of Aseprite |
+| [azahar-emu/azahar](https://github.com/azahar-emu/azahar/issues) | 9.1k | 2 | 0 | 🤖 disclose AI use | An open-source 3DS emulator project based on Citra. |
+| [project-chip/connectedhomeip](https://github.com/project-chip/connectedhomeip/issues) | 9k | 1 | 1 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/project-chip/connectedhomeip/blob/HEAD/CONTRIBUTING.md) | Matter (formerly Project CHIP) creates more connections between more objects, simplifying development for manufacturers… |
+| [microsoft/microsoft-ui-xaml](https://github.com/microsoft/microsoft-ui-xaml/issues) | 8.7k | 7 | 0 | ✍️ CLA · [📘 guide](https://github.com/microsoft/microsoft-ui-xaml/blob/HEAD/CONTRIBUTING.md) | WinUI: a modern UI framework with a rich set of controls and styles to build dynamic and high-performing Windows applic… |
+| [OpenTTD/OpenTTD](https://github.com/OpenTTD/OpenTTD/issues) | 8.6k | 3 | 3 | ⚠️ AI restricted · [📘 guide](https://github.com/OpenTTD/OpenTTD/blob/HEAD/CONTRIBUTING.md) | OpenTTD is an open source simulation game based upon Transport Tycoon Deluxe |
+| [brndnmtthws/conky](https://github.com/brndnmtthws/conky/issues) | 8.6k | 3 | 3 |  | Light-weight system monitor for X, Wayland, and other things, too |
+| [mumble-voip/mumble](https://github.com/mumble-voip/mumble/issues) | 8.5k | 5 | 3 |  | Mumble is an open-source, low-latency, high quality voice chat software. |
+| [zeek/zeek](https://github.com/zeek/zeek/issues) | 8.4k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/zeek/zeek/blob/HEAD/CONTRIBUTING.md) | Zeek is a powerful network analysis framework that is much different from the typical IDS you may know. |
+| [TigerVNC/tigervnc](https://github.com/TigerVNC/tigervnc/issues) | 7.9k | 1 | 0 | 🤖 disclose AI use | High performance, multi-platform VNC client and server |
+| [PixarAnimationStudios/OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD/issues) | 7.8k | 2 | 2 | ✍️ CLA · [📘 guide](https://github.com/PixarAnimationStudios/OpenUSD/blob/HEAD/CONTRIBUTING.md) | Universal Scene Description |
+| [wesnoth/wesnoth](https://github.com/wesnoth/wesnoth/issues) | 7k | 3 | 3 | [📘 guide](https://github.com/wesnoth/wesnoth/blob/HEAD/CONTRIBUTING.md) | An open source, turn-based strategy game with a high fantasy theme. |
+| [TwilitRealm/dusklight](https://github.com/TwilitRealm/dusklight/issues) | 6.7k | 1 | 1 |  | Dusklight brings a classic adventure to PC and mobile platforms with a variety of fixes and improvements. |
+| [defold/defold](https://github.com/defold/defold/issues) | 6.5k | 2 | 2 | ✍️ CLA · [📘 guide](https://github.com/defold/defold/blob/HEAD/CONTRIBUTING.md) | Defold is a completely free to use game engine for development of desktop, console, mobile and web games. |
+| [gnuradio/gnuradio](https://github.com/gnuradio/gnuradio/issues) | 6.4k | 2 | 2 | 🔏 DCO · [📘 guide](https://github.com/gnuradio/gnuradio/blob/HEAD/CONTRIBUTING.md) | GNU Radio – the Free and Open Software Radio Ecosystem |
+| [Redot-Engine/redot-engine](https://github.com/Redot-Engine/redot-engine/issues) | 6.2k | 3 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/Redot-Engine/redot-engine/blob/HEAD/CONTRIBUTING.md) | Redot Engine – Multi-platform 2D and 3D game engine |
+| [GothenburgBitFactory/taskwarrior](https://github.com/GothenburgBitFactory/taskwarrior/issues) | 6.2k | 1 | 0 | [📘 guide](https://github.com/GothenburgBitFactory/taskwarrior/blob/HEAD/CONTRIBUTING.md) | Taskwarrior - Command line Task Management |
+| [jellyfin/jellyfin-desktop](https://github.com/jellyfin/jellyfin-desktop/issues) | 6.2k | 5 | 0 | [📘 guide](https://github.com/jellyfin/jellyfin-desktop/blob/HEAD/CONTRIBUTING.md) | Jellyfin Desktop Client |
+| [jbeder/yaml-cpp](https://github.com/jbeder/yaml-cpp/issues) | 6.1k | 7 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/jbeder/yaml-cpp/blob/HEAD/CONTRIBUTING.md) | A YAML parser and emitter in C++ |
+| [dokan-dev/dokany](https://github.com/dokan-dev/dokany/issues) | 6k | 3 | 0 | [📘 guide](https://github.com/dokan-dev/dokany/blob/HEAD/CONTRIBUTING.md) | User mode file system library for windows with FUSE Wrapper |
+| [hedge-dev/UnleashedRecomp](https://github.com/hedge-dev/UnleashedRecomp/issues) | 5.5k | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/hedge-dev/UnleashedRecomp/blob/HEAD/CONTRIBUTING.md) | An unofficial PC port of the Xbox 360 version of Sonic Unleashed created through the process of static recompilation. |
+| [MaaXYZ/MaaFramework](https://github.com/MaaXYZ/MaaFramework/issues) | 5.4k | 3 | 0 |  | 基于图像识别的自动化黑盒测试框架 \| An automation black-box testing framework based on image recognition |
+| [ProjectPhysX/FluidX3D](https://github.com/ProjectPhysX/FluidX3D/issues) | 5.4k | 1 | 0 |  | The fastest and most memory efficient lattice Boltzmann CFD software, running on all GPUs and CPUs via OpenCL. Free for… |
+| [panda3d/panda3d](https://github.com/panda3d/panda3d/issues) | 5.3k | 2 | 2 | [📘 guide](https://github.com/panda3d/panda3d/blob/HEAD/CONTRIBUTING.md) | Powerful, mature open-source cross-platform game engine for Python and C++, developed by Disney and CMU |
+| [XRPLF/xrpld](https://github.com/XRPLF/xrpld/issues) | 5.3k | 10 | 10 | [📘 guide](https://github.com/XRPLF/xrpld/blob/HEAD/CONTRIBUTING.md) | Decentralized cryptocurrency blockchain daemon implementing the XRP Ledger protocol in C++ |
+| [ros-navigation/navigation2](https://github.com/ros-navigation/navigation2/issues) | 5.3k | 2 | 0 | 🔏 DCO · [📘 guide](https://github.com/ros-navigation/navigation2/blob/HEAD/CONTRIBUTING.md) | ROS 2 Navigation Framework and System |
+| [f3d-app/f3d](https://github.com/f3d-app/f3d/issues) | 5.2k | 6 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/f3d-app/f3d/blob/HEAD/CONTRIBUTING.md) | Fast and minimalist 3D viewer. |
+| [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp/issues) | 5.1k | 1 | 0 | [📘 guide](https://github.com/0xShug0/audio.cpp/blob/HEAD/CONTRIBUTING.md) | An all-in-one, pure C++ inference engine for audio models, powered by ggml. Supports TTS, STT, VAD, voice conversion, m… |
+| [mpusz/mp-units](https://github.com/mpusz/mp-units/issues) | 1.5k | 3 | 1 | 📄 AI policy · [📘 guide](https://github.com/mpusz/mp-units/blob/HEAD/CONTRIBUTING.md) | The Domain-Correct Quantities and Units Library for C++ — full quantity kind safety, ISO 80000 compliant, C++29 standar… |
+| [gemrb/gemrb](https://github.com/gemrb/gemrb/issues) | 1.3k | 2 | 2 | [📘 guide](https://github.com/gemrb/gemrb/blob/HEAD/CONTRIBUTING.md) | GemRB is a portable open-source implementation of Bioware’s Infinity Engine. |
+| [brunnojob/ofs2x-offshore-operations](https://github.com/brunnojob/ofs2x-offshore-operations/issues) | 437 | 3 | 1 |  | C++20 offshore crew eligibility, muster station staffing, drill timing and audit core. |
+| [aethersdr/AetherSDR](https://github.com/aethersdr/AetherSDR/issues) | 282 | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/aethersdr/AetherSDR/blob/HEAD/CONTRIBUTING.md) | Native amateur-radio workstation for FlexRadio (FLEX-6000/8000/Aurora) — Linux, macOS, Windows · Qt6 + C++20 |
+| [lrvx/lrvx](https://github.com/lrvx/lrvx/issues) | 234 | 9 | 5 | [📘 guide](https://github.com/lrvx/lrvx/blob/HEAD/.github/CONTRIBUTING.md) | Framework for building trading systems |
 
 <a name="language-typescript"></a>
 
@@ -232,19 +224,18 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [excalidraw/excalidraw](https://github.com/excalidraw/excalidraw/issues) | 138.1k | 2 | 1 | [📘 guide](https://github.com/excalidraw/excalidraw/blob/HEAD/CONTRIBUTING.md) | Virtual whiteboard for sketching hand-drawn like diagrams |
 | [immich-app/immich](https://github.com/immich-app/immich/issues) | 124k | 2 | 2 | 📄 AI policy · [📘 guide](https://github.com/immich-app/immich/blob/HEAD/CONTRIBUTING.md) | High performance self-hosted photo and video management solution. |
 | [nexu-io/open-design](https://github.com/nexu-io/open-design/issues) | 113.5k | 6 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/nexu-io/open-design/blob/HEAD/CONTRIBUTING.md) | The 1st Collaborative AI Design Agent Workspace. Local-first and open source. Create motion, prototypes, websites, apps… |
-| [google-gemini/gemini-cli](https://github.com/google-gemini/gemini-cli/issues) | 110.3k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/google-gemini/gemini-cli/blob/HEAD/CONTRIBUTING.md) | An open-source AI agent that brings the power of Gemini directly into your terminal. |
-| [ant-design/ant-design](https://github.com/ant-design/ant-design/issues) | 100.8k | 12 | 0 | [📘 guide](https://github.com/ant-design/ant-design/blob/HEAD/.github/CONTRIBUTING.md) | An enterprise-class UI design language and React UI library |
+| [ant-design/ant-design](https://github.com/ant-design/ant-design/issues) | 100.8k | 11 | 0 | [📘 guide](https://github.com/ant-design/ant-design/blob/HEAD/.github/CONTRIBUTING.md) | An enterprise-class UI design language and React UI library |
 | [Stirling-Tools/Stirling-PDF](https://github.com/Stirling-Tools/Stirling-PDF/issues) | 99.8k | 6 | 5 | [📘 guide](https://github.com/Stirling-Tools/Stirling-PDF/blob/HEAD/.github/CONTRIBUTING.md) | #1 PDF Application on GitHub that lets you edit PDFs on any device anywhere |
-| [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands/issues) | 96.3k | 1 | 1 |  | 🙌 OpenHands: AI-Driven Development |
+| [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands/issues) | 96.4k | 1 | 1 |  | 🙌 OpenHands: AI-Driven Development |
 | [storybookjs/storybook](https://github.com/storybookjs/storybook/issues) | 92.1k | 11 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/storybookjs/storybook/blob/HEAD/CONTRIBUTING.md) | Storybook is the industry standard workshop for building, documenting, and testing UI components in isolation |
 | [ruvnet/ruflo](https://github.com/ruvnet/ruflo/issues) | 85.2k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/ruvnet/ruflo/blob/HEAD/CONTRIBUTING.md) | 🌊 The original agent harness. Deploy intelligent multi-player swarms, coordinate autonomous workflows, and build conver… |
 | [Eugeny/tabby](https://github.com/Eugeny/tabby/issues) | 76k | 3 | 2 |  | A terminal for a more modern age |
-| [upstash/context7](https://github.com/upstash/context7/issues) | 66.9k | 1 | 1 |  | Context7 Platform -- Up-to-date docs for AI agents |
+| [upstash/context7](https://github.com/upstash/context7/issues) | 67k | 1 | 1 |  | Context7 Platform -- Up-to-date docs for AI agents |
 | [nuxt/nuxt](https://github.com/nuxt/nuxt/issues) | 61.2k | 3 | 3 | 🤖 disclose AI use · [📘 guide](https://github.com/nuxt/nuxt/blob/HEAD/CONTRIBUTING.md) | The full-stack Vue framework. |
-| [CherryHQ/cherry-studio](https://github.com/CherryHQ/cherry-studio/issues) | 54.8k | 21 | 0 | 🔏 DCO · [📘 guide](https://github.com/CherryHQ/cherry-studio/blob/HEAD/CONTRIBUTING.md) | Open-source AI workspace for multi-model chat and workflow automation. Build AI agents with Skills, MCP, and computer u… |
-| [moeru-ai/airi](https://github.com/moeru-ai/airi/issues) | 52.6k | 2 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/moeru-ai/airi/blob/HEAD/.github/CONTRIBUTING.md) | 💖🧸 Self hosted, you-owned Grok Companion, a container of souls of waifu, cyber livings to bring them into our worlds, w… |
+| [CherryHQ/cherry-studio](https://github.com/CherryHQ/cherry-studio/issues) | 54.8k | 3 | 0 | 🔏 DCO · [📘 guide](https://github.com/CherryHQ/cherry-studio/blob/HEAD/CONTRIBUTING.md) | Open-source AI workspace for multi-model chat and workflow automation. Build AI agents with Skills, MCP, and computer u… |
+| [moeru-ai/airi](https://github.com/moeru-ai/airi/issues) | 52.6k | 1 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/moeru-ai/airi/blob/HEAD/.github/CONTRIBUTING.md) | 💖🧸 Self hosted, you-owned Grok Companion, a container of souls of waifu, cyber livings to bring them into our worlds, w… |
 | [tldraw/tldraw](https://github.com/tldraw/tldraw/issues) | 52k | 3 | 3 | [📘 guide](https://github.com/tldraw/tldraw/blob/HEAD/CONTRIBUTING.md) | Build infinite canvas apps in React with the tldraw SDK. World's best, top-most agent recommended #1 five star SDK. |
-| [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC/issues) | 49.1k | 1 | 0 | [📘 guide](https://github.com/THU-MAIC/OpenMAIC/blob/HEAD/CONTRIBUTING.md) | Open Multi-Agent Interactive Classroom — Get an immersive, multi-agent learning experience in just one click |
+| [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC/issues) | 49.2k | 1 | 0 | [📘 guide](https://github.com/THU-MAIC/OpenMAIC/blob/HEAD/CONTRIBUTING.md) | Open Multi-Agent Interactive Classroom — Get an immersive, multi-agent learning experience in just one click |
 | [babel/babel](https://github.com/babel/babel/issues) | 44.1k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/babel/babel/blob/HEAD/CONTRIBUTING.md) | 🐠 Babel is a compiler for writing next generation JavaScript. |
 | [vuetifyjs/vuetify](https://github.com/vuetifyjs/vuetify/issues) | 41.1k | 1 | 0 | [📘 guide](https://github.com/vuetifyjs/vuetify/blob/HEAD/.github/CONTRIBUTING.md) | 🐉 Vue Component Framework |
 | [novuhq/novu](https://github.com/novuhq/novu/issues) | 40.5k | 1 | 0 | [📘 guide](https://github.com/novuhq/novu/blob/HEAD/CONTRIBUTING.md) | The open-source communication infrastructure for agents and products |
@@ -252,7 +243,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [directus/directus](https://github.com/directus/directus/issues) | 39.5k | 3 | 0 |  | The flexible backend for all your projects 🐰 Turn your DB into a headless CMS, admin panels, or apps with a custom UI,… |
 | [ueberdosis/tiptap](https://github.com/ueberdosis/tiptap/issues) | 39.4k | 3 | 3 | 🤖 disclose AI use · [📘 guide](https://github.com/ueberdosis/tiptap/blob/HEAD/CONTRIBUTING.md) | The headless rich text editor framework for web artisans. |
 | [medusajs/medusa](https://github.com/medusajs/medusa/issues) | 37.9k | 6 | 1 | 📄 AI policy · [📘 guide](https://github.com/medusajs/medusa/blob/HEAD/CONTRIBUTING.md) | The world's most flexible commerce platform for agents and developers |
-| [backstage/backstage](https://github.com/backstage/backstage/issues) | 35.1k | 30 | 1 | 📄 AI policy · 🔏 DCO · [📘 guide](https://github.com/backstage/backstage/blob/HEAD/CONTRIBUTING.md) | Backstage is an open framework for building developer portals |
+| [backstage/backstage](https://github.com/backstage/backstage/issues) | 35.1k | 1 | 1 | 📄 AI policy · 🔏 DCO · [📘 guide](https://github.com/backstage/backstage/blob/HEAD/CONTRIBUTING.md) | Backstage is an open framework for building developer portals |
 | [Infisical/infisical](https://github.com/Infisical/infisical/issues) | 34.5k | 1 | 0 | [📘 guide](https://github.com/Infisical/infisical/blob/HEAD/CONTRIBUTING.md) | Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents. |
 | [pear-devs/pear-desktop](https://github.com/pear-devs/pear-desktop/issues) | 34.3k | 3 | 2 |  | Pear 🍐 is extension for music player |
 | [hasura/graphql-engine](https://github.com/hasura/graphql-engine/issues) | 32.1k | 2 | 1 | ✍️ CLA · [📘 guide](https://github.com/hasura/graphql-engine/blob/HEAD/CONTRIBUTING.md) | Blazing fast, instant realtime GraphQL APIs on all your data with fine grained access control, also trigger webhooks on… |
@@ -260,16 +251,16 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [ReactiveX/rxjs](https://github.com/ReactiveX/rxjs/issues) | 31.8k | 1 | 0 | [📘 guide](https://github.com/ReactiveX/rxjs/blob/HEAD/CONTRIBUTING.md) | A reactive programming library for JavaScript |
 | [fabricjs/fabric.js](https://github.com/fabricjs/fabric.js/issues) | 31.6k | 3 | 2 | [📘 guide](https://github.com/fabricjs/fabric.js/blob/HEAD/CONTRIBUTING.md) | Javascript Canvas Library, SVG-to-Canvas (& canvas-to-SVG) Parser |
 | [nanocoai/nanoclaw](https://github.com/nanocoai/nanoclaw/issues) | 31.4k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/nanocoai/nanoclaw/blob/HEAD/CONTRIBUTING.md) | Your own always-on AI assistant: self-hosted, open source, lightweight. Each agent runs in its own container on your ma… |
-| [actualbudget/actual](https://github.com/actualbudget/actual/issues) | 31k | 6 | 1 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) | A local-first personal finance app |
+| [actualbudget/actual](https://github.com/actualbudget/actual/issues) | 31.1k | 6 | 1 | 📄 AI policy · [📘 guide](https://github.com/actualbudget/actual/blob/HEAD/CONTRIBUTING.md) | A local-first personal finance app |
 | [fingerprintjs/fingerprintjs](https://github.com/fingerprintjs/fingerprintjs/issues) | 29k | 1 | 0 |  | The most advanced free and open-source browser fingerprinting library |
 | [Budibase/budibase](https://github.com/Budibase/budibase/issues) | 28.5k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/Budibase/budibase/blob/HEAD/.github/CONTRIBUTING.md) | AI agents, automations and apps that run your operations. Model agnostic. |
 | [recharts/recharts](https://github.com/recharts/recharts/issues) | 28k | 1 | 1 | [📘 guide](https://github.com/recharts/recharts/blob/HEAD/CONTRIBUTING.md) | Redefined chart library built with React and D3 |
 | [pascalorg/editor](https://github.com/pascalorg/editor/issues) | 26.9k | 2 | 0 | [📘 guide](https://github.com/pascalorg/editor/blob/HEAD/CONTRIBUTING.md) | Open-source 3D architecture software for AECO, scan-to-BIM. Agent-friendly, browser-first, MCP, CLI. |
 | [GoogleChromeLabs/squoosh](https://github.com/GoogleChromeLabs/squoosh/issues) | 26.3k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/GoogleChromeLabs/squoosh/blob/HEAD/CONTRIBUTING.md) | Make images smaller using best-in-class codecs, right in the browser. |
+| [thesysdev/openui](https://github.com/thesysdev/openui/issues) | 25.8k | 1 | 0 | [📘 guide](https://github.com/thesysdev/openui/blob/HEAD/CONTRIBUTING.md) | The Open Standard for Generative UI |
 | [NativeScript/NativeScript](https://github.com/NativeScript/NativeScript/issues) | 25.7k | 8 | 6 | ✍️ CLA | ⚡ Write Native with TypeScript ✨ |
 | [responsively-org/responsively-app](https://github.com/responsively-org/responsively-app/issues) | 25.7k | 1 | 0 | [📘 guide](https://github.com/responsively-org/responsively-app/blob/HEAD/CONTRIBUTING.md) | A modified web browser that helps in responsive web development. A web developer's must have dev-tool. |
-| [thesysdev/openui](https://github.com/thesysdev/openui/issues) | 25.6k | 1 | 0 | [📘 guide](https://github.com/thesysdev/openui/blob/HEAD/CONTRIBUTING.md) | The Open Standard for Generative UI |
-| [angular/components](https://github.com/angular/components/issues) | 25.1k | 5 | 0 | ✍️ CLA · [📘 guide](https://github.com/angular/components/blob/HEAD/CONTRIBUTING.md) | Component infrastructure and Material Design components for Angular |
+| [angular/components](https://github.com/angular/components/issues) | 25.1k | 6 | 0 | ✍️ CLA · [📘 guide](https://github.com/angular/components/blob/HEAD/CONTRIBUTING.md) | Component infrastructure and Material Design components for Angular |
 | [super-productivity/super-productivity](https://github.com/super-productivity/super-productivity/issues) | 24.9k | 9 | 1 | [📘 guide](https://github.com/super-productivity/super-productivity/blob/HEAD/CONTRIBUTING.md) | A to-do list, time tracker and daily planner for focused personal work. Private, offline-first and open source. |
 | [react-navigation/react-navigation](https://github.com/react-navigation/react-navigation/issues) | 24.5k | 1 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/react-navigation/react-navigation/blob/HEAD/CONTRIBUTING.md) | Routing and navigation for React Native and Web apps |
 | [beekeeper-studio/beekeeper-studio](https://github.com/beekeeper-studio/beekeeper-studio/issues) | 24k | 2 | 1 | ✍️ CLA · [📘 guide](https://github.com/beekeeper-studio/beekeeper-studio/blob/HEAD/CONTRIBUTING.md) | Modern and easy to use database GUI & SQL client for MySQL, Postgres, SQLite, SQL Server, ClickHouse, and more. Linux,… |
@@ -279,7 +270,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [desktop/desktop](https://github.com/desktop/desktop/issues) | 22.3k | 3 | 1 | [📘 guide](https://github.com/desktop/desktop/blob/HEAD/.github/CONTRIBUTING.md) | Focus on what matters instead of fighting with Git. |
 | [eclipse-theia/theia](https://github.com/eclipse-theia/theia/issues) | 21.9k | 8 | 0 | 🔏 DCO · [📘 guide](https://github.com/eclipse-theia/theia/blob/HEAD/CONTRIBUTING.md) | Eclipse Theia is an open-source platform for building custom IDEs and tools for browser and desktop. It includes Theia… |
 | [elastic/kibana](https://github.com/elastic/kibana/issues) | 21.5k | 5 | 5 | ⚠️ AI restricted · [📘 guide](https://github.com/elastic/kibana/blob/HEAD/CONTRIBUTING.md) | Your window into all of your data |
-| [xtermjs/xterm.js](https://github.com/xtermjs/xterm.js/issues) | 21.5k | 13 | 1 | [📘 guide](https://github.com/xtermjs/xterm.js/blob/HEAD/CONTRIBUTING.md) | A terminal for the web |
+| [xtermjs/xterm.js](https://github.com/xtermjs/xterm.js/issues) | 21.5k | 3 | 0 | [📘 guide](https://github.com/xtermjs/xterm.js/blob/HEAD/CONTRIBUTING.md) | A terminal for the web |
 | [nexu-io/openmotion](https://github.com/nexu-io/openmotion/issues) | 20.9k | 8 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/nexu-io/openmotion/blob/HEAD/CONTRIBUTING.md) | The open-source Claude Motion & CapCut alternative. Turn a reference video into editable motion graphics with your bran… |
 | [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile/issues) | 20.4k | 1 | 0 |  | 一个基于 React native 开发的音乐软件 |
 | [unocss/unocss](https://github.com/unocss/unocss/issues) | 19k | 2 | 0 | [📘 guide](https://github.com/unocss/unocss/blob/HEAD/.github/CONTRIBUTING.md) | The instant on-demand atomic CSS engine. |
@@ -306,6 +297,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [tinacms/tinacms](https://github.com/tinacms/tinacms/issues) | 13.9k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/tinacms/tinacms/blob/HEAD/CONTRIBUTING.md) | TinaCMS is the leading open-source headless CMS that supports Markdown and Visual Editing. Your content is stored in yo… |
 | [element-hq/element-web](https://github.com/element-hq/element-web/issues) | 13.7k | 2 | 1 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/element-hq/element-web/blob/HEAD/CONTRIBUTING.md) | A glossy Matrix collaboration client for the web. |
 | [doocs/md](https://github.com/doocs/md/issues) | 13.7k | 1 | 0 | [📘 guide](https://github.com/doocs/md/blob/HEAD/CONTRIBUTING.md) | ✍ WeChat Markdown Editor \| 一款高度简洁的微信 Markdown 编辑器：支持 Markdown 语法、自定义主题样式、内容管理、多图床、AI 助手等特性 |
+| [RaspberryPiFoundation/blockly](https://github.com/RaspberryPiFoundation/blockly/issues) | 13.6k | 16 | 4 | 🤖 disclose AI use · [📘 guide](https://github.com/RaspberryPiFoundation/blockly/blob/HEAD/.github/CONTRIBUTING.md) | The web-based visual programming editor. |
 | [vrtmrz/obsidian-livesync](https://github.com/vrtmrz/obsidian-livesync/issues) | 13.3k | 1 | 0 | [📘 guide](https://github.com/vrtmrz/obsidian-livesync/blob/HEAD/CONTRIBUTING.md) |  |
 | [Automattic/wp-calypso](https://github.com/Automattic/wp-calypso/issues) | 12.7k | 1 | 1 | [📘 guide](https://github.com/Automattic/wp-calypso/blob/HEAD/docs/CONTRIBUTING.md) | The JavaScript and API powered WordPress.com |
 | [maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js/issues) | 12.4k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/maplibre/maplibre-gl-js/blob/HEAD/CONTRIBUTING.md) | MapLibre GL JS - Interactive vector tile maps in the browser |
@@ -314,23 +306,23 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [huggingface/chat-ui](https://github.com/huggingface/chat-ui/issues) | 11.1k | 1 | 1 |  | The open source codebase powering HuggingChat |
 | [FailproofAI/failproofai](https://github.com/FailproofAI/failproofai/issues) | 10.6k | 1 | 0 | [📘 guide](https://github.com/FailproofAI/failproofai/blob/HEAD/CONTRIBUTING.md) | Observability and enforcement for AI agent harnesses. Capture every run and runtime reliability with policy enforcement. |
 | [usekaneo/kaneo](https://github.com/usekaneo/kaneo/issues) | 10.2k | 3 | 0 | 📄 AI policy · [📘 guide](https://github.com/usekaneo/kaneo/blob/HEAD/CONTRIBUTING.md) | ⚡ Project management that doesn't become the project. Boards, Gantt charts, and GitHub integration. Self-host it or use… |
-| [lingdojo/kana-dojo](https://github.com/lingdojo/kana-dojo/issues) | 4k | 14 | 14 | [📘 guide](https://github.com/lingdojo/kana-dojo/blob/HEAD/CONTRIBUTING.md) | Aesthetic, minimalist platform for learning Japanese inspired by Duolingo and Monkeytype, built with Next.js and sponso… |
-| [Dpro-at/Girru](https://github.com/Dpro-at/Girru/issues) | 3.1k | 12 | 5 | [📘 guide](https://github.com/Dpro-at/Girru/blob/HEAD/CONTRIBUTING.md) | Open-source AI Bot — run local or remote LLMs with privacy-first design and zero setup required. |
-| [elmohq/elmo](https://github.com/elmohq/elmo/issues) | 954 | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/elmohq/elmo/blob/HEAD/CONTRIBUTING.md) | Open-source Answer Engine Optimization (AEO) and Generative Engine Optimization (GEO) platform. Track how ChatGPT, Clau… |
-| [DresdenGman/EPSILON-trading-simulator](https://github.com/DresdenGman/EPSILON-trading-simulator/issues) | 295 | 5 | 0 | [📘 guide](https://github.com/DresdenGman/EPSILON-trading-simulator/blob/HEAD/CONTRIBUTING.md) | Open-source quantitative decision lab: test market assumptions, preserve negative results, and reproduce evidence. |
+| [melgarafael/DeskcommCRM](https://github.com/melgarafael/DeskcommCRM/issues) | 5.8k | 3 | 3 | [📘 guide](https://github.com/melgarafael/DeskcommCRM/blob/HEAD/CONTRIBUTING.md) | Open-source AI sales OS — self-hosted CRM with native AI agents + WhatsApp (WAHA). Open alternative to Kommo, Octadesk… |
+| [Dpro-at/Girru](https://github.com/Dpro-at/Girru/issues) | 3.1k | 11 | 4 | [📘 guide](https://github.com/Dpro-at/Girru/blob/HEAD/CONTRIBUTING.md) | Open-source AI Bot — run local or remote LLMs with privacy-first design and zero setup required. |
+| [elmohq/elmo](https://github.com/elmohq/elmo/issues) | 955 | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/elmohq/elmo/blob/HEAD/CONTRIBUTING.md) | Open-source Answer Engine Optimization (AEO) and Generative Engine Optimization (GEO) platform. Track how ChatGPT, Clau… |
+| [DresdenGman/EPSILON-trading-simulator](https://github.com/DresdenGman/EPSILON-trading-simulator/issues) | 295 | 4 | 0 | [📘 guide](https://github.com/DresdenGman/EPSILON-trading-simulator/blob/HEAD/CONTRIBUTING.md) | Open-source quantitative decision lab: test market assumptions, preserve negative results, and reproduce evidence. |
 
 <a name="language-rust"></a>
 
 ## Rust
 
-83 projects · [open issues](../issues/by-language/rust.md) · [back to languages](#languages)
+82 projects · [open issues](../issues/by-language/rust.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
-| [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk/issues) | 137.5k | 1 | 0 | 🔏 DCO · [📘 guide](https://github.com/rustdesk/rustdesk/blob/HEAD/docs/CONTRIBUTING.md) | An open-source remote desktop application designed for self-hosting, as an alternative to TeamViewer. |
+| [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk/issues) | 137.6k | 1 | 0 | 🔏 DCO · [📘 guide](https://github.com/rustdesk/rustdesk/blob/HEAD/docs/CONTRIBUTING.md) | An open-source remote desktop application designed for self-hosting, as an alternative to TeamViewer. |
 | [oven-sh/bun](https://github.com/oven-sh/bun/issues) | 97.5k | 3 | 3 | [📘 guide](https://github.com/oven-sh/bun/blob/HEAD/CONTRIBUTING.md) | Incredibly fast JavaScript runtime, bundler, test runner, and package manager – all in one |
 | [astral-sh/uv](https://github.com/astral-sh/uv/issues) | 93.8k | 2 | 0 | 📄 AI policy · [📘 guide](https://github.com/astral-sh/uv/blob/HEAD/CONTRIBUTING.md) | An extremely fast Python package and project manager, written in Rust. |
-| [rtk-ai/rtk](https://github.com/rtk-ai/rtk/issues) | 91.1k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/rtk-ai/rtk/blob/HEAD/CONTRIBUTING.md) | CLI proxy that reduces LLM token consumption by 60-90% on common dev commands. Single Rust binary, zero dependencies |
+| [rtk-ai/rtk](https://github.com/rtk-ai/rtk/issues) | 91.2k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/rtk-ai/rtk/blob/HEAD/CONTRIBUTING.md) | CLI proxy that reduces LLM token consumption by 60-90% on common dev commands. Single Rust binary, zero dependencies |
 | [alacritty/alacritty](https://github.com/alacritty/alacritty/issues) | 66.7k | 3 | 0 | [📘 guide](https://github.com/alacritty/alacritty/blob/HEAD/CONTRIBUTING.md) | A cross-platform, OpenGL terminal emulator. |
 | [sharkdp/bat](https://github.com/sharkdp/bat/issues) | 61.9k | 1 | 0 | [📘 guide](https://github.com/sharkdp/bat/blob/HEAD/CONTRIBUTING.md) | A cat(1) clone with wings. |
 | [meilisearch/meilisearch](https://github.com/meilisearch/meilisearch/issues) | 60.3k | 6 | 2 | 🤖 disclose AI use · [📘 guide](https://github.com/meilisearch/meilisearch/blob/HEAD/CONTRIBUTING.md) | A lightning-fast search engine API bringing AI-powered hybrid search to your sites and applications. |
@@ -339,7 +331,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [parcel-bundler/parcel](https://github.com/parcel-bundler/parcel/issues) | 44k | 1 | 1 | [📘 guide](https://github.com/parcel-bundler/parcel/blob/HEAD/CONTRIBUTING.md) | The zero configuration build tool for the web. 📦🚀 |
 | [codewhale-hq/Codewhale](https://github.com/codewhale-hq/Codewhale/issues) | 41.3k | 2 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/codewhale-hq/Codewhale/blob/HEAD/CONTRIBUTING.md) | Open-source agent for terminal, web, and desktop. Contributions always welcome! |
 | [firecracker-microvm/firecracker](https://github.com/firecracker-microvm/firecracker/issues) | 38.7k | 1 | 1 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/firecracker-microvm/firecracker/blob/HEAD/CONTRIBUTING.md) | Secure and fast microVMs for serverless computing. |
-| [zellij-org/zellij](https://github.com/zellij-org/zellij/issues) | 36.8k | 4 | 0 | [📘 guide](https://github.com/zellij-org/zellij/blob/HEAD/CONTRIBUTING.md) | A terminal workspace with batteries included |
+| [zellij-org/zellij](https://github.com/zellij-org/zellij/issues) | 36.9k | 4 | 0 | [📘 guide](https://github.com/zellij-org/zellij/blob/HEAD/CONTRIBUTING.md) | A terminal workspace with batteries included |
 | [surrealdb/surrealdb](https://github.com/surrealdb/surrealdb/issues) | 33.5k | 3 | 2 | [📘 guide](https://github.com/surrealdb/surrealdb/blob/HEAD/CONTRIBUTING.md) | A scalable, distributed, collaborative, document-graph database, for the realtime web |
 | [iced-rs/iced](https://github.com/iced-rs/iced/issues) | 32.4k | 1 | 1 | [📘 guide](https://github.com/iced-rs/iced/blob/HEAD/CONTRIBUTING.md) | A cross-platform GUI library for Rust, inspired by Elm |
 | [influxdata/influxdb](https://github.com/influxdata/influxdb/issues) | 31.9k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/influxdata/influxdb/blob/HEAD/CONTRIBUTING.md) | Scalable datastore for metrics, events, and real-time analytics |
@@ -349,12 +341,12 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [Schniz/fnm](https://github.com/Schniz/fnm/issues) | 27.7k | 1 | 1 |  | 🚀 Fast and simple Node.js version manager, built in Rust |
 | [tursodatabase/turso](https://github.com/tursodatabase/turso/issues) | 25.7k | 21 | 6 | [📘 guide](https://github.com/tursodatabase/turso/blob/HEAD/CONTRIBUTING.md) | A SQL database in Rust: SQLite-compatible, now also speaking Postgres (experimental). The LLVM of databases. |
 | [slint-ui/slint](https://github.com/slint-ui/slint/issues) | 25.1k | 1 | 1 | [📘 guide](https://github.com/slint-ui/slint/blob/HEAD/CONTRIBUTING.md) | Slint is an open-source declarative GUI toolkit to build native user interfaces for Rust, C++, JavaScript, or Python ap… |
-| [uutils/coreutils](https://github.com/uutils/coreutils/issues) | 24.6k | 1 | 1 | 📄 AI policy · [📘 guide](https://github.com/uutils/coreutils/blob/HEAD/CONTRIBUTING.md) | Cross-platform Rust rewrite of the GNU coreutils |
+| [uutils/coreutils](https://github.com/uutils/coreutils/issues) | 24.6k | 6 | 6 | 📄 AI policy · [📘 guide](https://github.com/uutils/coreutils/blob/HEAD/CONTRIBUTING.md) | Cross-platform Rust rewrite of the GNU coreutils |
 | [vectordotdev/vector](https://github.com/vectordotdev/vector/issues) | 23.2k | 6 | 6 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/vectordotdev/vector/blob/HEAD/CONTRIBUTING.md) | A high-performance observability data pipeline. |
-| [tangency-labs/solidcraft](https://github.com/tangency-labs/solidcraft/issues) | 22.9k | 4 | 0 | [📘 guide](https://github.com/tangency-labs/solidcraft/blob/HEAD/CONTRIBUTING.md) | SolidCraft: an open-source parametric 3D CAD application built in pure Rust. Desktop, web, and automation through MCP. |
+| [tangency-labs/solidcraft](https://github.com/tangency-labs/solidcraft/issues) | 23k | 4 | 0 | [📘 guide](https://github.com/tangency-labs/solidcraft/blob/HEAD/CONTRIBUTING.md) | SolidCraft: an open-source parametric 3D CAD application built in pure Rust. Desktop, web, and automation through MCP. |
 | [ai-openshell/openshell](https://github.com/ai-openshell/openshell/issues) | 22.8k | 1 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/ai-openshell/openshell/blob/HEAD/CONTRIBUTING.md) | OpenShell is the safe, private runtime for autonomous AI agents. |
 | [meta/flow](https://github.com/meta/flow/issues) | 22.3k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/meta/flow/blob/HEAD/CONTRIBUTING.md) | Adds static typing to JavaScript to improve developer productivity and code quality. |
-| [gitbutlerapp/gitbutler](https://github.com/gitbutlerapp/gitbutler/issues) | 22.1k | 4 | 1 | ✍️ CLA · [📘 guide](https://github.com/gitbutlerapp/gitbutler/blob/HEAD/CONTRIBUTING.md) | The GitButler version control client, backed by Git, powered by Tauri/Rust/Svelte |
+| [gitbutlerapp/gitbutler](https://github.com/gitbutlerapp/gitbutler/issues) | 22.2k | 4 | 1 | ✍️ CLA · [📘 guide](https://github.com/gitbutlerapp/gitbutler/blob/HEAD/CONTRIBUTING.md) | The GitButler version control client, backed by Git, powered by Tauri/Rust/Svelte |
 | [gleam-lang/gleam](https://github.com/gleam-lang/gleam/issues) | 22.1k | 14 | 1 | ⚠️ AI restricted · [📘 guide](https://github.com/gleam-lang/gleam/blob/HEAD/CONTRIBUTING.md) | ⭐️ A friendly language for building type-safe, scalable systems! |
 | [cube-js/cube](https://github.com/cube-js/cube/issues) | 21.8k | 3 | 0 | 🔏 DCO · [📘 guide](https://github.com/cube-js/cube/blob/HEAD/CONTRIBUTING.md) | 📊 Cube Core is open-source semantic layer for AI, BI and embedded analytics |
 | [valeriansaliou/sonic](https://github.com/valeriansaliou/sonic/issues) | 21.4k | 6 | 2 | [📘 guide](https://github.com/valeriansaliou/sonic/blob/HEAD/CONTRIBUTING.md) | 🦔 Fast, lightweight & schema-less search backend. An alternative to Elasticsearch that runs on a few MBs of RAM. |
@@ -380,7 +372,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [apache/datafusion](https://github.com/apache/datafusion/issues) | 9.8k | 1 | 0 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/apache/datafusion/blob/HEAD/CONTRIBUTING.md) | Apache DataFusion SQL Query Engine |
 | [FyroxEngine/Fyrox](https://github.com/FyroxEngine/Fyrox/issues) | 9.8k | 1 | 1 | [📘 guide](https://github.com/FyroxEngine/Fyrox/blob/HEAD/CONTRIBUTING.md) | 3D and 2D game engine written in Rust |
 | [superradcompany/microsandbox](https://github.com/superradcompany/microsandbox/issues) | 9.6k | 1 | 1 | 🔏 DCO · [📘 guide](https://github.com/superradcompany/microsandbox/blob/HEAD/CONTRIBUTING.md) | 🧱 local-first microVM runtime |
-| [EpicGames/lore](https://github.com/EpicGames/lore/issues) | 9.5k | 1 | 1 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/EpicGames/lore/blob/HEAD/CONTRIBUTING.md) | Lore is a next-generation, open source version control system |
+| [EpicGames/lore](https://github.com/EpicGames/lore/issues) | 9.6k | 1 | 1 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/EpicGames/lore/blob/HEAD/CONTRIBUTING.md) | Lore is a next-generation, open source version control system |
 | [jpochyla/psst](https://github.com/jpochyla/psst/issues) | 9.5k | 1 | 1 |  | Fast and multi-platform Spotify client with native GUI |
 | [risingwavelabs/risingwave](https://github.com/risingwavelabs/risingwave/issues) | 9.5k | 2 | 2 | ✍️ CLA · [📘 guide](https://github.com/risingwavelabs/risingwave/blob/HEAD/CONTRIBUTING.md) | Event streaming platform for agentic AI. Continuously ingest, transform, and serve event streams in real time, at scale. |
 | [ai-dynamo/dynamo](https://github.com/ai-dynamo/dynamo/issues) | 8.8k | 1 | 0 | 📄 AI policy · 🔏 DCO · [📘 guide](https://github.com/ai-dynamo/dynamo/blob/HEAD/CONTRIBUTING.md) | A Datacenter Scale Distributed Inference Serving Framework |
@@ -395,59 +387,58 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [smol-machines/smolvm](https://github.com/smol-machines/smolvm/issues) | 7.5k | 1 | 0 |  | An embeddable, portable, branchable virtual machine to safely run Agents locally. |
 | [lance-format/lance](https://github.com/lance-format/lance/issues) | 7.5k | 4 | 3 | [📘 guide](https://github.com/lance-format/lance/blob/HEAD/CONTRIBUTING.md) | Open Lakehouse Format for Multimodal AI. Convert from Parquet in 2 lines of code for 100x faster random access, vector… |
 | [zizmorcore/zizmor](https://github.com/zizmorcore/zizmor/issues) | 7.4k | 2 | 1 | 📄 AI policy · [📘 guide](https://github.com/zizmorcore/zizmor/blob/HEAD/CONTRIBUTING.md) | Static analysis for GitHub Actions (and more) |
-| [pyrefly-org/pyrefly](https://github.com/pyrefly-org/pyrefly/issues) | 7.3k | 11 | 7 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/pyrefly-org/pyrefly/blob/HEAD/CONTRIBUTING.md) | A fast type checker and language server for Python |
+| [pyrefly-org/pyrefly](https://github.com/pyrefly-org/pyrefly/issues) | 7.3k | 10 | 6 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/pyrefly-org/pyrefly/blob/HEAD/CONTRIBUTING.md) | A fast type checker and language server for Python |
 | [erebe/wstunnel](https://github.com/erebe/wstunnel/issues) | 7.3k | 1 | 0 | [📘 guide](https://github.com/erebe/wstunnel/blob/HEAD/CONTRIBUTING.md) | Tunnel all your traffic over Websocket or HTTP2 - Bypass firewalls/DPI - Static binary available |
 | [rust-lang/rustup](https://github.com/rust-lang/rustup/issues) | 7.2k | 3 | 0 | 📄 AI policy · [📘 guide](https://github.com/rust-lang/rustup/blob/HEAD/CONTRIBUTING.md) | The Rust toolchain installer |
 | [koharu-rs/koharu](https://github.com/koharu-rs/koharu/issues) | 7.2k | 3 | 3 | [📘 guide](https://github.com/koharu-rs/koharu/blob/HEAD/CONTRIBUTING.md) | ML-powered manga translator, written in Rust. |
 | [dtolnay/cxx](https://github.com/dtolnay/cxx/issues) | 7k | 1 | 0 |  | Safe interop between Rust and C++ |
-| [GreptimeTeam/greptimedb](https://github.com/GreptimeTeam/greptimedb/issues) | 6.9k | 1 | 1 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/GreptimeTeam/greptimedb/blob/HEAD/CONTRIBUTING.md) | The open-source observability database. One columnar engine for metrics, logs, and traces, on object storage. |
-| [lldap/lldap](https://github.com/lldap/lldap/issues) | 6.7k | 2 | 1 | [📘 guide](https://github.com/lldap/lldap/blob/HEAD/CONTRIBUTING.md) | Light LDAP implementation |
+| [lldap/lldap](https://github.com/lldap/lldap/issues) | 6.7k | 1 | 1 | [📘 guide](https://github.com/lldap/lldap/blob/HEAD/CONTRIBUTING.md) | Light LDAP implementation |
 | [aptos-labs/aptos-core](https://github.com/aptos-labs/aptos-core/issues) | 6.4k | 2 | 2 | [📘 guide](https://github.com/aptos-labs/aptos-core/blob/HEAD/CONTRIBUTING.md) | Aptos is a layer 1 blockchain built to support the widespread use of blockchain through better technology and user expe… |
-| [apache/maka](https://github.com/apache/maka/issues) | 6.1k | 2 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/apache/maka/blob/HEAD/CONTRIBUTING.md) | Apache Maka (Incubating) is a high-performance agent workspace that keeps a complete record of everything it did. |
+| [apache/maka](https://github.com/apache/maka/issues) | 6.1k | 1 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/apache/maka/blob/HEAD/CONTRIBUTING.md) | Apache Maka (Incubating) is a high-performance agent workspace that keeps a complete record of everything it did. |
 | [junhoyeo/tokscale](https://github.com/junhoyeo/tokscale/issues) | 6.1k | 1 | 0 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/junhoyeo/tokscale/blob/HEAD/CONTRIBUTING.md) | 🛰️ Track token usage across AI coding agents from your terminal. 🏅 Global leaderboard with trillions of tokens tracked. |
 | [PyO3/maturin](https://github.com/PyO3/maturin/issues) | 6k | 1 | 1 |  | Build and publish crates with pyo3, cffi and uniffi bindings as well as rust binaries as python packages |
 | [domcyrus/rustnet](https://github.com/domcyrus/rustnet/issues) | 6k | 1 | 0 | [📘 guide](https://github.com/domcyrus/rustnet/blob/HEAD/CONTRIBUTING.md) | See which apps are talking to the internet, where your traffic goes, and when connections break, all from your terminal. |
 | [mxsm/rocketmq-rust](https://github.com/mxsm/rocketmq-rust/issues) | 1.6k | 2 | 2 | [📘 guide](https://github.com/mxsm/rocketmq-rust/blob/HEAD/CONTRIBUTING.md) | 🚀 Apache RocketMQ built in Rust 🦀 — faster, safer, and more memory-efficient. Powering high-performance messaging for t… |
-| [apache/hudi-rs](https://github.com/apache/hudi-rs/issues) | 288 | 13 | 2 | ✍️ CLA · [📘 guide](https://github.com/apache/hudi-rs/blob/HEAD/CONTRIBUTING.md) | The native Rust implementation for Apache Hudi, with C++ & Python API bindings. |
-| [sidebandstudio/EternalMonitor](https://github.com/sidebandstudio/EternalMonitor/issues) | 285 | 7 | 7 | [📘 guide](https://github.com/sidebandstudio/EternalMonitor/blob/HEAD/CONTRIBUTING.md) | Use your iPad or iPhone as a second screen for Windows and Mac, over Wi-Fi or USB. Free forever, open source. |
+| [apache/hudi-rs](https://github.com/apache/hudi-rs/issues) | 288 | 6 | 0 | ✍️ CLA · [📘 guide](https://github.com/apache/hudi-rs/blob/HEAD/CONTRIBUTING.md) | The native Rust implementation for Apache Hudi, with C++ & Python API bindings. |
+| [sidebandstudio/EternalMonitor](https://github.com/sidebandstudio/EternalMonitor/issues) | 286 | 8 | 8 | [📘 guide](https://github.com/sidebandstudio/EternalMonitor/blob/HEAD/CONTRIBUTING.md) | Use your iPad or iPhone as a second screen for Windows and Mac, over Wi-Fi or USB. Free forever, open source. |
 
 <a name="language-go"></a>
 
 ## Go
 
-82 projects · [open issues](../issues/by-language/go.md) · [back to languages](#languages)
+81 projects · [open issues](../issues/by-language/go.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
 | [golang/go](https://github.com/golang/go/issues) | 138.5k | 8 | 0 | [📘 guide](https://github.com/golang/go/blob/HEAD/CONTRIBUTING.md) | The Go programming language |
-| [kubernetes/kubernetes](https://github.com/kubernetes/kubernetes/issues) | 127.8k | 10 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/kubernetes/kubernetes/blob/HEAD/CONTRIBUTING.md) | Production-Grade Container Scheduling and Management |
+| [kubernetes/kubernetes](https://github.com/kubernetes/kubernetes/issues) | 127.8k | 3 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/kubernetes/kubernetes/blob/HEAD/CONTRIBUTING.md) | Production-Grade Container Scheduling and Management |
 | [syncthing/syncthing](https://github.com/syncthing/syncthing/issues) | 92.1k | 1 | 1 | ⚠️ AI restricted · 🔏 DCO · [📘 guide](https://github.com/syncthing/syncthing/blob/HEAD/CONTRIBUTING.md) | Open Source Continuous File Synchronization |
 | [grafana/grafana](https://github.com/grafana/grafana/issues) | 78.6k | 9 | 4 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/grafana/grafana/blob/HEAD/CONTRIBUTING.md) | The open and composable observability and data visualization platform. Visualize metrics, logs, and traces from multipl… |
 | [moby/moby](https://github.com/moby/moby/issues) | 72.5k | 1 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/moby/moby/blob/HEAD/CONTRIBUTING.md) | The Moby Project - a collaborative project for the container ecosystem to assemble container-based systems |
 | [prometheus/prometheus](https://github.com/prometheus/prometheus/issues) | 68.4k | 4 | 0 | 🔏 DCO · [📘 guide](https://github.com/prometheus/prometheus/blob/HEAD/CONTRIBUTING.md) | The Prometheus monitoring system and time series database. |
-| [rclone/rclone](https://github.com/rclone/rclone/issues) | 61.9k | 7 | 0 | [📘 guide](https://github.com/rclone/rclone/blob/HEAD/CONTRIBUTING.md) | "rsync for cloud storage" - Google Drive, S3, Dropbox, Backblaze B2, One Drive, Swift, Hubic, Wasabi, Google Cloud Stor… |
-| [multica-ai/multica](https://github.com/multica-ai/multica/issues) | 61.8k | 3 | 3 | [📘 guide](https://github.com/multica-ai/multica/blob/HEAD/CONTRIBUTING.md) | The team workspace for coding agents. Connect Antigravity, Claude Code, Codex, and more to one shared board. Self-hosta… |
-| [alibaba/open-code-review](https://github.com/alibaba/open-code-review/issues) | 61.1k | 1 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/alibaba/open-code-review/blob/HEAD/CONTRIBUTING.md) | Secure, fast, efficient, battle-tested at Alibaba's scale. Hybrid architecture code review tool: deterministic pipeline… |
+| [rclone/rclone](https://github.com/rclone/rclone/issues) | 62k | 7 | 0 | [📘 guide](https://github.com/rclone/rclone/blob/HEAD/CONTRIBUTING.md) | "rsync for cloud storage" - Google Drive, S3, Dropbox, Backblaze B2, One Drive, Swift, Hubic, Wasabi, Google Cloud Stor… |
+| [multica-ai/multica](https://github.com/multica-ai/multica/issues) | 61.8k | 1 | 1 | [📘 guide](https://github.com/multica-ai/multica/blob/HEAD/CONTRIBUTING.md) | The team workspace for coding agents. Connect Antigravity, Claude Code, Codex, and more to one shared board. Self-hosta… |
+| [alibaba/open-code-review](https://github.com/alibaba/open-code-review/issues) | 61.2k | 1 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/alibaba/open-code-review/blob/HEAD/CONTRIBUTING.md) | Secure, fast, efficient, battle-tested at Alibaba's scale. Hybrid architecture code review tool: deterministic pipeline… |
 | [wagoodman/dive](https://github.com/wagoodman/dive/issues) | 54.8k | 1 | 1 |  | A tool for exploring each layer in a docker image |
 | [ethereum/go-ethereum](https://github.com/ethereum/go-ethereum/issues) | 51.5k | 1 | 0 | [📘 guide](https://github.com/ethereum/go-ethereum/blob/HEAD/.github/CONTRIBUTING.md) | Go implementation of the Ethereum protocol |
-| [juanfont/headscale](https://github.com/juanfont/headscale/issues) | 47.3k | 2 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/juanfont/headscale/blob/HEAD/CONTRIBUTING.md) | An open source, self-hosted implementation of the Tailscale control server |
-| [tailscale/tailscale](https://github.com/tailscale/tailscale/issues) | 41.6k | 3 | 1 | 🔏 DCO · [📘 guide](https://github.com/tailscale/tailscale/blob/HEAD/.github/CONTRIBUTING.md) | The easiest, most secure way to use WireGuard and 2FA. |
+| [juanfont/headscale](https://github.com/juanfont/headscale/issues) | 47.4k | 2 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/juanfont/headscale/blob/HEAD/CONTRIBUTING.md) | An open source, self-hosted implementation of the Tailscale control server |
+| [tailscale/tailscale](https://github.com/tailscale/tailscale/issues) | 41.7k | 3 | 1 | 🔏 DCO · [📘 guide](https://github.com/tailscale/tailscale/blob/HEAD/.github/CONTRIBUTING.md) | The easiest, most secure way to use WireGuard and 2FA. |
 | [aquasecurity/trivy](https://github.com/aquasecurity/trivy/issues) | 41.4k | 2 | 0 | [📘 guide](https://github.com/aquasecurity/trivy/blob/HEAD/CONTRIBUTING.md) | Find vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more |
 | [SagerNet/sing-box](https://github.com/SagerNet/sing-box/issues) | 41.3k | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/SagerNet/sing-box/blob/HEAD/CONTRIBUTING.md) | The universal proxy platform |
 | [photoprism/photoprism](https://github.com/photoprism/photoprism/issues) | 40.6k | 3 | 0 | ⚠️ AI restricted · ✍️ CLA · [📘 guide](https://github.com/photoprism/photoprism/blob/HEAD/CONTRIBUTING.md) | AI-Powered Photos App 🌈💎✨ |
-| [AdguardTeam/AdGuardHome](https://github.com/AdguardTeam/AdGuardHome/issues) | 39.5k | 2 | 0 | [📘 guide](https://github.com/AdguardTeam/AdGuardHome/blob/HEAD/CONTRIBUTING.md) | Network-wide ads & trackers blocking DNS server |
+| [AdguardTeam/AdGuardHome](https://github.com/AdguardTeam/AdGuardHome/issues) | 39.6k | 2 | 0 | [📘 guide](https://github.com/AdguardTeam/AdGuardHome/blob/HEAD/CONTRIBUTING.md) | Network-wide ads & trackers blocking DNS server |
 | [istio/istio](https://github.com/istio/istio/issues) | 38.6k | 2 | 0 | [📘 guide](https://github.com/istio/istio/blob/HEAD/CONTRIBUTING.md) | Connect, secure, control, and observe services. |
 | [zeromicro/go-zero](https://github.com/zeromicro/go-zero/issues) | 33.5k | 1 | 0 | [📘 guide](https://github.com/zeromicro/go-zero/blob/HEAD/CONTRIBUTING.md) | A cloud-native Go microservices framework with cli tool for productivity. |
 | [cockroachdb/cockroach](https://github.com/cockroachdb/cockroach/issues) | 32.7k | 17 | 17 | ✍️ CLA · [📘 guide](https://github.com/cockroachdb/cockroach/blob/HEAD/CONTRIBUTING.md) | CockroachDB — the cloud native, distributed SQL database designed for high availability, effortless scale, and control… |
 | [grafana/k6](https://github.com/grafana/k6/issues) | 32.6k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/grafana/k6/blob/HEAD/CONTRIBUTING.md) | A modern load testing tool, using Go and JavaScript |
-| [kubernetes/minikube](https://github.com/kubernetes/minikube/issues) | 32.3k | 17 | 1 | [📘 guide](https://github.com/kubernetes/minikube/blob/HEAD/CONTRIBUTING.md) | Run Kubernetes locally |
+| [kubernetes/minikube](https://github.com/kubernetes/minikube/issues) | 32.3k | 7 | 0 | [📘 guide](https://github.com/kubernetes/minikube/blob/HEAD/CONTRIBUTING.md) | Run Kubernetes locally |
 | [helm/helm](https://github.com/helm/helm/issues) | 30.8k | 1 | 0 | 🔏 DCO · [📘 guide](https://github.com/helm/helm/blob/HEAD/CONTRIBUTING.md) | The Kubernetes Package Manager |
-| [goharbor/harbor](https://github.com/goharbor/harbor/issues) | 30.3k | 9 | 0 | 🔏 DCO · [📘 guide](https://github.com/goharbor/harbor/blob/HEAD/CONTRIBUTING.md) | Harbor is a CNCF graduated open-source container registry to manage container images and other OCI artifacts securely w… |
+| [goharbor/harbor](https://github.com/goharbor/harbor/issues) | 30.3k | 8 | 0 | 🔏 DCO · [📘 guide](https://github.com/goharbor/harbor/blob/HEAD/CONTRIBUTING.md) | Harbor is a CNCF graduated open-source container registry to manage container images and other OCI artifacts securely w… |
 | [hashicorp/consul](https://github.com/hashicorp/consul/issues) | 30.2k | 1 | 1 | [📘 guide](https://github.com/hashicorp/consul/blob/HEAD/.github/CONTRIBUTING.md) | Consul is a distributed, highly available, and data center aware solution to connect and configure applications across… |
 | [micro-editor/micro](https://github.com/micro-editor/micro/issues) | 30.1k | 3 | 0 |  | A modern and intuitive terminal-based text editor |
 | [fyne-io/fyne](https://github.com/fyne-io/fyne/issues) | 28.9k | 2 | 0 | [📘 guide](https://github.com/fyne-io/fyne/blob/HEAD/CONTRIBUTING.md) | Cross platform GUI toolkit in Go inspired by Material Design |
 | [henrygd/beszel](https://github.com/henrygd/beszel/issues) | 28.4k | 1 | 0 | ⚠️ AI restricted | Lightweight server monitoring with historical data, docker stats, and alerts. |
-| [d2lang/d2](https://github.com/d2lang/d2/issues) | 26.3k | 3 | 3 | [📘 guide](https://github.com/d2lang/d2/blob/HEAD/docs/CONTRIBUTING.md) | D2 is a modern diagram scripting language that turns text to diagrams. |
+| [d2lang/d2](https://github.com/d2lang/d2/issues) | 26.3k | 2 | 2 | [📘 guide](https://github.com/d2lang/d2/blob/HEAD/docs/CONTRIBUTING.md) | D2 is a modern diagram scripting language that turns text to diagrams. |
 | [dapr/dapr](https://github.com/dapr/dapr/issues) | 26.3k | 1 | 0 | 🔏 DCO · [📘 guide](https://github.com/dapr/dapr/blob/HEAD/CONTRIBUTING.md) | Dapr is a portable runtime for microservices architecture and agentic AI. It gives any language APIs for workflow orche… |
 | [temporalio/temporal](https://github.com/temporalio/temporal/issues) | 25.3k | 3 | 1 | ✍️ CLA · [📘 guide](https://github.com/temporalio/temporal/blob/HEAD/CONTRIBUTING.md) | Temporal service |
 | [TecharoHQ/anubis](https://github.com/TecharoHQ/anubis/issues) | 25.1k | 1 | 1 | ⚠️ AI restricted · [📘 guide](https://github.com/TecharoHQ/anubis/blob/HEAD/CONTRIBUTING.md) | Weighs the soul of incoming HTTP requests to stop AI crawlers |
@@ -456,15 +447,15 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [valyala/fasthttp](https://github.com/valyala/fasthttp/issues) | 23.5k | 4 | 0 |  | Fast HTTP package for Go. Tuned for high performance. Zero memory allocations in hot paths. Up to 10x faster than net/h… |
 | [m1k1o/neko](https://github.com/m1k1o/neko/issues) | 22.9k | 1 | 0 |  | A self hosted virtual browser that runs in docker and uses WebRTC. |
 | [lima-vm/lima](https://github.com/lima-vm/lima/issues) | 22.7k | 2 | 1 | 📄 AI policy · 🔏 DCO | Linux virtual machines, with a focus on running containers |
-| [keploy/keploy](https://github.com/keploy/keploy/issues) | 20.5k | 5 | 5 | 🔏 DCO · [📘 guide](https://github.com/keploy/keploy/blob/HEAD/.github/CONTRIBUTING.md) | Open-source platform for creating safe, isolated production sandboxes for API, integration, and E2E testing. |
+| [keploy/keploy](https://github.com/keploy/keploy/issues) | 20.5k | 4 | 4 | 🔏 DCO · [📘 guide](https://github.com/keploy/keploy/blob/HEAD/.github/CONTRIBUTING.md) | Open-source platform for creating safe, isolated production sandboxes for API, integration, and E2E testing. |
 | [gvisor/gvisor](https://github.com/gvisor/gvisor/issues) | 20.4k | 3 | 3 | ⚠️ AI restricted · 🔏 DCO · [📘 guide](https://github.com/gvisor/gvisor/blob/HEAD/CONTRIBUTING.md) | Application Kernel for Containers |
 | [influxdata/telegraf](https://github.com/influxdata/telegraf/issues) | 18k | 4 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/influxdata/telegraf/blob/HEAD/CONTRIBUTING.md) | Agent for collecting, processing, aggregating, and writing metrics, logs, and other arbitrary data. |
 | [ipfs/kubo](https://github.com/ipfs/kubo/issues) | 17.2k | 1 | 0 | [📘 guide](https://github.com/ipfs/kubo/blob/HEAD/CONTRIBUTING.md) | IPFS implementation in Go: a daemon that stores and serves content-addressed data, with a CLI, HTTP Gateway, and RPC API |
 | [crowdsecurity/crowdsec](https://github.com/crowdsecurity/crowdsec/issues) | 16.3k | 1 | 0 | [📘 guide](https://github.com/crowdsecurity/crowdsec/blob/HEAD/CONTRIBUTING.md) | Open-source IDS/IPS, WAF and bot detection for Linux, Windows, Docker and Kubernetes, with a crowdsourced blocklist of… |
 | [zitadel/zitadel](https://github.com/zitadel/zitadel/issues) | 15.9k | 5 | 2 | [📘 guide](https://github.com/zitadel/zitadel/blob/HEAD/CONTRIBUTING.md) | ZITADEL - Identity infrastructure, simplified for you. |
 | [hashicorp/packer](https://github.com/hashicorp/packer/issues) | 15.9k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/hashicorp/packer/blob/HEAD/.github/CONTRIBUTING.md) | Packer is a tool for creating identical machine images for multiple platforms from a single source configuration. |
-| [kubernetes-sigs/kind](https://github.com/kubernetes-sigs/kind/issues) | 15.7k | 3 | 0 | [📘 guide](https://github.com/kubernetes-sigs/kind/blob/HEAD/CONTRIBUTING.md) | Kubernetes IN Docker - local clusters for testing Kubernetes |
-| [oauth2-proxy/oauth2-proxy](https://github.com/oauth2-proxy/oauth2-proxy/issues) | 15.5k | 9 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/oauth2-proxy/oauth2-proxy/blob/HEAD/CONTRIBUTING.md) | A reverse proxy that provides authentication with Google, Azure, OpenID Connect and many more identity providers. |
+| [kubernetes-sigs/kind](https://github.com/kubernetes-sigs/kind/issues) | 15.7k | 1 | 0 | [📘 guide](https://github.com/kubernetes-sigs/kind/blob/HEAD/CONTRIBUTING.md) | Kubernetes IN Docker - local clusters for testing Kubernetes |
+| [oauth2-proxy/oauth2-proxy](https://github.com/oauth2-proxy/oauth2-proxy/issues) | 15.5k | 4 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/oauth2-proxy/oauth2-proxy/blob/HEAD/CONTRIBUTING.md) | A reverse proxy that provides authentication with Google, Azure, OpenID Connect and many more identity providers. |
 | [kopia/kopia](https://github.com/kopia/kopia/issues) | 15.2k | 1 | 0 |  | Cross-platform backup tool for Windows, macOS & Linux with fast, incremental backups, client-side end-to-end encryption… |
 | [moonD4rk/HackBrowserData](https://github.com/moonD4rk/HackBrowserData/issues) | 15.1k | 1 | 0 | [📘 guide](https://github.com/moonD4rk/HackBrowserData/blob/HEAD/CONTRIBUTING.md) | Decrypt and export passwords, cookies, history and more from 20 browsers on Windows, macOS and Linux. For authorized se… |
 | [git-lfs/git-lfs](https://github.com/git-lfs/git-lfs/issues) | 14.7k | 1 | 0 | [📘 guide](https://github.com/git-lfs/git-lfs/blob/HEAD/CONTRIBUTING.md) | Git extension for versioning large files |
@@ -474,11 +465,10 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [Jguer/yay](https://github.com/Jguer/yay/issues) | 13.9k | 5 | 2 | [📘 guide](https://github.com/Jguer/yay/blob/HEAD/CONTRIBUTING.md) | Yet another Yogurt - An AUR Helper written in Go |
 | [rook/rook](https://github.com/rook/rook/issues) | 13.8k | 1 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/rook/rook/blob/HEAD/CONTRIBUTING.md) | Storage Orchestration for Kubernetes |
 | [stashapp/stash](https://github.com/stashapp/stash/issues) | 13.6k | 2 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/stashapp/stash/blob/HEAD/docs/CONTRIBUTING.md) | An organizer for your porn, written in Go. Documentation: https://docs.stashapp.cc |
-| [89luca89/distrobox](https://github.com/89luca89/distrobox/issues) | 13.2k | 1 | 0 | [📘 guide](https://github.com/89luca89/distrobox/blob/HEAD/CONTRIBUTING.md) | Use any linux distribution inside your terminal. Enable both backward and forward compatibility with software and freed… |
 | [TwiN/gatus](https://github.com/TwiN/gatus/issues) | 13.2k | 1 | 1 |  | Automated developer-oriented status page with alerting and incident support |
-| [meshery/meshery](https://github.com/meshery/meshery/issues) | 12.7k | 7 | 0 | 🔏 DCO · [📘 guide](https://github.com/meshery/meshery/blob/HEAD/CONTRIBUTING.md) | Meshery, the cloud native manager |
-| [open-policy-agent/opa](https://github.com/open-policy-agent/opa/issues) | 12.6k | 1 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/open-policy-agent/opa/blob/HEAD/CONTRIBUTING.md) | Open Policy Agent (OPA) is an open source, general-purpose policy engine. |
+| [meshery/meshery](https://github.com/meshery/meshery/issues) | 12.7k | 6 | 0 | 🔏 DCO · [📘 guide](https://github.com/meshery/meshery/blob/HEAD/CONTRIBUTING.md) | Meshery, the cloud native manager |
 | [Lee-xeo/Claude-Cage](https://github.com/Lee-xeo/Claude-Cage/issues) | 12.6k | 1 | 0 | [📘 guide](https://github.com/Lee-xeo/Claude-Cage/blob/HEAD/.github/CONTRIBUTING.md) | Cage：为 Claude 特化的轻量化虚拟机，彻底杜绝网络泄露。多平台适配，支持多账号管理、远程部署、移动端操控。 |
+| [open-policy-agent/opa](https://github.com/open-policy-agent/opa/issues) | 12.6k | 1 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/open-policy-agent/opa/blob/HEAD/CONTRIBUTING.md) | Open Policy Agent (OPA) is an open source, general-purpose policy engine. |
 | [jetify-com/devbox](https://github.com/jetify-com/devbox/issues) | 12.5k | 1 | 0 | [📘 guide](https://github.com/jetify-com/devbox/blob/HEAD/CONTRIBUTING.md) | Instant, easy, and predictable development environments |
 | [quic-go/quic-go](https://github.com/quic-go/quic-go/issues) | 11.9k | 1 | 0 |  | A production-ready QUIC implementation in pure Go |
 | [linkerd/linkerd2](https://github.com/linkerd/linkerd2/issues) | 11.6k | 4 | 2 | 🔏 DCO · [📘 guide](https://github.com/linkerd/linkerd2/blob/HEAD/CONTRIBUTING.md) | Ultralight, security-first service mesh for Kubernetes. Main repo for Linkerd 2.x. |
@@ -491,40 +481,39 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [moby/buildkit](https://github.com/moby/buildkit/issues) | 10.5k | 3 | 0 | 🔏 DCO · [📘 guide](https://github.com/moby/buildkit/blob/HEAD/.github/CONTRIBUTING.md) | concurrent, cache-efficient, and Dockerfile-agnostic builder toolkit |
 | [velero-io/velero](https://github.com/velero-io/velero/issues) | 10.4k | 6 | 3 | 🔏 DCO | Backup and migrate Kubernetes applications and their persistent volumes |
 | [higress-group/higress](https://github.com/higress-group/higress/issues) | 10k | 6 | 1 | 🤖 disclose AI use | 🤖 AI Gateway \| AI Native API Gateway |
-| [openbao/openbao](https://github.com/openbao/openbao/issues) | 9.8k | 7 | 1 | ⚠️ AI restricted · 🔏 DCO · [📘 guide](https://github.com/openbao/openbao/blob/HEAD/CONTRIBUTING.md) | OpenBao is a software solution to manage, store, and distribute sensitive data including secrets, certificates, and key… |
-| [cadence-workflow/cadence](https://github.com/cadence-workflow/cadence/issues) | 9.6k | 4 | 1 | 🔏 DCO · [📘 guide](https://github.com/cadence-workflow/cadence/blob/HEAD/CONTRIBUTING.md) | Cadence is a distributed, scalable, durable, and highly available orchestration engine to execute asynchronous long-run… |
+| [openbao/openbao](https://github.com/openbao/openbao/issues) | 9.8k | 6 | 1 | ⚠️ AI restricted · 🔏 DCO · [📘 guide](https://github.com/openbao/openbao/blob/HEAD/CONTRIBUTING.md) | OpenBao is a software solution to manage, store, and distribute sensitive data including secrets, certificates, and key… |
 | [replicate/cog](https://github.com/replicate/cog/issues) | 9.5k | 1 | 1 | [📘 guide](https://github.com/replicate/cog/blob/HEAD/CONTRIBUTING.md) | Containers for machine learning |
 | [runatlantis/atlantis](https://github.com/runatlantis/atlantis/issues) | 9.4k | 1 | 0 | 📄 AI policy · 🔏 DCO · [📘 guide](https://github.com/runatlantis/atlantis/blob/HEAD/CONTRIBUTING.md) | Terraform Pull Request Automation |
 | [bitnami/sealed-secrets](https://github.com/bitnami/sealed-secrets/issues) | 9.4k | 1 | 0 | 🔏 DCO · [📘 guide](https://github.com/bitnami/sealed-secrets/blob/HEAD/CONTRIBUTING.md) | A Kubernetes controller and tool for one-way encrypted Secrets |
 | [vllm-project/aibrix](https://github.com/vllm-project/aibrix/issues) | 5.3k | 2 | 1 | [📘 guide](https://github.com/vllm-project/aibrix/blob/HEAD/CONTRIBUTING.md) | Cost-efficient and pluggable Infrastructure components for GenAI inference |
 | [vshulcz/deja-vu](https://github.com/vshulcz/deja-vu/issues) | 2k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/vshulcz/deja-vu/blob/HEAD/CONTRIBUTING.md) | Zero-cloud local memory for Claude Code, Codex, Cursor, OpenCode, Gemini CLI (+50 more). Indexes session logs on disk,… |
+| [tofuutils/tenv](https://github.com/tofuutils/tenv/issues) | 1.5k | 2 | 2 | 🔏 DCO · [📘 guide](https://github.com/tofuutils/tenv/blob/HEAD/CONTRIBUTING.md) | OpenTofu / Terraform / Terragrunt / Terramate and Atmos version manager |
 | [oxynote/oxynote](https://github.com/oxynote/oxynote/issues) | 766 | 3 | 3 | [📘 guide](https://github.com/oxynote/oxynote/blob/HEAD/CONTRIBUTING.md) | An open‑source technical wiki connected to the systems it describes |
-| [corvus-gateway/corvus](https://github.com/corvus-gateway/corvus/issues) | 468 | 3 | 3 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/corvus-gateway/corvus/blob/HEAD/CONTRIBUTING.md) | Corvus AWPG: open-source, self-hosted reverse proxy with a built-in WAF. Free SSL, attack blocking, automatic bans, rat… |
-| [MustacheCase/zanadir](https://github.com/MustacheCase/zanadir/issues) | 205 | 2 | 1 | [📘 guide](https://github.com/MustacheCase/zanadir/blob/HEAD/CONTRIBUTING.md) | Open-source CI/CD security tool: finds the security checks your pipeline is missing, and the ones that can never fail t… |
+| [corvus-gateway/corvus](https://github.com/corvus-gateway/corvus/issues) | 475 | 3 | 3 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/corvus-gateway/corvus/blob/HEAD/CONTRIBUTING.md) | Corvus AWPG: open-source, self-hosted reverse proxy with a built-in WAF. Free SSL, attack blocking, automatic bans, rat… |
+| [MustacheCase/zanadir](https://github.com/MustacheCase/zanadir/issues) | 205 | 1 | 1 | [📘 guide](https://github.com/MustacheCase/zanadir/blob/HEAD/CONTRIBUTING.md) | Open-source CI/CD security tool: finds the security checks your pipeline is missing, and the ones that can never fail t… |
 
 <a name="language-java"></a>
 
 ## Java
 
-82 projects · [open issues](../issues/by-language/java.md) · [back to languages](#languages)
+80 projects · [open issues](../issues/by-language/java.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
 | [elastic/elasticsearch](https://github.com/elastic/elasticsearch/issues) | 79.6k | 3 | 0 | ✍️ CLA · [📘 guide](https://github.com/elastic/elasticsearch/blob/HEAD/CONTRIBUTING.md) | Free and Open Source, Distributed, RESTful Search Engine |
-| [dbeaver/dbeaver](https://github.com/dbeaver/dbeaver/issues) | 52.8k | 3 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/dbeaver/dbeaver/blob/HEAD/.github/CONTRIBUTING.md) | Free universal database tool and SQL client |
+| [dbeaver/dbeaver](https://github.com/dbeaver/dbeaver/issues) | 52.8k | 2 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/dbeaver/dbeaver/blob/HEAD/.github/CONTRIBUTING.md) | Free universal database tool and SQL client |
 | [jeecgboot/JeecgBoot](https://github.com/jeecgboot/JeecgBoot/issues) | 48.9k | 3 | 0 |  | 一款免费开源的 AI 低代码平台，也是 AI 时代构建复杂业务系统的开源基座！权限、多租户、工作流、报表、大屏、AI 知识库等通用能力开箱即用，AI 只需生成业务差异部分。AI Skills 一句话生成完整系统——建表、前后端代码、菜单权… |
 | [TeamNewPipe/NewPipe](https://github.com/TeamNewPipe/NewPipe/issues) | 41.6k | 15 | 6 | 📄 AI policy · [📘 guide](https://github.com/TeamNewPipe/NewPipe/blob/HEAD/.github/CONTRIBUTING.md) | A libre lightweight streaming front-end for Android. |
 | [apache/dubbo](https://github.com/apache/dubbo/issues) | 41.6k | 3 | 0 | ✍️ CLA · [📘 guide](https://github.com/apache/dubbo/blob/HEAD/CONTRIBUTING.md) | The java implementation of Apache Dubbo. An RPC and microservice framework. |
 | [keycloak/keycloak](https://github.com/keycloak/keycloak/issues) | 38.7k | 3 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/keycloak/keycloak/blob/HEAD/CONTRIBUTING.md) | Open Source Identity and Access Management For Modern Applications and Services |
-| [yuliskov/SmartTube](https://github.com/yuliskov/SmartTube/issues) | 37.5k | 1 | 0 |  | Browse media content with your own rules on Android TV |
+| [yuliskov/SmartTube](https://github.com/yuliskov/SmartTube/issues) | 37.6k | 1 | 0 |  | Browse media content with your own rules on Android TV |
 | [netty/netty](https://github.com/netty/netty/issues) | 35.1k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/netty/netty/blob/HEAD/CONTRIBUTING.md) | Netty project - an event-driven asynchronous network application framework |
 | [alibaba/nacos](https://github.com/alibaba/nacos/issues) | 33.6k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/alibaba/nacos/blob/HEAD/CONTRIBUTING.md) | an easy-to-use dynamic service discovery, configuration and service management platform for building AI cloud native ap… |
 | [kestra-io/kestra](https://github.com/kestra-io/kestra/issues) | 30.6k | 5 | 5 | [📘 guide](https://github.com/kestra-io/kestra/blob/HEAD/.github/CONTRIBUTING.md) | Orchestrate everything, everywhere. The open-source control plane for workflows across data, infrastructure, business p… |
-| [apolloconfig/apollo](https://github.com/apolloconfig/apollo/issues) | 29.8k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/apolloconfig/apollo/blob/HEAD/CONTRIBUTING.md) | Apollo is a reliable configuration management system suitable for microservice configuration management scenarios. |
-| [alibaba/spring-cloud-alibaba](https://github.com/alibaba/spring-cloud-alibaba/issues) | 29.1k | 5 | 5 |  | Spring Cloud Alibaba provides a one-stop solution for application development for the distributed solutions of Alibaba… |
+| [alibaba/spring-cloud-alibaba](https://github.com/alibaba/spring-cloud-alibaba/issues) | 29.1k | 4 | 4 |  | Spring Cloud Alibaba provides a one-stop solution for application development for the distributed solutions of Alibaba… |
 | [OpenAPITools/openapi-generator](https://github.com/OpenAPITools/openapi-generator/issues) | 26.9k | 1 | 0 | [📘 guide](https://github.com/OpenAPITools/openapi-generator/blob/HEAD/CONTRIBUTING.md) | OpenAPI Generator allows generation of API client libraries (SDK generation), server stubs, documentation and configura… |
 | [jenkinsci/jenkins](https://github.com/jenkinsci/jenkins/issues) | 26.9k | 2 | 1 | ✍️ CLA · [📘 guide](https://github.com/jenkinsci/jenkins/blob/HEAD/CONTRIBUTING.md) | Jenkins automation server |
-| [bazelbuild/bazel](https://github.com/bazelbuild/bazel/issues) | 26.2k | 8 | 0 | ✍️ CLA · [📘 guide](https://github.com/bazelbuild/bazel/blob/HEAD/CONTRIBUTING.md) | a fast, scalable, multi-language and extensible build system |
+| [bazelbuild/bazel](https://github.com/bazelbuild/bazel/issues) | 26.2k | 7 | 0 | ✍️ CLA · [📘 guide](https://github.com/bazelbuild/bazel/blob/HEAD/CONTRIBUTING.md) | a fast, scalable, multi-language and extensible build system |
 | [questdb/questdb](https://github.com/questdb/questdb/issues) | 17.6k | 1 | 0 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/questdb/questdb/blob/HEAD/CONTRIBUTING.md) | QuestDB is a high performance, open-source, time-series database |
 | [quarkusio/quarkus](https://github.com/quarkusio/quarkus/issues) | 16.1k | 1 | 0 | ⚠️ AI restricted · 🔏 DCO · [📘 guide](https://github.com/quarkusio/quarkus/blob/HEAD/CONTRIBUTING.md) | Quarkus: Supersonic Subatomic Java. |
 | [apache/pulsar](https://github.com/apache/pulsar/issues) | 15.4k | 1 | 0 | ⚠️ AI restricted · ✍️ CLA · [📘 guide](https://github.com/apache/pulsar/blob/HEAD/CONTRIBUTING.md) | Apache Pulsar - distributed pub-sub messaging system |
@@ -535,7 +524,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [trinodb/trino](https://github.com/trinodb/trino/issues) | 13.6k | 7 | 7 | ✍️ CLA · [📘 guide](https://github.com/trinodb/trino/blob/HEAD/.github/CONTRIBUTING.md) | Official repository of Trino, the distributed SQL query engine for big data, formerly known as PrestoSQL (https://trino… |
 | [OpenRefine/OpenRefine](https://github.com/OpenRefine/OpenRefine/issues) | 12.3k | 6 | 1 | [📘 guide](https://github.com/OpenRefine/OpenRefine/blob/HEAD/CONTRIBUTING.md) | OpenRefine is a free, open source power tool for working with messy data and improving it |
 | [resilience4j/resilience4j](https://github.com/resilience4j/resilience4j/issues) | 10.8k | 1 | 0 |  | Resilience4j is a fault tolerance library designed for Java8 and functional programming |
-| [MuntashirAkon/AppManager](https://github.com/MuntashirAkon/AppManager/issues) | 10.1k | 4 | 2 | 🔏 DCO · [📘 guide](https://github.com/MuntashirAkon/AppManager/blob/HEAD/CONTRIBUTING.rst) | A full-featured package manager and viewer for Android |
+| [MuntashirAkon/AppManager](https://github.com/MuntashirAkon/AppManager/issues) | 10.1k | 3 | 1 | 🔏 DCO · [📘 guide](https://github.com/MuntashirAkon/AppManager/blob/HEAD/CONTRIBUTING.rst) | A full-featured package manager and viewer for Android |
 | [apache/seatunnel](https://github.com/apache/seatunnel/issues) | 9.9k | 1 | 0 | ✍️ CLA | SeaTunnel is a multimodal, high-performance, distributed, massive data integration tool. |
 | [spring-projects/spring-ai](https://github.com/spring-projects/spring-ai/issues) | 9.8k | 1 | 0 | 🤖 disclose AI use · ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/spring-projects/spring-ai/blob/HEAD/CONTRIBUTING.md) | An Application Framework for AI Engineering |
 | [WebGoat/WebGoat](https://github.com/WebGoat/WebGoat/issues) | 9.5k | 1 | 0 | [📘 guide](https://github.com/WebGoat/WebGoat/blob/HEAD/CONTRIBUTING.md) | WebGoat is a deliberately insecure application |
@@ -551,7 +540,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [agentscope-ai/agentscope-java](https://github.com/agentscope-ai/agentscope-java/issues) | 6.7k | 1 | 0 | [📘 guide](https://github.com/agentscope-ai/agentscope-java/blob/HEAD/CONTRIBUTING.md) | Build distributed, production-grade, long-running agents. |
 | [gsantner/markor](https://github.com/gsantner/markor/issues) | 6.6k | 9 | 9 |  | Text editor - Notes, ToDo & Filemanager (for Android) - Markdown, todo.txt, plaintext, math, .. |
 | [micronaut-projects/micronaut-core](https://github.com/micronaut-projects/micronaut-core/issues) | 6.4k | 3 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/micronaut-projects/micronaut-core/blob/HEAD/CONTRIBUTING.md) | Micronaut Application Framework |
-| [apache/fesod](https://github.com/apache/fesod/issues) | 6.3k | 16 | 0 | ✍️ CLA · [📘 guide](https://github.com/apache/fesod/blob/HEAD/CONTRIBUTING.md) | Fast. Easy. Done. Processing spreadsheets without worrying about large files causing OOM. |
+| [apache/fesod](https://github.com/apache/fesod/issues) | 6.3k | 15 | 0 | ✍️ CLA · [📘 guide](https://github.com/apache/fesod/blob/HEAD/CONTRIBUTING.md) | Fast. Easy. Done. Processing spreadsheets without worrying about large files causing OOM. |
 | [apache/pinot](https://github.com/apache/pinot/issues) | 6.2k | 3 | 1 | ✍️ CLA · [📘 guide](https://github.com/apache/pinot/blob/HEAD/CONTRIBUTING.md) | Apache Pinot: a real-time analytics database for low-latency SQL and vector search, serving user-facing and agent-facin… |
 | [GeyserMC/Geyser](https://github.com/GeyserMC/Geyser/issues) | 6k | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/GeyserMC/Geyser/blob/HEAD/CONTRIBUTING.md) | A bridge/proxy allowing you to connect to Minecraft: Java Edition servers with Minecraft: Bedrock Edition. |
 | [liquibase/liquibase](https://github.com/liquibase/liquibase/issues) | 5.7k | 1 | 0 |  | Main Liquibase Source |
@@ -584,20 +573,19 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [openrocket/openrocket](https://github.com/openrocket/openrocket/issues) | 3.3k | 3 | 3 | 📄 AI policy · [📘 guide](https://github.com/openrocket/openrocket/blob/HEAD/CONTRIBUTING.md) | Model-rocketry aerodynamics and trajectory simulation software |
 | [apache/hugegraph](https://github.com/apache/hugegraph/issues) | 3.2k | 1 | 0 | [📘 guide](https://github.com/apache/hugegraph/blob/HEAD/docs/CONTRIBUTING.md) | A graph database that supports more than 100+ billion data, high performance and scalability (Include OLTP Engine & RES… |
 | [apache/netbeans](https://github.com/apache/netbeans/issues) | 3.2k | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/apache/netbeans/blob/HEAD/.github/CONTRIBUTING.md) | Apache NetBeans |
-| [sepinf-inc/IPED](https://github.com/sepinf-inc/IPED/issues) | 3.1k | 1 | 0 |  | IPED Digital Forensic Tool - open-source software used to process and analyze digital evidence seized at crime scenes b… |
 | [cruise-control-for-kafka/cruise-control](https://github.com/cruise-control-for-kafka/cruise-control/issues) | 3.1k | 1 | 1 | 🔏 DCO · [📘 guide](https://github.com/cruise-control-for-kafka/cruise-control/blob/HEAD/CONTRIBUTING.md) | Cruise-control is the first of its kind to fully automate the dynamic workload rebalance and self-healing of a Kafka cl… |
 | [anonfaded/FadCam](https://github.com/anonfaded/FadCam/issues) | 3k | 7 | 7 |  | Open-source, ad-free Android multimedia recorder with background video recording, screen recording, live streaming, and… |
 | [mc1arke/sonarqube-community-branch-plugin](https://github.com/mc1arke/sonarqube-community-branch-plugin/issues) | 2.9k | 1 | 0 |  | A plugin that allows branch analysis and pull request decoration in the Community version of Sonarqube |
 | [bytedeco/javacpp-presets](https://github.com/bytedeco/javacpp-presets/issues) | 2.9k | 5 | 0 |  | The missing Java distribution of native C++ libraries |
 | [objectionary/eo](https://github.com/objectionary/eo/issues) | 1.5k | 4 | 3 |  | EOLANG, an Experimental Pure Object-Oriented Programming Language Based on 𝜑-Calculus |
 | [uyuni-project/uyuni](https://github.com/uyuni-project/uyuni/issues) | 618 | 1 | 1 | [📘 guide](https://github.com/uyuni-project/uyuni/blob/HEAD/CONTRIBUTING.md) | Open-source systems management and configuration platform |
-| [DIGI-UW/OpenELIS-Global-2](https://github.com/DIGI-UW/OpenELIS-Global-2/issues) | 322 | 1 | 1 | [📘 guide](https://github.com/DIGI-UW/OpenELIS-Global-2/blob/HEAD/CONTRIBUTING.md) | OpenELIS Global — open-source Laboratory Information System (LIS/LIMS) for clinical and public-health labs in 25+ count… |
+| [DIGI-UW/OpenELIS-Global-2](https://github.com/DIGI-UW/OpenELIS-Global-2/issues) | 324 | 1 | 1 | [📘 guide](https://github.com/DIGI-UW/OpenELIS-Global-2/blob/HEAD/CONTRIBUTING.md) | OpenELIS Global — open-source Laboratory Information System (LIS/LIMS) for clinical and public-health labs in 25+ count… |
 
 <a name="language-kotlin"></a>
 
 ## Kotlin
 
-70 projects · [open issues](../issues/by-language/kotlin.md) · [back to languages](#languages)
+67 projects · [open issues](../issues/by-language/kotlin.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -607,10 +595,9 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [ktorio/ktor](https://github.com/ktorio/ktor/issues) | 14.6k | 1 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/ktorio/ktor/blob/HEAD/CONTRIBUTING.md) | Framework for quickly creating connected applications in Kotlin with minimal effort |
 | [thunderbird/thunderbird-android](https://github.com/thunderbird/thunderbird-android/issues) | 14.5k | 14 | 4 | 🤖 disclose AI use · [📘 guide](https://github.com/thunderbird/thunderbird-android/blob/HEAD/CONTRIBUTING.md) | Thunderbird for Android – Open Source Email App for Android (fka K-9 Mail) |
 | [libre-tube/LibreTube](https://github.com/libre-tube/LibreTube/issues) | 13.2k | 2 | 0 | [📘 guide](https://github.com/libre-tube/LibreTube/blob/HEAD/CONTRIBUTING.md) | An alternative frontend for YouTube, for Android. |
-| [ankidroid/Anki-Android](https://github.com/ankidroid/Anki-Android/issues) | 12.5k | 6 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/ankidroid/Anki-Android/blob/HEAD/CONTRIBUTING.md) | AnkiDroid: Anki flashcards on Android. Your secret trick to achieve superhuman information retention. |
+| [ankidroid/Anki-Android](https://github.com/ankidroid/Anki-Android/issues) | 12.5k | 3 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/ankidroid/Anki-Android/blob/HEAD/CONTRIBUTING.md) | AnkiDroid: Anki flashcards on Android. Your secret trick to achieve superhuman information retention. |
 | [coil-kt/coil](https://github.com/coil-kt/coil/issues) | 12k | 1 | 0 |  | Image loading for Android and Compose Multiplatform. |
 | [yairm210/Unciv](https://github.com/yairm210/Unciv/issues) | 11.8k | 3 | 0 |  | Open-source Android/Desktop remake of Civ V |
-| [recloudstream/cloudstream](https://github.com/recloudstream/cloudstream/issues) | 11.7k | 1 | 1 |  | Android app for streaming and downloading media. |
 | [AAswordman/Operit](https://github.com/AAswordman/Operit/issues) | 10.4k | 4 | 3 |  | The most powerful AI agent and AI chat software on Android/Operit是一款Android上能力最为强大、发展最久的AI Agent |
 | [samolego/Canta](https://github.com/samolego/Canta/issues) | 8.8k | 1 | 0 |  | Uninstall any Android app without root (with power of Shizuku). Debloat your device as you wish, with Android app or ev… |
 | [detekt/detekt](https://github.com/detekt/detekt/issues) | 7.1k | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/detekt/detekt/blob/HEAD/.github/CONTRIBUTING.md) | Static code analysis for Kotlin |
@@ -629,7 +616,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [damontecres/Wholphin](https://github.com/damontecres/Wholphin/issues) | 3.6k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/damontecres/Wholphin/blob/HEAD/CONTRIBUTING.md) | An OSS Android TV client for Jellyfin |
 | [wordpress-mobile/WordPress-Android](https://github.com/wordpress-mobile/WordPress-Android/issues) | 3.2k | 2 | 2 | [📘 guide](https://github.com/wordpress-mobile/WordPress-Android/blob/HEAD/CONTRIBUTING.md) | WordPress for Android |
 | [PimpinPumpkin/Vela](https://github.com/PimpinPumpkin/Vela/issues) | 3.1k | 3 | 0 | [📘 guide](https://github.com/PimpinPumpkin/Vela/blob/HEAD/CONTRIBUTING.md) | Maps and turn-by-turn navigation for Android without Google Play Services: the best of open map data, with Google looku… |
-| [kylecorry31/Trail-Sense](https://github.com/kylecorry31/Trail-Sense/issues) | 3.1k | 27 | 0 | [📘 guide](https://github.com/kylecorry31/Trail-Sense/blob/HEAD/CONTRIBUTING.md) | An offline multi-tool Android app for hiking, backpacking, camping, wilderness survival, foraging, and hunting. |
+| [kylecorry31/Trail-Sense](https://github.com/kylecorry31/Trail-Sense/issues) | 3.1k | 24 | 0 | [📘 guide](https://github.com/kylecorry31/Trail-Sense/blob/HEAD/CONTRIBUTING.md) | An offline multi-tool Android app for hiking, backpacking, camping, wilderness survival, foraging, and hunting. |
 | [Automattic/pocket-casts-android](https://github.com/Automattic/pocket-casts-android/issues) | 2.9k | 1 | 1 | [📘 guide](https://github.com/Automattic/pocket-casts-android/blob/HEAD/CONTRIBUTING.md) | Pocket Casts Android 🎧 |
 | [http4k/http4k](https://github.com/http4k/http4k/issues) | 2.8k | 1 | 1 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/http4k/http4k/blob/HEAD/CONTRIBUTING.md) | The Functional toolkit for Kotlin HTTP applications. http4k provides a simple and uniform way to serve, consume, and te… |
 | [TencentBlueKing/bk-ci](https://github.com/TencentBlueKing/bk-ci/issues) | 2.5k | 2 | 0 | [📘 guide](https://github.com/TencentBlueKing/bk-ci/blob/HEAD/CONTRIBUTING.md) | 蓝鲸持续集成平台(蓝盾) |
@@ -638,11 +625,10 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [kitsumed/ShizuCallRecorder](https://github.com/kitsumed/ShizuCallRecorder/issues) | 2.4k | 5 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/kitsumed/ShizuCallRecorder/blob/HEAD/CONTRIBUTING.md) | ShizuCallRecorder empowers ADB through Shizuku to record phone calls on non-rooted device! Free, no ads or telemetry. |
 | [thejaustin/ShizukuPlus](https://github.com/thejaustin/ShizukuPlus/issues) | 2.3k | 1 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/thejaustin/ShizukuPlus/blob/HEAD/CONTRIBUTING.md) | Shizuku+ brings Root/ADB/Dhizuku unification, a Plus API suite, OneUI/Android 16+ support, M3E theming, TCP connectivit… |
 | [varabyte/kobweb](https://github.com/varabyte/kobweb/issues) | 2.3k | 2 | 2 | [📘 guide](https://github.com/varabyte/kobweb/blob/HEAD/CONTRIBUTING.md) | A modern framework for full stack web apps in Kotlin, built upon Compose HTML |
-| [LawnchairLauncher/lawnicons](https://github.com/LawnchairLauncher/lawnicons/issues) | 2.2k | 2 | 0 | [📘 guide](https://github.com/LawnchairLauncher/lawnicons/blob/HEAD/CONTRIBUTING.md) | Monochrome outlined brand icons for Android launchers. |
+| [LawnchairLauncher/lawnicons](https://github.com/LawnchairLauncher/lawnicons/issues) | 2.2k | 1 | 0 | [📘 guide](https://github.com/LawnchairLauncher/lawnicons/blob/HEAD/CONTRIBUTING.md) | Monochrome outlined brand icons for Android launchers. |
 | [autonomousapps/dependency-analysis-gradle-plugin](https://github.com/autonomousapps/dependency-analysis-gradle-plugin/issues) | 2.2k | 3 | 0 |  | Gradle plugin for JVM projects written in Java, Kotlin, Groovy, or Scala; and Android projects written in Java or Kotli… |
 | [oss-review-toolkit/ort](https://github.com/oss-review-toolkit/ort/issues) | 2.1k | 1 | 0 | 🤖 disclose AI use | A suite of tools to automate software compliance checks. |
 | [Aliothmoon/MAA-Meow](https://github.com/Aliothmoon/MAA-Meow/issues) | 2.1k | 1 | 1 |  | 《明日方舟》小助手 Android 版，全日常一键长草！\| A one-click tool for the daily tasks of Arknights, supporting all clients. |
-| [aquamarine5/ChaoxingSignFaker](https://github.com/aquamarine5/ChaoxingSignFaker/issues) | 2k | 1 | 1 | [📘 guide](https://github.com/aquamarine5/ChaoxingSignFaker/blob/HEAD/CONTRIBUTING.md) | 伪造学习通的签到活动🙋学习通签到神器。支持滑动验证码签到、签退、人脸识别功能，支持自定义位置签到、动态二维码签到、自选照片进行拍照签到等全部签到形式以及给其他用户无限代签的功能 Falsifying the signing activit… |
 | [rawnaldclark/Stash](https://github.com/rawnaldclark/Stash/issues) | 2k | 1 | 0 | [📘 guide](https://github.com/rawnaldclark/Stash/blob/HEAD/CONTRIBUTING.md) | Your music is infinite with Stash. Connect your service & experience the joy of music. Free and open source forever. |
 | [NihilDigit/piko](https://github.com/NihilDigit/piko/issues) | 2k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/NihilDigit/piko/blob/HEAD/CONTRIBUTING.md) | 优雅、易用、高性能的 PikPak 客户端 \| An elegant, easy-to-use, high-performance PikPak client |
 | [intellij-elixir/intellij-elixir](https://github.com/intellij-elixir/intellij-elixir/issues) | 1.9k | 1 | 0 | [📘 guide](https://github.com/intellij-elixir/intellij-elixir/blob/HEAD/CONTRIBUTING.md) | Elixir plugin for JetBrain's IntelliJ Platform (including Rubymine) |
@@ -657,7 +643,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [ZacSweers/metro](https://github.com/ZacSweers/metro/issues) | 1.5k | 1 | 1 | [📘 guide](https://github.com/ZacSweers/metro/blob/HEAD/.github/CONTRIBUTING.md) | A multiplatform, compile-time dependency injection framework for Kotlin |
 | [T31n/Geto](https://github.com/T31n/Geto/issues) | 1.4k | 1 | 0 |  | Apply device settings to your apps. |
 | [DUpdateSystem/UpgradeAll](https://github.com/DUpdateSystem/UpgradeAll/issues) | 1.4k | 1 | 0 |  | Check updates for Android apps, Magisk modules and more! |
-| [getsentry/sentry-java](https://github.com/getsentry/sentry-java/issues) | 1.4k | 5 | 5 | [📘 guide](https://github.com/getsentry/sentry-java/blob/HEAD/CONTRIBUTING.md) | A Sentry SDK for Java, Android and other JVM languages. |
+| [getsentry/sentry-java](https://github.com/getsentry/sentry-java/issues) | 1.4k | 6 | 6 | [📘 guide](https://github.com/getsentry/sentry-java/blob/HEAD/CONTRIBUTING.md) | A Sentry SDK for Java, Android and other JVM languages. |
 | [commons-app/apps-android-commons](https://github.com/commons-app/apps-android-commons/issues) | 1.2k | 4 | 4 | [📘 guide](https://github.com/commons-app/apps-android-commons/blob/HEAD/CONTRIBUTING.md) | The Wikimedia Commons Android app allows users to upload pictures from their Android phone/tablet to Wikimedia Commons |
 | [SIRENA-Core/Tyranor-Next](https://github.com/SIRENA-Core/Tyranor-Next/issues) | 1.2k | 1 | 1 | [📘 guide](https://github.com/SIRENA-Core/Tyranor-Next/blob/HEAD/CONTRIBUTING.md) | 多引擎视觉小说（Galgame）Android模拟器。支持 Krkr/ ONS / Tyrano / Artemis / Siglus / BGI / CMVS / MAGES. / Ruffle / FVP / AliceSoft Sy… |
 | [mikepenz/multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer/issues) | 1.2k | 1 | 0 |  | Markdown renderer for Kotlin Multiplatform Projects (Android, iOS, Desktop), using Compose. |
@@ -665,8 +651,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [Exodus-Privacy/exodus-android-app](https://github.com/Exodus-Privacy/exodus-android-app/issues) | 1.1k | 4 | 1 |  | εxodus Android application |
 | [ProdigyV21/ARVIO](https://github.com/ProdigyV21/ARVIO/issues) | 950 | 1 | 0 |  | ARVIO - A poweful All-In-One mediahub with a modern and beautiful interface. |
 | [kododake/AABrowser](https://github.com/kododake/AABrowser/issues) | 854 | 1 | 0 |  | Android Auto WEB Browser |
-| [getodk/collect](https://github.com/getodk/collect/issues) | 810 | 2 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/getodk/collect/blob/HEAD/docs/CONTRIBUTING.md) | ODK Collect is an Android app for filling out forms. It's been used to collect billions of data points in challenging e… |
-| [openfoodfacts/openfoodfacts-androidapp](https://github.com/openfoodfacts/openfoodfacts-androidapp/issues) | 810 | 18 | 5 | [📘 guide](https://github.com/openfoodfacts/openfoodfacts-androidapp/blob/HEAD/CONTRIBUTING.md) | (Legacy) Native version of Open Food Facts on Android - Coders & Decoders welcome 🤳🥫 |
+| [getodk/collect](https://github.com/getodk/collect/issues) | 812 | 2 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/getodk/collect/blob/HEAD/docs/CONTRIBUTING.md) | ODK Collect is an Android app for filling out forms. It's been used to collect billions of data points in challenging e… |
 | [you-apps/ConnectYou](https://github.com/you-apps/ConnectYou/issues) | 743 | 2 | 0 |  | Privacy focused contacts and SMS messenger app built with MD3 |
 | [you-apps/ClockYou](https://github.com/you-apps/ClockYou/issues) | 725 | 1 | 0 |  | Privacy focused clock app built with MD3 |
 | [HydeYYHH/Litube](https://github.com/HydeYYHH/Litube/issues) | 695 | 3 | 3 | [📘 guide](https://github.com/HydeYYHH/Litube/blob/HEAD/CONTRIBUTING.md) | An unofficial, open-source YouTube client for Android. |
@@ -676,7 +661,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## C#
 
-69 projects · [open issues](../issues/by-language/csharp.md) · [back to languages](#languages)
+66 projects · [open issues](../issues/by-language/csharp.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -684,15 +669,15 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [dotnet/aspnetcore](https://github.com/dotnet/aspnetcore/issues) | 38.6k | 6 | 1 | ✍️ CLA · [📘 guide](https://github.com/dotnet/aspnetcore/blob/HEAD/CONTRIBUTING.md) | ASP.NET Core is a cross-platform .NET framework for building modern cloud-based web applications on Windows, Mac, or Li… |
 | [microsoft/calculator](https://github.com/microsoft/calculator/issues) | 31.1k | 3 | 0 | ✍️ CLA · [📘 guide](https://github.com/microsoft/calculator/blob/HEAD/CONTRIBUTING.md) | Windows Calculator: A simple yet powerful calculator that ships with Windows |
 | [dotnet/maui](https://github.com/dotnet/maui/issues) | 23.3k | 8 | 6 | ✍️ CLA · [📘 guide](https://github.com/dotnet/maui/blob/HEAD/.github/CONTRIBUTING.md) | .NET MAUI is the .NET Multi-platform App UI, a framework for building native device applications spanning mobile, table… |
-| [dotnet/roslyn](https://github.com/dotnet/roslyn/issues) | 20.8k | 26 | 0 | ✍️ CLA · [📘 guide](https://github.com/dotnet/roslyn/blob/HEAD/CONTRIBUTING.md) | The Roslyn .NET compiler provides C# and Visual Basic languages with rich code analysis APIs. |
+| [dotnet/roslyn](https://github.com/dotnet/roslyn/issues) | 20.8k | 10 | 0 | ✍️ CLA · [📘 guide](https://github.com/dotnet/roslyn/blob/HEAD/CONTRIBUTING.md) | The Roslyn .NET compiler provides C# and Visual Basic languages with rich code analysis APIs. |
 | [lively-community/lively](https://github.com/lively-community/lively/issues) | 20.6k | 1 | 0 | [📘 guide](https://github.com/lively-community/lively/blob/HEAD/CONTRIBUTING.md) | Free and open-source software that allows users to set animated desktop wallpapers and screensavers powered by WinUI 3. |
-| [dotnet/runtime](https://github.com/dotnet/runtime/issues) | 18.6k | 28 | 2 | ✍️ CLA · [📘 guide](https://github.com/dotnet/runtime/blob/HEAD/CONTRIBUTING.md) | .NET is a cross-platform runtime for cloud, mobile, desktop, and IoT apps. |
+| [dotnet/runtime](https://github.com/dotnet/runtime/issues) | 18.6k | 4 | 0 | ✍️ CLA · [📘 guide](https://github.com/dotnet/runtime/blob/HEAD/CONTRIBUTING.md) | .NET is a cross-platform runtime for cloud, mobile, desktop, and IoT apps. |
 | [Tyrrrz/YoutubeDownloader](https://github.com/Tyrrrz/YoutubeDownloader/issues) | 17k | 1 | 0 |  | Downloads videos and playlists from YouTube |
 | [Flow-Launcher/Flow.Launcher](https://github.com/Flow-Launcher/Flow.Launcher/issues) | 16.4k | 2 | 0 |  | :mag: Quick file search & app launcher for Windows with community-made plugins |
 | [duplicati/duplicati](https://github.com/duplicati/duplicati/issues) | 15.4k | 2 | 0 |  | Store securely encrypted backups in the cloud! |
 | [dotnet/efcore](https://github.com/dotnet/efcore/issues) | 14.8k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/dotnet/efcore/blob/HEAD/.github/CONTRIBUTING.md) | EF Core is a modern object-database mapper for .NET. It supports LINQ queries, change tracking, updates, and schema mig… |
 | [MonoGame/MonoGame](https://github.com/MonoGame/MonoGame/issues) | 14.7k | 6 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/MonoGame/MonoGame/blob/HEAD/CONTRIBUTING.md) | One framework for creating powerful cross-platform games. |
-| [Kareadita/Kavita](https://github.com/Kareadita/Kavita/issues) | 12.4k | 5 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/Kareadita/Kavita/blob/HEAD/CONTRIBUTING.md) | Kavita is a fast, feature rich, cross platform reading server. Built with the goal of being a full solution for all you… |
+| [Kareadita/Kavita](https://github.com/Kareadita/Kavita/issues) | 12.4k | 4 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/Kareadita/Kavita/blob/HEAD/CONTRIBUTING.md) | Kavita is a fast, feature rich, cross platform reading server. Built with the goal of being a full solution for all you… |
 | [microsoft/garnet](https://github.com/microsoft/garnet/issues) | 12.1k | 1 | 0 |  | Garnet is a remote cache-store from Microsoft Research that offers strong performance (throughput and latency), scalabi… |
 | [dotnet/BenchmarkDotNet](https://github.com/dotnet/BenchmarkDotNet/issues) | 11.5k | 2 | 1 | [📘 guide](https://github.com/dotnet/BenchmarkDotNet/blob/HEAD/.github/CONTRIBUTING.md) | Powerful .NET library for benchmarking |
 | [mRemoteNG/mRemoteNG](https://github.com/mRemoteNG/mRemoteNG/issues) | 11.3k | 1 | 0 |  | mRemoteNG is the next generation of mRemote, open source, tabbed, multi-protocol, remote connections manager. |
@@ -702,7 +687,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [unoplatform/uno](https://github.com/unoplatform/uno/issues) | 10.1k | 5 | 5 | 📄 AI policy · [📘 guide](https://github.com/unoplatform/uno/blob/HEAD/CONTRIBUTING.md) | Open-source platform for building cross-platform native Mobile, Web, Desktop, and Embedded apps from a single C#/XAML c… |
 | [AutoDarkMode/Windows-Auto-Night-Mode](https://github.com/AutoDarkMode/Windows-Auto-Night-Mode/issues) | 10k | 3 | 1 |  | Automatically switches between the dark and light theme of Windows 10 and Windows 11 |
 | [LibreHardwareMonitor/LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/issues) | 9.7k | 1 | 0 |  | Libre Hardware Monitor is free software that can monitor the temperature sensors, fan speeds, voltages, load and clock… |
-| [dotnet/yarp](https://github.com/dotnet/yarp/issues) | 9.7k | 4 | 0 | ✍️ CLA · [📘 guide](https://github.com/dotnet/yarp/blob/HEAD/CONTRIBUTING.md) | A toolkit for developing high-performance HTTP reverse proxy applications. |
+| [dotnet/yarp](https://github.com/dotnet/yarp/issues) | 9.7k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/dotnet/yarp/blob/HEAD/CONTRIBUTING.md) | A toolkit for developing high-performance HTTP reverse proxy applications. |
 | [dotnet/machinelearning](https://github.com/dotnet/machinelearning/issues) | 9.4k | 8 | 0 | ✍️ CLA · [📘 guide](https://github.com/dotnet/machinelearning/blob/HEAD/CONTRIBUTING.md) | ML.NET is an open source and cross-platform machine learning framework for .NET. |
 | [nilaoda/N_m3u8DL-RE](https://github.com/nilaoda/N_m3u8DL-RE/issues) | 9.3k | 1 | 1 |  | Cross-Platform, modern and powerful stream downloader for MPD/M3U8/ISM. English/简体中文/繁體中文. |
 | [ThreeMammals/Ocelot](https://github.com/ThreeMammals/Ocelot/issues) | 8.7k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/ThreeMammals/Ocelot/blob/HEAD/.github/CONTRIBUTING.md) | .NET API Gateway |
@@ -716,11 +701,10 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [inkle/ink](https://github.com/inkle/ink/issues) | 5.2k | 1 | 0 |  | inkle's open source scripting language for writing interactive narrative. |
 | [akkadotnet/akka.net](https://github.com/akkadotnet/akka.net/issues) | 5.1k | 2 | 0 |  | Canonical actor model implementation for .NET with local + distributed actors in C# and F#. |
 | [IvanMurzak/Unity-MCP](https://github.com/IvanMurzak/Unity-MCP/issues) | 4.9k | 1 | 0 |  | AI Skills, MCP Tools, and CLI for Unity Engine. Full AI develop and test loop. Use cli for quick setup. Efficient token… |
-| [dotnet/winforms](https://github.com/dotnet/winforms/issues) | 4.9k | 17 | 2 | [📘 guide](https://github.com/dotnet/winforms/blob/HEAD/CONTRIBUTING.md) | Windows Forms is a .NET UI framework for building Windows desktop applications. |
+| [dotnet/winforms](https://github.com/dotnet/winforms/issues) | 4.9k | 3 | 1 | [📘 guide](https://github.com/dotnet/winforms/blob/HEAD/CONTRIBUTING.md) | Windows Forms is a .NET UI framework for building Windows desktop applications. |
 | [modelcontextprotocol/csharp-sdk](https://github.com/modelcontextprotocol/csharp-sdk/issues) | 4.7k | 1 | 0 | [📘 guide](https://github.com/modelcontextprotocol/csharp-sdk/blob/HEAD/CONTRIBUTING.md) | The official C# SDK for Model Context Protocol servers and clients. Maintained in collaboration with Microsoft. |
 | [autofac/Autofac](https://github.com/autofac/Autofac/issues) | 4.7k | 1 | 0 | 🤖 disclose AI use | An addictive .NET IoC container |
-| [ExcelDataReader/ExcelDataReader](https://github.com/ExcelDataReader/ExcelDataReader/issues) | 4.4k | 1 | 0 |  | Lightweight and fast library written in C# for reading Microsoft Excel files |
-| [OpenTabletDriver/OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver/issues) | 4.4k | 8 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/HEAD/CONTRIBUTING.md) | Open source, cross-platform, user-mode tablet driver |
+| [OpenTabletDriver/OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver/issues) | 4.4k | 6 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/HEAD/CONTRIBUTING.md) | Open source, cross-platform, user-mode tablet driver |
 | [Ruben2776/PicView](https://github.com/Ruben2776/PicView/issues) | 4k | 8 | 0 | [📘 guide](https://github.com/Ruben2776/PicView/blob/HEAD/CONTRIBUTING.md) | Fast, free and customizable picture viewer |
 | [picoe/Eto](https://github.com/picoe/Eto/issues) | 4k | 1 | 0 |  | Cross platform GUI framework for desktop and mobile applications in .NET |
 | [microsoft/mcp](https://github.com/microsoft/mcp/issues) | 4k | 4 | 0 | [📘 guide](https://github.com/microsoft/mcp/blob/HEAD/CONTRIBUTING.md) | Catalog of official Microsoft MCP (Model Context Protocol) server implementations for AI-powered data access and tool i… |
@@ -729,11 +713,10 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [SciSharp/LLamaSharp](https://github.com/SciSharp/LLamaSharp/issues) | 3.8k | 3 | 3 | [📘 guide](https://github.com/SciSharp/LLamaSharp/blob/HEAD/CONTRIBUTING.md) | A C#/.NET library to run LLM (🦙LLaMA/LLaVA) on your local device efficiently. |
 | [open-telemetry/opentelemetry-dotnet](https://github.com/open-telemetry/opentelemetry-dotnet/issues) | 3.8k | 9 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/open-telemetry/opentelemetry-dotnet/blob/HEAD/CONTRIBUTING.md) | The OpenTelemetry .NET Client |
 | [Tyrrrz/YoutubeExplode](https://github.com/Tyrrrz/YoutubeExplode/issues) | 3.8k | 1 | 0 |  | Abstraction layer over YouTube's internal API |
-| [apache/luovell](https://github.com/apache/luovell/issues) | 3.7k | 2 | 0 | 📄 AI policy · [📘 guide](https://github.com/apache/luovell/blob/HEAD/CONTRIBUTING.md) | Apache Luovell is a .NET toolkit for Excel, Word, and PDF documents. |
+| [apache/luovell](https://github.com/apache/luovell/issues) | 3.7k | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/apache/luovell/blob/HEAD/CONTRIBUTING.md) | Apache Luovell is a .NET toolkit for Excel, Word, and PDF documents. |
 | [tuyoogame/YooAsset](https://github.com/tuyoogame/YooAsset/issues) | 3.4k | 1 | 0 |  | unity3d resources management system |
-| [robinrodricks/FluentFTP](https://github.com/robinrodricks/FluentFTP/issues) | 3.4k | 1 | 0 |  | An FTP and FTPS client for .NET & .NET Standard, optimized for speed. Provides extensive FTP commands, File uploads/dow… |
 | [ChangemakerStudios/Papercut-SMTP](https://github.com/ChangemakerStudios/Papercut-SMTP/issues) | 3.4k | 1 | 0 |  | Papercut SMTP -- The Simple Desktop Email Server |
-| [dotnet/sdk](https://github.com/dotnet/sdk/issues) | 3.3k | 8 | 7 |  | Core functionality needed to create .NET projects, that is shared between Visual Studio and CLI |
+| [dotnet/sdk](https://github.com/dotnet/sdk/issues) | 3.3k | 1 | 1 |  | Core functionality needed to create .NET projects, that is shared between Visual Studio and CLI |
 | [dotnet/macios](https://github.com/dotnet/macios/issues) | 2.9k | 2 | 0 |  | .NET for iOS, Mac Catalyst, macOS, and tvOS provide open-source bindings of the Apple SDKs for use with .NET managed la… |
 | [Tyrrrz/LightBulb](https://github.com/Tyrrrz/LightBulb/issues) | 2.9k | 1 | 0 |  | Reduces eye strain by adjusting screen gamma based on the current time |
 | [TASEmulators/BizHawk](https://github.com/TASEmulators/BizHawk/issues) | 2.9k | 2 | 1 | 📄 AI policy | BizHawk is a multi-system emulator written in C#. BizHawk provides nice features for casual gamers such as full screen,… |
@@ -741,20 +724,19 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [immichFrame/ImmichFrame](https://github.com/immichFrame/ImmichFrame/issues) | 2.5k | 1 | 1 | [📘 guide](https://github.com/immichFrame/ImmichFrame/blob/HEAD/CONTRIBUTING.md) |  |
 | [BrighterCommand/Brighter](https://github.com/BrighterCommand/Brighter/issues) | 2.5k | 9 | 0 | ✍️ CLA · [📘 guide](https://github.com/BrighterCommand/Brighter/blob/HEAD/CONTRIBUTING.md) | A framework for building messaging apps with .NET and C#. |
 | [dotnet/iot](https://github.com/dotnet/iot/issues) | 2.4k | 2 | 1 |  | This repo includes .NET Core implementations for various IoT boards, chips, displays and PCBs. |
-| [helix-toolkit/helix-toolkit](https://github.com/helix-toolkit/helix-toolkit/issues) | 2.3k | 1 | 0 |  | Helix Toolkit is a collection of 3D components for .NET. |
 | [dnGrep/dnGrep](https://github.com/dnGrep/dnGrep/issues) | 2.3k | 1 | 0 |  | Graphical GREP tool for Windows |
-| [stryker-mutator/stryker-net](https://github.com/stryker-mutator/stryker-net/issues) | 2.2k | 7 | 2 | [📘 guide](https://github.com/stryker-mutator/stryker-net/blob/HEAD/CONTRIBUTING.md) | Mutation testing for .NET core and .NET framework! |
+| [stryker-mutator/stryker-net](https://github.com/stryker-mutator/stryker-net/issues) | 2.2k | 6 | 1 | [📘 guide](https://github.com/stryker-mutator/stryker-net/blob/HEAD/CONTRIBUTING.md) | Mutation testing for .NET core and .NET framework! |
 | [FoundatioFx/Foundatio](https://github.com/FoundatioFx/Foundatio/issues) | 2.1k | 1 | 0 |  | Pluggable foundation blocks for building distributed apps. |
 | [BrianLima/UWPHook](https://github.com/BrianLima/UWPHook/issues) | 2.1k | 2 | 0 |  | 🔗 Add your Windows Store or UWP games to Steam |
 | [npgsql/efcore.pg](https://github.com/npgsql/efcore.pg/issues) | 1.9k | 1 | 1 |  | Entity Framework Core provider for PostgreSQL |
 | [activescott/lessmsi](https://github.com/activescott/lessmsi/issues) | 1.8k | 2 | 1 | [📘 guide](https://github.com/activescott/lessmsi/blob/HEAD/.github/CONTRIBUTING.md) | A tool to view and extract the contents of an Windows Installer (.msi) file. |
-| [jonathanpeppers/dotnes](https://github.com/jonathanpeppers/dotnes/issues) | 778 | 7 | 2 |  | .NET for the NES game console |
+| [jonathanpeppers/dotnes](https://github.com/jonathanpeppers/dotnes/issues) | 779 | 7 | 2 |  | .NET for the NES game console |
 
 <a name="language-javascript"></a>
 
 ## JavaScript
 
-62 projects · [open issues](../issues/by-language/javascript.md) · [back to languages](#languages)
+60 projects · [open issues](../issues/by-language/javascript.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -767,9 +749,9 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [jquery/jquery](https://github.com/jquery/jquery/issues) | 60.2k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/jquery/jquery/blob/HEAD/CONTRIBUTING.md) | jQuery JavaScript Library |
 | [gatsbyjs/gatsby](https://github.com/gatsbyjs/gatsby/issues) | 55.9k | 3 | 0 | [📘 guide](https://github.com/gatsbyjs/gatsby/blob/HEAD/CONTRIBUTING.md) | React-based framework with performance, scalability, and security built in. |
 | [prettier/prettier](https://github.com/prettier/prettier/issues) | 52.9k | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/prettier/prettier/blob/HEAD/CONTRIBUTING.md) | Prettier is an opinionated code formatter. |
-| [serverless/serverless](https://github.com/serverless/serverless/issues) | 46.9k | 2 | 1 | [📘 guide](https://github.com/serverless/serverless/blob/HEAD/CONTRIBUTING.md) | ⚡ Serverless Framework – Effortlessly build apps that auto-scale, incur zero costs when idle, and require minimal maint… |
-| [meteor/meteor](https://github.com/meteor/meteor/issues) | 44.8k | 6 | 1 | ✍️ CLA · [📘 guide](https://github.com/meteor/meteor/blob/HEAD/CONTRIBUTING.md) | Meteor, the JavaScript App Platform |
-| [mksglu/context-mode](https://github.com/mksglu/context-mode/issues) | 44.4k | 1 | 0 | [📘 guide](https://github.com/mksglu/context-mode/blob/HEAD/CONTRIBUTING.md) | Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99… |
+| [serverless/serverless](https://github.com/serverless/serverless/issues) | 46.9k | 1 | 1 | [📘 guide](https://github.com/serverless/serverless/blob/HEAD/CONTRIBUTING.md) | ⚡ Serverless Framework – Effortlessly build apps that auto-scale, incur zero costs when idle, and require minimal maint… |
+| [meteor/meteor](https://github.com/meteor/meteor/issues) | 44.8k | 4 | 1 | ✍️ CLA · [📘 guide](https://github.com/meteor/meteor/blob/HEAD/CONTRIBUTING.md) | Meteor, the JavaScript App Platform |
+| [mksglu/context-mode](https://github.com/mksglu/context-mode/issues) | 44.5k | 1 | 0 | [📘 guide](https://github.com/mksglu/context-mode/blob/HEAD/CONTRIBUTING.md) | Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99… |
 | [yangshun/front-end-interview-handbook](https://github.com/yangshun/front-end-interview-handbook/issues) | 44k | 1 | 0 | [📘 guide](https://github.com/yangshun/front-end-interview-handbook/blob/HEAD/CONTRIBUTING.md) | Front End interview preparation materials for busy engineers (updated for 2027) |
 | [dcloudio/uni-app](https://github.com/dcloudio/uni-app/issues) | 41.7k | 1 | 0 | [📘 guide](https://github.com/dcloudio/uni-app/blob/HEAD/.github/CONTRIBUTING.md) | A cross-platform framework using Vue.js |
 | [gchq/CyberChef](https://github.com/gchq/CyberChef/issues) | 36.9k | 3 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/gchq/CyberChef/blob/HEAD/CONTRIBUTING.md) | The Cyber Swiss Army Knife - a web app for encryption, encoding, compression and data analysis |
@@ -781,19 +763,17 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [processing/p5.js](https://github.com/processing/p5.js/issues) | 24.6k | 2 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/processing/p5.js/blob/HEAD/CONTRIBUTING.md) | p5.js is a client-side JS platform that empowers artists, designers, students, and anyone to learn to code and express… |
 | [mochajs/mocha](https://github.com/mochajs/mocha/issues) | 22.9k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/mochajs/mocha/blob/HEAD/.github/CONTRIBUTING.md) | ☕️ Classic, reliable, trusted test framework for Node.js and the browser |
 | [emberjs/ember.js](https://github.com/emberjs/ember.js/issues) | 22.6k | 1 | 1 | [📘 guide](https://github.com/emberjs/ember.js/blob/HEAD/CONTRIBUTING.md) | Ember.js - A JavaScript framework for creating ambitious web applications |
-| [maillab/cloud-mail](https://github.com/maillab/cloud-mail/issues) | 17.2k | 13 | 0 |  | An all-in-one email service platform powered by Cloudflare \| 基于 Cloudflare 的一站式邮箱服务平台 \| Cloudflare Email 邮箱 Mail |
 | [less/less.js](https://github.com/less/less.js/issues) | 17k | 1 | 1 | [📘 guide](https://github.com/less/less.js/blob/HEAD/CONTRIBUTING.md) | Less. The dynamic stylesheet language. |
 | [huggingface/transformers.js](https://github.com/huggingface/transformers.js/issues) | 16.5k | 3 | 0 | [📘 guide](https://github.com/huggingface/transformers.js/blob/HEAD/CONTRIBUTING.md) | State-of-the-art Machine Learning for the web. Run 🤗 Transformers directly in your browser, with no need for a server! |
 | [CesiumGS/cesium](https://github.com/CesiumGS/cesium/issues) | 16.1k | 2 | 2 | ✍️ CLA · [📘 guide](https://github.com/CesiumGS/cesium/blob/HEAD/CONTRIBUTING.md) | An open-source JavaScript library for world-class 3D globes and maps :earth_americas: |
 | [josdejong/mathjs](https://github.com/josdejong/mathjs/issues) | 15.1k | 5 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/josdejong/mathjs/blob/HEAD/CONTRIBUTING.md) | An extensive math library for JavaScript and Node.js |
-| [viarotel-org/escrcpy](https://github.com/viarotel-org/escrcpy/issues) | 12.8k | 4 | 0 |  | 📱 Display and control your Android device graphically with scrcpy. |
 | [plankanban/planka](https://github.com/plankanban/planka/issues) | 12.8k | 2 | 1 | [📘 guide](https://github.com/plankanban/planka/blob/HEAD/CONTRIBUTING.md) | Elegant open source project tracking. Self-hosted Kanban for teams — free Community edition, with PLANKA Pro for organi… |
 | [josdejong/jsoneditor](https://github.com/josdejong/jsoneditor/issues) | 12.3k | 2 | 0 | [📘 guide](https://github.com/josdejong/jsoneditor/blob/HEAD/CONTRIBUTING.md) | A web-based tool to view, edit, format, and validate JSON |
-| [PipedreamHQ/pipedream](https://github.com/PipedreamHQ/pipedream/issues) | 11.8k | 15 | 14 | [📘 guide](https://github.com/PipedreamHQ/pipedream/blob/HEAD/CONTRIBUTING.md) | Connect APIs, remarkably fast. Free for developers. |
+| [PipedreamHQ/pipedream](https://github.com/PipedreamHQ/pipedream/issues) | 11.8k | 14 | 13 | [📘 guide](https://github.com/PipedreamHQ/pipedream/blob/HEAD/CONTRIBUTING.md) | Connect APIs, remarkably fast. Free for developers. |
 | [beefproject/beef](https://github.com/beefproject/beef/issues) | 11.2k | 3 | 3 | [📘 guide](https://github.com/beefproject/beef/blob/HEAD/.github/CONTRIBUTING.md) | The Browser Exploitation Framework Project |
-| [HarnessMD/munder-difflin](https://github.com/HarnessMD/munder-difflin/issues) | 10.7k | 1 | 1 | [📘 guide](https://github.com/HarnessMD/munder-difflin/blob/HEAD/CONTRIBUTING.md) | Coolest app to use agents. A local, multi provider and open source grok bot alternative. Build custom worlds for your c… |
+| [HarnessMD/munder-difflin](https://github.com/HarnessMD/munder-difflin/issues) | 10.8k | 1 | 1 | [📘 guide](https://github.com/HarnessMD/munder-difflin/blob/HEAD/CONTRIBUTING.md) | Coolest app to use agents. A local, multi provider and open source grok bot alternative. Build custom worlds for your c… |
 | [Automattic/node-canvas](https://github.com/Automattic/node-canvas/issues) | 10.7k | 14 | 4 | 🤖 disclose AI use | Node canvas is a Cairo backed Canvas implementation for NodeJS. |
-| [bpmn-io/bpmn-js](https://github.com/bpmn-io/bpmn-js/issues) | 9.8k | 2 | 1 | [📘 guide](https://github.com/bpmn-io/bpmn-js/blob/HEAD/.github/CONTRIBUTING.md) | A BPMN 2.0 rendering toolkit and web modeler. |
+| [bpmn-io/bpmn-js](https://github.com/bpmn-io/bpmn-js/issues) | 9.8k | 1 | 1 | [📘 guide](https://github.com/bpmn-io/bpmn-js/blob/HEAD/.github/CONTRIBUTING.md) | A BPMN 2.0 rendering toolkit and web modeler. |
 | [xanderfrangos/twinkle-tray](https://github.com/xanderfrangos/twinkle-tray/issues) | 9.7k | 1 | 0 |  | Easily manage the brightness of your monitors in Windows from the system tray |
 | [jsx-eslint/eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react/issues) | 9.3k | 4 | 0 | [📘 guide](https://github.com/jsx-eslint/eslint-plugin-react/blob/HEAD/CONTRIBUTING.md) | React-specific linting rules for ESLint |
 | [justlovemaki/AIClient2API](https://github.com/justlovemaki/AIClient2API/issues) | 9.1k | 1 | 1 |  | Self-hosted multi-protocol AI API proxy for Antigravity, Codex, Grok, Kiro, OpenAI, Claude, and custom providers. Suppo… |
@@ -825,12 +805,11 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## C
 
-52 projects · [open issues](../issues/by-language/c.md) · [back to languages](#languages)
+51 projects · [open issues](../issues/by-language/c.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
-| [microsoft/PowerToys](https://github.com/microsoft/PowerToys/issues) | 142.9k | 16 | 0 | [📘 guide](https://github.com/microsoft/PowerToys/blob/HEAD/CONTRIBUTING.md) | Microsoft PowerToys is a collection of utilities that supercharge productivity and customization on Windows |
-| [nothings/stb](https://github.com/nothings/stb/issues) | 35.3k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/nothings/stb/blob/HEAD/CONTRIBUTING.md) | stb single-file public domain libraries for C/C++ |
+| [microsoft/PowerToys](https://github.com/microsoft/PowerToys/issues) | 143k | 15 | 0 | [📘 guide](https://github.com/microsoft/PowerToys/blob/HEAD/CONTRIBUTING.md) | Microsoft PowerToys is a collection of utilities that supercharge productivity and customization on Windows |
 | [openssl/openssl](https://github.com/openssl/openssl/issues) | 31.8k | 5 | 0 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/openssl/openssl/blob/HEAD/CONTRIBUTING.md) | General purpose TLS and crypto library |
 | [xiaojieonly/Ehviewer_CN_SXJ](https://github.com/xiaojieonly/Ehviewer_CN_SXJ/issues) | 30.9k | 1 | 0 |  | ehviewer，用爱发电，快乐前行 |
 | [asmvik/yabai](https://github.com/asmvik/yabai/issues) | 29.9k | 3 | 0 |  | A tiling window manager for macOS based on binary space partitioning |
@@ -846,7 +825,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [containers/bubblewrap](https://github.com/containers/bubblewrap/issues) | 10.1k | 1 | 0 |  | Low-level unprivileged sandboxing tool used by Flatpak and similar projects |
 | [AFLplusplus/AFLplusplus](https://github.com/AFLplusplus/AFLplusplus/issues) | 7k | 2 | 0 | [📘 guide](https://github.com/AFLplusplus/AFLplusplus/blob/HEAD/CONTRIBUTING.md) | AFL++ is a state-of-the-art fuzzer, and #1 in benchmarks. It was originally based on AFL. Today it comes with qemu 5.1,… |
 | [palera1n/palera1n](https://github.com/palera1n/palera1n/issues) | 6.8k | 1 | 0 |  | Jailbreak for A8 through A11, T2 devices, on iOS/iPadOS/tvOS 15.0, bridgeOS 5.0 and higher. |
-| [wasm-micro-runtime/wasm-micro-runtime](https://github.com/wasm-micro-runtime/wasm-micro-runtime/issues) | 6.3k | 8 | 0 | [📘 guide](https://github.com/wasm-micro-runtime/wasm-micro-runtime/blob/HEAD/CONTRIBUTING.md) | WebAssembly Micro Runtime (WAMR) |
+| [wasm-micro-runtime/wasm-micro-runtime](https://github.com/wasm-micro-runtime/wasm-micro-runtime/issues) | 6.3k | 7 | 0 | [📘 guide](https://github.com/wasm-micro-runtime/wasm-micro-runtime/blob/HEAD/CONTRIBUTING.md) | WebAssembly Micro Runtime (WAMR) |
 | [dunst-project/dunst](https://github.com/dunst-project/dunst/issues) | 5.6k | 1 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/dunst-project/dunst/blob/HEAD/CONTRIBUTING.md) | Lightweight and customizable notification daemon |
 | [signalwire/freeswitch](https://github.com/signalwire/freeswitch/issues) | 5.4k | 1 | 0 |  | FreeSWITCH is a Software Defined Telecom Stack enabling the digital transformation from proprietary telecom switches to… |
 | [yshui/picom](https://github.com/yshui/picom/issues) | 4.8k | 1 | 0 |  | A lightweight compositor for X11 with animation support |
@@ -854,14 +833,14 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [nanomsg/nng](https://github.com/nanomsg/nng/issues) | 4.7k | 1 | 0 |  | nanomsg-next-generation -- light-weight brokerless messaging |
 | [openrazer/openrazer](https://github.com/openrazer/openrazer/issues) | 4.6k | 4 | 0 |  | Open source driver and user-space daemon to control Razer lighting and other features on GNU/Linux |
 | [cboxdoerfer/fsearch](https://github.com/cboxdoerfer/fsearch/issues) | 4.6k | 1 | 0 | [📘 guide](https://github.com/cboxdoerfer/fsearch/blob/HEAD/CONTRIBUTING.md) | A fast file search utility for Unix-like systems based on GTK3 |
-| [xemu-project/xemu](https://github.com/xemu-project/xemu/issues) | 4.4k | 7 | 7 | [📘 guide](https://github.com/xemu-project/xemu/blob/HEAD/CONTRIBUTING.md) | Original Xbox Emulator for Windows, macOS, and Linux (Active Development) |
-| [rizinorg/rizin](https://github.com/rizinorg/rizin/issues) | 4.4k | 6 | 4 | 🤖 disclose AI use · [📘 guide](https://github.com/rizinorg/rizin/blob/HEAD/CONTRIBUTING.md) | UNIX-like reverse engineering framework and command-line toolset. |
+| [xemu-project/xemu](https://github.com/xemu-project/xemu/issues) | 4.4k | 6 | 6 | [📘 guide](https://github.com/xemu-project/xemu/blob/HEAD/CONTRIBUTING.md) | Original Xbox Emulator for Windows, macOS, and Linux (Active Development) |
+| [rizinorg/rizin](https://github.com/rizinorg/rizin/issues) | 4.4k | 5 | 4 | 🤖 disclose AI use · [📘 guide](https://github.com/rizinorg/rizin/blob/HEAD/CONTRIBUTING.md) | UNIX-like reverse engineering framework and command-line toolset. |
 | [eunomia-bpf/bpf-developer-tutorial](https://github.com/eunomia-bpf/bpf-developer-tutorial/issues) | 4.4k | 1 | 0 |  | eBPF Developer Tutorial: Learning eBPF Step by Step with Examples |
 | [joncampbell123/dosbox-x](https://github.com/joncampbell123/dosbox-x/issues) | 3.9k | 1 | 0 | [📘 guide](https://github.com/joncampbell123/dosbox-x/blob/HEAD/CONTRIBUTING.md) | DOSBox-X fork of the DOSBox project |
 | [spdk/spdk](https://github.com/spdk/spdk/issues) | 3.7k | 1 | 0 | [📘 guide](https://github.com/spdk/spdk/blob/HEAD/CONTRIBUTING.md) | Storage Performance Development Kit |
 | [premake/premake-core](https://github.com/premake/premake-core/issues) | 3.7k | 1 | 0 | [📘 guide](https://github.com/premake/premake-core/blob/HEAD/CONTRIBUTING.md) | Premake |
 | [microsoft/ebpf-for-windows](https://github.com/microsoft/ebpf-for-windows/issues) | 3.6k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/microsoft/ebpf-for-windows/blob/HEAD/CONTRIBUTING.md) | eBPF implementation that runs on top of Windows |
-| [eclipse-threadx/threadx](https://github.com/eclipse-threadx/threadx/issues) | 3.6k | 3 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/eclipse-threadx/threadx/blob/HEAD/CONTRIBUTING.md) | Eclipse ThreadX is an advanced real-time operating system (RTOS) designed specifically for deeply embedded applications. |
+| [eclipse-threadx/threadx](https://github.com/eclipse-threadx/threadx/issues) | 3.6k | 2 | 0 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/eclipse-threadx/threadx/blob/HEAD/CONTRIBUTING.md) | Eclipse ThreadX is an advanced real-time operating system (RTOS) designed specifically for deeply embedded applications. |
 | [namhyung/uftrace](https://github.com/namhyung/uftrace/issues) | 3.5k | 1 | 1 | 🔏 DCO · [📘 guide](https://github.com/namhyung/uftrace/blob/HEAD/CONTRIBUTING.md) | Function graph tracer for C/C++/Rust/Python |
 | [pwmt/zathura](https://github.com/pwmt/zathura/issues) | 3.5k | 1 | 0 |  | Document viewer |
 | [open-quantum-safe/liboqs](https://github.com/open-quantum-safe/liboqs/issues) | 3.3k | 3 | 0 | [📘 guide](https://github.com/open-quantum-safe/liboqs/blob/HEAD/CONTRIBUTING.md) | C library for prototyping and experimenting with quantum-resistant cryptography |
@@ -878,9 +857,9 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [lh3/minimap2](https://github.com/lh3/minimap2/issues) | 2.3k | 1 | 0 |  | A versatile pairwise aligner for genomic and spliced nucleotide sequences |
 | [AOMediaCodec/libavif](https://github.com/AOMediaCodec/libavif/issues) | 2.3k | 1 | 1 |  | libavif - Library for encoding and decoding .avif files |
 | [elishacloud/dxwrapper](https://github.com/elishacloud/dxwrapper/issues) | 2.1k | 1 | 0 |  | Fixes compatibility issues with older games running on Windows 10/11 by wrapping DirectX dlls. Also allows loading cust… |
-| [Zaneham/Booth](https://github.com/Zaneham/Booth/issues) | 1.8k | 17 | 2 | [📘 guide](https://github.com/Zaneham/Booth/blob/HEAD/CONTRIBUTING.md) | Open-source CUDA, Triton and HIP compiler targeting multiple GPU and CPU architectures. |
-| [enola-labs/enola](https://github.com/enola-labs/enola/issues) | 341 | 3 | 3 | 🤖 disclose AI use · [📘 guide](https://github.com/enola-labs/enola/blob/HEAD/CONTRIBUTING.md) | Understand, analyze, and govern software systems across repositories, languages, and technologies. |
-| [nutanix/libvfio-user](https://github.com/nutanix/libvfio-user/issues) | 243 | 13 | 8 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/nutanix/libvfio-user/blob/HEAD/CONTRIBUTING.md) | framework for emulating devices in userspace |
+| [Zaneham/Booth](https://github.com/Zaneham/Booth/issues) | 1.8k | 12 | 1 | [📘 guide](https://github.com/Zaneham/Booth/blob/HEAD/CONTRIBUTING.md) | Open-source CUDA, Triton and HIP compiler targeting multiple GPU and CPU architectures. |
+| [enola-labs/enola](https://github.com/enola-labs/enola/issues) | 341 | 2 | 2 | 🤖 disclose AI use · [📘 guide](https://github.com/enola-labs/enola/blob/HEAD/CONTRIBUTING.md) | Understand, analyze, and govern software systems across repositories, languages, and technologies. |
+| [nutanix/libvfio-user](https://github.com/nutanix/libvfio-user/issues) | 243 | 12 | 7 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/nutanix/libvfio-user/blob/HEAD/CONTRIBUTING.md) | framework for emulating devices in userspace |
 
 <a name="language-swift"></a>
 
@@ -895,13 +874,13 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [iina/iina](https://github.com/iina/iina/issues) | 47.7k | 1 | 0 | ⚠️ AI restricted · [📘 guide](https://github.com/iina/iina/blob/HEAD/CONTRIBUTING.md) | The modern video player for macOS. |
 | [manaflow-ai/cmux](https://github.com/manaflow-ai/cmux/issues) | 29.3k | 16 | 0 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/manaflow-ai/cmux/blob/HEAD/CONTRIBUTING.md) | Open source Ghostty-based macOS terminal with vertical tabs and notifications for AI coding agents. Built for multitask… |
 | [ianyh/Amethyst](https://github.com/ianyh/Amethyst/issues) | 16.4k | 2 | 1 |  | Automatic tiling window manager for macOS à la xmonad. |
-| [tisfeng/Easydict](https://github.com/tisfeng/Easydict/issues) | 15.7k | 3 | 3 | [📘 guide](https://github.com/tisfeng/Easydict/blob/HEAD/CONTRIBUTING.md) | 一款简洁优雅、免费开源的 macOS 词典与翻译应用。开箱即用，支持划词翻译、离线 OCR、系统词典、MDict、DeepL、Google、OpenAI、Gemini、DeepSeek、Ollama、Codex 等 20+ 服务。A fr… |
+| [tisfeng/Easydict](https://github.com/tisfeng/Easydict/issues) | 15.7k | 2 | 2 | [📘 guide](https://github.com/tisfeng/Easydict/blob/HEAD/CONTRIBUTING.md) | 一款简洁优雅、免费开源的 macOS 词典与翻译应用。开箱即用，支持划词翻译、离线 OCR、系统词典、MDict、DeepL、Google、OpenAI、Gemini、DeepSeek、Ollama、Codex 等 20+ 服务。A fr… |
 | [altic-dev/FluidVoice](https://github.com/altic-dev/FluidVoice/issues) | 13.8k | 3 | 1 | [📘 guide](https://github.com/altic-dev/FluidVoice/blob/HEAD/CONTRIBUTING.md) | Fastest and only macOS Dictation app with most accurate on-device STT and custom trained AI cleanup model. Windows, iOS… |
 | [mozilla-mobile/firefox-ios](https://github.com/mozilla-mobile/firefox-ios/issues) | 13.1k | 1 | 1 | [📘 guide](https://github.com/mozilla-mobile/firefox-ios/blob/HEAD/CONTRIBUTING.md) | Firefox for iOS |
 | [swiftlang/swift-package-manager](https://github.com/swiftlang/swift-package-manager/issues) | 10.3k | 1 | 1 | [📘 guide](https://github.com/swiftlang/swift-package-manager/blob/HEAD/CONTRIBUTING.md) | The Package Manager for the Swift Programming Language |
 | [apple/swift-nio](https://github.com/apple/swift-nio/issues) | 8.6k | 1 | 1 | [📘 guide](https://github.com/apple/swift-nio/blob/HEAD/CONTRIBUTING.md) | Event-driven network application framework for high performance protocol servers & clients, non-blocking. |
 | [openai/tart](https://github.com/openai/tart/issues) | 8.5k | 1 | 1 | [📘 guide](https://github.com/openai/tart/blob/HEAD/CONTRIBUTING.md) | macOS and Linux VMs on Apple Silicon to use in CI and other automations |
-| [Louis-CFM/coucou](https://github.com/Louis-CFM/coucou/issues) | 7.7k | 1 | 0 | [📘 guide](https://github.com/Louis-CFM/coucou/blob/HEAD/CONTRIBUTING.md) | A tiny friend in your Mac's notch and on your iPhone that keeps an eye on your AI coding agents: Claude Code, Codex, Cu… |
+| [Louis-CFM/coucou](https://github.com/Louis-CFM/coucou/issues) | 7.8k | 1 | 0 | [📘 guide](https://github.com/Louis-CFM/coucou/blob/HEAD/CONTRIBUTING.md) | A tiny friend in your Mac's notch and on your iPhone that keeps an eye on your AI coding agents: Claude Code, Codex, Cu… |
 | [linearmouse/linearmouse](https://github.com/linearmouse/linearmouse/issues) | 7.4k | 1 | 0 | [📘 guide](https://github.com/linearmouse/linearmouse/blob/HEAD/CONTRIBUTING.md) | The mouse and trackpad utility for Mac. |
 | [ARahim3/DigUp](https://github.com/ARahim3/DigUp/issues) | 7.2k | 1 | 1 | [📘 guide](https://github.com/ARahim3/DigUp/blob/HEAD/CONTRIBUTING.md) | Search your computer by what's in your files: photos, PDFs, documents, recordings, videos and code. On-device on Mac, W… |
 | [firebase/firebase-ios-sdk](https://github.com/firebase/firebase-ios-sdk/issues) | 7k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/firebase/firebase-ios-sdk/blob/HEAD/CONTRIBUTING.md) | Firebase SDK for Apple App Development |
@@ -943,7 +922,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## Shell
 
-46 projects · [open issues](../issues/by-language/shell.md) · [back to languages](#languages)
+44 projects · [open issues](../issues/by-language/shell.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -951,11 +930,10 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [spaceship-prompt/spaceship-prompt](https://github.com/spaceship-prompt/spaceship-prompt/issues) | 20.6k | 1 | 1 | [📘 guide](https://github.com/spaceship-prompt/spaceship-prompt/blob/HEAD/CONTRIBUTING.md) | 🚀✨ Minimalistic, powerful and extremely customizable Zsh prompt |
 | [termux/termux-packages](https://github.com/termux/termux-packages/issues) | 17.7k | 2 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/termux/termux-packages/blob/HEAD/CONTRIBUTING.md) | A package build system for Termux. |
 | [itzg/docker-minecraft-server](https://github.com/itzg/docker-minecraft-server/issues) | 14.7k | 3 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/itzg/docker-minecraft-server/blob/HEAD/CONTRIBUTING.md) | Docker image that provides a Minecraft Server for Java Edition that automatically installs/upgrades versions, modloader… |
-| [PapirusDevelopmentTeam/papirus-icon-theme](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/issues) | 8.3k | 1 | 0 |  | Pixel perfect icon theme for Linux |
 | [longhorn/longhorn](https://github.com/longhorn/longhorn/issues) | 8.1k | 9 | 7 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/longhorn/longhorn/blob/HEAD/CONTRIBUTING.md) | Cloud-Native distributed storage built on and for Kubernetes |
 | [ohmybash/oh-my-bash](https://github.com/ohmybash/oh-my-bash/issues) | 7.8k | 1 | 1 | [📘 guide](https://github.com/ohmybash/oh-my-bash/blob/HEAD/CONTRIBUTING.md) | A delightful community-driven framework for managing your bash configuration, and an auto-update tool so that makes it… |
 | [nextcloud/docker](https://github.com/nextcloud/docker/issues) | 7.5k | 1 | 0 |  | A community maintained docker micro-image for deploying Nextcloud on container platforms |
-| [armbian/build](https://github.com/armbian/build/issues) | 5.6k | 2 | 2 | [📘 guide](https://github.com/armbian/build/blob/HEAD/CONTRIBUTING.md) | The official build framework for the Armbian Linux distribution. This repository contains the complete toolchain and sc… |
+| [armbian/build](https://github.com/armbian/build/issues) | 5.6k | 3 | 3 | [📘 guide](https://github.com/armbian/build/blob/HEAD/CONTRIBUTING.md) | The official build framework for the Armbian Linux distribution. This repository contains the complete toolchain and sc… |
 | [rvm/rvm](https://github.com/rvm/rvm/issues) | 5.2k | 2 | 2 | [📘 guide](https://github.com/rvm/rvm/blob/HEAD/CONTRIBUTING.md) | Ruby enVironment Manager (RVM) |
 | [knative/docs](https://github.com/knative/docs/issues) | 5.1k | 1 | 1 | [📘 guide](https://github.com/knative/docs/blob/HEAD/CONTRIBUTING.md) | User documentation for Knative components. |
 | [e-m-b-a/emba](https://github.com/e-m-b-a/emba/issues) | 3.8k | 1 | 1 | [📘 guide](https://github.com/e-m-b-a/emba/blob/HEAD/CONTRIBUTING.md) | EMBA - The firmware security analyzer |
@@ -981,7 +959,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [Betterbird/thunderbird-patches](https://github.com/Betterbird/thunderbird-patches/issues) | 1.1k | 2 | 0 |  | Betterbird is a fork of Mozilla Thunderbird. Here are the patches that provide all the goodness. |
 | [amoghmunikote/cmpunlocker](https://github.com/amoghmunikote/cmpunlocker/issues) | 1k | 2 | 0 | [📘 guide](https://github.com/amoghmunikote/cmpunlocker/blob/HEAD/docs/CONTRIBUTING.md) | A tool to unlobotomize your NVIDIA card! |
 | [Macjutsu/super](https://github.com/Macjutsu/super/issues) | 922 | 2 | 0 |  | S.U.P.E.R.M.A.N. optimizes the macOS software update experience. |
-| [ublue-os/aurora](https://github.com/ublue-os/aurora/issues) | 863 | 2 | 0 | [📘 guide](https://github.com/ublue-os/aurora/blob/HEAD/CONTRIBUTING.md) | The ultimate productivity workstation |
+| [ublue-os/aurora](https://github.com/ublue-os/aurora/issues) | 864 | 2 | 0 | [📘 guide](https://github.com/ublue-os/aurora/blob/HEAD/CONTRIBUTING.md) | The ultimate productivity workstation |
 | [SylEleuth/gruvbox-plus-icon-pack](https://github.com/SylEleuth/gruvbox-plus-icon-pack/issues) | 853 | 6 | 0 |  | Gruvbox Plus icon pack for Linux desktops based on Gruvbox color theme. |
 | [Visual-Regression-Tracker/Visual-Regression-Tracker](https://github.com/Visual-Regression-Tracker/Visual-Regression-Tracker/issues) | 733 | 2 | 1 | [📘 guide](https://github.com/Visual-Regression-Tracker/Visual-Regression-Tracker/blob/HEAD/CONTRIBUTING.md) | Backend and Frontend application for tracking differences via image comparison |
 | [uklans/cache-domains](https://github.com/uklans/cache-domains/issues) | 705 | 1 | 0 |  | Domain Names required for LAN Content Cache DNS spoofing |
@@ -989,16 +967,15 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [evanca/flutter-ai-rules](https://github.com/evanca/flutter-ai-rules/issues) | 687 | 1 | 1 |  | Flutter AI Skills and Rules for Claude, Codex, Cursor, and Other AI-Powered IDEs |
 | [helm/chart-releaser-action](https://github.com/helm/chart-releaser-action/issues) | 667 | 1 | 0 |  | A GitHub Action to turn a GitHub project into a self-hosted Helm chart repo, using helm/chart-releaser CLI tool |
 | [chaoss/grimoirelab](https://github.com/chaoss/grimoirelab/issues) | 644 | 1 | 1 | [📘 guide](https://github.com/chaoss/grimoirelab/blob/HEAD/CONTRIBUTING.md) | GrimoireLab: platform for software development analytics and insights |
-| [kubernetes/sig-release](https://github.com/kubernetes/sig-release/issues) | 644 | 1 | 0 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/kubernetes/sig-release/blob/HEAD/CONTRIBUTING.md) | Repo for SIG release |
 | [luainkernel/lunatik](https://github.com/luainkernel/lunatik/issues) | 613 | 2 | 2 |  | Lunatik is a framework for scripting the Linux kernel with Lua. |
-| [yuting0624/antigravity-for-claude-code](https://github.com/yuting0624/antigravity-for-claude-code/issues) | 607 | 1 | 1 | [📘 guide](https://github.com/yuting0624/antigravity-for-claude-code/blob/HEAD/CONTRIBUTING.md) | Claude Code plugin: run the Antigravity CLI (Gemini) as a collaborating sub-agent with intelligent model routing across… |
+| [yuting0624/antigravity-for-claude-code](https://github.com/yuting0624/antigravity-for-claude-code/issues) | 608 | 1 | 1 | [📘 guide](https://github.com/yuting0624/antigravity-for-claude-code/blob/HEAD/CONTRIBUTING.md) | Claude Code plugin: run the Antigravity CLI (Gemini) as a collaborating sub-agent with intelligent model routing across… |
 | [lineageos4microg/docker-lineage-cicd](https://github.com/lineageos4microg/docker-lineage-cicd/issues) | 559 | 1 | 0 |  | Docker microservice for LineageOS Continuous Integration and Continous Deployment |
 
 <a name="language-php"></a>
 
 ## PHP
 
-40 projects · [open issues](../issues/by-language/php.md) · [back to languages](#languages)
+36 projects · [open issues](../issues/by-language/php.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1009,12 +986,10 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [Leantime/leantime](https://github.com/Leantime/leantime/issues) | 12.3k | 5 | 2 | ✍️ CLA · [📘 guide](https://github.com/Leantime/leantime/blob/HEAD/CONTRIBUTING.md) | Leantime is a goals focused project management system for non-project managers. Building with ADHD, Autism, and dyslexi… |
 | [mautic/mautic](https://github.com/mautic/mautic/issues) | 11.3k | 1 | 1 | [📘 guide](https://github.com/mautic/mautic/blob/HEAD/.github/CONTRIBUTING.md) | Mautic: Open Source Marketing Automation Software. |
 | [woocommerce/woocommerce](https://github.com/woocommerce/woocommerce/issues) | 10.6k | 2 | 2 | ⚠️ AI restricted · [📘 guide](https://github.com/woocommerce/woocommerce/blob/HEAD/CONTRIBUTING.md) | A customizable, open-source ecommerce platform built on WordPress. Build any commerce solution you can imagine. |
-| [PrestaShop/PrestaShop](https://github.com/PrestaShop/PrestaShop/issues) | 9.3k | 2 | 0 | [📘 guide](https://github.com/PrestaShop/PrestaShop/blob/HEAD/CONTRIBUTING.md) | PrestaShop is the universal open-source software platform to build your e-commerce solution. |
 | [Sylius/Sylius](https://github.com/Sylius/Sylius/issues) | 8.6k | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/Sylius/Sylius/blob/HEAD/.github/CONTRIBUTING.md) | Headless open-source eCommerce platform on top of PHP/Symfony/API Platform |
 | [phpmyadmin/phpmyadmin](https://github.com/phpmyadmin/phpmyadmin/issues) | 8k | 6 | 4 | 🔏 DCO · [📘 guide](https://github.com/phpmyadmin/phpmyadmin/blob/HEAD/CONTRIBUTING.md) | A web interface for MySQL and MariaDB |
 | [glpi-project/glpi](https://github.com/glpi-project/glpi/issues) | 6.8k | 2 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/glpi-project/glpi/blob/HEAD/CONTRIBUTING.md) | GLPI is a Free Asset and IT Management Software package, Data center management, ITIL Service Desk, licenses tracking a… |
 | [SuiteCRM/SuiteCRM](https://github.com/SuiteCRM/SuiteCRM/issues) | 5.9k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/SuiteCRM/SuiteCRM/blob/HEAD/.github/CONTRIBUTING.md) | SuiteCRM - Open source CRM for the world |
-| [freescout-help-desk/freescout](https://github.com/freescout-help-desk/freescout/issues) | 4.7k | 1 | 0 |  | FreeScout — Free self-hosted help desk & shared mailbox (Zendesk / Help Scout alternative) |
 | [wp-graphql/wp-graphql](https://github.com/wp-graphql/wp-graphql/issues) | 3.8k | 1 | 0 | [📘 guide](https://github.com/wp-graphql/wp-graphql/blob/HEAD/.github/CONTRIBUTING.md) | :rocket: GraphQL API for WordPress |
 | [Kovah/LinkAce](https://github.com/Kovah/LinkAce/issues) | 3.4k | 1 | 0 | [📘 guide](https://github.com/Kovah/LinkAce/blob/HEAD/CONTRIBUTING.md) | LinkAce is a self-hosted archive to collect links of your favorite websites. |
 | [api-platform/core](https://github.com/api-platform/core/issues) | 2.6k | 1 | 0 | [📘 guide](https://github.com/api-platform/core/blob/HEAD/CONTRIBUTING.md) | The server component of API Platform: hypermedia and GraphQL APIs in minutes |
@@ -1026,12 +1001,10 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [serveroshq/panel](https://github.com/serveroshq/panel/issues) | 1.5k | 2 | 0 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/serveroshq/panel/blob/HEAD/.github/CONTRIBUTING.md) | The open source ServerOS panel: one place to run the Linux servers you already own. |
 | [getsentry/sentry-laravel](https://github.com/getsentry/sentry-laravel/issues) | 1.3k | 1 | 1 | [📘 guide](https://github.com/getsentry/sentry-laravel/blob/HEAD/CONTRIBUTING.md) | The official Laravel SDK for Sentry (sentry.io) |
 | [elementary/website](https://github.com/elementary/website/issues) | 1.3k | 1 | 1 | [📘 guide](https://github.com/elementary/website/blob/HEAD/.github/CONTRIBUTING.md) | The elementary.io website |
-| [symfony/ai](https://github.com/symfony/ai/issues) | 1.3k | 1 | 0 | [📘 guide](https://github.com/symfony/ai/blob/HEAD/CONTRIBUTING.md) | Symfony AI is a set of components that integrate AI capabilities into PHP applications |
 | [ErugoOSS/Erugo](https://github.com/ErugoOSS/Erugo/issues) | 1.2k | 1 | 0 |  | A powerful, self-hosted file-sharing platform built with PHP and Laravel with a Vue.js frontend. It offers secure, cust… |
-| [yiisoft/yii2-queue](https://github.com/yiisoft/yii2-queue/issues) | 1.1k | 2 | 0 | [📘 guide](https://github.com/yiisoft/yii2-queue/blob/HEAD/.github/CONTRIBUTING.md) | Yii2 Queue Extension. Supports DB, Redis, RabbitMQ, Beanstalk and Gearman |
+| [yiisoft/yii2-queue](https://github.com/yiisoft/yii2-queue/issues) | 1.1k | 1 | 0 | [📘 guide](https://github.com/yiisoft/yii2-queue/blob/HEAD/.github/CONTRIBUTING.md) | Yii2 Queue Extension. Supports DB, Redis, RabbitMQ, Beanstalk and Gearman |
 | [tpetry/laravel-postgresql-enhanced](https://github.com/tpetry/laravel-postgresql-enhanced/issues) | 1k | 1 | 0 |  | Support for many missing PostgreSQL specific features |
-| [ChurchCRM/CRM](https://github.com/ChurchCRM/CRM/issues) | 1k | 4 | 3 | [📘 guide](https://github.com/ChurchCRM/CRM/blob/HEAD/CONTRIBUTING.md) | Free, open-source church management software for people, families, groups, events, attendance, giving, volunteers, and… |
-| [nextcloud/news](https://github.com/nextcloud/news/issues) | 1k | 1 | 0 | 🔏 DCO · [📘 guide](https://github.com/nextcloud/news/blob/HEAD/CONTRIBUTING.md) | 📰 RSS/Atom feed reader |
+| [ChurchCRM/CRM](https://github.com/ChurchCRM/CRM/issues) | 1k | 2 | 2 | [📘 guide](https://github.com/ChurchCRM/CRM/blob/HEAD/CONTRIBUTING.md) | Free, open-source church management software for people, families, groups, events, attendance, giving, volunteers, and… |
 | [HaschekSolutions/pictshare](https://github.com/HaschekSolutions/pictshare/issues) | 954 | 1 | 0 |  | :camera: PictShare is an open source image, mp4, pastebin hosting service with a simple resizing and upload API that yo… |
 | [open-telemetry/opentelemetry-php](https://github.com/open-telemetry/opentelemetry-php/issues) | 928 | 4 | 0 | 📄 AI policy · [📘 guide](https://github.com/open-telemetry/opentelemetry-php/blob/HEAD/CONTRIBUTING.md) | The OpenTelemetry PHP Library |
 | [netz98/n98-magerun2](https://github.com/netz98/n98-magerun2/issues) | 927 | 2 | 0 | [📘 guide](https://github.com/netz98/n98-magerun2/blob/HEAD/CONTRIBUTING.md) | The swiss army knife for Magento developers, sysadmins and devops. The tool provides a huge set of well tested command… |
@@ -1041,22 +1014,22 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [Submitty/Submitty](https://github.com/Submitty/Submitty/issues) | 826 | 2 | 2 | [📘 guide](https://github.com/Submitty/Submitty/blob/HEAD/CONTRIBUTING.md) | Homework Submission, Automated Grading, and TA grading system. |
 | [phpmyadmin/docker](https://github.com/phpmyadmin/docker/issues) | 742 | 1 | 0 |  | Docker container for phpMyAdmin |
 | [portabilis/i-educar](https://github.com/portabilis/i-educar/issues) | 733 | 1 | 0 | [📘 guide](https://github.com/portabilis/i-educar/blob/HEAD/CONTRIBUTING.md) | Lançando o maior software livre de educação do Brasil! |
-| [10up/distributor](https://github.com/10up/distributor/issues) | 719 | 22 | 2 | [📘 guide](https://github.com/10up/distributor/blob/HEAD/CONTRIBUTING.md) | Share content between your websites. |
+| [10up/distributor](https://github.com/10up/distributor/issues) | 719 | 21 | 2 | [📘 guide](https://github.com/10up/distributor/blob/HEAD/CONTRIBUTING.md) | Share content between your websites. |
 
 <a name="language-dart"></a>
 
 ## Dart
 
-29 projects · [open issues](../issues/by-language/dart.md) · [back to languages](#languages)
+28 projects · [open issues](../issues/by-language/dart.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
-| [localsend/localsend](https://github.com/localsend/localsend/issues) | 106.2k | 1 | 0 | [📘 guide](https://github.com/localsend/localsend/blob/HEAD/CONTRIBUTING.md) | An open-source cross-platform alternative to AirDrop |
+| [localsend/localsend](https://github.com/localsend/localsend/issues) | 106.3k | 1 | 0 | [📘 guide](https://github.com/localsend/localsend/blob/HEAD/CONTRIBUTING.md) | An open-source cross-platform alternative to AirDrop |
 | [AppFlowy-IO/AppFlowy](https://github.com/AppFlowy-IO/AppFlowy/issues) | 80.9k | 1 | 0 |  | Bring projects, wikis, and teams together with AI. AppFlowy is the AI collaborative workspace where you achieve more wi… |
 | [Predidit/Kazumi](https://github.com/Predidit/Kazumi/issues) | 47k | 1 | 0 |  | 基于自定义规则的番剧采集APP，支持流媒体在线观看，支持弹幕，支持实时超分辨率。 |
 | [ente/ente](https://github.com/ente/ente/issues) | 31.3k | 2 | 1 | [📘 guide](https://github.com/ente/ente/blob/HEAD/CONTRIBUTING.md) | 💚 End-to-end encrypted cloud for everything. |
 | [ImranR98/Obtainium](https://github.com/ImranR98/Obtainium/issues) | 23.1k | 1 | 1 | 📄 AI policy · [📘 guide](https://github.com/ImranR98/Obtainium/blob/HEAD/docs/CONTRIBUTING.md) | Get Android app updates straight from the source. |
-| [Notsfsssf/pixez-flutter](https://github.com/Notsfsssf/pixez-flutter/issues) | 13.8k | 2 | 0 |  | 一个支持免代理直连及查看动图的第三方Pixiv flutter客户端 |
+| [Notsfsssf/pixez-flutter](https://github.com/Notsfsssf/pixez-flutter/issues) | 13.8k | 1 | 0 |  | 一个支持免代理直连及查看动图的第三方Pixiv flutter客户端 |
 | [flame-engine/flame](https://github.com/flame-engine/flame/issues) | 10.8k | 1 | 0 | [📘 guide](https://github.com/flame-engine/flame/blob/HEAD/CONTRIBUTING.md) | A Flutter based game engine. |
 | [imaNNeo/fl_chart](https://github.com/imaNNeo/fl_chart/issues) | 7.6k | 2 | 2 | [📘 guide](https://github.com/imaNNeo/fl_chart/blob/HEAD/CONTRIBUTING.md) | FL Chart is a highly customizable Flutter chart library that supports Line Chart, Bar Chart, Pie Chart, Scatter Chart,… |
 | [btwld/fvm](https://github.com/btwld/fvm/issues) | 5.5k | 1 | 0 |  | Flutter Version Management: A simple CLI to manage Flutter SDK versions. |
@@ -1067,16 +1040,15 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [LinwoodDev/Butterfly](https://github.com/LinwoodDev/Butterfly/issues) | 2.2k | 1 | 1 | [📘 guide](https://github.com/LinwoodDev/Butterfly/blob/HEAD/CONTRIBUTING.md) | 🎨 Powerful, minimalistic, cross-platform, opensource note-taking app |
 | [fossasia/badgemagic-app](https://github.com/fossasia/badgemagic-app/issues) | 2k | 1 | 0 |  | Badge Magic with LEDs - mobile and desktop app, iOS, Mac, Android |
 | [BrisklyDev/brisk](https://github.com/BrisklyDev/brisk/issues) | 1.8k | 1 | 1 |  | Ultra-fast, modern download manager for desktop |
-| [FriesI23/mhabit](https://github.com/FriesI23/mhabit/issues) | 1.8k | 1 | 0 |  | Open-source Flutter habit tracker with smart scoring, WebDAV sync, local-first storage, privacy-focused design, and sup… |
 | [flutter/devtools](https://github.com/flutter/devtools/issues) | 1.7k | 17 | 1 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/flutter/devtools/blob/HEAD/CONTRIBUTING.md) | Developer tools for Flutter & Dart |
 | [openfoodfacts/smooth-app](https://github.com/openfoodfacts/smooth-app/issues) | 1.5k | 6 | 5 | [📘 guide](https://github.com/openfoodfacts/smooth-app/blob/HEAD/CONTRIBUTING.md) | 🤳🥫 The new Open Food Facts mobile application for Android and iOS, crafted with Flutter and Dart |
 | [RIP-Comm/sossoldi](https://github.com/RIP-Comm/sossoldi/issues) | 1.4k | 1 | 1 |  | "Sossoldi" is a wealth management / personal finance / Net Worth tracking app, made with Flutter. |
-| [hajisensai/Fushi](https://github.com/hajisensai/Fushi/issues) | 1.3k | 15 | 0 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) | Immersion language-learning suite: EPUB reader, video subtitle lookup, audiobook sync, and one-tap Anki mining. Android… |
+| [hajisensai/Fushi](https://github.com/hajisensai/Fushi/issues) | 1.3k | 13 | 0 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) | Immersion language-learning suite: EPUB reader, video subtitle lookup, audiobook sync, and one-tap Anki mining. Android… |
 | [ubuntu/app-center](https://github.com/ubuntu/app-center/issues) | 952 | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/ubuntu/app-center/blob/HEAD/CONTRIBUTING.md) | App Store for Ubuntu made with Flutter 🧡 💙 |
 | [cogwheel0/luci-mobile](https://github.com/cogwheel0/luci-mobile/issues) | 777 | 1 | 1 | [📘 guide](https://github.com/cogwheel0/luci-mobile/blob/HEAD/CONTRIBUTING.md) | Remotely manage your OpenWrt router. Monitor clients, interfaces, and status. |
 | [linagora/tmail-flutter](https://github.com/linagora/tmail-flutter/issues) | 678 | 2 | 2 |  | A multi-platform (Flutter) application for reading your emails, with your favorite devices, using the JMAP protocol! |
 | [ferraridamiano/ConverterNOW](https://github.com/ferraridamiano/ConverterNOW/issues) | 646 | 1 | 0 | [📘 guide](https://github.com/ferraridamiano/ConverterNOW/blob/HEAD/CONTRIBUTING.md) | The Unit Converter app: easy, immediate and multi-platform |
-| [bia-pain-bache/BPB-VPN](https://github.com/bia-pain-bache/BPB-VPN/issues) | 603 | 3 | 0 |  | An open-source VPN client for bypassing censorship, with self-deployed Cloudflare Workers, WARP, MASQUE, Psiphon, Tor,… |
+| [bia-pain-bache/BPB-VPN](https://github.com/bia-pain-bache/BPB-VPN/issues) | 604 | 3 | 0 |  | An open-source VPN client for bypassing censorship, with self-deployed Cloudflare Workers, WARP, MASQUE, Psiphon, Tor,… |
 | [Zverik/every_door](https://github.com/Zverik/every_door/issues) | 572 | 1 | 0 |  | A dedicated app for collecting thousands of POI for OpenStreetMap |
 | [flow-mn/flow](https://github.com/flow-mn/flow/issues) | 536 | 2 | 0 | 📄 AI policy · [📘 guide](https://github.com/flow-mn/flow/blob/HEAD/CONTRIBUTING.md) | A personal finance tracker app built with love, and Flutter |
 | [intel/rohd](https://github.com/intel/rohd/issues) | 500 | 1 | 0 | [📘 guide](https://github.com/intel/rohd/blob/HEAD/CONTRIBUTING.md) | The Rapid Open Hardware Development (ROHD) framework is a framework for describing and verifying hardware in the Dart p… |
@@ -1085,7 +1057,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 
 ## HTML
 
-26 projects · [open issues](../issues/by-language/html.md) · [back to languages](#languages)
+24 projects · [open issues](../issues/by-language/html.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -1096,19 +1068,17 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [TandoorRecipes/recipes](https://github.com/TandoorRecipes/recipes/issues) | 8.8k | 1 | 1 |  | Application for managing recipes, planning meals, building shopping lists and much much more! |
 | [dequelabs/axe-core](https://github.com/dequelabs/axe-core/issues) | 8.1k | 1 | 0 | ✍️ CLA · [📘 guide](https://github.com/dequelabs/axe-core/blob/HEAD/CONTRIBUTING.md) | Accessibility engine for automated Web UI testing |
 | [web-platform-tests/wpt](https://github.com/web-platform-tests/wpt/issues) | 6.4k | 1 | 1 | [📘 guide](https://github.com/web-platform-tests/wpt/blob/HEAD/CONTRIBUTING.md) | Test suites for Web platform specs — including WHATWG, W3C, and others |
-| [tobychui/zoraxy](https://github.com/tobychui/zoraxy/issues) | 5.6k | 2 | 0 | [📘 guide](https://github.com/tobychui/zoraxy/blob/HEAD/CONTRIBUTING.md) | A general purpose HTTP reverse proxy and forwarding tool. Now written in Go! |
-| [kubernetes/website](https://github.com/kubernetes/website/issues) | 5.5k | 4 | 0 | [📘 guide](https://github.com/kubernetes/website/blob/HEAD/CONTRIBUTING.md) | Kubernetes website and documentation repo: |
+| [tobychui/zoraxy](https://github.com/tobychui/zoraxy/issues) | 5.6k | 1 | 0 | [📘 guide](https://github.com/tobychui/zoraxy/blob/HEAD/CONTRIBUTING.md) | A general purpose HTTP reverse proxy and forwarding tool. Now written in Go! |
 | [nexu-io/html-video](https://github.com/nexu-io/html-video/issues) | 5.1k | 5 | 0 | ✍️ CLA · [📘 guide](https://github.com/nexu-io/html-video/blob/HEAD/CONTRIBUTING.md) | Programmatic video for coding agents — HTML to video on your laptop. Turn HTML, CSS & data into real MP4s with pluggabl… |
 | [hfg-gmuend/openmoji](https://github.com/hfg-gmuend/openmoji/issues) | 4.6k | 2 | 0 | [📘 guide](https://github.com/hfg-gmuend/openmoji/blob/HEAD/CONTRIBUTING.md) | Open source emojis for designers, developers and everyone else! |
 | [projectcontour/contour](https://github.com/projectcontour/contour/issues) | 4k | 6 | 1 | 🔏 DCO · [📘 guide](https://github.com/projectcontour/contour/blob/HEAD/CONTRIBUTING.md) | Contour is a Kubernetes ingress controller using Envoy proxy. |
 | [webbrain-one/webbrain](https://github.com/webbrain-one/webbrain/issues) | 1.9k | 2 | 0 | ✍️ CLA · [📘 guide](https://github.com/webbrain-one/webbrain/blob/HEAD/docs/CONTRIBUTING.md) | Open-source AI browser agent for Chrome and Firefox (monorepo) 🧠 |
 | [cncf/toc](https://github.com/cncf/toc/issues) | 1.9k | 3 | 0 | [📘 guide](https://github.com/cncf/toc/blob/HEAD/CONTRIBUTING.md) | ⚖️ The CNCF Technical Oversight Committee (TOC) is the technical governing body of the CNCF Foundation. |
 | [NuGet/Home](https://github.com/NuGet/Home/issues) | 1.6k | 4 | 2 | [📘 guide](https://github.com/NuGet/Home/blob/HEAD/CONTRIBUTING.md) | Repo for NuGet Client issues |
-| [OWASP/wrongsecrets](https://github.com/OWASP/wrongsecrets/issues) | 1.5k | 1 | 0 | [📘 guide](https://github.com/OWASP/wrongsecrets/blob/HEAD/CONTRIBUTING.md) | Vulnerable app with examples showing how to not use secrets |
 | [w3c/aria-practices](https://github.com/w3c/aria-practices/issues) | 1.4k | 1 | 1 | [📘 guide](https://github.com/w3c/aria-practices/blob/HEAD/CONTRIBUTING.md) | WAI-ARIA Authoring Practices Guide (APG) |
 | [mozilla/bedrock](https://github.com/mozilla/bedrock/issues) | 1.3k | 1 | 0 | [📘 guide](https://github.com/mozilla/bedrock/blob/HEAD/.github/CONTRIBUTING.md) | Making mozilla.org awesome, one pebble at a time |
 | [feimacode/open-design-agent-kit](https://github.com/feimacode/open-design-agent-kit/issues) | 1.3k | 2 | 0 | [📘 guide](https://github.com/feimacode/open-design-agent-kit/blob/HEAD/CONTRIBUTING.md) | Make posters, social posts, slides and landing pages in the coding agent or chat you already use (Copilot, Claude, Code… |
-| [openfoodfacts/openfoodfacts-server](https://github.com/openfoodfacts/openfoodfacts-server/issues) | 1.2k | 10 | 8 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/openfoodfacts/openfoodfacts-server/blob/HEAD/CONTRIBUTING.md) | Open Food Facts database, API server and web interface - 🐪🦋 Perl, CSS and JS coders welcome 😊 For helping in Python, se… |
+| [openfoodfacts/openfoodfacts-server](https://github.com/openfoodfacts/openfoodfacts-server/issues) | 1.2k | 9 | 7 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/openfoodfacts/openfoodfacts-server/blob/HEAD/CONTRIBUTING.md) | Open Food Facts database, API server and web interface - 🐪🦋 Perl, CSS and JS coders welcome 😊 For helping in Python, se… |
 | [fossology/fossology](https://github.com/fossology/fossology/issues) | 1.1k | 3 | 3 | 🔏 DCO · [📘 guide](https://github.com/fossology/fossology/blob/HEAD/CONTRIBUTING.md) | FOSSology is an open source license compliance software system and toolkit. As a toolkit you can run license, copyright… |
 | [mgaudet/CompilerJobs](https://github.com/mgaudet/CompilerJobs/issues) | 784 | 1 | 1 |  | A listing of compiler, language and runtime teams for people looking for jobs in this area |
 | [HTTPArchive/almanac.httparchive.org](https://github.com/HTTPArchive/almanac.httparchive.org/issues) | 698 | 1 | 1 | [📘 guide](https://github.com/HTTPArchive/almanac.httparchive.org/blob/HEAD/CONTRIBUTING.md) | HTTP Archive's annual "State of the Web" report made by the web community |
@@ -1147,19 +1117,19 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [activeagents/activeagent](https://github.com/activeagents/activeagent/issues) | 990 | 2 | 0 |  | ActiveAgent Rails framework for Agent Apps |
 | [drwl/annotaterb](https://github.com/drwl/annotaterb/issues) | 634 | 1 | 0 | [📘 guide](https://github.com/drwl/annotaterb/blob/HEAD/CONTRIBUTING.md) | A Ruby Gem that adds annotations to your Rails models and route files. |
 | [bolshakov/stoplight](https://github.com/bolshakov/stoplight/issues) | 632 | 2 | 1 | [📘 guide](https://github.com/bolshakov/stoplight/blob/HEAD/CONTRIBUTING.md) | :traffic_light: Traffic control for code. |
-| [e621ng/glutamate](https://github.com/e621ng/glutamate/issues) | 616 | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/e621ng/glutamate/blob/HEAD/CONTRIBUTING.md) |  |
+| [e621ng/glutamate](https://github.com/e621ng/glutamate/issues) | 617 | 1 | 1 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/e621ng/glutamate/blob/HEAD/CONTRIBUTING.md) |  |
 
 <a name="language-julia"></a>
 
 ## Julia
 
-22 projects · [open issues](../issues/by-language/julia.md) · [back to languages](#languages)
+19 projects · [open issues](../issues/by-language/julia.md) · [back to languages](#languages)
 
 | Project | Stars | Open issues | Beginner | Rules | What it is |
 | --- | ---: | ---: | ---: | --- | --- |
 | [JuliaLang/julia](https://github.com/JuliaLang/julia/issues) | 49.3k | 2 | 2 | 🤖 disclose AI use · [📘 guide](https://github.com/JuliaLang/julia/blob/HEAD/CONTRIBUTING.md) | The Julia Programming Language |
 | [FluxML/Flux.jl](https://github.com/FluxML/Flux.jl/issues) | 4.8k | 1 | 1 | [📘 guide](https://github.com/FluxML/Flux.jl/blob/HEAD/CONTRIBUTING.md) | Relax! Flux is the ML library that doesn't make you tensor |
-| [SciML/ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl/issues) | 1.7k | 1 | 1 | [📘 guide](https://github.com/SciML/ModelingToolkit.jl/blob/HEAD/CONTRIBUTING.md) | An acausal modeling framework for automatically parallelized scientific machine learning (SciML) in Julia. A computer a… |
+| [SciML/ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl/issues) | 1.7k | 2 | 1 | [📘 guide](https://github.com/SciML/ModelingToolkit.jl/blob/HEAD/CONTRIBUTING.md) | An acausal modeling framework for automatically parallelized scientific machine learning (SciML) in Julia. A computer a… |
 | [FluxML/Zygote.jl](https://github.com/FluxML/Zygote.jl/issues) | 1.6k | 2 | 1 |  | 21st century AD |
 | [JuliaLang/PackageCompiler.jl](https://github.com/JuliaLang/PackageCompiler.jl/issues) | 1.6k | 1 | 1 |  | Compile your Julia Package |
 | [JuliaSymbolics/Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl/issues) | 1.5k | 1 | 0 |  | Symbolic programming for the next generation of numerical software |
@@ -1168,17 +1138,14 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [JuliaDocs/Documenter.jl](https://github.com/JuliaDocs/Documenter.jl/issues) | 924 | 1 | 1 | 🤖 disclose AI use | A documentation generator for Julia. |
 | [WaterLily-jl/WaterLily.jl](https://github.com/WaterLily-jl/WaterLily.jl/issues) | 863 | 1 | 0 | [📘 guide](https://github.com/WaterLily-jl/WaterLily.jl/blob/HEAD/.github/CONTRIBUTING.md) | Fast and simple fluid simulator in Julia |
 | [SciML/Optimization.jl](https://github.com/SciML/Optimization.jl/issues) | 854 | 1 | 1 |  | Mathematical Optimization in Julia. Local, global, gradient-based and derivative-free. Linear, Quadratic, Convex, Mixed… |
-| [trixi-framework/Trixi.jl](https://github.com/trixi-framework/Trixi.jl/issues) | 744 | 1 | 1 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/trixi-framework/Trixi.jl/blob/HEAD/CONTRIBUTING.md) | Trixi.jl: Adaptive high-order numerical simulations of conservation laws in Julia |
 | [JuliaLang/Pkg.jl](https://github.com/JuliaLang/Pkg.jl/issues) | 682 | 1 | 0 |  | Pkg - Package manager for the Julia programming language |
 | [JuliaEditorSupport/JuliaFormatter.jl](https://github.com/JuliaEditorSupport/JuliaFormatter.jl/issues) | 652 | 4 | 4 |  | An opinionated code formatter for Julia. Plot twist - the opinion is your own. |
-| [qojulia/QuantumOptics.jl](https://github.com/qojulia/QuantumOptics.jl/issues) | 627 | 1 | 1 |  | Library for the numerical simulation of closed as well as open quantum systems. |
 | [EnzymeAD/Enzyme.jl](https://github.com/EnzymeAD/Enzyme.jl/issues) | 597 | 2 | 1 | [📘 guide](https://github.com/EnzymeAD/Enzyme.jl/blob/HEAD/CONTRIBUTING.md) | Julia bindings for the Enzyme automatic differentiator |
 | [JuliaEarth/GeoStats.jl](https://github.com/JuliaEarth/GeoStats.jl/issues) | 597 | 2 | 0 | [📘 guide](https://github.com/JuliaEarth/GeoStats.jl/blob/HEAD/CONTRIBUTING.md) | An extensible framework for geospatial data science and geostatistical modeling fully written in Julia |
 | [JuliaSymbolics/SymbolicUtils.jl](https://github.com/JuliaSymbolics/SymbolicUtils.jl/issues) | 566 | 1 | 0 |  | Symbolic expressions, rewriting and simplification |
 | [QuantEcon/QuantEcon.jl](https://github.com/QuantEcon/QuantEcon.jl/issues) | 557 | 1 | 0 |  | Julia implementation of QuantEcon routines |
 | [JuliaDebug/Debugger.jl](https://github.com/JuliaDebug/Debugger.jl/issues) | 515 | 1 | 1 |  | Julia debugger |
 | [JuliaMolSim/Molly.jl](https://github.com/JuliaMolSim/Molly.jl/issues) | 508 | 1 | 1 |  | Molecular simulation in Julia |
-| [FluxML/NNlib.jl](https://github.com/FluxML/NNlib.jl/issues) | 258 | 1 | 1 |  | Neural Network primitives with multiple backends |
 
 <a name="language-scala"></a>
 
@@ -1204,7 +1171,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [lift/framework](https://github.com/lift/framework/issues) | 1.3k | 1 | 1 | [📘 guide](https://github.com/lift/framework/blob/HEAD/CONTRIBUTING.md) | Lift Framework |
 | [NVIDIA/cudf-spark](https://github.com/NVIDIA/cudf-spark/issues) | 1k | 1 | 1 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/NVIDIA/cudf-spark/blob/HEAD/CONTRIBUTING.md) | NVIDIA cuDF for Apache Spark plugin - accelerate Apache Spark with GPUs |
 | [getkyo/kyo](https://github.com/getkyo/kyo/issues) | 833 | 3 | 1 | [📘 guide](https://github.com/getkyo/kyo/blob/HEAD/CONTRIBUTING.md) | Toolkit for Scala Development |
-| [apalache-mc/apalache](https://github.com/apalache-mc/apalache/issues) | 669 | 2 | 1 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/apalache-mc/apalache/blob/HEAD/CONTRIBUTING.md) | APALACHE: symbolic model checker for TLA+ and Quint |
+| [apalache-mc/apalache](https://github.com/apalache-mc/apalache/issues) | 670 | 2 | 1 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/apalache-mc/apalache/blob/HEAD/CONTRIBUTING.md) | APALACHE: symbolic model checker for TLA+ and Quint |
 | [Iltotore/iron](https://github.com/Iltotore/iron/issues) | 563 | 2 | 2 | [📘 guide](https://github.com/Iltotore/iron/blob/HEAD/CONTRIBUTING.md) | Strong type constraints for Scala |
 
 <a name="language-lua"></a>
@@ -1219,10 +1186,10 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [nvim-treesitter/nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter/issues) | 14.7k | 1 | 1 | [📘 guide](https://github.com/nvim-treesitter/nvim-treesitter/blob/HEAD/CONTRIBUTING.md) | Nvim Treesitter configurations and abstraction layer |
 | [CorsixTH/CorsixTH](https://github.com/CorsixTH/CorsixTH/issues) | 4.8k | 7 | 2 | [📘 guide](https://github.com/CorsixTH/CorsixTH/blob/HEAD/CONTRIBUTING.md) | Open source clone of Theme Hospital |
 | [beyond-all-reason/Beyond-All-Reason](https://github.com/beyond-all-reason/Beyond-All-Reason/issues) | 4.4k | 3 | 3 | ⚠️ AI restricted · ✍️ CLA · [📘 guide](https://github.com/beyond-all-reason/Beyond-All-Reason/blob/HEAD/CONTRIBUTING.md) | Main game repository for Beyond All Reason. |
-| [tarantool/tarantool](https://github.com/tarantool/tarantool/issues) | 3.7k | 1 | 1 | [📘 guide](https://github.com/tarantool/tarantool/blob/HEAD/CONTRIBUTING.md) | Get your data in RAM. Get compute close to data. Enjoy the performance. |
+| [tarantool/tarantool](https://github.com/tarantool/tarantool/issues) | 3.7k | 4 | 4 | [📘 guide](https://github.com/tarantool/tarantool/blob/HEAD/CONTRIBUTING.md) | Get your data in RAM. Get compute close to data. Enjoy the performance. |
 | [teal-language/tl](https://github.com/teal-language/tl/issues) | 3k | 1 | 0 |  | The compiler for Teal, a typed dialect of Lua |
 | [zjeffer/split-monitor-workspaces](https://github.com/zjeffer/split-monitor-workspaces/issues) | 817 | 1 | 0 | 📄 AI policy · [📘 guide](https://github.com/zjeffer/split-monitor-workspaces/blob/HEAD/CONTRIBUTING.md) | A small lua package for Hyprland to provide awesome-like workspace behavior |
-| [public-transport/transitous](https://github.com/public-transport/transitous/issues) | 793 | 5 | 5 | 📄 AI policy | Free and open public transport routing. |
+| [public-transport/transitous](https://github.com/public-transport/transitous/issues) | 794 | 5 | 5 | 📄 AI policy | Free and open public transport routing. |
 | [carlos-algms/agentic.nvim](https://github.com/carlos-algms/agentic.nvim/issues) | 677 | 3 | 1 | [📘 guide](https://github.com/carlos-algms/agentic.nvim/blob/HEAD/CONTRIBUTING.md) | Agentic Chat Interface directly in Neovim with ACP providers from Claude-Code, Gemini, Codex, OpenCode, and Cursor-agent |
 | [LandSandBoat/server](https://github.com/LandSandBoat/server/issues) | 535 | 1 | 1 | [📘 guide](https://github.com/LandSandBoat/server/blob/HEAD/CONTRIBUTING.md) | :sailboat: LandSandBoat - a server emulator for Final Fantasy XI |
 
@@ -1242,25 +1209,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [mainsail-crew/mainsail](https://github.com/mainsail-crew/mainsail/issues) | 2.3k | 1 | 1 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/mainsail-crew/mainsail/blob/HEAD/CONTRIBUTING.md) | Mainsail is the popular web interface for managing and controlling 3D printers with Klipper. |
 | [stark81/VutronMusic](https://github.com/stark81/VutronMusic/issues) | 1.7k | 1 | 0 |  | 高颜值的第三方网易云播放器；通过自写插件可支持其他线上音乐服务；支持流媒体音乐，如navidrome、jellyfin、emby；支持本地音乐播放、离线歌单、逐字歌词、桌面歌词、Touch Bar歌词、Mac状态栏歌词显示、Linux-g… |
 | [zerotrac/leetcode_problem_rating](https://github.com/zerotrac/leetcode_problem_rating/issues) | 711 | 1 | 1 |  | Self-calculated rating of problems in leetcode weekly/biweekly contests. |
-| [HaydenXue/puretone](https://github.com/HaydenXue/puretone/issues) | 392 | 3 | 1 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) | MELUNE (弥音) — Minimalist, ad-free, pure on-device open-source music client for Android & Windows PC (Kotlin Media3 + Ta… |
-
-<a name="language-jupyter"></a>
-
-## Jupyter Notebook
-
-9 projects · [open issues](../issues/by-language/jupyter.md) · [back to languages](#languages)
-
-| Project | Stars | Open issues | Beginner | Rules | What it is |
-| --- | ---: | ---: | ---: | --- | --- |
-| [jupyter/notebook](https://github.com/jupyter/notebook/issues) | 13.5k | 1 | 0 | [📘 guide](https://github.com/jupyter/notebook/blob/HEAD/CONTRIBUTING.md) | Jupyter Interactive Notebook |
-| [walkinglabs/hands-on-modern-rl](https://github.com/walkinglabs/hands-on-modern-rl/issues) | 5.2k | 1 | 1 | ⚠️ AI restricted | 🚀 An open-source, hands-on curriculum bridging the gap from basic RL concepts to LLM alignment, RLVR, and advanced Agen… |
-| [py-why/EconML](https://github.com/py-why/EconML/issues) | 4.9k | 1 | 0 |  | ALICE (Automated Learning and Intelligence for Causation and Economics) is a Microsoft Research project aimed at applyi… |
-| [MAIF/shapash](https://github.com/MAIF/shapash/issues) | 3.3k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/MAIF/shapash/blob/HEAD/CONTRIBUTING.md) | 🔅 Shapash: User-friendly Explainability and Interpretability to Develop Reliable and Transparent Machine Learning Models |
-| [google/brax](https://github.com/google/brax/issues) | 3.3k | 1 | 1 |  | Massively parallel rigidbody physics simulation on accelerator hardware. |
-| [darkprinx/break-the-ice-with-python](https://github.com/darkprinx/break-the-ice-with-python/issues) | 3.2k | 1 | 0 | [📘 guide](https://github.com/darkprinx/break-the-ice-with-python/blob/HEAD/CONTRIBUTING.md) | 100+ Python exercises for beginners in 24 days, with hints and solutions explained in different ways |
-| [apache/hamilton](https://github.com/apache/hamilton/issues) | 2.7k | 1 | 1 | ✍️ CLA · [📘 guide](https://github.com/apache/hamilton/blob/HEAD/CONTRIBUTING.md) | Apache Hamilton helps data scientists and engineers define testable, modular, self-documenting dataflows, that encode l… |
-| [daniestevez/gr-satellites](https://github.com/daniestevez/gr-satellites/issues) | 1k | 1 | 1 | [📘 guide](https://github.com/daniestevez/gr-satellites/blob/HEAD/CONTRIBUTING.md) | GNU Radio decoder for Amateur satellites |
-| [liebharc/homr](https://github.com/liebharc/homr/issues) | 537 | 1 | 0 | [📘 guide](https://github.com/liebharc/homr/blob/HEAD/CONTRIBUTING.md) | homr is an Optical Music Recognition (OMR) software designed to transform camera pictures of sheet music into machine-r… |
+| [HaydenXue/puretone](https://github.com/HaydenXue/puretone/issues) | 391 | 3 | 1 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) | MELUNE (弥音) — Minimalist, ad-free, pure on-device open-source music client for Android & Windows PC (Kotlin Media3 + Ta… |
 
 <a name="language-haskell"></a>
 
@@ -1272,12 +1221,29 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | --- | ---: | ---: | ---: | --- | --- |
 | [hadolint/hadolint](https://github.com/hadolint/hadolint/issues) | 12.6k | 1 | 0 |  | Dockerfile linter, validate inline bash, written in Haskell |
 | [carp-lang/Carp](https://github.com/carp-lang/Carp/issues) | 6.1k | 6 | 6 |  | A statically typed lisp, without a GC, for real-time applications. |
-| [agda/agda](https://github.com/agda/agda/issues) | 3k | 6 | 1 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) | Agda is a dependently typed programming language / interactive theorem prover. |
+| [agda/agda](https://github.com/agda/agda/issues) | 3k | 5 | 1 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) | Agda is a dependently typed programming language / interactive theorem prover. |
 | [AccelerateHS/accelerate](https://github.com/AccelerateHS/accelerate/issues) | 1k | 2 | 0 |  | Embedded language for high-performance array computations |
 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack/issues) | 663 | 25 | 6 |  | Haskell game engine library for roguelike dungeon crawlers; please offer feedback, e.g., after trying out the sample ga… |
 | [haskell-beam/beam](https://github.com/haskell-beam/beam/issues) | 639 | 2 | 0 |  | A type-safe Haskell SQL library |
 | [gren-lang/compiler](https://github.com/gren-lang/compiler/issues) | 511 | 1 | 1 | [📘 guide](https://github.com/gren-lang/compiler/blob/HEAD/CONTRIBUTING.md) | Compiler for the Gren programming language |
 | [CategoricalData/hydra](https://github.com/CategoricalData/hydra/issues) | 220 | 5 | 4 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) | Graph programming language |
+
+<a name="language-jupyter"></a>
+
+## Jupyter Notebook
+
+8 projects · [open issues](../issues/by-language/jupyter.md) · [back to languages](#languages)
+
+| Project | Stars | Open issues | Beginner | Rules | What it is |
+| --- | ---: | ---: | ---: | --- | --- |
+| [jupyter/notebook](https://github.com/jupyter/notebook/issues) | 13.5k | 1 | 0 | [📘 guide](https://github.com/jupyter/notebook/blob/HEAD/CONTRIBUTING.md) | Jupyter Interactive Notebook |
+| [walkinglabs/hands-on-modern-rl](https://github.com/walkinglabs/hands-on-modern-rl/issues) | 5.2k | 1 | 1 | ⚠️ AI restricted | 🚀 An open-source, hands-on curriculum bridging the gap from basic RL concepts to LLM alignment, RLVR, and advanced Agen… |
+| [py-why/EconML](https://github.com/py-why/EconML/issues) | 4.9k | 1 | 0 |  | ALICE (Automated Learning and Intelligence for Causation and Economics) is a Microsoft Research project aimed at applyi… |
+| [MAIF/shapash](https://github.com/MAIF/shapash/issues) | 3.3k | 1 | 1 | 🤖 disclose AI use · [📘 guide](https://github.com/MAIF/shapash/blob/HEAD/CONTRIBUTING.md) | 🔅 Shapash: User-friendly Explainability and Interpretability to Develop Reliable and Transparent Machine Learning Models |
+| [google/brax](https://github.com/google/brax/issues) | 3.3k | 1 | 1 |  | Massively parallel rigidbody physics simulation on accelerator hardware. |
+| [darkprinx/break-the-ice-with-python](https://github.com/darkprinx/break-the-ice-with-python/issues) | 3.2k | 1 | 0 | [📘 guide](https://github.com/darkprinx/break-the-ice-with-python/blob/HEAD/CONTRIBUTING.md) | 100+ Python exercises for beginners in 24 days, with hints and solutions explained in different ways |
+| [daniestevez/gr-satellites](https://github.com/daniestevez/gr-satellites/issues) | 1k | 1 | 1 | [📘 guide](https://github.com/daniestevez/gr-satellites/blob/HEAD/CONTRIBUTING.md) | GNU Radio decoder for Amateur satellites |
+| [liebharc/homr](https://github.com/liebharc/homr/issues) | 539 | 1 | 0 | [📘 guide](https://github.com/liebharc/homr/blob/HEAD/CONTRIBUTING.md) | homr is an Optical Music Recognition (OMR) software designed to transform camera pictures of sheet music into machine-r… |
 
 <a name="language-nix"></a>
 
@@ -1323,7 +1289,7 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [cisagov/ScubaGear](https://github.com/cisagov/ScubaGear/issues) | 2.9k | 7 | 7 | 🤖 disclose AI use · [📘 guide](https://github.com/cisagov/ScubaGear/blob/HEAD/CONTRIBUTING.md) | Automation to assess the state of your M365 tenant against CISA's baselines |
 | [ScoopInstaller/Extras](https://github.com/ScoopInstaller/Extras/issues) | 2.2k | 3 | 0 |  | 📦 The Extras bucket for Scoop. |
 | [SkipToTheEndpoint/OpenIntuneBaseline](https://github.com/SkipToTheEndpoint/OpenIntuneBaseline/issues) | 1.6k | 3 | 0 |  | Community-driven baseline to accelerate Intune adoption and learning. |
-| [microsoft/CSS-Exchange](https://github.com/microsoft/CSS-Exchange/issues) | 1.3k | 1 | 1 | [📘 guide](https://github.com/microsoft/CSS-Exchange/blob/HEAD/CONTRIBUTING.md) | Exchange Server support tools and scripts |
+| [microsoft/CSS-Exchange](https://github.com/microsoft/CSS-Exchange/issues) | 1.3k | 3 | 3 | [📘 guide](https://github.com/microsoft/CSS-Exchange/blob/HEAD/CONTRIBUTING.md) | Exchange Server support tools and scripts |
 | [subat0mik/Misconfiguration-Manager](https://github.com/subat0mik/Misconfiguration-Manager/issues) | 1.2k | 1 | 1 | [📘 guide](https://github.com/subat0mik/Misconfiguration-Manager/blob/HEAD/CONTRIBUTING.md) | Misconfiguration Manager is a central knowledge base for all known Microsoft Configuration Manager tradecraft and assoc… |
 
 <a name="language-ocaml"></a>
@@ -1353,19 +1319,6 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [mojolicious/mojo](https://github.com/mojolicious/mojo/issues) | 2.8k | 1 | 0 | [📘 guide](https://github.com/mojolicious/mojo/blob/HEAD/.github/CONTRIBUTING.md) | :sparkles: Mojolicious - Perl real-time web framework |
 | [aspiers/stow](https://github.com/aspiers/stow/issues) | 1.2k | 1 | 0 | [📘 guide](https://github.com/aspiers/stow/blob/HEAD/CONTRIBUTING.md) | GNU Stow - mirror of savannah git repository occasionally with more bleeding-edge branches |
 
-<a name="language-css"></a>
-
-## CSS
-
-4 projects · [open issues](../issues/by-language/css.md) · [back to languages](#languages)
-
-| Project | Stars | Open issues | Beginner | Rules | What it is |
-| --- | ---: | ---: | ---: | --- | --- |
-| [devicons/devicon](https://github.com/devicons/devicon/issues) | 11.9k | 6 | 6 | [📘 guide](https://github.com/devicons/devicon/blob/HEAD/CONTRIBUTING.md) | Set of icons representing programming languages, designing & development tools |
-| [adobe-fonts/source-serif](https://github.com/adobe-fonts/source-serif/issues) | 2.4k | 1 | 0 |  | Typeface for setting text in many sizes, weights, and languages. Designed to complement Source Sans. |
-| [data-engineering-community/data-engineering-wiki](https://github.com/data-engineering-community/data-engineering-wiki/issues) | 2.1k | 2 | 2 | ⚠️ AI restricted · [📘 guide](https://github.com/data-engineering-community/data-engineering-wiki/blob/HEAD/CONTRIBUTING.md) | The best place to learn data engineering. Built and maintained by the data engineering community. |
-| [fork-commit-merge/fork-commit-merge](https://github.com/fork-commit-merge/fork-commit-merge/issues) | 531 | 6 | 5 | [📘 guide](https://github.com/fork-commit-merge/fork-commit-merge/blob/HEAD/CONTRIBUTING.md) | Fork, Commit, Merge. A project designed to help you familiarize yourself with the open source contribution workflow on… |
-
 <a name="language-elixir"></a>
 
 ## Elixir
@@ -1391,6 +1344,18 @@ Use this page to find a project first, then pick an issue in it. Before contribu
 | [zigtools/zls](https://github.com/zigtools/zls/issues) | 5.4k | 1 | 1 | 📄 AI policy · [📘 guide](https://github.com/zigtools/zls/blob/HEAD/CONTRIBUTING.md) | A language server for Zig supporting developers with features like autocomplete and goto definition |
 | [neurosnap/zmx](https://github.com/neurosnap/zmx/issues) | 2.4k | 1 | 0 | 🤖 disclose AI use · [📘 guide](https://github.com/neurosnap/zmx/blob/HEAD/CONTRIBUTING.md) | Session attach/detach for the terminal |
 | [mewz-project/mewz](https://github.com/mewz-project/mewz/issues) | 703 | 1 | 1 |  | A unikernel designed specifically for running Wasm applications and compatible with WASI |
+
+<a name="language-css"></a>
+
+## CSS
+
+3 projects · [open issues](../issues/by-language/css.md) · [back to languages](#languages)
+
+| Project | Stars | Open issues | Beginner | Rules | What it is |
+| --- | ---: | ---: | ---: | --- | --- |
+| [devicons/devicon](https://github.com/devicons/devicon/issues) | 11.9k | 11 | 11 | [📘 guide](https://github.com/devicons/devicon/blob/HEAD/CONTRIBUTING.md) | Set of icons representing programming languages, designing & development tools |
+| [adobe-fonts/source-serif](https://github.com/adobe-fonts/source-serif/issues) | 2.4k | 1 | 0 |  | Typeface for setting text in many sizes, weights, and languages. Designed to complement Source Sans. |
+| [data-engineering-community/data-engineering-wiki](https://github.com/data-engineering-community/data-engineering-wiki/issues) | 2.1k | 1 | 1 | ⚠️ AI restricted · [📘 guide](https://github.com/data-engineering-community/data-engineering-wiki/blob/HEAD/CONTRIBUTING.md) | The best place to learn data engineering. Built and maintained by the data engineering community. |
 
 <a name="language-r"></a>
 

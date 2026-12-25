@@ -35,6 +35,7 @@ These never run out and don't need an issue or a claim. Open the pull request di
 | Python | Add a test for any function in `scripts/radar.py` that has none (`grep -n "^def " scripts/radar.py`, then search `scripts/test_radar.py`) |
 | HTML, CSS or JavaScript | Try the [website](https://tanbirramim.github.io/open-source-radar/) on a phone, with only a keyboard, or with a screen reader, and fix what breaks |
 | Design or writing | Make a guide chapter shorter and clearer without losing anything. Plain words beat clever ones |
+| How to read an official page carefully | Re-check one program in [`data/programs.json`](data/programs.json) against its official site and fix what changed (see [Keeping programs current](#keeping-programs-current)) |
 
 Done here and want something different? The same maintainer runs a few smaller projects that also have open good first issues and quick reviews. Ask on an issue there before you start:
 
@@ -50,7 +51,7 @@ These are rebuilt by the scheduled workflow, and manual edits are overwritten:
 
 - everything in `issues/by-language/` and `issues/by-topic/`, and `issues/README.md`
 - `projects/README.md`
-- `data/*.json` (and `site/data/` and `site/feeds/`, which are built at deploy time and not committed)
+- `data/*.json` except `data/programs.json`, which is written by hand (see [Keeping programs current](#keeping-programs-current)), and `site/data/` and `site/feeds/`, which are built at deploy time and not committed
 - the block between `RADAR:STATS:START` and `RADAR:STATS:END` in `README.md`
 
 To change what they contain, change `scripts/config.toml` or `scripts/radar.py`.
@@ -58,6 +59,20 @@ To change what they contain, change `scripts/config.toml` or `scripts/radar.py`.
 ## Suggesting that a project be excluded
 
 Maintainers who would rather not have their project listed can open an issue, and it will be added to `[exclude]` in `scripts/config.toml`. It disappears from the lists on the next refresh.
+
+## Keeping programs current
+
+The [programs page](https://tanbirramim.github.io/open-source-radar/programs/) and its calendar feed are built from [`data/programs.json`](data/programs.json). Nobody updates that file automatically, so it stays right only if people re-check it.
+
+- `python3 scripts/check_programs.py` lists every program last checked more than 120 days ago, or whose dates have all passed. Each line is ready to become a "Re-check ... dates" issue, and `--json` prints the issue title and body.
+- To update a program, read its official page (the `source` field), fix `dates`, set `checked` to the day you read it (today is fine), and link the page in your pull request.
+- A date is `confirmed` only when the official page gives it for this round. Otherwise mark it `expected`, base it on the last round and say so in `dates_note`.
+- Date types: `apply` for application windows and deadlines (an `apply` date without an `end` is a deadline), `event` for the program itself, like Hacktoberfest's October, `info` for milestones such as "Accepted organizations announced", and `opens` for the day applications open when the program publishes no closing day. An `opens` date counts as open until the program's next date starts, so the page doesn't call it passed while you can still apply. `info` periods that last a while, like a coding period, stay off the calendar feed.
+- Labels: plural for application windows ("Contributor applications"), singular for everything else ("Event", "January call deadline"). The page builds sentences from them, like "Contributor applications close in 9 days".
+- Fields: `id`, `name`, `short` (optional, like "GSoC"), `edition` (optional, like "2027"), `url`, `organiser`, `kind` (mentorship, internship, funding, event or fellowship), `summary` (one line, up to 140 characters), `paid` and `stipend`, `who`, `open_to` (students, everyone, underrepresented), `remote`, `effort`, `region` ("global", or a country or area), `not_open_in` (optional, places a worldwide program leaves out, using the program's own words; name them in `who` too, because the filter only knows a few places, and the card then says to check eligibility), `rolling` (optional, for apply-any-time programs), `dates`, `dates_note`, `recurrence`, `source`, `checked`, `radar_link` (optional) and `banner` (optional, lets the home page announce it while it's open; the banner only uses confirmed dates).
+- Write the facts in your own words. Free programs only: no paid courses, pay-to-join programs or referral links.
+
+New programs are welcome if they're free and help people contribute to open source. `python3 -m unittest discover scripts` checks the whole file: every field, real ISO dates, `end` after `start`, an https `source`.
 
 ## Making a change
 

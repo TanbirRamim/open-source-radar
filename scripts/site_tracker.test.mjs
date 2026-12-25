@@ -61,6 +61,7 @@ test("track starts an issue as claimed without mutating the input", () => {
     repo: "a/one",
     title: "Fix typo",
     updated: "2026-12-18",
+    since: "2026-12-18",
   });
 });
 

@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unicodedata
 import unittest
 import xml.etree.ElementTree as ET
@@ -2712,6 +2713,616 @@ class MaintainerReplyFetchTests(unittest.TestCase):
         self.assertEqual(len(result["issues"]), 1)
         # Discovery reads this next run to know which projects were really checked.
         self.assertEqual(saved["fetched"], {"owner/repo": "owner/repo"})
+
+
+def graph_issue(number, repo="owner/repo", **overrides):
+    """One issue node as the fetch query returns it."""
+    fields = {
+        "number": number,
+        "title": f"Task {number}",
+        "url": f"https://github.com/{repo}/issues/{number}",
+        "createdAt": "2026-10-01T00:00:00Z",
+        "updatedAt": "2026-10-10T00:00:00Z",
+        "labels": {"nodes": [{"name": "good first issue"}]},
+        "comments": {"totalCount": 0, "nodes": []},
+    }
+    fields.update(overrides)
+    return issue(**fields)
+
+
+def graph_repo(name, issues, **overrides):
+    base = {
+        "nameWithOwner": name,
+        "url": f"https://github.com/{name}",
+        "description": "A project",
+        "stargazerCount": 900,
+        "forkCount": 10,
+        "isArchived": False,
+        "pushedAt": "2026-10-12T00:00:00Z",
+        "primaryLanguage": {"name": "Python"},
+        "licenseInfo": {"spdxId": "MIT"},
+        "repositoryTopics": {"nodes": []},
+        "issues": {"nodes": issues},
+    }
+    base.update(overrides)
+    return base
+
+
+def run_fetch(github, names):
+    """fetch() against a fake GitHub in a temp dir; returns (result, saved repos.json)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        repos_path = root / "data" / "repos.json"
+        radar.write_json(repos_path, {"repos": {name: {"language": "Python"} for name in names}})
+        with (
+            patch.multiple(
+                radar,
+                ROOT=root,
+                REPOS_PATH=repos_path,
+                POLICY_PATH=root / "data" / "policies.json",
+                ISSUES_PATH=root / "data" / "issues.json",
+            ),
+            patch.object(radar, "now_utc", return_value=dt.datetime(2026, 10, 13, tzinfo=dt.UTC)),
+            patch.object(radar, "log"),
+        ):
+            result = radar.fetch(github, radar.load_config(), force=True)
+        return result, json.loads(repos_path.read_text(encoding="utf-8"))
+
+
+RESOURCE_LIMIT = {"type": "RESOURCE_LIMITS_EXCEEDED", "message": "Resource limits for this query exceeded."}
+
+
+class PartialGraphQLDataTests(unittest.TestCase):
+    """GitHub answers a heavy batch with HTTP 200, partial data and RESOURCE_LIMITS_EXCEEDED errors.
+    The fields it gave up on come back null, which hid claim comments and linked pull requests."""
+
+    claim = comment("I'd like to work on this.", createdAt="2026-10-10T00:00:00Z")
+
+    def test_repositories_with_errors_are_fetched_again_on_their_own(self):
+        full = graph_repo(
+            "owner/b", [graph_issue(1, repo="owner/b", comments={"totalCount": 1, "nodes": [self.claim]})]
+        )
+        partial = graph_repo("owner/b", [graph_issue(1, repo="owner/b", comments={"totalCount": 1, "nodes": [None]})])
+
+        class FakeGitHub:
+            def __init__(self):
+                self.queries = []
+
+            def graphql(self, query):
+                self.queries.append(query)
+                if "r1: repository(" in query:
+                    error = {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 0, "comments", "nodes", 0]}
+                    return {"data": {"r0": graph_repo("owner/a", [graph_issue(1)]), "r1": partial}, "errors": [error]}
+                return {"data": {"r0": full}}
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b"])
+        issue_queries = [query for query in github.queries if "issues(states: OPEN" in query]
+        self.assertEqual(len(issue_queries), 2)  # the batch, then owner/b alone
+        self.assertIn('name: "b"', issue_queries[1])
+        self.assertEqual([item["repo"] for item in result["issues"]], ["owner/a"])  # owner/b's issue is claimed
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a", "owner/b": "owner/b"})
+
+    def test_issues_still_incomplete_after_the_retry_are_skipped(self):
+        nodes = [graph_issue(1, timelineItems={"nodes": [{"source": None}]}), graph_issue(2)]
+
+        class FakeGitHub:
+            def graphql(self, query):
+                error = {**RESOURCE_LIMIT, "path": ["r0", "issues", "nodes", 0, "timelineItems", "nodes", 0, "source"]}
+                return {"data": {"r0": graph_repo("owner/repo", nodes)}, "errors": [error]}
+
+        result, _ = run_fetch(FakeGitHub(), ["owner/repo"])
+        self.assertEqual([item["number"] for item in result["issues"]], [2])
+
+    def test_a_repository_with_errors_outside_its_issues_is_skipped_and_not_marked_checked(self):
+        class FakeGitHub:
+            def graphql(self, query):
+                broken = graph_repo("owner/repo", [graph_issue(1)], repositoryTopics=None)
+                error = {**RESOURCE_LIMIT, "path": ["r0", "repositoryTopics"]}
+                return {"data": {"r0": broken}, "errors": [error]}
+
+        result, saved = run_fetch(FakeGitHub(), ["owner/repo"])
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(saved["fetched"], {})  # unknown, so discovery must not treat it as empty
+
+    def test_errors_without_a_path_retry_the_whole_batch(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.queries += 1
+                if "r1: repository(" in query:
+                    return {"data": None, "errors": [{"message": "Something went wrong"}]}
+                name = "owner/a" if 'name: "a"' in query else "owner/b"
+                return {"data": {"r0": graph_repo(name, [graph_issue(1, repo=name)])}}
+
+        github = FakeGitHub()
+        result, _ = run_fetch(github, ["owner/a", "owner/b"])
+        self.assertEqual(github.queries, 3)
+        self.assertEqual(sorted(item["repo"] for item in result["issues"]), ["owner/a", "owner/b"])
+
+    def test_graphql_errors_are_mapped_to_repositories_and_issue_positions(self):
+        response = {
+            "errors": [
+                {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 4, "comments", "nodes", 1]},
+                {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 7, "timelineItems"]},
+                {**RESOURCE_LIMIT, "path": ["r2", "issues"]},
+                {"message": "rate limit field", "path": ["rateLimit"]},
+                {"type": "NOT_FOUND", "path": ["r0"], "message": "Could not resolve to a Repository"},
+            ]
+        }
+        self.assertEqual(radar.graphql_gaps(response, 3), {1: {4, 7}, 2: None})
+        self.assertEqual(radar.graphql_gaps({"errors": [{"message": "boom"}]}, 2), {0: None, 1: None})
+        self.assertEqual(radar.graphql_gaps({"data": {}}, 2), {})
+
+    def test_a_repository_level_error_wins_over_issue_errors_in_either_order(self):
+        whole = {**RESOURCE_LIMIT, "path": ["r0", "repositoryTopics"]}
+        one_issue = {**RESOURCE_LIMIT, "path": ["r0", "issues", "nodes", 3, "comments"]}
+        for errors in ([whole, one_issue], [one_issue, whole]):
+            with self.subTest(first=errors[0]["path"][1]):
+                self.assertEqual(radar.graphql_gaps({"errors": errors}, 1), {0: None})
+
+    def test_a_rate_limited_batch_is_not_asked_again_one_repository_at_a_time(self):
+        names = [f"owner/repo{index}" for index in range(8)]  # two batches
+
+        class FakeGitHub:
+            def __init__(self, error):
+                self.error = error
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                return {"data": None, "errors": [self.error]}
+
+        for error in (
+            {"type": "RATE_LIMITED", "message": "API rate limit already exceeded for user ID 1."},
+            {"message": "You have exceeded a secondary rate limit. Please wait a few minutes before you try again."},
+        ):
+            with self.subTest(error=error["message"]):
+                github = FakeGitHub(error)
+                result, saved = run_fetch(github, names)
+                self.assertEqual(github.issue_queries, 2)  # one per batch, as on main
+                self.assertEqual(result["issues"], [])
+                self.assertEqual(saved["fetched"], {})  # not checked, so discovery doesn't rest them
+
+    def test_a_rate_limit_during_the_retries_stops_them(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = []
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries.append(query)
+                if "r1: repository(" in query:
+                    errors = [{**RESOURCE_LIMIT, "path": [f"r{index}", "issues"]} for index in range(3)]
+                    return {"data": {}, "errors": errors}
+                return {"data": None, "errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}]}
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b", "owner/c"])
+        self.assertEqual(len(github.issue_queries), 2)  # the batch, then one retry that hit the limit
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(saved["fetched"], {})
+
+    def test_a_missing_repository_is_not_asked_for_again(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                error = {
+                    "type": "NOT_FOUND",
+                    "path": ["r1"],
+                    "message": "Could not resolve to a Repository with the name 'owner/gone'.",
+                }
+                return {
+                    "data": {"r0": graph_repo("owner/a", [graph_issue(1, repo="owner/a")]), "r1": None},
+                    "errors": [error],
+                }
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/gone"])
+        self.assertEqual(github.issue_queries, 1)
+        self.assertEqual([item["repo"] for item in result["issues"]], ["owner/a"])
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a"})
+
+    def test_a_partial_repository_whose_retry_fails_is_dropped(self):
+        partial = graph_repo("owner/b", [graph_issue(1, repo="owner/b", comments={"totalCount": 1, "nodes": [None]})])
+
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                if "r1: repository(" in query:
+                    error = {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 0, "comments", "nodes", 0]}
+                    return {
+                        "data": {"r0": graph_repo("owner/a", [graph_issue(1, repo="owner/a")]), "r1": partial},
+                        "errors": [error],
+                    }
+                raise RuntimeError("POST graphql failed: 502")
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b"])
+        self.assertEqual(github.issue_queries, 2)
+        self.assertEqual([item["repo"] for item in result["issues"]], ["owner/a"])  # not owner/b's partial issue
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a"})
+
+    def test_a_failed_batch_is_asked_again_one_repository_at_a_time(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                if "r1: repository(" in query:
+                    raise RuntimeError("POST graphql failed: 502")
+                name = "owner/a" if 'name: "a"' in query else "owner/b"
+                return {"data": {"r0": graph_repo(name, [graph_issue(1, repo=name)])}}
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b"])
+        self.assertEqual(github.issue_queries, 3)  # the batch, then each repository alone
+        self.assertEqual(sorted(item["repo"] for item in result["issues"]), ["owner/a", "owner/b"])
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a", "owner/b": "owner/b"})
+
+
+class ClaimFollowUpTests(unittest.TestCase):
+    def claimed(self, *bodies):
+        nodes = [
+            comment(body, createdAt=f"2026-09-{10 + index:02d}T00:00:00Z", authorAssociation=association)
+            for index, (body, association) in enumerate(bodies)
+        ]
+        return radar.recently_claimed(issue(comments={"nodes": nodes}), CLAIM_SINCE)
+
+    def test_a_go_ahead_after_a_claim_keeps_the_claim(self):
+        for reply in (
+            "Go for it.",
+            "Sure, go ahead @newcomer!",
+            "@newcomer go for it!",
+            "Assigned to you, thanks!",
+            "It's all yours.",
+            "Sounds good to me, thanks for taking this on.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertTrue(self.claimed(("Hi, I'd like to take this one.", "NONE"), (reply, "MEMBER")))
+
+    def test_a_handover_from_another_contributor_keeps_the_claim(self):
+        self.assertTrue(self.claimed(("Can I pick this up?", "NONE"), ("Go for it, I won't get to it.", "NONE")))
+
+    def test_other_replies_after_a_claim_still_clear_it(self):
+        for reply in (
+            "No need to ask, just open a PR.",
+            "We don't assign issues, anyone is welcome to send a PR.",
+            "Please don't go ahead until we agree on the API.",
+            "Please do not go ahead until the API is settled.",
+            "Please don't go for it yet, we haven't agreed on the design.",
+            "I haven't assigned you because we don't assign issues; just send a PR.",
+            "Thanks! This is meant for people, not for bots.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertFalse(self.claimed(("I'd like to work on this.", "NONE"), (reply, "OWNER")))
+
+    def test_a_go_ahead_with_nothing_before_it_is_not_a_claim(self):
+        lone = [comment("Go for it!", authorAssociation="OWNER")]
+        self.assertFalse(radar.recently_claimed(issue(comments={"nodes": lone}), CLAIM_SINCE))
+        after_a_bot = [comment("I'd like to work on this.", author={"login": "stale[bot]"}), *lone]
+        self.assertFalse(radar.recently_claimed(issue(comments={"nodes": after_a_bot}), CLAIM_SINCE))
+
+    def test_a_no_after_a_claim_is_not_a_go_ahead(self):
+        for reply in (
+            "No, not yet. Go ahead once #12 lands.",
+            "Please don't, it sounds good in theory but this module is going away.",
+            "@newcomer no, that would be great later but not now.",
+            "Not yet, sorry. Sounds good otherwise.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertFalse(self.claimed(("I'd like to work on this.", "NONE"), (reply, "OWNER")))
+
+    def test_a_friendly_no_or_dont_in_a_go_ahead_still_counts(self):
+        for reply in (
+            "Go for it! Please don't hesitate to ask if you get stuck.",
+            "No problem, go ahead!",
+            "Sounds good. Please don't change the public API though.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertTrue(self.claimed(("Can I take this?", "NONE"), (reply, "OWNER")))
+
+    def test_a_go_ahead_without_a_claim_before_it_is_not_a_claim(self):
+        self.assertFalse(self.claimed(("Is this still a problem on main?", "NONE"), ("Go ahead and check.", "OWNER")))
+
+    def test_an_old_go_ahead_has_expired(self):
+        nodes = [
+            comment("Can I work on this?", createdAt="2026-07-01T00:00:00Z"),
+            comment("Go for it!", createdAt="2026-07-02T00:00:00Z", authorAssociation="OWNER"),
+        ]
+        self.assertFalse(radar.recently_claimed(issue(comments={"nodes": nodes}), CLAIM_SINCE))
+
+
+class MoreClaimPhrasesTests(unittest.TestCase):
+    def test_claims_seen_on_listed_issues(self):
+        for body in (
+            "Hi, I'm new to Rizin and would like to work on this. Is it still wanted?",
+            "hello! i'm a new contributor and would like to work on this.",
+            "Working on this one. Before I write code I'd like to check the direction.",
+            "Working on it!",
+            "I am still working on it and will report by the end of the year.",
+            "I'm now working on this.",
+            "I'd like to give this a try. I'd start by reusing TimeSeriesCallback.",
+            "Hey, I'd like to give it a try.",
+            "I'd like to implement this. I'd add an optional learning rate for the critic.",
+            "Claimed 60 days ago with no PR, so I'm picking it up now and will send a PR.",
+            "I've created a branch and started on this, just so others don't duplicate efforts.",
+            "I have started working on this.",
+            "Hi @maintainer, I'd like to be assigned this one, if it's still free.",
+            "/assign",
+            "Thanks!\n/assign",
+            "I'm very interested in working on this. Could I take it on?",
+            "Hi @Swati89923 , I'm working on this issue right now, will finish it and submit it.",
+            "I'm working on this together with #4645, since both are in the dynamic patterns demo.",
+            "Is this still up for grabs? I'm new to the repo and would love to take a shot at it.",
+            "Working on this\nWill open a PR soon",
+        ):
+            with self.subTest(body=body):
+                self.assertTrue(radar.recently_claimed(issue(comments={"nodes": [comment(body)]}), CLAIM_SINCE), body)
+
+    def test_similar_sentences_that_are_not_claims(self):
+        for body in (
+            "Anyone who would like to work on this is welcome to open a PR.",
+            "Would you like to work on this?",
+            "We would like to work on this next quarter.",
+            "I'm new here and would like to see this fixed.",
+            "Working on this requires the new parser, so it is blocked.",
+            "You could give it a try.",
+            "Can someone give this a try on Windows?",
+            "I started looking at the docs and got confused.",
+            "/unassign",
+            "Run /assign to get assigned automatically.",
+            "I'm very interested in this issue.",
+            "Hi! I just started on this project and I'm a bit lost, how do I run the tests?",
+            "I've read the guide and started on this codebase last week.",
+            "I'm working on this project for a client and hit the same error.",
+            "I'm on Windows and would like to try this feature, but the installer fails.",
+            "Nobody is working on this, feel free to open a PR.",
+            "If you want it, just comment /assign",
+        ):
+            with self.subTest(body=body):
+                self.assertFalse(radar.recently_claimed(issue(comments={"nodes": [comment(body)]}), CLAIM_SINCE), body)
+
+    def test_long_odd_comments_are_quick(self):
+        """Comment bodies are untrusted, so no pattern may backtrack badly on them."""
+        for body in ("\n" * 65536 + "x", "\n " * 32768 + "x", "@" * 65536 + " go for it"):
+            with self.subTest(body=body[:2]):
+                started = time.perf_counter()
+                text = radar.comment_text({"body": body})
+                for pattern in (radar.CLAIM_PATTERN, radar.GO_AHEAD, radar.REFUSAL):
+                    pattern.search(text)
+                self.assertLess(time.perf_counter() - started, 1.0)
+
+
+class NotATaskTests(unittest.TestCase):
+    """Issues that carry a newcomer label but are not a task someone can pick up today."""
+
+    def test_status_labels_that_mean_not_available(self):
+        for label in (
+            ":construction: work in progress",
+            "Status: WIP",
+            "status-in progress",
+            "in progress",
+            "blocked",
+            "Blocked by dependency",
+            "on-hold",
+            "waiting",
+            "waiting for feedback",
+            "waiting-for-feedback",
+            "Status: Waiting feedback",
+            "Waiting for PM",
+            "awaiting info",
+            "needs-info",
+            "triage/needs-info",
+            "need more info",
+            "status:need more info",
+            "needs author reply",
+            "needs: response",
+            "status/need-feedback",
+            "feature request: needs more info",
+            "4 - need data",
+            "more info needed",
+            "status: info-needed",
+            "wait on user",
+            "agent-fix-inprogress",
+            "hold",
+            "wontfix",
+            "won't fix",
+            ":no_entry_sign: wontfix",
+            "invalid",
+            ":x: invalid",
+            "duplicate",
+            "tracking",
+            "tracker",
+            "tracking-issue",
+            "Epic",
+            "umbrella",
+        ):
+            with self.subTest(label=label):
+                self.assertIsNotNone(radar.not_a_task("Fix the parser", ["help wanted", label]), label)
+
+    def test_underscores_dashes_and_spaces_count_the_same(self):
+        for label in ("needs_info", "in_progress", "wont_fix", "status_blocked", "on_hold", "Needs-Info"):
+            with self.subTest(label=label):
+                self.assertIsNotNone(radar.not_a_task("Fix the parser", ["help wanted", label]), label)
+        self.assertEqual(radar.label_key("Status:_Waiting-for_feedback"), "status waiting for feedback")
+
+    def test_labels_that_look_similar_but_keep_the_issue(self):
+        for label in (
+            "Maintainer: Not Planned",
+            "currently not planned",
+            "needs-triage",
+            "status/awaiting-triage",
+            "needs-repro",
+            "needs reproduction",
+            "needs-evidence",
+            "priority/awaiting-more-evidence",
+            "status: waiting for contributor",
+            "awaiting-pr",
+            "area/tracking",
+            "progress",
+            "development blocker",
+            "not blocked",
+            "O-support",
+            "language support",
+            "needs design",
+            "meta",
+            "kind:meta",
+            "roadmap",
+            "stale",
+            "Team:Delivery (obsolete)",
+            "blocker",
+            "priority: high",
+            "question",
+            "discussion",
+        ):
+            with self.subTest(label=label):
+                self.assertIsNone(radar.not_a_task("Fix the parser", ["good first issue", label]), label)
+
+    def test_question_and_discussion_titles_without_a_work_label(self):
+        for title in (
+            "[Question] How do I see the app version?",
+            "[Help] catch-all now needs an email worker, what do I do?",
+            "[HELP] Cannot create folder on WebDAV behind a proxy",
+            "[Support]: Cookie refresh behaviour",
+            "[Discussion]: How do I delete an agent?",
+            "[DISCUSSION] Inclusion in the default F-Droid repo",
+            "Discussion: Should Multica be the unified SDLC standard?",
+            "Question: is the v2 API stable?",
+            "[讨论]: 数据库自动备份",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNotNone(radar.not_a_task(title, ["help wanted"]), title)
+        self.assertIsNotNone(radar.not_a_task("Tablet not working on macOS", ["help wanted", "support request"]))
+
+    def test_question_titles_with_a_work_label_stay(self):
+        for title, labels in (
+            ("[Discussion]: WebDAV max backups setting has no effect", ["bug", "help wanted", "discussion"]),
+            ("[QUESTION]: Speed up converting numpy arrays to std::vector", ["enhancement", "help wanted"]),
+            ("[Question] Add monitoring grouping", ["help wanted", "question", "new feature"]),
+            ("[question] No tracing data when proxies are not instrumented", ["help wanted", "documentation"]),
+            ("Audit log to a file", ["kind/support", "kind/bug", "help wanted"]),
+        ):
+            with self.subTest(title=title):
+                self.assertIsNone(radar.not_a_task(title, labels), title)
+
+    def test_tracker_titles(self):
+        for title in (
+            "[TRACKER] Community contributors tasks",
+            "[Tracking] Add validity checks for licenses",
+            "[Tracking Issue] Integration with the big data ecosystem",
+            "Tracking issue: Rust gRPC",
+            "Tracking Issue: Local Capture Mode",
+            "Clang/LLVM tracking issue",
+            "[Epic] Requested 3D formats",
+            "[EPIC] Reduce duplication hotspots",
+            "[Roadmap] Pairs and spread trading foundation",
+            "[Roadmap P1] Add speaker diarization",
+            "[Meta] Plugin API v2",
+            "Meta: track the 2.0 migration",
+            "META issue: flaky tests on Windows",
+            "Hacktoberfest Umbrella Issue",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNotNone(radar.not_a_task(title, ["help wanted", "enhancement"]), title)
+
+    def test_titles_that_stay(self):
+        for title in (
+            "[Help Wanted] Support Qdrant and Milvus backends",
+            "[RFC]: Add C implementation for `@stdlib/stats/base/dists/beta/median`",
+            "[FR] [Roadmap] Support 'OR' filtering in search",
+            "[Proposal] DataFrame arithmetic API",
+            "[idea] Docker 13/14: refuse a CUDA image with no GPU",
+            "Add support for linking tracking issues in Jira",
+            "Show the tracking issue link in the sidebar",
+            "Questions page renders twice",
+            "Crash when a meta issue link is opened from the sidebar",
+            "Dual class testing meta issue",
+            "Meta issue for 'failed to create symbolic link'",
+            "Support Discussions in the GitHub importer",
+            "kew roadmap: 'Project Joy'",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNone(radar.not_a_task(title, ["help wanted"]), title)
+
+    def test_fetch_leaves_out_issues_that_are_not_tasks(self):
+        nodes = [
+            graph_issue(1, title="Fix the parser"),
+            graph_issue(2, title="[Question] How do I configure X?"),
+            graph_issue(3, title="Port the CLI", labels={"nodes": [{"name": "help wanted"}, {"name": "blocked"}]}),
+        ]
+
+        class FakeGitHub:
+            def graphql(self, query):
+                return {"data": {"r0": graph_repo("owner/repo", nodes)}}
+
+        result, _ = run_fetch(FakeGitHub(), ["owner/repo"])
+        self.assertEqual([item["number"] for item in result["issues"]], [1])
+        self.assertEqual(result["repositories"]["owner/repo"]["open_count"], 1)
+
+
+class LegacyProjectTests(unittest.TestCase):
+    def test_descriptions_that_say_the_project_is_legacy(self):
+        for description in (
+            "(Legacy) Native version of Open Food Facts on Android - Coders & Decoders welcome",
+            "[DEPRECATED] Use the new client instead",
+            "Deprecated: moved to example/new",
+            "UNMAINTAINED - see the fork",
+            "This project is no longer maintained.",
+            "A YAML parser. No longer maintained, use ruamel.",
+            "This library is deprecated in favour of x.",
+            "Project is no longer maintained, see the fork.",
+            "This repository has been deprecated.",
+        ):
+            with self.subTest(description=description):
+                self.assertTrue(radar.is_legacy_project(description), description)
+
+    def test_descriptions_that_only_mention_those_words(self):
+        for description in (
+            "",
+            "Find deprecated API usage in your codebase",
+            "Run legacy DOS games in the browser",
+            "Migrate legacy Java EE apps to Quarkus",
+            "Detects unmaintained dependencies in your lockfile",
+            "The new Open Food Facts mobile application for Android and iOS",
+            "Legacy Fabric API for old Minecraft versions",
+            "Drop-in replacement for libfoo, which is no longer maintained",
+            "Maintained fork of oldlib, since the original is no longer supported.",
+            "Python 2 support is deprecated; use 3.10 or newer",
+            "Solutions for CMU 15-445. The C++/BusTub track is deprecated.",
+        ):
+            with self.subTest(description=description):
+                self.assertFalse(radar.is_legacy_project(description), description)
+
+    def test_fetch_skips_legacy_projects(self):
+        class FakeGitHub:
+            def graphql(self, query):
+                repo = graph_repo("owner/repo", [graph_issue(1)], description="(Legacy) The old Android app")
+                return {"data": {"r0": repo}}
+
+        result, saved = run_fetch(FakeGitHub(), ["owner/repo"])
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(saved["fetched"], {"owner/repo": "owner/repo"})  # checked, nothing to list
 
 
 class RenderSmokeTests(unittest.TestCase):

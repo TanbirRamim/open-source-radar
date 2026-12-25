@@ -81,3 +81,19 @@ test("tracker controls are styled for light/dark themes and omitted from print",
   assert.match(css, /\.track-status\[data-status="merged"\]/);
   assert.match(css, /\.hidden-repos, \.track-issue, \.track-controls,/);
 });
+
+// Two tabs: /first-pr/ changes an issue while a home tab is open. The card logic can't run without
+// the whole page, so this checks the wiring; tracker.update itself is tested with two simulated
+// tabs in site_tracker_sync.test.mjs.
+test("home page cards write through tracker.update and redraw when another tab changes the list", () => {
+  assert.doesNotMatch(app, /tracker\.save\(/, "no whole-list write from the copy this tab loaded");
+  assert.equal((app.match(/tracker\.update\(siteStorage\(\)/g) || []).length, 3, "track, next and stop each start from storage");
+  assert.match(app, /window\.addEventListener\("storage"/);
+  assert.match(app, /event\.key !== tracker\.KEY/);
+});
+
+test("a card shows Done for an issue marked done on /first-pr/, without a Next button", () => {
+  assert.match(app, /done: "Done"/);
+  assert.match(app, /const shown = entry\.done \? "done" : entry\.status;/);
+  assert.match(app, /const next = entry\.done \? null : tracker\.nextStatus\(entry\.status\);/);
+});

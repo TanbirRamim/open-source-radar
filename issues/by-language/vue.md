@@ -4,7 +4,7 @@
 
 [Vue quickstart](../../languages/vue.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/vue.xml)
 
-> Updated automatically on **2026-12-25 13:47 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-25 18:49 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,9 +12,9 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
-| [欢迎贡献你的首款弥音插件（Navidrome/Last.fm/白噪音等）或分享第三方扩展源](https://github.com/HaydenXue/puretone/issues/88) | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 392 | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
-| [桌面端 Linux（AppImage / .deb / MPRIS 媒体集成）适配与 CI 打包](https://github.com/HaydenXue/puretone/issues/89) | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 392 | 🟡 help wanted | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
-| [\[Feature\]: Android 端支持 DLNA 音频投放](https://github.com/HaydenXue/puretone/issues/84) 💬 1 | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 392 | 🟡 help wanted | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
+| [欢迎贡献你的首款弥音插件（Navidrome/Last.fm/白噪音等）或分享第三方扩展源](https://github.com/HaydenXue/puretone/issues/88) | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 391 | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
+| [桌面端 Linux（AppImage / .deb / MPRIS 媒体集成）适配与 CI 打包](https://github.com/HaydenXue/puretone/issues/89) | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 391 | 🟡 help wanted | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
+| [\[Feature\]: Android 端支持 DLNA 音频投放](https://github.com/HaydenXue/puretone/issues/84) 💬 1 | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 391 | 🟡 help wanted | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
 | [Show humidity (and other extra values) for temperature sensors whose type isn't in additionalSensors](https://github.com/mainsail-crew/mainsail/issues/2755) 💬 2 | [mainsail-crew/mainsail](https://github.com/mainsail-crew/mainsail) | 2.3k | 🟢 beginner | 2026-12-12 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/mainsail-crew/mainsail/blob/HEAD/CONTRIBUTING.md) |
 | [\[Feature Request\]: Grey option for main and secondary color theme](https://github.com/FreeTubeApp/FreeTube/issues/2600) 💬 7 | [FreeTubeApp/FreeTube](https://github.com/FreeTubeApp/FreeTube) | 22.8k | 🟢 beginner | 2026-10-31 | [📘 guide](https://github.com/FreeTubeApp/FreeTube/blob/HEAD/CONTRIBUTING.md) |
 | [Knowledge base: SEO settings for articles](https://github.com/frappe/helpdesk/issues/3915) 💬 4 | [frappe/helpdesk](https://github.com/frappe/helpdesk) | 3.6k | 🟢 beginner | 2026-10-30 |  |

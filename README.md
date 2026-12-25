@@ -27,11 +27,11 @@ New here? Start with the [beginner hub](https://tanbirramim.github.io/open-sourc
 ## Right now on the radar
 
 <!-- RADAR:STATS:START -->
-**3,239** open issues · **1,129** labeled for beginners · **1,116** active projects · updated 2026-12-25 13:47 UTC
+**2,969** open issues · **1,101** labeled for beginners · **1,081** active projects · updated 2026-12-25 18:49 UTC
 
-**Languages:** [TypeScript](issues/by-language/typescript.md) (324) · [C++](issues/by-language/cpp.md) (312) · [C#](issues/by-language/csharp.md) (264) · [Python](issues/by-language/python.md) (260) · [Go](issues/by-language/go.md) (257) · [Rust](issues/by-language/rust.md) (247) · [Java](issues/by-language/java.md) (239) · [C](issues/by-language/c.md) (189) · [Kotlin](issues/by-language/kotlin.md) (183) · [JavaScript](issues/by-language/javascript.md) (171) · [PHP](issues/by-language/php.md) (130) · [Shell](issues/by-language/shell.md) (88) · [all languages](issues/README.md#by-language)
+**Languages:** [C++](issues/by-language/cpp.md) (305) · [TypeScript](issues/by-language/typescript.md) (268) · [Python](issues/by-language/python.md) (256) · [Rust](issues/by-language/rust.md) (242) · [Java](issues/by-language/java.md) (231) · [Go](issues/by-language/go.md) (222) · [C#](issues/by-language/csharp.md) (193) · [C](issues/by-language/c.md) (176) · [Kotlin](issues/by-language/kotlin.md) (157) · [JavaScript](issues/by-language/javascript.md) (149) · [PHP](issues/by-language/php.md) (121) · [Shell](issues/by-language/shell.md) (87) · [all languages](issues/README.md#by-language)
 
-**Topics:** [Mobile and desktop apps](issues/by-topic/mobile.md) (560) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (451) · [Developer tools](issues/by-topic/devtools.md) (373) · [AI and machine learning](issues/by-topic/ai-ml.md) (365) · [Data and databases](issues/by-topic/data.md) (264) · [Web development](issues/by-topic/web.md) (249) · [Security and privacy](issues/by-topic/security.md) (246) · [Games and graphics](issues/by-topic/games-graphics.md) (184) · [Systems and embedded](issues/by-topic/systems.md) (177) · [Science and research](issues/by-topic/science.md) (78) · [Documentation and education](issues/by-topic/docs-education.md) (74) · [Finance and Web3](issues/by-topic/finance-web3.md) (44) · [Accessibility](issues/by-topic/accessibility.md) (11) · [Robotics](issues/by-topic/robotics.md) (10)
+**Topics:** [Mobile and desktop apps](issues/by-topic/mobile.md) (500) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (401) · [AI and machine learning](issues/by-topic/ai-ml.md) (338) · [Developer tools](issues/by-topic/devtools.md) (332) · [Data and databases](issues/by-topic/data.md) (257) · [Security and privacy](issues/by-topic/security.md) (232) · [Web development](issues/by-topic/web.md) (229) · [Games and graphics](issues/by-topic/games-graphics.md) (181) · [Systems and embedded](issues/by-topic/systems.md) (174) · [Science and research](issues/by-topic/science.md) (73) · [Documentation and education](issues/by-topic/docs-education.md) (53) · [Finance and Web3](issues/by-topic/finance-web3.md) (43) · [Accessibility](issues/by-topic/accessibility.md) (11) · [Robotics](issues/by-topic/robotics.md) (8)
 <!-- RADAR:STATS:END -->
 
 ## Using the website
@@ -42,7 +42,7 @@ The [website](https://tanbirramim.github.io/open-source-radar/) lists every issu
 - **Filters** narrow by language, topic, label level (beginner or help wanted), project rules (AI restrictions, CLA, DCO, contributing guide), last activity and signals such as "no comments yet" or "maintainer replied".
 - **Sort** by recent updates, newest issues, most-starred project, fewest comments, most open issues, fastest-merging projects, or best match for a first PR.
 - **Each issue** has a few actions under it: copy a claim comment, fork the project, track your progress, save the issue, show only that project, or hide it. Hidden projects and saved issues stay on your device.
-- **[Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
+- **[Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. If that account already has merged PRs in other people's projects, the page starts with open issues in those projects, then bigger ones in its languages (Next step). Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
 
 The URL keeps your filters, so you can bookmark or share a search. Press `?` on the site for the keyboard shortcuts.
 
@@ -103,11 +103,15 @@ The [data pipeline](scripts/radar.py) is a single Python script with no dependen
    - one star range per run (200 to 499, then 500 to 1,999, then 2,000 to 9,999, then 10,000 and up), most recently updated first, so projects outside the top of each language get a turn
 2. **Remembers what it found.** A project with listable issues (beginner or help wanted) stays on the list for 14 days while it keeps pushing commits, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits, and keeps 30% of that for new projects and re-checks, which take turns so none waits long.
 3. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
-4. **Drops issues that are not available:** assigned, locked, linked to an open or merged pull request, or not updated in 180 days.
+4. **Drops issues that are not available:** assigned, locked, opened by a bot, linked to an open or merged pull request, claimed in a comment in the last 21 days, or not updated in 180 days. It also leaves out issues that aren't tasks you can pick up:
+   - issues labeled in progress, blocked, on hold, waiting for feedback or a decision, won't fix, invalid or duplicate
+   - trackers and epics
+   - issues titled `[Question]`, `[Help]`, `[Support]` or `[Discussion]`, or labeled as support requests, unless they also have a bug, feature, docs or other work label
+   - issues from projects that describe themselves as legacy or deprecated
 5. **Scans contribution files** (`CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, pull request templates) for AI policies, CLA and DCO requirements, weekly.
 6. **Renders** the Markdown pages in [`issues/`](issues/README.md) and the JSON behind the website.
 
-All thresholds and label lists live in [`scripts/config.toml`](scripts/config.toml). The badges are detected automatically and can be wrong, so always read the project's own contributing guide. If you spot a mistake, [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose).
+Thresholds, the newcomer labels and excluded projects live in [`scripts/config.toml`](scripts/config.toml). The claim phrases and the not-a-task rules are in [`scripts/radar.py`](scripts/radar.py). The badges are detected automatically and can be wrong, so always read the project's own contributing guide. If you spot a mistake, [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose).
 
 ### How the welcomeness score works
 

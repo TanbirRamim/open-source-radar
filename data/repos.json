@@ -1,5 +1,5 @@
 {
-  "discovered_at": "2026-12-25T13:11:42+00:00",
+  "discovered_at": "2026-12-25T18:17:17+00:00",
   "fetched": {
     "0xAX/linux-insides": "0xAX/linux-insides",
     "0xShug0/audio.cpp": "0xShug0/audio.cpp",
@@ -78,7 +78,6 @@
     "Fabric-Project/Fabric": "Fabric-Project/Fabric",
     "FailproofAI/failproofai": "FailproofAI/failproofai",
     "FalkorDB/FalkorDB": "FalkorDB/FalkorDB",
-    "Farama-Foundation/Gymnasium": "Farama-Foundation/Gymnasium",
     "Fate-Grand-Automata/FGA": "Fate-Grand-Automata/FGA",
     "FerretDB/FerretDB": "FerretDB/FerretDB",
     "FilipePS/Traduzir-paginas-web": "FilipePS/Traduzir-paginas-web",
@@ -140,7 +139,6 @@
     "JuliaSymbolics/Symbolics.jl": "JuliaSymbolics/Symbolics.jl",
     "KDAB/hotspot": "KDAB/hotspot",
     "Kareadita/Kavita": "Kareadita/Kavita",
-    "Kludex/uvicorn": "Kludex/uvicorn",
     "Kotlin/kotlinx-io": "Kotlin/kotlinx-io",
     "Kovah/LinkAce": "Kovah/LinkAce",
     "LLPhant/LLPhant": "LLPhant/LLPhant",
@@ -150,6 +148,7 @@
     "LandSandBoat/server": "LandSandBoat/server",
     "LawnchairLauncher/lawnicons": "LawnchairLauncher/lawnicons",
     "Leantime/leantime": "Leantime/leantime",
+    "LearningCircuit/local-deep-research": "LearningCircuit/local-deep-research",
     "Lee-xeo/Claude-Cage": "Lee-xeo/Claude-Cage",
     "LibreHardwareMonitor/LibreHardwareMonitor": "LibreHardwareMonitor/LibreHardwareMonitor",
     "LibrePDF/OpenPDF": "LibrePDF/OpenPDF",
@@ -167,7 +166,7 @@
     "ManageIQ/manageiq": "ManageIQ/manageiq",
     "MarSeventh/CloudFlare-ImgBed": "MarSeventh/CloudFlare-ImgBed",
     "MarlinFirmware/Marlin": "MarlinFirmware/Marlin",
-    "MemTensor/MemOS": "MemTensor/MemOS",
+    "MetaMask/metamask-extension": "MetaMask/metamask-extension",
     "MiczFlor/RPi-Jukebox-RFID": "MiczFlor/RPi-Jukebox-RFID",
     "MonoGame/MonoGame": "MonoGame/MonoGame",
     "MudBlazor/MudBlazor": "MudBlazor/MudBlazor",
@@ -186,9 +185,7 @@
     "OWASP/wrongsecrets": "OWASP/wrongsecrets",
     "OpenAPITools/openapi-generator": "OpenAPITools/openapi-generator",
     "OpenByteInc/QuantDinger": "OpenByteInc/QuantDinger",
-    "OpenCTI-Platform/opencti": "OpenCTI-Platform/opencti",
     "OpenHands/OpenHands": "OpenHands/OpenHands",
-    "OpenMined/PySyft": "OpenMined/PySyft",
     "OpenNeptune3D/OpenNept4une": "OpenNeptune3D/OpenNept4une",
     "OpenRCT2/OpenRCT2": "OpenRCT2/OpenRCT2",
     "OpenRefine/OpenRefine": "OpenRefine/OpenRefine",
@@ -213,6 +210,7 @@
     "PyO3/maturin": "PyO3/maturin",
     "QuantEcon/QuantEcon.jl": "QuantEcon/QuantEcon.jl",
     "RIP-Comm/sossoldi": "RIP-Comm/sossoldi",
+    "RaspberryPiFoundation/blockly": "RaspberryPiFoundation/blockly",
     "ReactiveX/rxjs": "ReactiveX/rxjs",
     "Redot-Engine/redot-engine": "Redot-Engine/redot-engine",
     "RetroMusicPlayer/RetroMusicPlayer": "RetroMusicPlayer/RetroMusicPlayer",
@@ -263,19 +261,16 @@
     "Tyrrrz/YoutubeDownloader": "Tyrrrz/YoutubeDownloader",
     "Tyrrrz/YoutubeExplode": "Tyrrrz/YoutubeExplode",
     "UnblockNeteaseMusic/server": "UnblockNeteaseMusic/server",
-    "Valen-Team/open-skydive": "Valen-Team/open-skydive",
     "Visual-Regression-Tracker/Visual-Regression-Tracker": "Visual-Regression-Tracker/Visual-Regression-Tracker",
     "WasmEdge/WasmEdge": "WasmEdge/WasmEdge",
     "WaterLily-jl/WaterLily.jl": "WaterLily-jl/WaterLily.jl",
     "WebGoat/WebGoat": "WebGoat/WebGoat",
     "Winetricks/winetricks": "Winetricks/winetricks",
     "WiseLibs/better-sqlite3": "WiseLibs/better-sqlite3",
-    "WordPress/gutenberg": "WordPress/gutenberg",
     "WordPress/two-factor": "WordPress/two-factor",
     "XRPLF/xrpld": "XRPLF/xrpld",
     "ZacSweers/metro": "ZacSweers/metro",
     "Zaneham/Booth": "Zaneham/Booth",
-    "Zettlr/Zettlr": "Zettlr/Zettlr",
     "Zverik/every_door": "Zverik/every_door",
     "activeagents/activeagent": "activeagents/activeagent",
     "activescott/lessmsi": "activescott/lessmsi",
@@ -307,6 +302,7 @@
     "altic-dev/FluidVoice": "altic-dev/FluidVoice",
     "amoghmunikote/cmpunlocker": "amoghmunikote/cmpunlocker",
     "andreknieriem/open-headunit": "andreknieriem/open-headunit",
+    "anggrayudi/SimpleStorage": "anggrayudi/SimpleStorage",
     "angryip/ipscan": "angryip/ipscan",
     "angular/components": "angular/components",
     "ankidroid/Anki-Android": "ankidroid/Anki-Android",
@@ -314,7 +310,6 @@
     "ansible/awx": "ansible/awx",
     "ant-design/ant-design": "ant-design/ant-design",
     "antonbabenko/pre-commit-terraform": "antonbabenko/pre-commit-terraform",
-    "antvis/G6": "antvis/G6",
     "apache/airflow": "apache/airflow",
     "apache/apisix": "apache/apisix",
     "apache/beam": "apache/beam",
@@ -340,6 +335,7 @@
     "apache/seatunnel": "apache/seatunnel",
     "apalache-mc/apalache": "apalache-mc/apalache",
     "api-platform/core": "api-platform/core",
+    "apitable/apitable": "apitable/apitable",
     "apolloconfig/apollo": "apolloconfig/apollo",
     "apple/swift-configuration": "apple/swift-configuration",
     "apple/swift-nio": "apple/swift-nio",
@@ -358,19 +354,16 @@
     "astral-sh/ty": "astral-sh/ty",
     "astral-sh/uv": "astral-sh/uv",
     "astrid-runtime/astrid": "astrid-runtime/astrid",
-    "atlassian/pragmatic-drag-and-drop": "atlassian/pragmatic-drag-and-drop",
+    "athul/archie": "athul/archie",
     "audacity/audacity": "audacity/audacity",
     "autofac/Autofac": "autofac/Autofac",
     "autonomousapps/dependency-analysis-gradle-plugin": "autonomousapps/dependency-analysis-gradle-plugin",
     "avo-hq/avo": "avo-hq/avo",
-    "awslabs/mcp": "awslabs/mcp",
-    "axolotl-ai-cloud/axolotl": "axolotl-ai-cloud/axolotl",
     "azahar-emu/azahar": "azahar-emu/azahar",
     "azerothcore/azerothcore-wotlk": "azerothcore/azerothcore-wotlk",
     "azooKey/azooKey-Desktop": "azooKey/azooKey-Desktop",
     "babel/babel": "babel/babel",
     "backstage/backstage": "backstage/backstage",
-    "baptisteArno/typebot.io": "baptisteArno/typebot.io",
     "bazelbuild/bazel": "bazelbuild/bazel",
     "bblanchon/pdfium-binaries": "bblanchon/pdfium-binaries",
     "beautifier/js-beautify": "beautifier/js-beautify",
@@ -383,7 +376,6 @@
     "bisq-network/bisq": "bisq-network/bisq",
     "bitnami/sealed-secrets": "bitnami/sealed-secrets",
     "bloomberg/memray": "bloomberg/memray",
-    "bluewave-labs/Checkmate": "bluewave-labs/Checkmate",
     "bolshakov/stoplight": "bolshakov/stoplight",
     "bonfire-networks/bonfire-app": "bonfire-networks/bonfire-app",
     "borgbackup/borg": "borgbackup/borg",
@@ -396,7 +388,6 @@
     "bytedeco/javacpp-presets": "bytedeco/javacpp-presets",
     "bytedeco/javacv": "bytedeco/javacv",
     "cadence-workflow/cadence": "cadence-workflow/cadence",
-    "callstack/linaria": "callstack/linaria",
     "camunda/camunda": "camunda/camunda",
     "canonical/multipass": "canonical/multipass",
     "carbon-language/carbon-lang": "carbon-language/carbon-lang",
@@ -425,7 +416,6 @@
     "conorbronsdon/avoid-ai-writing": "conorbronsdon/avoid-ai-writing",
     "consuldemocracy/consuldemocracy": "consuldemocracy/consuldemocracy",
     "containers/bubblewrap": "containers/bubblewrap",
-    "convex/convex-backend": "convex/convex-backend",
     "corsairdev/corsair": "corsairdev/corsair",
     "corvus-gateway/corvus": "corvus-gateway/corvus",
     "cosZone/MoePeek": "cosZone/MoePeek",
@@ -434,7 +424,6 @@
     "crowdsecurity/crowdsec": "crowdsecurity/crowdsec",
     "cruise-control-for-kafka/cruise-control": "cruise-control-for-kafka/cruise-control",
     "cube-js/cube": "cube-js/cube",
-    "cupy/cupy": "cupy/cupy",
     "cvat-ai/cvat": "cvat-ai/cvat",
     "d2lang/d2": "d2lang/d2",
     "damontecres/Wholphin": "damontecres/Wholphin",
@@ -444,7 +433,6 @@
     "darkprinx/break-the-ice-with-python": "darkprinx/break-the-ice-with-python",
     "darkreader/darkreader": "darkreader/darkreader",
     "data-engineering-community/data-engineering-wiki": "data-engineering-community/data-engineering-wiki",
-    "data-privacy-stack/presidio": "data-privacy-stack/presidio",
     "datalevin/datalevin": "datalevin/datalevin",
     "dbeaver/dbeaver": "dbeaver/dbeaver",
     "dcloudio/uni-app": "dcloudio/uni-app",
@@ -462,7 +450,6 @@
     "directus/directus": "directus/directus",
     "dmlc/xgboost": "dmlc/xgboost",
     "dnGrep/dnGrep": "dnGrep/dnGrep",
-    "doccano/doccano": "doccano/doccano",
     "dokan-dev/dokany": "dokan-dev/dokany",
     "domcyrus/rustnet": "domcyrus/rustnet",
     "doocs/md": "doocs/md",
@@ -483,7 +470,6 @@
     "dotnet/yarp": "dotnet/yarp",
     "doyensec/inql": "doyensec/inql",
     "dragonflydb/dragonfly": "dragonflydb/dragonfly",
-    "dreamhunter2333/cloudflare_temp_email": "dreamhunter2333/cloudflare_temp_email",
     "drwl/annotaterb": "drwl/annotaterb",
     "dry-rb/dry-validation": "dry-rb/dry-validation",
     "dtinit/data-transfer-project": "dtinit/data-transfer-project",
@@ -502,7 +488,6 @@
     "element-hq/element-web": "element-hq/element-web",
     "elementary/os": "elementary/os",
     "elementary/website": "elementary/website",
-    "elie222/inbox-zero": "elie222/inbox-zero",
     "elishacloud/dxwrapper": "elishacloud/dxwrapper",
     "elk-zone/elk": "elk-zone/elk",
     "elmohq/elmo": "elmohq/elmo",
@@ -519,7 +504,6 @@
     "espanso/espanso": "espanso/espanso",
     "etchdroid/etchdroid": "etchdroid/etchdroid",
     "ethereum/go-ethereum": "ethereum/go-ethereum",
-    "eugenioenko/ttt": "eugenioenko/ttt",
     "eunomia-bpf/bpf-developer-tutorial": "eunomia-bpf/bpf-developer-tutorial",
     "evanca/flutter-ai-rules": "evanca/flutter-ai-rules",
     "excalidraw/excalidraw": "excalidraw/excalidraw",
@@ -527,7 +511,6 @@
     "expressjs/session": "expressjs/session",
     "f3d-app/f3d": "f3d-app/f3d",
     "fabricjs/fabric.js": "fabricjs/fabric.js",
-    "facebookresearch/xformers": "facebookresearch/xformers",
     "faker-js/faker": "faker-js/faker",
     "fcitx5-android/fcitx5-android": "fcitx5-android/fcitx5-android",
     "feimacode/open-design-agent-kit": "feimacode/open-design-agent-kit",
@@ -538,12 +521,10 @@
     "fingerprintjs/fingerprintjs": "fingerprintjs/fingerprintjs",
     "firebase/firebase-ios-sdk": "firebase/firebase-ios-sdk",
     "firecracker-microvm/firecracker": "firecracker-microvm/firecracker",
-    "fivetran/great_expectations": "fivetran/great_expectations",
     "flame-engine/flame": "flame-engine/flame",
     "flow-mn/flow": "flow-mn/flow",
     "flutter/devtools": "flutter/devtools",
     "foqos-community/foqos": "foqos-community/foqos",
-    "fork-commit-merge/fork-commit-merge": "fork-commit-merge/fork-commit-merge",
     "fossasia/badgemagic-app": "fossasia/badgemagic-app",
     "fossasia/visdom": "fossasia/visdom",
     "fossology/fossology": "fossology/fossology",
@@ -558,12 +539,10 @@
     "fujiapple852/trippy": "fujiapple852/trippy",
     "fyne-io/fyne": "fyne-io/fyne",
     "fzlzjerry/wechat-antirecall": "fzlzjerry/wechat-antirecall",
-    "g1879/DrissionPage": "g1879/DrissionPage",
     "gatling/gatling": "gatling/gatling",
     "gatsbyjs/gatsby": "gatsbyjs/gatsby",
     "gchq/CyberChef": "gchq/CyberChef",
     "gemrb/gemrb": "gemrb/gemrb",
-    "getagentseal/codeburn": "getagentseal/codeburn",
     "getkyo/kyo": "getkyo/kyo",
     "getodk/collect": "getodk/collect",
     "getsentry/sentry-java": "getsentry/sentry-java",
@@ -578,7 +557,6 @@
     "github-linguist/linguist": "github-linguist/linguist",
     "gleam-lang/gleam": "gleam-lang/gleam",
     "gleam-lang/stdlib": "gleam-lang/stdlib",
-    "glideapps/quicktype": "glideapps/quicktype",
     "glpi-project/glpi": "glpi-project/glpi",
     "gnuradio/gnuradio": "gnuradio/gnuradio",
     "goharbor/harbor": "goharbor/harbor",
@@ -593,13 +571,13 @@
     "grafana/grafana": "grafana/grafana",
     "grafana/k6": "grafana/k6",
     "graphhopper/graphhopper": "graphhopper/graphhopper",
+    "graphistry/pygraphistry": "graphistry/pygraphistry",
     "graphql/graphiql": "graphql/graphiql",
     "gren-lang/compiler": "gren-lang/compiler",
     "greta-dev/greta": "greta-dev/greta",
     "greywolf1499/opds_plus.koplugin": "greywolf1499/opds_plus.koplugin",
     "gridcoin-community/Gridcoin-Research": "gridcoin-community/Gridcoin-Research",
     "grimmory-tools/grimmory": "grimmory-tools/grimmory",
-    "gristlabs/grist-core": "gristlabs/grist-core",
     "gsantner/markor": "gsantner/markor",
     "gvisor/gvisor": "gvisor/gvisor",
     "hadolint/hadolint": "hadolint/hadolint",
@@ -635,7 +613,6 @@
     "iamgio/quarkdown": "iamgio/quarkdown",
     "ianyh/Amethyst": "ianyh/Amethyst",
     "iced-rs/iced": "iced-rs/iced",
-    "icloud-photos-downloader/icloud_photos_downloader": "icloud-photos-downloader/icloud_photos_downloader",
     "idawnlight/ShichiZip": "idawnlight/ShichiZip",
     "iina/iina": "iina/iina",
     "iliyami/MacSai": "iliyami/MacSai",
@@ -644,7 +621,6 @@
     "immich-app/immich": "immich-app/immich",
     "immichFrame/ImmichFrame": "immichFrame/ImmichFrame",
     "import-js/eslint-plugin-import": "import-js/eslint-plugin-import",
-    "inclusionAI/Ming": "inclusionAI/Ming",
     "infection/infection": "infection/infection",
     "influxdata/influxdb": "influxdata/influxdb",
     "influxdata/telegraf": "influxdata/telegraf",
@@ -668,7 +644,6 @@
     "jetify-com/devbox": "jetify-com/devbox",
     "jetty/jetty.project": "jetty/jetty.project",
     "jingyaogong/minimind": "jingyaogong/minimind",
-    "joernio/joern": "joernio/joern",
     "jonathanpeppers/dotnes": "jonathanpeppers/dotnes",
     "joncampbell123/dosbox-x": "joncampbell123/dosbox-x",
     "josdejong/jsoneditor": "josdejong/jsoneditor",
@@ -688,9 +663,6 @@
     "karansinghgit/speaktype": "karansinghgit/speaktype",
     "kedacore/keda": "kedacore/keda",
     "keepandroidopen/keepandroidopen.github.io": "keepandroidopen/keepandroidopen.github.io",
-    "keephq/keep": "keephq/keep",
-    "kepano/defuddle": "kepano/defuddle",
-    "keplergl/kepler.gl": "keplergl/kepler.gl",
     "keploy/keploy": "keploy/keploy",
     "kestra-io/kestra": "kestra-io/kestra",
     "keycloak/keycloak": "keycloak/keycloak",
@@ -702,7 +674,6 @@
     "kododake/AABrowser": "kododake/AABrowser",
     "koharu-rs/koharu": "koharu-rs/koharu",
     "kopia/kopia": "kopia/kopia",
-    "kornia/kornia": "kornia/kornia",
     "ktorio/ktor": "ktorio/ktor",
     "kubernetes-sigs/kind": "kubernetes-sigs/kind",
     "kubernetes/kubernetes": "kubernetes/kubernetes",
@@ -733,7 +704,6 @@
     "linagora/tmail-flutter": "linagora/tmail-flutter",
     "lineageos4microg/docker-lineage-cicd": "lineageos4microg/docker-lineage-cicd",
     "linearmouse/linearmouse": "linearmouse/linearmouse",
-    "lingdojo/kana-dojo": "lingdojo/kana-dojo",
     "linkerd/linkerd2": "linkerd/linkerd2",
     "liquibase/liquibase": "liquibase/liquibase",
     "lively-community/lively": "lively-community/lively",
@@ -758,17 +728,15 @@
     "mainsail-crew/mainsail": "mainsail-crew/mainsail",
     "manaflow-ai/cmux": "manaflow-ai/cmux",
     "manyfold3d/manyfold": "manyfold3d/manyfold",
-    "mapbox/mapbox-gl-js": "mapbox/mapbox-gl-js",
     "maplibre/maplibre-gl-js": "maplibre/maplibre-gl-js",
     "marimo-team/marimo": "marimo-team/marimo",
-    "markmap/markmap": "markmap/markmap",
     "matomo-org/matomo": "matomo-org/matomo",
     "mattermost/mattermost": "mattermost/mattermost",
     "mautic/mautic": "mautic/mautic",
     "mc1arke/sonarqube-community-branch-plugin": "mc1arke/sonarqube-community-branch-plugin",
     "medusajs/medusa": "medusajs/medusa",
     "meilisearch/meilisearch": "meilisearch/meilisearch",
-    "mengxi-ream/read-frog": "mengxi-ream/read-frog",
+    "melgarafael/DeskcommCRM": "melgarafael/DeskcommCRM",
     "mergesort/Boutique": "mergesort/Boutique",
     "meshery/meshery": "meshery/meshery",
     "meta/flow": "meta/flow",
@@ -868,7 +836,6 @@
     "ocsigen/js_of_ocaml": "ocsigen/js_of_ocaml",
     "offa/android-foss": "offa/android-foss",
     "ohmybash/oh-my-bash": "ohmybash/oh-my-bash",
-    "omnigent-ai/omnigent": "omnigent-ai/omnigent",
     "onnx/onnx": "onnx/onnx",
     "open-ani/animeko": "open-ani/animeko",
     "open-meteo/open-meteo": "open-meteo/open-meteo",
@@ -920,7 +887,6 @@
     "portabilis/i-educar": "portabilis/i-educar",
     "pow-auth/assent": "pow-auth/assent",
     "pqrs-org/Karabiner-Elements": "pqrs-org/Karabiner-Elements",
-    "practical-tutorials/project-based-learning": "practical-tutorials/project-based-learning",
     "prefix-dev/pixi": "prefix-dev/pixi",
     "premake/premake-core": "premake/premake-core",
     "prettier/prettier": "prettier/prettier",
@@ -949,7 +915,6 @@
     "quickwit-oss/quickwit": "quickwit-oss/quickwit",
     "quickwit-oss/tantivy": "quickwit-oss/tantivy",
     "quoid/userscripts": "quoid/userscripts",
-    "rany2/edge-tts": "rany2/edge-tts",
     "ravachol/kew": "ravachol/kew",
     "rawnaldclark/Stash": "rawnaldclark/Stash",
     "ray-project/ray": "ray-project/ray",
@@ -961,7 +926,6 @@
     "recharts/recharts": "recharts/recharts",
     "recloudstream/cloudstream": "recloudstream/cloudstream",
     "red-data-tools/pycall.rb": "red-data-tools/pycall.rb",
-    "reduxjs/redux-toolkit": "reduxjs/redux-toolkit",
     "renovatebot/renovate": "renovatebot/renovate",
     "replicate/cog": "replicate/cog",
     "resilience4j/resilience4j": "resilience4j/resilience4j",
@@ -985,6 +949,7 @@
     "rullerzhou-afk/clawd-on-desk": "rullerzhou-afk/clawd-on-desk",
     "run-llama/llama_index": "run-llama/llama_index",
     "runatlantis/atlantis": "runatlantis/atlantis",
+    "rust-lang/futures-rs": "rust-lang/futures-rs",
     "rust-lang/rust-analyzer": "rust-lang/rust-analyzer",
     "rust-lang/rust-clippy": "rust-lang/rust-clippy",
     "rust-lang/rustup": "rust-lang/rustup",
@@ -1000,8 +965,6 @@
     "scalameta/scalafmt": "scalameta/scalafmt",
     "scikit-learn/scikit-learn": "scikit-learn/scikit-learn",
     "scrapy/scrapy": "scrapy/scrapy",
-    "secdev/scapy": "secdev/scapy",
-    "seerr-team/seerr": "seerr-team/seerr",
     "semantica-agi/semantica": "semantica-agi/semantica",
     "sepinf-inc/IPED": "sepinf-inc/IPED",
     "serverless/serverless": "serverless/serverless",
@@ -1011,12 +974,12 @@
     "shareAI-lab/learn-claude-code": "shareAI-lab/learn-claude-code",
     "sharkdp/bat": "sharkdp/bat",
     "shirai91/nx2android": "shirai91/nx2android",
+    "shuxiachai/academic-commercialization-agent": "shuxiachai/academic-commercialization-agent",
     "sidebandstudio/EternalMonitor": "sidebandstudio/EternalMonitor",
     "signalwire/freeswitch": "signalwire/freeswitch",
     "simdjson/simdjson": "simdjson/simdjson",
     "simonw/datasette": "simonw/datasette",
     "sktime/sktime": "sktime/sktime",
-    "skypilot-org/skypilot": "skypilot-org/skypilot",
     "slint-ui/slint": "slint-ui/slint",
     "smol-machines/smolvm": "smol-machines/smolvm",
     "sno-ai/agent-skills": "sno-ai/agent-skills",
@@ -1024,7 +987,6 @@
     "spdk/spdk": "spdk/spdk",
     "spring-projects/spring-ai": "spring-projects/spring-ai",
     "sqlalchemy/sqlalchemy": "sqlalchemy/sqlalchemy",
-    "sqlfluff/sqlfluff": "sqlfluff/sqlfluff",
     "square/workflow-kotlin": "square/workflow-kotlin",
     "stanfordmlgroup/ngboost": "stanfordmlgroup/ngboost",
     "stark81/VutronMusic": "stark81/VutronMusic",
@@ -1035,6 +997,7 @@
     "streetcomplete/StreetComplete": "streetcomplete/StreetComplete",
     "stride3d/stride": "stride3d/stride",
     "stryker-mutator/stryker-net": "stryker-mutator/stryker-net",
+    "stumpy-dev/stumpy": "stumpy-dev/stumpy",
     "subat0mik/Misconfiguration-Manager": "subat0mik/Misconfiguration-Manager",
     "subframe7536/maple-font": "subframe7536/maple-font",
     "sublimehq/Packages": "sublimehq/Packages",
@@ -1057,7 +1020,6 @@
     "tadija/AEXML": "tadija/AEXML",
     "tailscale/tailscale": "tailscale/tailscale",
     "tangency-labs/solidcraft": "tangency-labs/solidcraft",
-    "taojy123/KeymouseGo": "taojy123/KeymouseGo",
     "taosdata/TDengine": "taosdata/TDengine",
     "tarantool/tarantool": "tarantool/tarantool",
     "tchiotludo/akhq": "tchiotludo/akhq",
@@ -1079,6 +1041,7 @@
     "tlaplus/tlaplus": "tlaplus/tlaplus",
     "tldraw/tldraw": "tldraw/tldraw",
     "tobychui/zoraxy": "tobychui/zoraxy",
+    "tofuutils/tenv": "tofuutils/tenv",
     "tpetry/laravel-postgresql-enhanced": "tpetry/laravel-postgresql-enhanced",
     "tracel-ai/burn": "tracel-ai/burn",
     "tradingview/lightweight-charts": "tradingview/lightweight-charts",
@@ -1100,7 +1063,6 @@
     "uklans/cache-domains": "uklans/cache-domains",
     "umijs/qiankun": "umijs/qiankun",
     "ungoogled-software/ungoogled-chromium": "ungoogled-software/ungoogled-chromium",
-    "unitycatalog/unitycatalog": "unitycatalog/unitycatalog",
     "unocss/unocss": "unocss/unocss",
     "unoplatform/uno": "unoplatform/uno",
     "upstash/context7": "upstash/context7",
@@ -1110,7 +1072,6 @@
     "uyuni-project/uyuni": "uyuni-project/uyuni",
     "valeriansaliou/sonic": "valeriansaliou/sonic",
     "valyala/fasthttp": "valyala/fasthttp",
-    "vanilla-extract-css/vanilla-extract": "vanilla-extract-css/vanilla-extract",
     "varabyte/kobweb": "varabyte/kobweb",
     "vectordotdev/vector": "vectordotdev/vector",
     "velero-io/velero": "velero-io/velero",
@@ -1144,7 +1105,6 @@
     "wordpress-mobile/WordPress-Android": "wordpress-mobile/WordPress-Android",
     "wordpress-mobile/WordPress-iOS": "wordpress-mobile/WordPress-iOS",
     "wp-graphql/wp-graphql": "wp-graphql/wp-graphql",
-    "wxt-dev/wxt": "wxt-dev/wxt",
     "x64dbg/x64dbg": "x64dbg/x64dbg",
     "xanderfrangos/twinkle-tray": "xanderfrangos/twinkle-tray",
     "xemu-project/xemu": "xemu-project/xemu",
@@ -1158,7 +1118,6 @@
     "yairm210/Unciv": "yairm210/Unciv",
     "yangshun/front-end-interview-handbook": "yangshun/front-end-interview-handbook",
     "yetanotherbrowser/yab": "yetanotherbrowser/yab",
-    "yihong0618/bilingual_book_maker": "yihong0618/bilingual_book_maker",
     "yiisoft/yii2-queue": "yiisoft/yii2-queue",
     "you-apps/ClockYou": "you-apps/ClockYou",
     "you-apps/ConnectYou": "you-apps/ConnectYou",
@@ -1186,7 +1145,7 @@
     },
     "0xShug0/audio.cpp": {
       "language": "C++",
-      "stars": 5140
+      "stars": 5145
     },
     "10up/distributor": {
       "language": "PHP",
@@ -1194,7 +1153,7 @@
     },
     "89luca89/distrobox": {
       "language": "Go",
-      "stars": 13239
+      "stars": 13260
     },
     "9001/copyparty": {
       "language": "Python",
@@ -1206,7 +1165,7 @@
     },
     "AAswordman/Operit": {
       "language": "Kotlin",
-      "stars": 10421
+      "stars": 10428
     },
     "AFLplusplus/AFLplusplus": {
       "language": "C",
@@ -1218,7 +1177,7 @@
     },
     "ARahim3/DigUp": {
       "language": "Swift",
-      "stars": 7173
+      "stars": 7176
     },
     "Abdenasser/neohtop": {
       "language": "Svelte",
@@ -1230,7 +1189,7 @@
     },
     "AdguardTeam/AdGuardHome": {
       "language": "Go",
-      "stars": 39542
+      "stars": 39550
     },
     "AdnanHodzic/displaylink-debian": {
       "language": "Shell",
@@ -1238,7 +1197,7 @@
     },
     "AeneasVerif/aeneas": {
       "language": "OCaml",
-      "stars": 1586
+      "stars": 1590
     },
     "AlaSQL/alasql": {
       "language": "JavaScript",
@@ -1250,15 +1209,15 @@
     },
     "Aliothmoon/MAA-Meow": {
       "language": "Kotlin",
-      "stars": 2069
+      "stars": 2070
     },
     "AppFlowy-IO/AppFlowy": {
       "language": "Dart",
-      "stars": 80891
+      "stars": 80900
     },
     "ArchiveBox/ArchiveBox": {
       "language": "Python",
-      "stars": 29258
+      "stars": 29260
     },
     "ArduPilot/ardupilot": {
       "language": "C++",
@@ -1266,7 +1225,7 @@
     },
     "Arindam200/awesome-ai-apps": {
       "language": "Python",
-      "stars": 17339
+      "stars": 17338
     },
     "Arize-ai/phoenix": {
       "language": "Python",
@@ -1275,15 +1234,15 @@
     },
     "AtsushiSakai/PythonRobotics": {
       "language": "Python",
-      "stars": 31190
+      "stars": 31193
     },
     "AutoDarkMode/Windows-Auto-Night-Mode": {
       "language": "C#",
-      "stars": 9967
+      "stars": 9968
     },
     "Automattic/harper": {
       "language": "Rust",
-      "stars": 18613
+      "stars": 18617
     },
     "Automattic/node-canvas": {
       "language": "JavaScript",
@@ -1304,7 +1263,7 @@
     },
     "BasedHardware/omi": {
       "language": "Python",
-      "stars": 14247
+      "stars": 14248
     },
     "Betterbird/thunderbird-patches": {
       "language": "Shell",
@@ -1320,7 +1279,7 @@
     },
     "BrianLima/UWPHook": {
       "language": "C#",
-      "stars": 2053
+      "stars": 2054
     },
     "BrighterCommand/Brighter": {
       "language": "C#",
@@ -1332,11 +1291,11 @@
     },
     "Budibase/budibase": {
       "language": "TypeScript",
-      "stars": 28491
+      "stars": 28493
     },
     "Canner/WrenAI": {
       "language": "Python",
-      "stars": 18632
+      "stars": 18637
     },
     "Canop/broot": {
       "language": "Rust",
@@ -1349,7 +1308,7 @@
     },
     "CesiumGS/cesium": {
       "language": "JavaScript",
-      "stars": 16125
+      "stars": 16126
     },
     "ChangemakerStudios/Papercut-SMTP": {
       "language": "C#",
@@ -1357,11 +1316,11 @@
     },
     "CherryHQ/cherry-studio": {
       "language": "TypeScript",
-      "stars": 54802
+      "stars": 54811
     },
     "ChurchCRM/CRM": {
       "language": "PHP",
-      "stars": 1029
+      "stars": 1030
     },
     "CleverRaven/Cataclysm-DDA": {
       "language": "C++",
@@ -1373,32 +1332,32 @@
     },
     "ClickHouse/ClickHouse": {
       "language": "C++",
-      "stars": 51768
+      "stars": 51769
     },
     "Col-E/Recaf": {
       "language": "Java",
-      "stars": 7524
+      "stars": 7526
     },
     "CollaboraOnline/online": {
       "language": "Shell",
-      "stars": 3423
+      "stars": 3424
     },
     "CorsixTH/CorsixTH": {
       "language": "Lua",
-      "stars": 4789
+      "stars": 4788
     },
     "DIGI-UW/OpenELIS-Global-2": {
       "language": "Java",
       "source": "new-issue",
-      "stars": 322
+      "stars": 324
     },
     "DLR-RM/stable-baselines3": {
       "language": "Python",
-      "stars": 14157
+      "stars": 14158
     },
     "DUpdateSystem/UpgradeAll": {
       "language": "Kotlin",
-      "stars": 1372
+      "stars": 1373
     },
     "Dash-Industry-Forum/dash.js": {
       "language": "JavaScript",
@@ -1424,11 +1383,11 @@
     "Dpro-at/Girru": {
       "language": "TypeScript",
       "source": "new-issue",
-      "stars": 3067
+      "stars": 3073
     },
     "DresdenGman/EPSILON-trading-simulator": {
       "language": "TypeScript",
-      "source": "new-issue",
+      "source": "kept",
       "stars": 295
     },
     "DynamoRIO/dynamorio": {
@@ -1437,11 +1396,11 @@
     },
     "EasyTier/EasyTier": {
       "language": "Rust",
-      "stars": 15958
+      "stars": 15967
     },
     "Ebullioscopic/Atoll": {
       "language": "Swift",
-      "stars": 5540
+      "stars": 5539
     },
     "EleutherAI/lm-evaluation-harness": {
       "language": "Python",
@@ -1453,7 +1412,7 @@
     },
     "EpicGames/lore": {
       "language": "Rust",
-      "stars": 9549
+      "stars": 9550
     },
     "ErugoOSS/Erugo": {
       "language": "PHP",
@@ -1466,7 +1425,7 @@
     },
     "Eugeny/tabby": {
       "language": "TypeScript",
-      "stars": 75970
+      "stars": 75972
     },
     "Euro-Office/DocumentServer": {
       "language": "Shell",
@@ -1474,7 +1433,7 @@
     },
     "EverMind-AI/EverOS": {
       "language": "Python",
-      "stars": 14184
+      "stars": 14195
     },
     "ExcelDataReader/ExcelDataReader": {
       "language": "C#",
@@ -1491,20 +1450,15 @@
     "FailproofAI/failproofai": {
       "language": "TypeScript",
       "source": "band",
-      "stars": 10567
+      "stars": 10563
     },
     "FalkorDB/FalkorDB": {
       "language": "Rust",
-      "stars": 10588
-    },
-    "Farama-Foundation/Gymnasium": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12950
+      "stars": 10591
     },
     "Fate-Grand-Automata/FGA": {
       "language": "Kotlin",
-      "stars": 2532
+      "stars": 2534
     },
     "FerretDB/FerretDB": {
       "language": "Go",
@@ -1529,7 +1483,7 @@
     },
     "FluidSynth/fluidsynth": {
       "language": "C",
-      "stars": 2600
+      "stars": 2601
     },
     "FluxML/Flux.jl": {
       "language": "Julia",
@@ -1554,19 +1508,19 @@
     },
     "Free-TV/IPTV": {
       "language": "Python",
-      "stars": 22840
+      "stars": 22845
     },
     "FreeCAD/FreeCAD": {
       "language": "C++",
-      "stars": 36925
+      "stars": 36942
     },
     "FreeTubeApp/FreeTube": {
       "language": "Vue",
-      "stars": 22794
+      "stars": 22795
     },
     "FreshRSS/FreshRSS": {
       "language": "PHP",
-      "stars": 16862
+      "stars": 16867
     },
     "FriesI23/mhabit": {
       "language": "Dart",
@@ -1590,7 +1544,7 @@
     },
     "Gathin23/cleanyourtv": {
       "language": "Python",
-      "stars": 66571
+      "stars": 66618
     },
     "GeyserMC/Geyser": {
       "language": "Java",
@@ -1598,15 +1552,15 @@
     },
     "GoogleChrome/lighthouse": {
       "language": "JavaScript",
-      "stars": 31434
+      "stars": 31437
     },
     "GoogleChromeLabs/squoosh": {
       "language": "TypeScript",
-      "stars": 26328
+      "stars": 26330
     },
     "GothenburgBitFactory/taskwarrior": {
       "language": "C++",
-      "stars": 6218
+      "stars": 6220
     },
     "GraphiteEditor/Graphite": {
       "language": "Rust",
@@ -1622,11 +1576,11 @@
     },
     "GyulyVGC/sniffnet": {
       "language": "Rust",
-      "stars": 44211
+      "stars": 44221
     },
     "HKUDS/nanobot": {
       "language": "Python",
-      "stars": 50994
+      "stars": 50996
     },
     "HTTPArchive/almanac.httparchive.org": {
       "language": "HTML",
@@ -1634,7 +1588,7 @@
     },
     "HarnessMD/munder-difflin": {
       "language": "JavaScript",
-      "stars": 10746
+      "stars": 10750
     },
     "HaschekSolutions/pictshare": {
       "language": "PHP",
@@ -1643,18 +1597,19 @@
     "HaydenXue/puretone": {
       "language": "Vue",
       "source": "new-issue",
-      "stars": 392
+      "stars": 391
     },
     "HeliBorg/HeliBoard": {
       "language": "Kotlin",
-      "stars": 6911
+      "stars": 6915
     },
     "HemantKArya/BloomeeTunes": {
       "language": "Dart",
-      "stars": 2372
+      "stars": 2373
     },
     "HuhDept/WinRust": {
       "language": "Rust",
+      "source": "kept",
       "stars": 14082
     },
     "HydeYYHH/Litube": {
@@ -1667,7 +1622,7 @@
     },
     "ImranR98/Obtainium": {
       "language": "Dart",
-      "stars": 23052
+      "stars": 23068
     },
     "Infinidoge/nix-minecraft": {
       "language": "Nix",
@@ -1675,19 +1630,19 @@
     },
     "Infisical/infisical": {
       "language": "TypeScript",
-      "stars": 34483
+      "stars": 34489
     },
     "InukaAsith/TwinDesk": {
       "language": "JavaScript",
-      "stars": 7813
+      "stars": 7825
     },
     "IvanMurzak/Unity-MCP": {
       "language": "C#",
-      "stars": 4893
+      "stars": 4894
     },
     "Jguer/yay": {
       "language": "Go",
-      "stars": 13876
+      "stars": 13877
     },
     "JuliaDebug/Debugger.jl": {
       "language": "Julia",
@@ -1748,12 +1703,7 @@
     },
     "Kareadita/Kavita": {
       "language": "C#",
-      "stars": 12378
-    },
-    "Kludex/uvicorn": {
-      "language": "Python",
-      "source": "band",
-      "stars": 11232
+      "stars": 12380
     },
     "Kotlin/kotlinx-io": {
       "language": "Kotlin",
@@ -1774,7 +1724,7 @@
     },
     "LMMS/lmms": {
       "language": "C++",
-      "stars": 10880
+      "stars": 10881
     },
     "LambdaHack/LambdaHack": {
       "language": "Haskell",
@@ -1790,19 +1740,24 @@
     },
     "Leantime/leantime": {
       "language": "PHP",
-      "stars": 12259
+      "stars": 12261
+    },
+    "LearningCircuit/local-deep-research": {
+      "language": "Python",
+      "source": "new-issue",
+      "stars": 9892
     },
     "Lee-xeo/Claude-Cage": {
       "language": "Go",
-      "stars": 12625
+      "stars": 12641
     },
     "LibreHardwareMonitor/LibreHardwareMonitor": {
       "language": "C#",
-      "stars": 9733
+      "stars": 9736
     },
     "LibrePDF/OpenPDF": {
       "language": "Java",
-      "stars": 4410
+      "stars": 4411
     },
     "LibreSign/libresign": {
       "language": "PHP",
@@ -1810,11 +1765,11 @@
     },
     "LibreSprite/LibreSprite": {
       "language": "C++",
-      "stars": 9090
+      "stars": 9091
     },
     "LibreTranslate/LibreTranslate": {
       "language": "Python",
-      "stars": 18199
+      "stars": 18202
     },
     "Lightning-AI/pytorch-lightning": {
       "language": "Python",
@@ -1822,15 +1777,15 @@
     },
     "LinwoodDev/Butterfly": {
       "language": "Dart",
-      "stars": 2168
+      "stars": 2171
     },
     "Louis-CFM/coucou": {
       "language": "Swift",
-      "stars": 7749
+      "stars": 7751
     },
     "M2Team/NanaZip": {
       "language": "C++",
-      "stars": 17117
+      "stars": 17126
     },
     "MAIF/shapash": {
       "language": "Jupyter Notebook",
@@ -1838,7 +1793,7 @@
     },
     "MODSetter/SurfSense": {
       "language": "Python",
-      "stars": 17574
+      "stars": 17575
     },
     "MaaXYZ/MaaFramework": {
       "language": "C++",
@@ -1854,16 +1809,16 @@
     },
     "MarSeventh/CloudFlare-ImgBed": {
       "language": "JavaScript",
-      "stars": 7100
+      "stars": 7101
     },
     "MarlinFirmware/Marlin": {
       "language": "C++",
       "stars": 17715
     },
-    "MemTensor/MemOS": {
+    "MetaMask/metamask-extension": {
       "language": "TypeScript",
       "source": "band",
-      "stars": 12705
+      "stars": 13312
     },
     "MiczFlor/RPi-Jukebox-RFID": {
       "language": "PHP",
@@ -1871,7 +1826,7 @@
     },
     "MonoGame/MonoGame": {
       "language": "C#",
-      "stars": 14745
+      "stars": 14749
     },
     "MudBlazor/MudBlazor": {
       "language": "C#",
@@ -1879,7 +1834,7 @@
     },
     "MuntashirAkon/AppManager": {
       "language": "Java",
-      "stars": 10058
+      "stars": 10061
     },
     "MustacheCase/zanadir": {
       "language": "Go",
@@ -1888,11 +1843,11 @@
     },
     "MuwMx/YumaPlayer": {
       "language": "Kotlin",
-      "stars": 1674
+      "stars": 1680
     },
     "NVIDIA/cudf": {
       "language": "C++",
-      "stars": 9843
+      "stars": 9844
     },
     "NVIDIA/cudf-spark": {
       "language": "Scala",
@@ -1900,11 +1855,11 @@
     },
     "NativeScript/NativeScript": {
       "language": "TypeScript",
-      "stars": 25727
+      "stars": 25728
     },
     "NihilDigit/piko": {
       "language": "Kotlin",
-      "stars": 1990
+      "stars": 1994
     },
     "NotAShelf/nvf": {
       "language": "Nix",
@@ -1912,7 +1867,7 @@
     },
     "Notsfsssf/pixez-flutter": {
       "language": "Dart",
-      "stars": 13827
+      "stars": 13831
     },
     "NuGet/Home": {
       "language": "HTML",
@@ -1933,25 +1888,15 @@
     },
     "OpenAPITools/openapi-generator": {
       "language": "Java",
-      "stars": 26929
+      "stars": 26931
     },
     "OpenByteInc/QuantDinger": {
       "language": "Python",
-      "stars": 14662
-    },
-    "OpenCTI-Platform/opencti": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 10681
+      "stars": 14669
     },
     "OpenHands/OpenHands": {
       "language": "TypeScript",
-      "stars": 96341
-    },
-    "OpenMined/PySyft": {
-      "language": "Python",
-      "source": "band",
-      "stars": 10071
+      "stars": 96365
     },
     "OpenNeptune3D/OpenNept4une": {
       "language": "Shell",
@@ -1959,23 +1904,23 @@
     },
     "OpenRCT2/OpenRCT2": {
       "language": "C++",
-      "stars": 16722
+      "stars": 16724
     },
     "OpenRefine/OpenRefine": {
       "language": "Java",
-      "stars": 12262
+      "stars": 12263
     },
     "OpenTTD/OpenTTD": {
       "language": "C++",
-      "stars": 8630
+      "stars": 8631
     },
     "OpenTabletDriver/OpenTabletDriver": {
       "language": "C#",
-      "stars": 4357
+      "stars": 4358
     },
     "OpenVPN/openvpn": {
       "language": "C",
-      "stars": 15031
+      "stars": 15032
     },
     "Orange-OpenSource/hurl": {
       "language": "Rust",
@@ -1987,7 +1932,7 @@
     },
     "OthmanAdi/planning-with-files": {
       "language": "Shell",
-      "stars": 28793
+      "stars": 28797
     },
     "PKUFlyingPig/cs-self-learning": {
       "language": "HTML",
@@ -1999,7 +1944,7 @@
     },
     "PimpinPumpkin/Vela": {
       "language": "Kotlin",
-      "stars": 3137
+      "stars": 3139
     },
     "PipedreamHQ/pipedream": {
       "language": "JavaScript",
@@ -2007,23 +1952,23 @@
     },
     "PixarAnimationStudios/OpenUSD": {
       "language": "C++",
-      "stars": 7753
+      "stars": 7755
     },
     "PixiEditor/PixiEditor": {
       "language": "C#",
-      "stars": 8211
+      "stars": 8212
     },
     "Predidit/Kazumi": {
       "language": "Dart",
-      "stars": 46967
+      "stars": 46986
     },
     "PrestaShop/PrestaShop": {
       "language": "PHP",
-      "stars": 9297
+      "stars": 9299
     },
     "PrismLauncher/PrismLauncher": {
       "language": "C++",
-      "stars": 11480
+      "stars": 11482
     },
     "ProdigyV21/ARVIO": {
       "language": "Kotlin",
@@ -2035,7 +1980,7 @@
     },
     "Pumpkin-MC/Pumpkin": {
       "language": "Rust",
-      "stars": 13383
+      "stars": 13387
     },
     "PyO3/maturin": {
       "language": "Rust",
@@ -2049,9 +1994,14 @@
       "language": "Dart",
       "stars": 1420
     },
+    "RaspberryPiFoundation/blockly": {
+      "language": "TypeScript",
+      "source": "band",
+      "stars": 13647
+    },
     "ReactiveX/rxjs": {
       "language": "TypeScript",
-      "stars": 31758
+      "stars": 31757
     },
     "Redot-Engine/redot-engine": {
       "language": "C++",
@@ -2059,24 +2009,24 @@
     },
     "RetroMusicPlayer/RetroMusicPlayer": {
       "language": "Kotlin",
-      "stars": 5451
+      "stars": 5452
     },
     "Revolutionary-Games/Thrive": {
       "language": "C#",
-      "stars": 3929
+      "stars": 3930
     },
     "Ruben2776/PicView": {
       "language": "C#",
-      "stars": 4030
+      "stars": 4033
     },
     "RunanywhereAI/runanywhere-sdks": {
       "language": "C++",
       "source": "new-issue",
-      "stars": 10358
+      "stars": 10359
     },
     "SIRENA-Core/Tyranor-Next": {
       "language": "Kotlin",
-      "stars": 1172
+      "stars": 1174
     },
     "SWivid/F5-TTS": {
       "language": "Python",
@@ -2084,11 +2034,11 @@
     },
     "SagerNet/sing-box": {
       "language": "Go",
-      "stars": 41292
+      "stars": 41303
     },
     "Schniz/fnm": {
       "language": "Rust",
-      "stars": 27701
+      "stars": 27702
     },
     "SciML/ModelingToolkit.jl": {
       "language": "Julia",
@@ -2113,7 +2063,7 @@
     },
     "Significant-Gravitas/AutoGPT": {
       "language": "Python",
-      "stars": 188724
+      "stars": 188721
     },
     "SkipToTheEndpoint/OpenIntuneBaseline": {
       "language": "PowerShell",
@@ -2125,11 +2075,11 @@
     },
     "Stellarium/stellarium": {
       "language": "C++",
-      "stars": 10269
+      "stars": 10271
     },
     "Stirling-Tools/Stirling-PDF": {
       "language": "TypeScript",
-      "stars": 99808
+      "stars": 99823
     },
     "SuanmoSuanyangTechnology/MemoryBear": {
       "language": "Python",
@@ -2158,7 +2108,7 @@
     },
     "TASEmulators/BizHawk": {
       "language": "C#",
-      "stars": 2851
+      "stars": 2853
     },
     "TEN-framework/ten-framework": {
       "language": "Python",
@@ -2167,11 +2117,11 @@
     },
     "THU-MAIC/OpenMAIC": {
       "language": "TypeScript",
-      "stars": 49124
+      "stars": 49158
     },
     "TandoorRecipes/recipes": {
       "language": "HTML",
-      "stars": 8791
+      "stars": 8793
     },
     "TarteelAI/quranic-universal-library": {
       "language": "Ruby",
@@ -2183,15 +2133,15 @@
     },
     "TeamAmaze/AmazeFileManager": {
       "language": "Kotlin",
-      "stars": 6533
+      "stars": 6534
     },
     "TeamNewPipe/NewPipe": {
       "language": "Java",
-      "stars": 41614
+      "stars": 41620
     },
     "TecharoHQ/anubis": {
       "language": "Go",
-      "stars": 25124
+      "stars": 25126
     },
     "TelegramMessenger/Unigram": {
       "language": "C#",
@@ -2211,11 +2161,11 @@
     },
     "TigerVNC/tigervnc": {
       "language": "C++",
-      "stars": 7884
+      "stars": 7886
     },
     "ToolJet/ToolJet": {
       "language": "HTML",
-      "stars": 41409
+      "stars": 41410
     },
     "TortugaPower/BookPlayer": {
       "language": "Swift",
@@ -2223,11 +2173,11 @@
     },
     "TranslucentTB/TranslucentTB": {
       "language": "C++",
-      "stars": 21288
+      "stars": 21289
     },
     "TwiN/gatus": {
       "language": "Go",
-      "stars": 13218
+      "stars": 13221
     },
     "TwilitRealm/dusklight": {
       "language": "C++",
@@ -2251,12 +2201,7 @@
     },
     "UnblockNeteaseMusic/server": {
       "language": "JavaScript",
-      "stars": 7906
-    },
-    "Valen-Team/open-skydive": {
-      "language": "JavaScript",
-      "source": "new-issue",
-      "stars": 727
+      "stars": 7908
     },
     "Visual-Regression-Tracker/Visual-Regression-Tracker": {
       "language": "Shell",
@@ -2282,11 +2227,6 @@
       "language": "JavaScript",
       "stars": 7577
     },
-    "WordPress/gutenberg": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 11809
-    },
     "WordPress/two-factor": {
       "language": "PHP",
       "stars": 831
@@ -2304,11 +2244,6 @@
       "source": "new-issue",
       "stars": 1762
     },
-    "Zettlr/Zettlr": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 14064
-    },
     "Zverik/every_door": {
       "language": "Dart",
       "stars": 572
@@ -2323,7 +2258,7 @@
     },
     "actualbudget/actual": {
       "language": "TypeScript",
-      "stars": 31044
+      "stars": 31050
     },
     "adobe-fonts/source-serif": {
       "language": "CSS",
@@ -2344,7 +2279,7 @@
     },
     "ag-ui-protocol/ag-ui": {
       "language": "TypeScript",
-      "stars": 23940
+      "stars": 23948
     },
     "agda/agda": {
       "language": "Haskell",
@@ -2352,11 +2287,11 @@
     },
     "agentscope-ai/QwenPaw": {
       "language": "Python",
-      "stars": 38738
+      "stars": 38746
     },
     "agentscope-ai/agentscope": {
       "language": "Python",
-      "stars": 38024
+      "stars": 38027
     },
     "agentscope-ai/agentscope-java": {
       "language": "Java",
@@ -2364,19 +2299,19 @@
     },
     "ahrm/sioyek": {
       "language": "C",
-      "stars": 10104
+      "stars": 10105
     },
     "ai-dynamo/dynamo": {
       "language": "Rust",
-      "stars": 8768
+      "stars": 8769
     },
     "ai-openshell/openshell": {
       "language": "Rust",
-      "stars": 22756
+      "stars": 22760
     },
     "ajayyy/SponsorBlock": {
       "language": "TypeScript",
-      "stars": 14420
+      "stars": 14421
     },
     "akka/akka-http": {
       "language": "Scala",
@@ -2388,15 +2323,15 @@
     },
     "alacritty/alacritty": {
       "language": "Rust",
-      "stars": 66660
+      "stars": 66664
     },
     "alexta69/metube": {
       "language": "Python",
-      "stars": 15544
+      "stars": 15546
     },
     "algerkong/AlgerMusicPlayer": {
       "language": "TypeScript",
-      "stars": 18495
+      "stars": 18501
     },
     "alibaba/QLExpress": {
       "language": "Java",
@@ -2408,23 +2343,24 @@
     },
     "alibaba/nacos": {
       "language": "Java",
-      "stars": 33606
+      "stars": 33607
     },
     "alibaba/open-code-review": {
       "language": "Go",
-      "stars": 61103
+      "source": "new-issue",
+      "stars": 61186
     },
     "alibaba/spring-cloud-alibaba": {
       "language": "Java",
-      "stars": 29146
+      "stars": 29145
     },
     "alibaba/zvec": {
       "language": "C++",
-      "stars": 16368
+      "stars": 16370
     },
     "altic-dev/FluidVoice": {
       "language": "Swift",
-      "stars": 13783
+      "stars": 13788
     },
     "amoghmunikote/cmpunlocker": {
       "language": "Shell",
@@ -2432,7 +2368,11 @@
     },
     "andreknieriem/open-headunit": {
       "language": "Kotlin",
-      "stars": 3979
+      "stars": 3988
+    },
+    "anggrayudi/SimpleStorage": {
+      "language": "Kotlin",
+      "stars": 860
     },
     "angryip/ipscan": {
       "language": "Java",
@@ -2440,15 +2380,15 @@
     },
     "angular/components": {
       "language": "TypeScript",
-      "stars": 25053
+      "stars": 25054
     },
     "ankidroid/Anki-Android": {
       "language": "Kotlin",
-      "stars": 12537
+      "stars": 12541
     },
     "anonfaded/FadCam": {
       "language": "Java",
-      "stars": 2995
+      "stars": 2997
     },
     "ansible/awx": {
       "language": "Python",
@@ -2456,20 +2396,15 @@
     },
     "ant-design/ant-design": {
       "language": "TypeScript",
-      "stars": 100755
+      "stars": 100763
     },
     "antonbabenko/pre-commit-terraform": {
       "language": "Shell",
       "stars": 3800
     },
-    "antvis/G6": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12442
-    },
     "apache/airflow": {
       "language": "Python",
-      "stars": 48069
+      "stars": 48072
     },
     "apache/apisix": {
       "language": "Lua",
@@ -2477,7 +2412,7 @@
     },
     "apache/beam": {
       "language": "Java",
-      "stars": 8749
+      "stars": 8751
     },
     "apache/datafusion": {
       "language": "Rust",
@@ -2489,7 +2424,7 @@
     },
     "apache/dolphinscheduler": {
       "language": "Java",
-      "stars": 14601
+      "stars": 14599
     },
     "apache/druid": {
       "language": "Java",
@@ -2509,16 +2444,16 @@
     },
     "apache/hertzbeat": {
       "language": "Java",
-      "stars": 7586
+      "stars": 7590
     },
     "apache/hudi-rs": {
       "language": "Rust",
-      "source": "new-issue",
+      "source": "kept",
       "stars": 288
     },
     "apache/hugegraph": {
       "language": "Java",
-      "stars": 3241
+      "stars": 3242
     },
     "apache/kyuubi": {
       "language": "Scala",
@@ -2526,11 +2461,11 @@
     },
     "apache/lucene": {
       "language": "Java",
-      "stars": 3638
+      "stars": 3639
     },
     "apache/luovell": {
       "language": "C#",
-      "stars": 3702
+      "stars": 3703
     },
     "apache/maka": {
       "language": "Rust",
@@ -2558,19 +2493,23 @@
     },
     "apache/seatunnel": {
       "language": "Java",
-      "stars": 9900
+      "stars": 9904
     },
     "apalache-mc/apalache": {
       "language": "Scala",
-      "stars": 669
+      "stars": 670
     },
     "api-platform/core": {
       "language": "PHP",
       "stars": 2583
     },
+    "apitable/apitable": {
+      "language": "TypeScript",
+      "stars": 15693
+    },
     "apolloconfig/apollo": {
       "language": "Java",
-      "stars": 29837
+      "stars": 29838
     },
     "apple/swift-configuration": {
       "language": "Swift",
@@ -2586,15 +2525,15 @@
     },
     "aquamarine5/ChaoxingSignFaker": {
       "language": "Kotlin",
-      "stars": 2033
+      "stars": 2034
     },
     "aquasecurity/trivy": {
       "language": "Go",
-      "stars": 41362
+      "stars": 41370
     },
     "arc53/DocsGPT": {
       "language": "Python",
-      "stars": 18429
+      "stars": 18430
     },
     "argoproj/argo-cd": {
       "language": "Go",
@@ -2602,6 +2541,7 @@
     },
     "armbian/build": {
       "language": "Shell",
+      "source": "new-issue",
       "stars": 5618
     },
     "arrow-kt/arrow": {
@@ -2610,7 +2550,7 @@
     },
     "asgeirtj/system_prompts_leaks": {
       "language": "Python",
-      "stars": 75276
+      "stars": 75289
     },
     "askimo-ai/askimo": {
       "language": "Kotlin",
@@ -2630,24 +2570,23 @@
     },
     "astral-sh/ty": {
       "language": "Python",
-      "stars": 20749
+      "stars": 20751
     },
     "astral-sh/uv": {
       "language": "Rust",
-      "stars": 93804
+      "stars": 93808
     },
     "astrid-runtime/astrid": {
       "language": "Rust",
-      "stars": 10274
+      "stars": 10275
     },
-    "atlassian/pragmatic-drag-and-drop": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12811
+    "athul/archie": {
+      "language": "CSS",
+      "stars": 1445
     },
     "audacity/audacity": {
       "language": "C++",
-      "stars": 19456
+      "stars": 19459
     },
     "autofac/Autofac": {
       "language": "C#",
@@ -2661,23 +2600,13 @@
       "language": "Ruby",
       "stars": 1808
     },
-    "awslabs/mcp": {
-      "language": "Python",
-      "source": "band",
-      "stars": 10063
-    },
-    "axolotl-ai-cloud/axolotl": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12824
-    },
     "azahar-emu/azahar": {
       "language": "C++",
-      "stars": 9062
+      "stars": 9065
     },
     "azerothcore/azerothcore-wotlk": {
       "language": "C++",
-      "stars": 9263
+      "stars": 9265
     },
     "azooKey/azooKey-Desktop": {
       "language": "Swift",
@@ -2689,16 +2618,11 @@
     },
     "backstage/backstage": {
       "language": "TypeScript",
-      "stars": 35120
-    },
-    "baptisteArno/typebot.io": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 10784
+      "stars": 35123
     },
     "bazelbuild/bazel": {
       "language": "Java",
-      "stars": 26243
+      "stars": 26245
     },
     "bblanchon/pdfium-binaries": {
       "language": "Shell",
@@ -2706,7 +2630,7 @@
     },
     "beautifier/js-beautify": {
       "language": "JavaScript",
-      "stars": 9018
+      "stars": 9019
     },
     "beefproject/beef": {
       "language": "JavaScript",
@@ -2714,7 +2638,7 @@
     },
     "beekeeper-studio/beekeeper-studio": {
       "language": "TypeScript",
-      "stars": 24008
+      "stars": 24009
     },
     "bensheldon/good_job": {
       "language": "Ruby",
@@ -2726,15 +2650,15 @@
     },
     "bia-pain-bache/BPB-VPN": {
       "language": "Dart",
-      "stars": 603
+      "stars": 604
     },
     "bilawalsidhu/gods-eye-view": {
       "language": "JavaScript",
-      "stars": 70156
+      "stars": 70168
     },
     "bisq-network/bisq": {
       "language": "Java",
-      "stars": 5156
+      "stars": 5157
     },
     "bitnami/sealed-secrets": {
       "language": "Go",
@@ -2742,12 +2666,7 @@
     },
     "bloomberg/memray": {
       "language": "Python",
-      "stars": 15466
-    },
-    "bluewave-labs/Checkmate": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 11192
+      "stars": 15469
     },
     "bolshakov/stoplight": {
       "language": "Ruby",
@@ -2759,15 +2678,15 @@
     },
     "borgbackup/borg": {
       "language": "Python",
-      "stars": 14123
+      "stars": 14128
     },
     "bpmn-io/bpmn-js": {
       "language": "JavaScript",
-      "stars": 9796
+      "stars": 9797
     },
     "brndnmtthws/conky": {
       "language": "C++",
-      "stars": 8596
+      "stars": 8597
     },
     "brunnojob/ofs2x-offshore-operations": {
       "language": "C++",
@@ -2776,7 +2695,7 @@
     },
     "btwld/fvm": {
       "language": "Dart",
-      "stars": 5543
+      "stars": 5544
     },
     "buresdv/Cork": {
       "language": "Swift",
@@ -2798,18 +2717,13 @@
       "language": "Go",
       "stars": 9600
     },
-    "callstack/linaria": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12365
-    },
     "camunda/camunda": {
       "language": "Java",
       "stars": 4390
     },
     "canonical/multipass": {
       "language": "C++",
-      "stars": 9483
+      "stars": 9484
     },
     "carbon-language/carbon-lang": {
       "language": "C++",
@@ -2850,7 +2764,7 @@
     },
     "chartjs/Chart.js": {
       "language": "JavaScript",
-      "stars": 67909
+      "stars": 67911
     },
     "cisagov/ScubaGear": {
       "language": "PowerShell",
@@ -2862,7 +2776,7 @@
     },
     "cloudflare/pingora": {
       "language": "Rust",
-      "stars": 28510
+      "stars": 28511
     },
     "cncf/toc": {
       "language": "HTML",
@@ -2870,7 +2784,7 @@
     },
     "cockroachdb/cockroach": {
       "language": "Go",
-      "stars": 32747
+      "stars": 32748
     },
     "code-charity/youtube": {
       "language": "JavaScript",
@@ -2895,7 +2809,7 @@
     },
     "colmap/colmap": {
       "language": "C++",
-      "stars": 13545
+      "stars": 13546
     },
     "com-lihaoyi/mill": {
       "language": "Scala",
@@ -2907,7 +2821,7 @@
     },
     "conorbronsdon/avoid-ai-writing": {
       "language": "JavaScript",
-      "stars": 7042
+      "stars": 7046
     },
     "consuldemocracy/consuldemocracy": {
       "language": "Ruby",
@@ -2915,20 +2829,15 @@
     },
     "containers/bubblewrap": {
       "language": "C",
-      "stars": 10088
-    },
-    "convex/convex-backend": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12878
+      "stars": 10093
     },
     "corsairdev/corsair": {
       "language": "TypeScript",
-      "stars": 15547
+      "stars": 15544
     },
     "corvus-gateway/corvus": {
       "language": "Go",
-      "source": "new-issue",
+      "source": "kept",
       "stars": 468
     },
     "cosZone/MoePeek": {
@@ -2937,7 +2846,7 @@
     },
     "cosmo-wander-ai/cosmo-edge": {
       "language": "C",
-      "stars": 2525
+      "stars": 2537
     },
     "crate/crate": {
       "language": "Java",
@@ -2945,7 +2854,7 @@
     },
     "crowdsecurity/crowdsec": {
       "language": "Go",
-      "stars": 16319
+      "stars": 16322
     },
     "cruise-control-for-kafka/cruise-control": {
       "language": "Java",
@@ -2953,16 +2862,11 @@
     },
     "cube-js/cube": {
       "language": "Rust",
-      "stars": 21786
-    },
-    "cupy/cupy": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12476
+      "stars": 21790
     },
     "cvat-ai/cvat": {
       "language": "Python",
-      "stars": 17359
+      "stars": 17362
     },
     "d2lang/d2": {
       "language": "Go",
@@ -2970,7 +2874,7 @@
     },
     "damontecres/Wholphin": {
       "language": "Kotlin",
-      "stars": 3565
+      "stars": 3564
     },
     "danger/danger": {
       "language": "Ruby",
@@ -2990,16 +2894,11 @@
     },
     "darkreader/darkreader": {
       "language": "TypeScript",
-      "stars": 22718
+      "stars": 22722
     },
     "data-engineering-community/data-engineering-wiki": {
       "language": "CSS",
       "stars": 2088
-    },
-    "data-privacy-stack/presidio": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12537
     },
     "datalevin/datalevin": {
       "language": "Clojure",
@@ -3007,11 +2906,11 @@
     },
     "dbeaver/dbeaver": {
       "language": "Java",
-      "stars": 52814
+      "stars": 52815
     },
     "dcloudio/uni-app": {
       "language": "JavaScript",
-      "stars": 41705
+      "stars": 41707
     },
     "decidim/decidim": {
       "language": "Ruby",
@@ -3019,23 +2918,23 @@
     },
     "defold/defold": {
       "language": "C++",
-      "stars": 6545
+      "stars": 6547
     },
     "dequelabs/axe-core": {
       "language": "HTML",
-      "stars": 8078
+      "stars": 8080
     },
     "deskflow/deskflow": {
       "language": "C++",
-      "stars": 32902
+      "stars": 32905
     },
     "desktop/desktop": {
       "language": "TypeScript",
-      "stars": 22286
+      "stars": 22287
     },
     "detekt/detekt": {
       "language": "Kotlin",
-      "stars": 7148
+      "stars": 7149
     },
     "devicons/devicon": {
       "language": "CSS",
@@ -3044,7 +2943,7 @@
     },
     "dexidp/dex": {
       "language": "Go",
-      "stars": 11339
+      "stars": 11341
     },
     "dexie/Dexie.js": {
       "language": "TypeScript",
@@ -3052,7 +2951,7 @@
     },
     "diasurgical/DevilutionX": {
       "language": "C++",
-      "stars": 10131
+      "stars": 10133
     },
     "diesel-rs/diesel": {
       "language": "Rust",
@@ -3060,7 +2959,7 @@
     },
     "directus/directus": {
       "language": "TypeScript",
-      "stars": 39457
+      "stars": 39466
     },
     "dmlc/xgboost": {
       "language": "C++",
@@ -3068,20 +2967,15 @@
     },
     "dnGrep/dnGrep": {
       "language": "C#",
-      "stars": 2273
-    },
-    "doccano/doccano": {
-      "language": "Python",
-      "source": "band",
-      "stars": 10834
+      "stars": 2274
     },
     "dokan-dev/dokany": {
       "language": "C++",
-      "stars": 6005
+      "stars": 6006
     },
     "domcyrus/rustnet": {
       "language": "Rust",
-      "stars": 5954
+      "stars": 5959
     },
     "doocs/md": {
       "language": "TypeScript",
@@ -3118,7 +3012,7 @@
     },
     "dotnet/maui": {
       "language": "C#",
-      "stars": 23329
+      "stars": 23328
     },
     "dotnet/msbuild": {
       "language": "C#",
@@ -3126,7 +3020,7 @@
     },
     "dotnet/orleans": {
       "language": "C#",
-      "stars": 10945
+      "stars": 10946
     },
     "dotnet/roslyn": {
       "language": "C#",
@@ -3156,11 +3050,6 @@
       "language": "C++",
       "stars": 32097
     },
-    "dreamhunter2333/cloudflare_temp_email": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12299
-    },
     "drwl/annotaterb": {
       "language": "Ruby",
       "stars": 634
@@ -3187,7 +3076,7 @@
     },
     "duplicati/duplicati": {
       "language": "C#",
-      "stars": 15370
+      "stars": 15371
     },
     "e-m-b-a/emba": {
       "language": "Shell",
@@ -3195,7 +3084,7 @@
     },
     "e621ng/glutamate": {
       "language": "Ruby",
-      "stars": 616
+      "stars": 617
     },
     "eclipse-openj9/openj9": {
       "language": "Java",
@@ -3234,23 +3123,18 @@
       "language": "PHP",
       "stars": 1270
     },
-    "elie222/inbox-zero": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 13447
-    },
     "elishacloud/dxwrapper": {
       "language": "C",
       "stars": 2102
     },
     "elk-zone/elk": {
       "language": "Vue",
-      "stars": 6044
+      "stars": 6045
     },
     "elmohq/elmo": {
       "language": "TypeScript",
       "source": "new-issue",
-      "stars": 954
+      "stars": 955
     },
     "elsa-workflows/elsa-core": {
       "language": "C#",
@@ -3258,7 +3142,7 @@
     },
     "emanuele-f/PCAPdroid": {
       "language": "Java",
-      "stars": 5523
+      "stars": 5525
     },
     "emberjs/ember.js": {
       "language": "JavaScript",
@@ -3270,20 +3154,20 @@
     },
     "enola-labs/enola": {
       "language": "C",
-      "source": "new-issue",
+      "source": "kept",
       "stars": 341
     },
     "ente/ente": {
       "language": "Dart",
-      "stars": 31329
+      "stars": 31333
     },
     "envoyproxy/envoy": {
       "language": "C++",
-      "stars": 29453
+      "stars": 29457
     },
     "erebe/wstunnel": {
       "language": "Rust",
-      "stars": 7284
+      "stars": 7285
     },
     "erlang/otp": {
       "language": "Erlang",
@@ -3299,16 +3183,11 @@
     },
     "etchdroid/etchdroid": {
       "language": "Kotlin",
-      "stars": 3740
+      "stars": 3743
     },
     "ethereum/go-ethereum": {
       "language": "Go",
-      "stars": 51519
-    },
-    "eugenioenko/ttt": {
-      "language": "Go",
-      "source": "new-issue",
-      "stars": 1485
+      "stars": 51518
     },
     "eunomia-bpf/bpf-developer-tutorial": {
       "language": "C",
@@ -3320,7 +3199,7 @@
     },
     "excalidraw/excalidraw": {
       "language": "TypeScript",
-      "stars": 138049
+      "stars": 138061
     },
     "explosion/spaCy": {
       "language": "Python",
@@ -3332,16 +3211,11 @@
     },
     "f3d-app/f3d": {
       "language": "C++",
-      "stars": 5229
+      "stars": 5230
     },
     "fabricjs/fabric.js": {
       "language": "TypeScript",
-      "stars": 31603
-    },
-    "facebookresearch/xformers": {
-      "language": "Python",
-      "source": "band",
-      "stars": 10594
+      "stars": 31604
     },
     "faker-js/faker": {
       "language": "TypeScript",
@@ -3349,7 +3223,7 @@
     },
     "fcitx5-android/fcitx5-android": {
       "language": "Kotlin",
-      "stars": 6063
+      "stars": 6064
     },
     "feimacode/open-design-agent-kit": {
       "language": "HTML",
@@ -3365,15 +3239,15 @@
     },
     "files-community/Files": {
       "language": "C#",
-      "stars": 47529
+      "stars": 47533
     },
     "finamp-app/finamp": {
       "language": "Dart",
-      "stars": 4711
+      "stars": 4710
     },
     "fingerprintjs/fingerprintjs": {
       "language": "TypeScript",
-      "stars": 29047
+      "stars": 29048
     },
     "firebase/firebase-ios-sdk": {
       "language": "Swift",
@@ -3381,12 +3255,7 @@
     },
     "firecracker-microvm/firecracker": {
       "language": "Rust",
-      "stars": 38710
-    },
-    "fivetran/great_expectations": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12011
+      "stars": 38712
     },
     "flame-engine/flame": {
       "language": "Dart",
@@ -3403,10 +3272,6 @@
     "foqos-community/foqos": {
       "language": "Swift",
       "stars": 996
-    },
-    "fork-commit-merge/fork-commit-merge": {
-      "language": "CSS",
-      "stars": 531
     },
     "fossasia/badgemagic-app": {
       "language": "Dart",
@@ -3427,12 +3292,12 @@
     },
     "frappe/erpnext": {
       "language": "Python",
-      "stars": 42471
+      "stars": 42483
     },
     "frappe/frappe": {
       "language": "Python",
       "source": "band",
-      "stars": 11300
+      "stars": 11301
     },
     "frappe/helpdesk": {
       "language": "Vue",
@@ -3456,20 +3321,15 @@
     },
     "fujiapple852/trippy": {
       "language": "Rust",
-      "stars": 8296
+      "stars": 8297
     },
     "fyne-io/fyne": {
       "language": "Go",
-      "stars": 28930
+      "stars": 28931
     },
     "fzlzjerry/wechat-antirecall": {
       "language": "Swift",
       "stars": 505
-    },
-    "g1879/DrissionPage": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12614
     },
     "gatling/gatling": {
       "language": "Scala",
@@ -3481,17 +3341,12 @@
     },
     "gchq/CyberChef": {
       "language": "JavaScript",
-      "stars": 36862
+      "stars": 36865
     },
     "gemrb/gemrb": {
       "language": "C++",
       "source": "new-issue",
       "stars": 1298
-    },
-    "getagentseal/codeburn": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12185
     },
     "getkyo/kyo": {
       "language": "Scala",
@@ -3499,7 +3354,7 @@
     },
     "getodk/collect": {
       "language": "Kotlin",
-      "stars": 810
+      "stars": 812
     },
     "getsentry/sentry-java": {
       "language": "Kotlin",
@@ -3515,15 +3370,15 @@
     },
     "ggml-org/llama.cpp": {
       "language": "C++",
-      "stars": 140659
+      "stars": 140682
     },
     "ggml-org/whisper.cpp": {
       "language": "C++",
-      "stars": 56441
+      "stars": 56449
     },
     "git-lfs/git-lfs": {
       "language": "Go",
-      "stars": 14674
+      "stars": 14677
     },
     "gitbucket/gitbucket": {
       "language": "Scala",
@@ -3531,7 +3386,7 @@
     },
     "gitbutlerapp/gitbutler": {
       "language": "Rust",
-      "stars": 22149
+      "stars": 22151
     },
     "gitextensions/gitextensions": {
       "language": "C#",
@@ -3543,16 +3398,11 @@
     },
     "gleam-lang/gleam": {
       "language": "Rust",
-      "stars": 22149
+      "stars": 22150
     },
     "gleam-lang/stdlib": {
       "language": "Gleam",
       "stars": 717
-    },
-    "glideapps/quicktype": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 13925
     },
     "glpi-project/glpi": {
       "language": "PHP",
@@ -3564,15 +3414,15 @@
     },
     "goharbor/harbor": {
       "language": "Go",
-      "stars": 30277
+      "stars": 30276
     },
     "gojue/ecapture": {
       "language": "C",
-      "stars": 15673
+      "stars": 15674
     },
     "golang/go": {
       "language": "Go",
-      "stars": 138540
+      "stars": 138545
     },
     "gollum/gollum": {
       "language": "Ruby",
@@ -3580,7 +3430,7 @@
     },
     "google-gemini/gemini-cli": {
       "language": "TypeScript",
-      "stars": 110254
+      "stars": 110262
     },
     "google/benchmark": {
       "language": "C++",
@@ -3600,15 +3450,20 @@
     },
     "grafana/grafana": {
       "language": "Go",
-      "stars": 78577
+      "stars": 78578
     },
     "grafana/k6": {
       "language": "Go",
-      "stars": 32621
+      "stars": 32622
     },
     "graphhopper/graphhopper": {
       "language": "Java",
-      "stars": 6867
+      "stars": 6866
+    },
+    "graphistry/pygraphistry": {
+      "language": "Python",
+      "source": "new-issue",
+      "stars": 2593
     },
     "graphql/graphiql": {
       "language": "TypeScript",
@@ -3633,28 +3488,23 @@
     },
     "grimmory-tools/grimmory": {
       "language": "Java",
-      "stars": 5096
-    },
-    "gristlabs/grist-core": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12250
+      "stars": 5097
     },
     "gsantner/markor": {
       "language": "Java",
-      "stars": 6631
+      "stars": 6633
     },
     "gvisor/gvisor": {
       "language": "Go",
-      "stars": 20412
+      "stars": 20416
     },
     "hadolint/hadolint": {
       "language": "Haskell",
-      "stars": 12603
+      "stars": 12604
     },
     "hajisensai/Fushi": {
       "language": "Dart",
-      "stars": 1273
+      "stars": 1274
     },
     "hashicorp/consul": {
       "language": "Go",
@@ -3698,11 +3548,11 @@
     },
     "henrygd/beszel": {
       "language": "Go",
-      "stars": 28397
+      "stars": 28403
     },
     "hesreallyhim/awesome-claude-code": {
       "language": "Python",
-      "stars": 60721
+      "stars": 60737
     },
     "hfg-gmuend/openmoji": {
       "language": "HTML",
@@ -3714,11 +3564,11 @@
     },
     "higress-group/higress": {
       "language": "Go",
-      "stars": 10036
+      "stars": 10037
     },
     "hiyouga/LlamaFactory": {
       "language": "Python",
-      "stars": 76706
+      "stars": 76709
     },
     "hluk/CopyQ": {
       "language": "C++",
@@ -3730,15 +3580,15 @@
     },
     "home-assistant/android": {
       "language": "Kotlin",
-      "stars": 4141
+      "stars": 4142
     },
     "home-assistant/core": {
       "language": "Python",
-      "stars": 93240
+      "stars": 93246
     },
     "hovancik/stretchly": {
       "language": "JavaScript",
-      "stars": 6712
+      "stars": 6713
     },
     "http4k/http4k": {
       "language": "Kotlin",
@@ -3751,28 +3601,28 @@
     "huggingface/chat-ui": {
       "language": "TypeScript",
       "source": "band",
-      "stars": 11089
+      "stars": 11090
     },
     "huggingface/diffusers": {
       "language": "Python",
-      "stars": 35189
+      "stars": 35190
     },
     "huggingface/smolagents": {
       "language": "Python",
-      "stars": 30979
+      "stars": 30982
     },
     "huggingface/transformers.js": {
       "language": "JavaScript",
-      "stars": 16534
+      "stars": 16532
     },
     "hydra-ecosystem/hydra": {
       "language": "Python",
       "source": "band",
-      "stars": 10809
+      "stars": 10810
     },
     "iamgio/quarkdown": {
       "language": "Kotlin",
-      "stars": 16451
+      "stars": 16452
     },
     "ianyh/Amethyst": {
       "language": "Swift",
@@ -3782,22 +3632,17 @@
       "language": "Rust",
       "stars": 32389
     },
-    "icloud-photos-downloader/icloud_photos_downloader": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12656
-    },
     "idawnlight/ShichiZip": {
       "language": "Swift",
       "stars": 1016
     },
     "iina/iina": {
       "language": "Swift",
-      "stars": 47683
+      "stars": 47686
     },
     "iliyami/MacSai": {
       "language": "Swift",
-      "stars": 2327
+      "stars": 2328
     },
     "imaNNeo/fl_chart": {
       "language": "Dart",
@@ -3805,11 +3650,11 @@
     },
     "img2threejs/img2threejs": {
       "language": "Python",
-      "stars": 23789
+      "stars": 23799
     },
     "immich-app/immich": {
       "language": "TypeScript",
-      "stars": 123992
+      "stars": 124044
     },
     "immichFrame/ImmichFrame": {
       "language": "C#",
@@ -3817,11 +3662,7 @@
     },
     "import-js/eslint-plugin-import": {
       "language": "JavaScript",
-      "stars": 5957
-    },
-    "inclusionAI/Ming": {
-      "language": "Jupyter Notebook",
-      "stars": 690
+      "stars": 5958
     },
     "infection/infection": {
       "language": "PHP",
@@ -3829,15 +3670,15 @@
     },
     "influxdata/influxdb": {
       "language": "Rust",
-      "stars": 31910
+      "stars": 31911
     },
     "influxdata/telegraf": {
       "language": "Go",
-      "stars": 17968
+      "stars": 17969
     },
     "inkle/ink": {
       "language": "C#",
-      "stars": 5175
+      "stars": 5178
     },
     "intel/rohd": {
       "language": "Dart",
@@ -3849,7 +3690,7 @@
     },
     "ionic-team/capacitor": {
       "language": "TypeScript",
-      "stars": 17358
+      "stars": 17359
     },
     "ipfs/kubo": {
       "language": "Go",
@@ -3873,11 +3714,11 @@
     },
     "istio/istio": {
       "language": "Go",
-      "stars": 38638
+      "stars": 38637
     },
     "itzg/docker-minecraft-server": {
       "language": "Shell",
-      "stars": 14677
+      "stars": 14679
     },
     "jax-ml/jax": {
       "language": "Python",
@@ -3885,7 +3726,7 @@
     },
     "jaywcjlove/awesome-mac": {
       "language": "Swift",
-      "stars": 121702
+      "stars": 121722
     },
     "jbeder/yaml-cpp": {
       "language": "C++",
@@ -3893,19 +3734,19 @@
     },
     "jeecgboot/JeecgBoot": {
       "language": "Java",
-      "stars": 48867
+      "stars": 48869
     },
     "jellyfin/jellyfin-desktop": {
       "language": "C++",
-      "stars": 6217
+      "stars": 6216
     },
     "jenkinsci/jenkins": {
       "language": "Java",
-      "stars": 26863
+      "stars": 26865
     },
     "jetify-com/devbox": {
       "language": "Go",
-      "stars": 12544
+      "stars": 12546
     },
     "jetty/jetty.project": {
       "language": "Java",
@@ -3913,17 +3754,12 @@
     },
     "jingyaogong/minimind": {
       "language": "Python",
-      "stars": 77839
-    },
-    "joernio/joern": {
-      "language": "Scala",
-      "source": "new-issue",
-      "stars": 3729
+      "stars": 77853
     },
     "jonathanpeppers/dotnes": {
       "language": "C#",
       "source": "new-issue",
-      "stars": 778
+      "stars": 779
     },
     "joncampbell123/dosbox-x": {
       "language": "C",
@@ -3931,7 +3767,7 @@
     },
     "josdejong/jsoneditor": {
       "language": "JavaScript",
-      "stars": 12266
+      "stars": 12267
     },
     "josdejong/mathjs": {
       "language": "JavaScript",
@@ -3943,7 +3779,7 @@
     },
     "jqssun/android-titanium-browser": {
       "language": "Shell",
-      "stars": 3538
+      "stars": 3541
     },
     "jquery/jquery": {
       "language": "JavaScript",
@@ -3959,11 +3795,11 @@
     },
     "jtroo/kanata": {
       "language": "Rust",
-      "stars": 8243
+      "stars": 8245
     },
     "juanfont/headscale": {
       "language": "Go",
-      "stars": 47341
+      "stars": 47355
     },
     "junhoyeo/tokscale": {
       "language": "Rust",
@@ -3971,11 +3807,11 @@
     },
     "jupyter/notebook": {
       "language": "Jupyter Notebook",
-      "stars": 13511
+      "stars": 13512
     },
     "jupyterlab/jupyterlab": {
       "language": "TypeScript",
-      "stars": 15469
+      "stars": 15471
     },
     "justlovemaki/AIClient2API": {
       "language": "JavaScript",
@@ -3983,7 +3819,7 @@
     },
     "k2-fsa/OmniVoice": {
       "language": "Python",
-      "stars": 18793
+      "stars": 18806
     },
     "karansinghgit/speaktype": {
       "language": "Swift",
@@ -3991,39 +3827,24 @@
     },
     "kedacore/keda": {
       "language": "Go",
-      "stars": 10796
+      "stars": 10797
     },
     "keepandroidopen/keepandroidopen.github.io": {
       "language": "HTML",
       "stars": 514
     },
-    "keephq/keep": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12653
-    },
-    "kepano/defuddle": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 10582
-    },
-    "keplergl/kepler.gl": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12170
-    },
     "keploy/keploy": {
       "language": "Go",
-      "stars": 20483
+      "stars": 20487
     },
     "kestra-io/kestra": {
       "language": "Java",
       "source": "new-issue",
-      "stars": 30602
+      "stars": 30603
     },
     "keycloak/keycloak": {
       "language": "Java",
-      "stars": 38738
+      "stars": 38744
     },
     "kiriwalawren/nixflix": {
       "language": "Nix",
@@ -4031,11 +3852,11 @@
     },
     "kitsumed/ShizuCallRecorder": {
       "language": "Kotlin",
-      "stars": 2430
+      "stars": 2431
     },
     "kiwix/kiwix-android": {
       "language": "Kotlin",
-      "stars": 1615
+      "stars": 1616
     },
     "knative/docs": {
       "language": "Shell",
@@ -4051,16 +3872,11 @@
     },
     "koharu-rs/koharu": {
       "language": "Rust",
-      "stars": 7170
+      "stars": 7174
     },
     "kopia/kopia": {
       "language": "Go",
-      "stars": 15180
-    },
-    "kornia/kornia": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12574
+      "stars": 15179
     },
     "ktorio/ktor": {
       "language": "Kotlin",
@@ -4072,7 +3888,7 @@
     },
     "kubernetes/kubernetes": {
       "language": "Go",
-      "stars": 127843
+      "stars": 127847
     },
     "kubernetes/minikube": {
       "language": "Go",
@@ -4092,7 +3908,7 @@
     },
     "kvcache-ai/ktransformers": {
       "language": "Python",
-      "stars": 19814
+      "stars": 19816
     },
     "kylecorry31/Trail-Sense": {
       "language": "Kotlin",
@@ -4112,7 +3928,7 @@
     },
     "lance-format/lance": {
       "language": "Rust",
-      "stars": 7477
+      "stars": 7478
     },
     "lancedb/lancedb": {
       "language": "Rust",
@@ -4120,11 +3936,11 @@
     },
     "langchain-ai/langchain": {
       "language": "Python",
-      "stars": 151177
+      "stars": 151180
     },
     "langchain-ai/langgraph": {
       "language": "Python",
-      "stars": 46786
+      "stars": 46794
     },
     "less/less.js": {
       "language": "JavaScript",
@@ -4140,11 +3956,11 @@
     },
     "libre-tube/LibreTube": {
       "language": "Kotlin",
-      "stars": 13234
+      "stars": 13236
     },
     "librepods-org/librepods": {
       "language": "Kotlin",
-      "stars": 31391
+      "stars": 31398
     },
     "lichess-org/lila": {
       "language": "Scala",
@@ -4156,7 +3972,7 @@
     },
     "liebharc/homr": {
       "language": "Jupyter Notebook",
-      "stars": 537
+      "stars": 539
     },
     "lift/framework": {
       "language": "Scala",
@@ -4164,11 +3980,11 @@
     },
     "lightgbm-org/LightGBM": {
       "language": "C++",
-      "stars": 19123
+      "stars": 19124
     },
     "lima-vm/lima": {
       "language": "Go",
-      "stars": 22723
+      "stars": 22726
     },
     "linagora/tmail-flutter": {
       "language": "Dart",
@@ -4180,12 +3996,7 @@
     },
     "linearmouse/linearmouse": {
       "language": "Swift",
-      "stars": 7381
-    },
-    "lingdojo/kana-dojo": {
-      "language": "TypeScript",
-      "source": "new-issue",
-      "stars": 4049
+      "stars": 7383
     },
     "linkerd/linkerd2": {
       "language": "Go",
@@ -4197,7 +4008,7 @@
     },
     "lively-community/lively": {
       "language": "C#",
-      "stars": 20593
+      "stars": 20597
     },
     "ljharb/qs": {
       "language": "JavaScript",
@@ -4209,11 +4020,11 @@
     },
     "lobsters/lobsters": {
       "language": "Ruby",
-      "stars": 4882
+      "stars": 4883
     },
     "localsend/localsend": {
       "language": "Dart",
-      "stars": 106209
+      "stars": 106260
     },
     "loft-sh/vcluster": {
       "language": "Go",
@@ -4221,11 +4032,11 @@
     },
     "logisim-evolution/logisim-evolution": {
       "language": "Java",
-      "stars": 8072
+      "stars": 8073
     },
     "logseq/logseq": {
       "language": "Clojure",
-      "stars": 46060
+      "stars": 46067
     },
     "longhorn/longhorn": {
       "language": "Shell",
@@ -4237,11 +4048,11 @@
     },
     "louislam/uptime-kuma": {
       "language": "JavaScript",
-      "stars": 95910
+      "stars": 95918
     },
     "love2d/love": {
       "language": "C++",
-      "stars": 9102
+      "stars": 9105
     },
     "lrvx/lrvx": {
       "language": "C++",
@@ -4258,62 +4069,52 @@
     },
     "lyswhut/lx-music-mobile": {
       "language": "TypeScript",
-      "stars": 20413
+      "stars": 20419
     },
     "m1k1o/neko": {
       "language": "Go",
-      "stars": 22856
+      "stars": 22858
     },
     "mRemoteNG/mRemoteNG": {
       "language": "C#",
-      "stars": 11288
+      "stars": 11290
     },
     "maillab/cloud-mail": {
       "language": "JavaScript",
-      "stars": 17243
+      "stars": 17255
     },
     "mainsail-crew/mainsail": {
       "language": "Vue",
-      "stars": 2271
+      "stars": 2272
     },
     "manaflow-ai/cmux": {
       "language": "Swift",
-      "stars": 29320
+      "stars": 29323
     },
     "manyfold3d/manyfold": {
       "language": "Ruby",
       "stars": 2306
     },
-    "mapbox/mapbox-gl-js": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 12528
-    },
     "maplibre/maplibre-gl-js": {
       "language": "TypeScript",
       "source": "band",
-      "stars": 12411
+      "stars": 12413
     },
     "marimo-team/marimo": {
       "language": "Python",
-      "stars": 24056
-    },
-    "markmap/markmap": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 13430
+      "stars": 24058
     },
     "matomo-org/matomo": {
       "language": "PHP",
-      "stars": 22123
+      "stars": 22124
     },
     "mattermost/mattermost": {
       "language": "TypeScript",
-      "stars": 39944
+      "stars": 39947
     },
     "mautic/mautic": {
       "language": "PHP",
-      "stars": 11279
+      "stars": 11281
     },
     "mc1arke/sonarqube-community-branch-plugin": {
       "language": "Java",
@@ -4321,16 +4122,16 @@
     },
     "medusajs/medusa": {
       "language": "TypeScript",
-      "stars": 37888
+      "stars": 37890
     },
     "meilisearch/meilisearch": {
       "language": "Rust",
-      "stars": 60320
+      "stars": 60321
     },
-    "mengxi-ream/read-frog": {
+    "melgarafael/DeskcommCRM": {
       "language": "TypeScript",
-      "source": "band",
-      "stars": 10786
+      "source": "new-issue",
+      "stars": 5819
     },
     "mergesort/Boutique": {
       "language": "Swift",
@@ -4338,7 +4139,7 @@
     },
     "meshery/meshery": {
       "language": "Go",
-      "stars": 12669
+      "stars": 12673
     },
     "meta/flow": {
       "language": "Rust",
@@ -4346,7 +4147,7 @@
     },
     "metabase/metabase": {
       "language": "Clojure",
-      "stars": 51117
+      "stars": 51121
     },
     "meteor/meteor": {
       "language": "JavaScript",
@@ -4366,7 +4167,7 @@
     },
     "micro-editor/micro": {
       "language": "Go",
-      "stars": 30145
+      "stars": 30150
     },
     "micrometer-metrics/micrometer": {
       "language": "Java",
@@ -4382,7 +4183,7 @@
     },
     "microsoft/PowerToys": {
       "language": "C",
-      "stars": 142945
+      "stars": 142969
     },
     "microsoft/STL": {
       "language": "C++",
@@ -4390,7 +4191,7 @@
     },
     "microsoft/agent-lightning": {
       "language": "Python",
-      "stars": 19182
+      "stars": 19191
     },
     "microsoft/calculator": {
       "language": "C#",
@@ -4410,15 +4211,15 @@
     },
     "microsoft/markitdown": {
       "language": "Python",
-      "stars": 204344
+      "stars": 204389
     },
     "microsoft/mcp": {
       "language": "C#",
-      "stars": 3954
+      "stars": 3956
     },
     "microsoft/microsoft-ui-xaml": {
       "language": "C++",
-      "stars": 8733
+      "stars": 8734
     },
     "microsoft/msquic": {
       "language": "C",
@@ -4430,7 +4231,7 @@
     },
     "microsoft/terminal": {
       "language": "C++",
-      "stars": 105770
+      "stars": 105774
     },
     "microsoft/windows-drivers-rs": {
       "language": "Rust",
@@ -4439,7 +4240,7 @@
     },
     "microvm-nix/microvm.nix": {
       "language": "Nix",
-      "stars": 3178
+      "stars": 3179
     },
     "mikepenz/multiplatform-markdown-renderer": {
       "language": "Kotlin",
@@ -4447,11 +4248,11 @@
     },
     "mikf/gallery-dl": {
       "language": "Python",
-      "stars": 20993
+      "stars": 20999
     },
     "mitmproxy/mitmproxy": {
       "language": "Python",
-      "stars": 48055
+      "stars": 48066
     },
     "mkasberg/ghostty-ubuntu": {
       "language": "Shell",
@@ -4459,16 +4260,16 @@
     },
     "mksglu/context-mode": {
       "language": "JavaScript",
-      "stars": 44431
+      "stars": 44460
     },
     "mlflow/mlflow": {
       "language": "Python",
-      "stars": 30129
+      "stars": 30234
     },
     "mobile-next/mobile-mcp": {
       "language": "TypeScript",
       "source": "band",
-      "stars": 11578
+      "stars": 11584
     },
     "moby/buildkit": {
       "language": "Go",
@@ -4476,7 +4277,7 @@
     },
     "moby/moby": {
       "language": "Go",
-      "stars": 72490
+      "stars": 72494
     },
     "mochajs/mocha": {
       "language": "JavaScript",
@@ -4488,7 +4289,7 @@
     },
     "modelcontextprotocol/csharp-sdk": {
       "language": "C#",
-      "stars": 4708
+      "stars": 4710
     },
     "modelcontextprotocol/java-sdk": {
       "language": "Java",
@@ -4500,20 +4301,20 @@
     },
     "modelcontextprotocol/python-sdk": {
       "language": "Python",
-      "stars": 25250
+      "stars": 25253
     },
     "modelcontextprotocol/swift-sdk": {
       "language": "Swift",
-      "stars": 1678
+      "stars": 1680
     },
     "modelcontextprotocol/typescript-sdk": {
       "language": "TypeScript",
       "source": "band",
-      "stars": 13989
+      "stars": 13994
     },
     "moeru-ai/airi": {
       "language": "TypeScript",
-      "stars": 52586
+      "stars": 52593
     },
     "mojolicious/mojo": {
       "language": "Perl",
@@ -4529,7 +4330,7 @@
     },
     "moonD4rk/HackBrowserData": {
       "language": "Go",
-      "stars": 15123
+      "stars": 15125
     },
     "mozilla-mobile/firefox-ios": {
       "language": "Swift",
@@ -4558,11 +4359,11 @@
     },
     "mukul975/Anthropic-Cybersecurity-Skills": {
       "language": "Python",
-      "stars": 38154
+      "stars": 38162
     },
     "multica-ai/multica": {
       "language": "Go",
-      "stars": 61772
+      "stars": 61790
     },
     "mumble-voip/mumble": {
       "language": "C++",
@@ -4570,7 +4371,7 @@
     },
     "musescore/MuseScore": {
       "language": "C++",
-      "stars": 15671
+      "stars": 15674
     },
     "mxsm/rocketmq-rust": {
       "language": "Rust",
@@ -4583,7 +4384,7 @@
     },
     "nanocoai/nanoclaw": {
       "language": "TypeScript",
-      "stars": 31353
+      "stars": 31352
     },
     "nanomsg/nng": {
       "language": "C",
@@ -4591,11 +4392,11 @@
     },
     "nasa-jpl/open-source-rover": {
       "language": "HTML",
-      "stars": 9868
+      "stars": 9869
     },
     "nasa/fprime": {
       "language": "C++",
-      "stars": 11965
+      "stars": 11969
     },
     "nativewind/nativewind": {
       "language": "JavaScript",
@@ -4604,11 +4405,11 @@
     "neomjs/neo": {
       "language": "JavaScript",
       "source": "new-issue",
-      "stars": 3359
+      "stars": 3361
     },
     "netty/netty": {
       "language": "Java",
-      "stars": 35078
+      "stars": 35080
     },
     "netz98/n98-magerun2": {
       "language": "PHP",
@@ -4624,7 +4425,7 @@
     },
     "nextcloud/android": {
       "language": "Kotlin",
-      "stars": 5814
+      "stars": 5815
     },
     "nextcloud/docker": {
       "language": "Shell",
@@ -4636,19 +4437,19 @@
     },
     "nextcloud/server": {
       "language": "PHP",
-      "stars": 38030
+      "stars": 38031
     },
     "nexu-io/html-video": {
       "language": "HTML",
-      "stars": 5066
+      "stars": 5067
     },
     "nexu-io/open-design": {
       "language": "TypeScript",
-      "stars": 113502
+      "stars": 113519
     },
     "nexu-io/openmotion": {
       "language": "TypeScript",
-      "stars": 20906
+      "stars": 20933
     },
     "nilaoda/N_m3u8DL-RE": {
       "language": "C#",
@@ -4656,11 +4457,11 @@
     },
     "ninja-build/ninja": {
       "language": "C++",
-      "stars": 13445
+      "stars": 13446
     },
     "nix-community/disko": {
       "language": "Nix",
-      "stars": 3535
+      "stars": 3536
     },
     "nix-community/nixvim": {
       "language": "Nix",
@@ -4672,11 +4473,11 @@
     },
     "nodejs/node": {
       "language": "JavaScript",
-      "stars": 122622
+      "stars": 122631
     },
     "nothings/stb": {
       "language": "C",
-      "stars": 35283
+      "stars": 35287
     },
     "novuhq/novu": {
       "language": "TypeScript",
@@ -4684,7 +4485,7 @@
     },
     "npgsql/efcore.pg": {
       "language": "C#",
-      "stars": 1866
+      "stars": 1867
     },
     "numtide/system-manager": {
       "language": "Nix",
@@ -4705,11 +4506,11 @@
     },
     "nvim-treesitter/nvim-treesitter": {
       "language": "Lua",
-      "stars": 14721
+      "stars": 14719
     },
     "oauth2-proxy/oauth2-proxy": {
       "language": "Go",
-      "stars": 15527
+      "stars": 15529
     },
     "objectionary/eo": {
       "language": "Java",
@@ -4722,7 +4523,7 @@
     },
     "ocornut/imgui": {
       "language": "C++",
-      "stars": 77619
+      "stars": 77621
     },
     "ocsigen/js_of_ocaml": {
       "language": "OCaml",
@@ -4731,32 +4532,27 @@
     "offa/android-foss": {
       "language": "Python",
       "source": "band",
-      "stars": 11967
+      "stars": 11969
     },
     "ohmybash/oh-my-bash": {
       "language": "Shell",
-      "stars": 7793
-    },
-    "omnigent-ai/omnigent": {
-      "language": "Python",
-      "source": "band",
-      "stars": 11935
+      "stars": 7794
     },
     "onnx/onnx": {
       "language": "Python",
-      "stars": 21877
+      "stars": 21876
     },
     "open-ani/animeko": {
       "language": "Kotlin",
-      "stars": 22823
+      "stars": 22834
     },
     "open-meteo/open-meteo": {
       "language": "Swift",
-      "stars": 6876
+      "stars": 6877
     },
     "open-policy-agent/opa": {
       "language": "Go",
-      "stars": 12636
+      "stars": 12638
     },
     "open-quantum-safe/liboqs": {
       "language": "C",
@@ -4776,7 +4572,7 @@
     },
     "openai/tart": {
       "language": "Swift",
-      "stars": 8452
+      "stars": 8453
     },
     "openatx/uiautomator2": {
       "language": "Java",
@@ -4784,7 +4580,7 @@
     },
     "openbao/openbao": {
       "language": "Go",
-      "stars": 9840
+      "stars": 9844
     },
     "opencv/opencv_contrib": {
       "language": "C++",
@@ -4805,7 +4601,7 @@
     },
     "opengrep/opengrep": {
       "language": "OCaml",
-      "stars": 3554
+      "stars": 3556
     },
     "openrazer/openrazer": {
       "language": "C",
@@ -4821,11 +4617,11 @@
     },
     "openssl/openssl": {
       "language": "C",
-      "stars": 31791
+      "stars": 31792
     },
     "openstyles/stylus": {
       "language": "JavaScript",
-      "stars": 7092
+      "stars": 7094
     },
     "openzfs/zfs": {
       "language": "C",
@@ -4837,11 +4633,11 @@
     },
     "oraios/serena": {
       "language": "Python",
-      "stars": 32519
+      "stars": 32525
     },
     "organicmaps/organicmaps": {
       "language": "C++",
-      "stars": 16431
+      "stars": 16435
     },
     "oss-review-toolkit/ort": {
       "language": "Kotlin",
@@ -4849,7 +4645,7 @@
     },
     "oven-sh/bun": {
       "language": "Rust",
-      "stars": 97535
+      "stars": 97536
     },
     "owasp-modsecurity/ModSecurity": {
       "language": "C++",
@@ -4857,7 +4653,7 @@
     },
     "oxynote/oxynote": {
       "language": "Go",
-      "source": "new-issue",
+      "source": "kept",
       "stars": 766
     },
     "pablopunk/SwiftShift": {
@@ -4886,11 +4682,11 @@
     },
     "pascalorg/editor": {
       "language": "TypeScript",
-      "stars": 26864
+      "stars": 26874
     },
     "pear-devs/pear-desktop": {
       "language": "TypeScript",
-      "stars": 34301
+      "stars": 34302
     },
     "pentacent/keila": {
       "language": "Elixir",
@@ -4902,7 +4698,7 @@
     },
     "photoprism/photoprism": {
       "language": "Go",
-      "stars": 40567
+      "stars": 40571
     },
     "phpmyadmin/docker": {
       "language": "PHP",
@@ -4930,7 +4726,7 @@
     },
     "plotly/plotly.py": {
       "language": "Python",
-      "stars": 19003
+      "stars": 19005
     },
     "pola-rs/r-polars": {
       "language": "R",
@@ -4946,15 +4742,11 @@
     },
     "pqrs-org/Karabiner-Elements": {
       "language": "C++",
-      "stars": 23293
-    },
-    "practical-tutorials/project-based-learning": {
-      "language": "Python",
-      "stars": 292281
+      "stars": 23294
     },
     "prefix-dev/pixi": {
       "language": "Rust",
-      "stars": 8088
+      "stars": 8089
     },
     "premake/premake-core": {
       "language": "C",
@@ -4966,11 +4758,11 @@
     },
     "processing/p5.js": {
       "language": "JavaScript",
-      "stars": 24609
+      "stars": 24611
     },
     "project-chip/connectedhomeip": {
       "language": "C++",
-      "stars": 9048
+      "stars": 9049
     },
     "projectcontour/contour": {
       "language": "HTML",
@@ -4978,15 +4770,15 @@
     },
     "prometheus/node_exporter": {
       "language": "Go",
-      "stars": 14073
+      "stars": 14074
     },
     "prometheus/prometheus": {
       "language": "Go",
-      "stars": 68440
+      "stars": 68441
     },
     "protocolbuffers/protobuf": {
       "language": "C++",
-      "stars": 72263
+      "stars": 72264
     },
     "prowler-cloud/prowler": {
       "language": "Python",
@@ -4994,11 +4786,11 @@
     },
     "public-transport/transitous": {
       "language": "Lua",
-      "stars": 793
+      "stars": 794
     },
     "pwmt/zathura": {
       "language": "C",
-      "stars": 3452
+      "stars": 3453
     },
     "pwndbg/pwndbg": {
       "language": "Python",
@@ -5012,31 +4804,31 @@
     },
     "py-why/EconML": {
       "language": "Jupyter Notebook",
-      "stars": 4889
+      "stars": 4891
     },
     "pybind/pybind11": {
       "language": "C++",
-      "stars": 18053
+      "stars": 18054
     },
     "pyrefly-org/pyrefly": {
       "language": "Rust",
-      "stars": 7306
+      "stars": 7307
     },
     "pytest-dev/pytest": {
       "language": "Python",
-      "stars": 15042
+      "stars": 15044
     },
     "pytorch/pytorch": {
       "language": "Python",
-      "stars": 106354
+      "stars": 106358
     },
     "qingjian-team/qingjian": {
       "language": "Rust",
-      "stars": 8566
+      "stars": 8577
     },
     "qmk/qmk_firmware": {
       "language": "C",
-      "stars": 20883
+      "stars": 20884
     },
     "qojulia/QuantumOptics.jl": {
       "language": "Julia",
@@ -5044,11 +4836,11 @@
     },
     "quarkusio/quarkus": {
       "language": "Java",
-      "stars": 16061
+      "stars": 16062
     },
     "questdb/questdb": {
       "language": "Java",
-      "stars": 17617
+      "stars": 17618
     },
     "quic-go/quic-go": {
       "language": "Go",
@@ -5060,16 +4852,11 @@
     },
     "quickwit-oss/tantivy": {
       "language": "Rust",
-      "stars": 16638
+      "stars": 16639
     },
     "quoid/userscripts": {
       "language": "Swift",
-      "stars": 5038
-    },
-    "rany2/edge-tts": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12940
+      "stars": 5039
     },
     "ravachol/kew": {
       "language": "C",
@@ -5077,11 +4864,11 @@
     },
     "rawnaldclark/Stash": {
       "language": "Kotlin",
-      "stars": 2008
+      "stars": 2010
     },
     "ray-project/ray": {
       "language": "Python",
-      "stars": 44638
+      "stars": 44641
     },
     "rayon-rs/rayon": {
       "language": "Rust",
@@ -5089,7 +4876,7 @@
     },
     "rclone/rclone": {
       "language": "Go",
-      "stars": 61947
+      "stars": 61952
     },
     "react-navigation/react-navigation": {
       "language": "TypeScript",
@@ -5097,7 +4884,7 @@
     },
     "react/react-native": {
       "language": "C++",
-      "stars": 127233
+      "stars": 127234
     },
     "reactor/reactor-core": {
       "language": "Java",
@@ -5109,20 +4896,15 @@
     },
     "recloudstream/cloudstream": {
       "language": "Kotlin",
-      "stars": 11738
+      "stars": 11740
     },
     "red-data-tools/pycall.rb": {
       "language": "Ruby",
       "stars": 1120
     },
-    "reduxjs/redux-toolkit": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 11246
-    },
     "renovatebot/renovate": {
       "language": "TypeScript",
-      "stars": 23647
+      "stars": 23646
     },
     "replicate/cog": {
       "language": "Go",
@@ -5146,11 +4928,11 @@
     },
     "rizinorg/cutter": {
       "language": "C++",
-      "stars": 20429
+      "stars": 20432
     },
     "rizinorg/rizin": {
       "language": "C",
-      "stars": 4357
+      "stars": 4358
     },
     "rjsf-team/react-jsonschema-form": {
       "language": "TypeScript",
@@ -5166,7 +4948,7 @@
     },
     "rocketride-org/rocketride-server": {
       "language": "Python",
-      "stars": 19803
+      "stars": 19802
     },
     "rocq-prover/rocq": {
       "language": "OCaml",
@@ -5174,11 +4956,11 @@
     },
     "rook/rook": {
       "language": "Go",
-      "stars": 13749
+      "stars": 13750
     },
     "ros-navigation/navigation2": {
       "language": "C++",
-      "stars": 5258
+      "stars": 5260
     },
     "rstudio/rstudio": {
       "language": "Java",
@@ -5190,11 +4972,11 @@
     },
     "rtk-ai/rtk": {
       "language": "Rust",
-      "stars": 91126
+      "stars": 91150
     },
     "rubocop/rubocop": {
       "language": "Ruby",
-      "stars": 12933
+      "stars": 12934
     },
     "rubygems/rubygems.org": {
       "language": "Ruby",
@@ -5206,19 +4988,23 @@
     },
     "run-llama/llama_index": {
       "language": "Python",
-      "stars": 53381
+      "stars": 53385
     },
     "runatlantis/atlantis": {
       "language": "Go",
       "stars": 9413
     },
+    "rust-lang/futures-rs": {
+      "language": "Rust",
+      "stars": 5953
+    },
     "rust-lang/rust-analyzer": {
       "language": "Rust",
-      "stars": 17167
+      "stars": 17168
     },
     "rust-lang/rust-clippy": {
       "language": "Rust",
-      "stars": 13789
+      "stars": 13790
     },
     "rust-lang/rustup": {
       "language": "Rust",
@@ -5226,11 +5012,11 @@
     },
     "rustdesk/rustdesk": {
       "language": "Rust",
-      "stars": 137521
+      "stars": 137557
     },
     "ruvnet/ruflo": {
       "language": "TypeScript",
-      "stars": 85190
+      "stars": 85208
     },
     "rvm/rvm": {
       "language": "Shell",
@@ -5238,7 +5024,7 @@
     },
     "saleor/saleor": {
       "language": "Python",
-      "stars": 23678
+      "stars": 23679
     },
     "saltstack/salt": {
       "language": "Python",
@@ -5246,11 +5032,11 @@
     },
     "samolego/Canta": {
       "language": "Kotlin",
-      "stars": 8798
+      "stars": 8804
     },
     "sandboxie-plus/Sandboxie": {
       "language": "C++",
-      "stars": 20424
+      "stars": 20427
     },
     "sandstorm-org/sandstorm": {
       "language": "JavaScript",
@@ -5266,21 +5052,11 @@
     },
     "scikit-learn/scikit-learn": {
       "language": "Python",
-      "stars": 68694
+      "stars": 68701
     },
     "scrapy/scrapy": {
       "language": "Python",
-      "stars": 66019
-    },
-    "secdev/scapy": {
-      "language": "Python",
-      "source": "band",
-      "stars": 12758
-    },
-    "seerr-team/seerr": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 13621
+      "stars": 66024
     },
     "semantica-agi/semantica": {
       "language": "Python",
@@ -5288,7 +5064,7 @@
     },
     "sepinf-inc/IPED": {
       "language": "Java",
-      "stars": 3145
+      "stars": 3146
     },
     "serverless/serverless": {
       "language": "JavaScript",
@@ -5304,24 +5080,29 @@
     },
     "sgl-project/sglang": {
       "language": "Python",
-      "stars": 40201
+      "stars": 40207
     },
     "shareAI-lab/learn-claude-code": {
       "language": "Python",
-      "stars": 82028
+      "stars": 82035
     },
     "sharkdp/bat": {
       "language": "Rust",
-      "stars": 61877
+      "stars": 61884
     },
     "shirai91/nx2android": {
       "language": "C",
       "stars": 2470
     },
+    "shuxiachai/academic-commercialization-agent": {
+      "language": "Python",
+      "source": "new-issue",
+      "stars": 692
+    },
     "sidebandstudio/EternalMonitor": {
       "language": "Rust",
       "source": "new-issue",
-      "stars": 285
+      "stars": 286
     },
     "signalwire/freeswitch": {
       "language": "C",
@@ -5334,17 +5115,12 @@
     "simonw/datasette": {
       "language": "Python",
       "source": "band",
-      "stars": 11856
+      "stars": 11857
     },
     "sktime/sktime": {
       "language": "Python",
       "source": "band",
-      "stars": 10157
-    },
-    "skypilot-org/skypilot": {
-      "language": "Python",
-      "source": "band",
-      "stars": 11010
+      "stars": 10159
     },
     "slint-ui/slint": {
       "language": "Rust",
@@ -5352,7 +5128,7 @@
     },
     "smol-machines/smolvm": {
       "language": "Rust",
-      "stars": 7489
+      "stars": 7490
     },
     "sno-ai/agent-skills": {
       "language": "Shell",
@@ -5376,11 +5152,6 @@
       "source": "band",
       "stars": 12375
     },
-    "sqlfluff/sqlfluff": {
-      "language": "Python",
-      "source": "band",
-      "stars": 10077
-    },
     "square/workflow-kotlin": {
       "language": "Kotlin",
       "stars": 1124
@@ -5392,7 +5163,7 @@
     },
     "stark81/VutronMusic": {
       "language": "Vue",
-      "stars": 1674
+      "stars": 1675
     },
     "stashapp/stash": {
       "language": "Go",
@@ -5423,13 +5194,18 @@
       "language": "C#",
       "stars": 2168
     },
+    "stumpy-dev/stumpy": {
+      "language": "Python",
+      "source": "new-issue",
+      "stars": 4198
+    },
     "subat0mik/Misconfiguration-Manager": {
       "language": "PowerShell",
       "stars": 1194
     },
     "subframe7536/maple-font": {
       "language": "Python",
-      "stars": 30448
+      "stars": 30452
     },
     "sublimehq/Packages": {
       "language": "Shell",
@@ -5437,7 +5213,7 @@
     },
     "suitenumerique/docs": {
       "language": "TypeScript",
-      "stars": 17053
+      "stars": 17055
     },
     "supabase/supavisor": {
       "language": "Elixir",
@@ -5445,11 +5221,11 @@
     },
     "super-productivity/super-productivity": {
       "language": "TypeScript",
-      "stars": 24929
+      "stars": 24933
     },
     "superradcompany/microsandbox": {
       "language": "Rust",
-      "stars": 9593
+      "stars": 9594
     },
     "surrealdb/surrealdb": {
       "language": "Rust",
@@ -5465,7 +5241,7 @@
     },
     "swiftlang/swift": {
       "language": "Swift",
-      "stars": 70758
+      "stars": 70759
     },
     "swiftlang/swift-docc": {
       "language": "Swift",
@@ -5489,15 +5265,15 @@
     },
     "symfony/ai": {
       "language": "PHP",
-      "stars": 1259
+      "stars": 1260
     },
     "symfony/symfony": {
       "language": "PHP",
-      "stars": 31508
+      "stars": 31509
     },
     "syncthing/syncthing": {
       "language": "Go",
-      "stars": 92118
+      "stars": 92124
     },
     "tadija/AEXML": {
       "language": "Swift",
@@ -5505,16 +5281,11 @@
     },
     "tailscale/tailscale": {
       "language": "Go",
-      "stars": 41639
+      "stars": 41658
     },
     "tangency-labs/solidcraft": {
       "language": "Rust",
-      "stars": 22931
-    },
-    "taojy123/KeymouseGo": {
-      "language": "Python",
-      "source": "band",
-      "stars": 10719
+      "stars": 22960
     },
     "taosdata/TDengine": {
       "language": "C",
@@ -5534,11 +5305,11 @@
     },
     "telegramdesktop/tdesktop": {
       "language": "C++",
-      "stars": 34028
+      "stars": 34032
     },
     "temporalio/temporal": {
       "language": "Go",
-      "stars": 25268
+      "stars": 25271
     },
     "termio-sh/termio": {
       "language": "Swift",
@@ -5546,28 +5317,28 @@
     },
     "termux/termux-api": {
       "language": "Java",
-      "stars": 4928
+      "stars": 4930
     },
     "termux/termux-packages": {
       "language": "Shell",
-      "stars": 17669
+      "stars": 17670
     },
     "thanos-io/thanos": {
       "language": "Go",
-      "stars": 14318
+      "stars": 14319
     },
     "thejaustin/ShizukuPlus": {
       "language": "Kotlin",
-      "stars": 2287
+      "stars": 2288
     },
     "thesysdev/openui": {
       "language": "TypeScript",
-      "stars": 25537
+      "stars": 25782
     },
     "thu-ml/tianshou": {
       "language": "Python",
       "source": "band",
-      "stars": 11094
+      "stars": 11095
     },
     "thunderbird/thunderbird-android": {
       "language": "Kotlin",
@@ -5575,7 +5346,7 @@
     },
     "tikv/tikv": {
       "language": "Rust",
-      "stars": 17008
+      "stars": 17009
     },
     "timescale/timescaledb": {
       "language": "C",
@@ -5588,7 +5359,7 @@
     },
     "tisfeng/Easydict": {
       "language": "Swift",
-      "stars": 15746
+      "stars": 15748
     },
     "tlaplus/tlaplus": {
       "language": "Java",
@@ -5596,11 +5367,16 @@
     },
     "tldraw/tldraw": {
       "language": "TypeScript",
-      "stars": 51962
+      "stars": 51963
     },
     "tobychui/zoraxy": {
       "language": "HTML",
       "stars": 5631
+    },
+    "tofuutils/tenv": {
+      "language": "Go",
+      "source": "new-issue",
+      "stars": 1485
     },
     "tpetry/laravel-postgresql-enhanced": {
       "language": "PHP",
@@ -5612,19 +5388,19 @@
     },
     "tradingview/lightweight-charts": {
       "language": "TypeScript",
-      "stars": 18495
+      "stars": 18499
     },
     "transact-rs/sqlx": {
       "language": "Rust",
-      "stars": 17898
+      "stars": 17899
     },
     "transmission/transmission": {
       "language": "C++",
-      "stars": 15608
+      "stars": 15610
     },
     "tranxuanthang/lrcget": {
       "language": "Vue",
-      "stars": 3505
+      "stars": 3506
     },
     "trinodb/trino": {
       "language": "Java",
@@ -5632,7 +5408,7 @@
     },
     "trixi-framework/Trixi.jl": {
       "language": "Julia",
-      "stars": 744
+      "stars": 745
     },
     "tty228/luci-app-wechatpush": {
       "language": "Shell",
@@ -5644,7 +5420,7 @@
     },
     "tursodatabase/turso": {
       "language": "Rust",
-      "stars": 25694
+      "stars": 25695
     },
     "tusen-ai/naive-ui": {
       "language": "TypeScript",
@@ -5660,7 +5436,7 @@
     },
     "ublue-os/aurora": {
       "language": "Shell",
-      "stars": 863
+      "stars": 864
     },
     "ublue-os/bluefin": {
       "language": "Shell",
@@ -5684,16 +5460,11 @@
     },
     "ungoogled-software/ungoogled-chromium": {
       "language": "Python",
-      "stars": 28578
-    },
-    "unitycatalog/unitycatalog": {
-      "language": "Java",
-      "source": "new-issue",
-      "stars": 4442
+      "stars": 28583
     },
     "unocss/unocss": {
       "language": "TypeScript",
-      "stars": 18991
+      "stars": 18993
     },
     "unoplatform/uno": {
       "language": "C#",
@@ -5701,7 +5472,7 @@
     },
     "upstash/context7": {
       "language": "TypeScript",
-      "stars": 66945
+      "stars": 66956
     },
     "urfave/cli": {
       "language": "Go",
@@ -5710,11 +5481,12 @@
     "usekaneo/kaneo": {
       "language": "TypeScript",
       "source": "band",
-      "stars": 10181
+      "stars": 10182
     },
     "uutils/coreutils": {
       "language": "Rust",
-      "stars": 24550
+      "source": "new-issue",
+      "stars": 24553
     },
     "uyuni-project/uyuni": {
       "language": "Java",
@@ -5727,12 +5499,7 @@
     },
     "valyala/fasthttp": {
       "language": "Go",
-      "stars": 23532
-    },
-    "vanilla-extract-css/vanilla-extract": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 10463
+      "stars": 23534
     },
     "varabyte/kobweb": {
       "language": "Kotlin",
@@ -5740,15 +5507,15 @@
     },
     "vectordotdev/vector": {
       "language": "Rust",
-      "stars": 23212
+      "stars": 23213
     },
     "velero-io/velero": {
       "language": "Go",
-      "stars": 10420
+      "stars": 10421
     },
     "vercel/next.js": {
       "language": "JavaScript",
-      "stars": 144040
+      "stars": 144047
     },
     "vespa-engine/vespa": {
       "language": "Java",
@@ -5769,12 +5536,12 @@
     },
     "vllm-project/aibrix": {
       "language": "Go",
-      "source": "new-issue",
+      "source": "kept",
       "stars": 5271
     },
     "vosen/ZLUDA": {
       "language": "Rust",
-      "stars": 15306
+      "stars": 15304
     },
     "voxel51/fiftyone": {
       "language": "TypeScript",
@@ -5784,12 +5551,12 @@
     "vrtmrz/obsidian-livesync": {
       "language": "TypeScript",
       "source": "band",
-      "stars": 13299
+      "stars": 13301
     },
     "vshulcz/deja-vu": {
       "language": "Go",
       "source": "new-issue",
-      "stars": 1993
+      "stars": 1997
     },
     "vuetifyjs/vuetify": {
       "language": "TypeScript",
@@ -5797,15 +5564,15 @@
     },
     "w3c/aria-practices": {
       "language": "HTML",
-      "stars": 1376
+      "stars": 1377
     },
     "wagoodman/dive": {
       "language": "Go",
-      "stars": 54836
+      "stars": 54837
     },
     "walkinglabs/hands-on-modern-rl": {
       "language": "Jupyter Notebook",
-      "stars": 5157
+      "stars": 5158
     },
     "wasm-micro-runtime/wasm-micro-runtime": {
       "language": "C",
@@ -5817,7 +5584,7 @@
     },
     "web-platform-tests/wpt": {
       "language": "HTML",
-      "stars": 6366
+      "stars": 6367
     },
     "webbrain-one/webbrain": {
       "language": "HTML",
@@ -5829,11 +5596,11 @@
     },
     "webpack/webpack": {
       "language": "JavaScript",
-      "stars": 66022
+      "stars": 66024
     },
     "webtorrent/webtorrent": {
       "language": "JavaScript",
-      "stars": 31501
+      "stars": 31504
     },
     "wesnoth/wesnoth": {
       "language": "C++",
@@ -5854,11 +5621,11 @@
     },
     "wled/WLED": {
       "language": "C++",
-      "stars": 19320
+      "stars": 19322
     },
     "woocommerce/woocommerce": {
       "language": "PHP",
-      "stars": 10643
+      "stars": 10644
     },
     "wordpress-mobile/WordPress-Android": {
       "language": "Kotlin",
@@ -5872,34 +5639,29 @@
       "language": "PHP",
       "stars": 3800
     },
-    "wxt-dev/wxt": {
-      "language": "TypeScript",
-      "source": "band",
-      "stars": 10879
-    },
     "x64dbg/x64dbg": {
       "language": "C++",
-      "stars": 50687
+      "stars": 50689
     },
     "xanderfrangos/twinkle-tray": {
       "language": "JavaScript",
-      "stars": 9677
+      "stars": 9678
     },
     "xemu-project/xemu": {
       "language": "C",
-      "stars": 4378
+      "stars": 4377
     },
     "xiaojieonly/Ehviewer_CN_SXJ": {
       "language": "C",
-      "stars": 30918
+      "stars": 30928
     },
     "xingkongliang/skills-manager": {
       "language": "Rust",
-      "stars": 8253
+      "stars": 8256
     },
     "xournalpp/xournalpp": {
       "language": "C++",
-      "stars": 15867
+      "stars": 15871
     },
     "xtdb/xtdb": {
       "language": "Clojure",
@@ -5911,15 +5673,15 @@
     },
     "xtool-org/xtool": {
       "language": "Swift",
-      "stars": 19668
+      "stars": 19685
     },
     "yacy/yacy_search_server": {
       "language": "Java",
-      "stars": 4130
+      "stars": 4132
     },
     "yairm210/Unciv": {
       "language": "Kotlin",
-      "stars": 11770
+      "stars": 11772
     },
     "yangshun/front-end-interview-handbook": {
       "language": "JavaScript",
@@ -5928,11 +5690,6 @@
     "yetanotherbrowser/yab": {
       "language": "Swift",
       "stars": 1023
-    },
-    "yihong0618/bilingual_book_maker": {
-      "language": "Python",
-      "source": "band",
-      "stars": 10009
     },
     "yiisoft/yii2-queue": {
       "language": "PHP",
@@ -5960,7 +5717,7 @@
     },
     "yshui/picom": {
       "language": "C",
-      "stars": 4844
+      "stars": 4845
     },
     "yugabyte/yugabyte-db": {
       "language": "C",
@@ -5968,11 +5725,11 @@
     },
     "yuliskov/SmartTube": {
       "language": "Java",
-      "stars": 37548
+      "stars": 37556
     },
     "yuting0624/antigravity-for-claude-code": {
       "language": "Shell",
-      "stars": 607
+      "stars": 608
     },
     "zeek/zeek": {
       "language": "C++",
@@ -5980,11 +5737,11 @@
     },
     "zellij-org/zellij": {
       "language": "Rust",
-      "stars": 36845
+      "stars": 36849
     },
     "zen-browser/desktop": {
       "language": "C++",
-      "stars": 46593
+      "stars": 46599
     },
     "zeromicro/go-zero": {
       "language": "Go",
@@ -5996,7 +5753,7 @@
     },
     "zigtools/zls": {
       "language": "Zig",
-      "stars": 5444
+      "stars": 5445
     },
     "zitadel/zitadel": {
       "language": "Go",

@@ -1,10 +1,10 @@
 # Haskell issues
 
-**48** open issues (18 labeled for beginners) across **8** active Haskell projects.
+**47** open issues (18 labeled for beginners) across **8** active Haskell projects.
 
 [Haskell quickstart](../../languages/haskell.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/haskell.xml)
 
-> Updated automatically on **2026-12-25 13:47 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-25 18:49 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
 
@@ -57,6 +57,5 @@
 | ['ClashesViaRenaming' too strict](https://github.com/agda/agda/issues/8786) | [agda/agda](https://github.com/agda/agda) | 3k | 🟢 beginner | 2026-10-21 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | [New-pipeline: use Parlaylib allocator on Windows](https://github.com/AccelerateHS/accelerate/issues/576) 💬 3 | [AccelerateHS/accelerate](https://github.com/AccelerateHS/accelerate) | 1k | 🟡 help wanted | 2026-10-06 |  |
 | [Use github actions' cron to build additional libraries?](https://github.com/agda/agda/issues/4328) 💬 5 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-09-02 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
-| [Installing development version with cabal](https://github.com/agda/agda/issues/6031) 💬 8 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-09-01 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | ['withReduceDefs' does not block reduction of record projections](https://github.com/agda/agda/issues/8566) 💬 1 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-08-19 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | [Benchmark build time of user code](https://github.com/haskell-beam/beam/issues/824) | [haskell-beam/beam](https://github.com/haskell-beam/beam) | 639 | 🟡 help wanted | 2026-07-20 |  |
