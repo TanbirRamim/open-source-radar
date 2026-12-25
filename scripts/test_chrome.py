@@ -400,7 +400,13 @@ class RenderTests(unittest.TestCase):
                         self.assertNotRegex(text, rf"<!-- chrome:{name}\b[^>]*--><!-- /chrome:{name} -->")
                     header = text.split("<!-- chrome:header", 1)[1].split("<!-- /chrome:header -->", 1)[0]
                     # A nav entry is the current page only on its own page; section pages get "true".
-                    own = rel in ("index.html", "first-pr/index.html", "for-you/index.html", "badge/index.html")
+                    own = rel in (
+                        "index.html",
+                        "first-pr/index.html",
+                        "for-you/index.html",
+                        "badge/index.html",
+                        "programs/index.html",
+                    )
                     self.assertEqual(header.count('aria-current="page"'), 1 if own else 0)
                     self.assertNotIn("Back to Open Source Radar", text)
                     self.assertNotIn("Search everything on the live site", text)

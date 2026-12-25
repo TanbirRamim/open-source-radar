@@ -464,7 +464,9 @@ class ProgramsPageTests(unittest.TestCase):
         self.assertIn('<html lang="en" data-i18n-fragments>', page)
         self.assertIn(radar.FONTS_URL, page)
         self.assertIn('<script src="../assets/programs.js" defer></script>', page)
-        self.assertIn(radar.radar_releases_link(), page)
+        # The release notes link, star and way back now come from the shared chrome (scripts/chrome.py).
+        self.assertIn("<!-- chrome:header section=programs --><!-- /chrome:header -->", page)
+        self.assertIn("<!-- chrome:next kind=programs --><!-- /chrome:next -->", page)
         self.assertIn('<a href="../">Open Source Radar</a> <span aria-hidden="true">›</span>', page)
         # It says when the program dates were checked (the oldest check), not when issue data was refreshed,
         # so there is no "Updated ... (4 hours ago)" stamp or age hint.

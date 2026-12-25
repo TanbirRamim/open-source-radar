@@ -5647,7 +5647,7 @@ class LanguagePageTests(unittest.TestCase):
         page = render(radar.LANGUAGE_PAGE_LIMIT + 13)
         self.assertIn(f"Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {radar.LANGUAGE_PAGE_LIMIT + 13}.", page)
         live = '<a href="../../?language=Rust&amp;level=beginner">'
-        self.assertIn(f"{live}See all {radar.LANGUAGE_PAGE_LIMIT + 13} on the live site</a>", page)
+        self.assertIn(f"{live}See all {radar.LANGUAGE_PAGE_LIMIT + 13} on the issue list</a>", page)
         self.assertLess(page.index("</ul>"), page.index("Showing the newest"))
         self.assertNotIn("Showing the newest", render(3))
 

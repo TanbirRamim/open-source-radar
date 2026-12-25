@@ -2624,7 +2624,7 @@ def _write_beginner_page(
             [
                 f'    <p class="muted">Showing the newest {LANGUAGE_PAGE_LIMIT} of {len(items)}.'
                 + (
-                    f' <a href="{html.escape(live, quote=True)}">See all {len(items)} on the live site</a>.'
+                    f' <a href="{html.escape(live, quote=True)}">See all {len(items)} on the issue list</a>.'
                     if live
                     else ""
                 )
@@ -3464,6 +3464,8 @@ def render_welcoming_page(
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
         *OG_IMAGE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
+        # With no scores yet the page is an empty state: keep it out of search, like it's kept out of the sitemap.
+        *([] if ranking else ['  <meta name="robots" content="noindex">']),
         '  <link rel="alternate" type="application/json" href="projects.json">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
