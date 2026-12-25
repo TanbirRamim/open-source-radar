@@ -655,6 +655,67 @@ def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
 
 
+def graphql_gaps(response: dict[str, Any], count: int) -> dict[int, set[int] | None]:
+    """Map GraphQL errors to the repositories (r0, r1, ...) of a batch they hit.
+
+    GitHub answers a heavy batch with HTTP 200, partial data and errors such as
+    RESOURCE_LIMITS_EXCEEDED; the fields it gave up on come back null, so a claim comment or
+    a linked pull request silently goes missing. The value is the set of issue positions that
+    are incomplete, or None when the repository itself is. An error without a path hits all.
+    """
+    gaps: dict[int, set[int] | None] = {}
+    for error in response.get("errors") or []:
+        path = error.get("path") or []
+        if not path:
+            return dict.fromkeys(range(count))
+        match = re.fullmatch(r"r(\d+)", str(path[0]))
+        if not match or int(match.group(1)) >= count:
+            continue
+        index = int(match.group(1))
+        if len(path) > 3 and path[1:3] == ["issues", "nodes"] and isinstance(path[3], int):
+            positions = gaps.setdefault(index, set())
+            if positions is not None:
+                positions.add(path[3])
+        else:
+            gaps[index] = None
+    return gaps
+
+
+def fetch_repo_batch(
+    github: GitHub, batch: list[str], labels: list[str], per_repo: int, batch_index: int
+) -> tuple[dict[str, Any], dict[int, set[int]]]:
+    """One batch of the issue query. Returns the response data and, per repository, the issue
+    positions to skip because GitHub left parts of them out even when asked again."""
+    try:
+        response = github.graphql(build_repo_query(batch, labels, per_repo))
+        gaps = graphql_gaps(response, len(batch))
+        if gaps:
+            message = (response.get("errors") or [{}])[0].get("message", "")
+            log(f"batch {batch_index}: incomplete data for {len(gaps)} repositories ({message}), asking again")
+    except RuntimeError as error:
+        log(f"batch {batch_index} failed, retrying one repository at a time: {error}")
+        response, gaps = {}, dict.fromkeys(range(len(batch)))
+    data = dict(response.get("data") or {})
+    incomplete: dict[int, set[int]] = {}
+    for index in sorted(gaps):
+        name = batch[index]
+        try:
+            single = github.graphql(build_repo_query([name], labels, per_repo))
+        except RuntimeError as single_error:
+            log(f"skipping {name}: {single_error}")
+            data[f"r{index}"] = None
+            continue
+        data[f"r{index}"] = (single.get("data") or {}).get("r0")
+        missing = graphql_gaps(single, 1).get(0, set())
+        if missing is None:
+            log(f"skipping {name}: GitHub returned incomplete data")
+            data[f"r{index}"] = None
+        elif missing:
+            log(f"{name}: skipping {len(missing)} issues GitHub returned incomplete")
+            incomplete[index] = missing
+    return data, incomplete
+
+
 def build_policy_query(repos: list[str]) -> str:
     """Fetch contribution-policy files only for repositories that will be displayed."""
     parts = []
@@ -714,9 +775,16 @@ CLAIM_PATTERN = re.compile(
     r"\b(?:can|could|may) i give (?:(?:it|this|the issue) a try|a try)\b|"
     r"\b(?:can|could|may) i (?:work on|take|pick up|tackle|handle|try)\b|"
     r"\bi(?:'d| would) (?:like|love) to (?:work on|take|pick up|tackle|try)\b|"
-    r"\bi(?:'ll| will| want to| wanna| can) (?:work on|take|pick up|tackle|handle)\b|"
-    r"\bi(?:'m| am) (?:currently )?working on (?:this|it)\b|"
-    r"\bi(?:'m| am) interested (?:to (?:work on|take|pick up|tackle|handle)|"
+    r"\bi(?:'d| would) (?:like|love) to (?:give (?:this|it) a (?:try|go|shot)|implement (?:this|that|it))\b|"
+    r"\bi(?:'m| am)\b[^.!?\n]{0,60}?\band would (?:like|love) to (?:work on|take|pick up|tackle|try)\b|"
+    r"\bi(?:'ll| will| shall| want to| wanna| can) (?:work on|take|pick up|tackle|handle)\b|"
+    r"\bi(?:'m| am) (?:currently |still |now |already )?working on (?:this|it|a fix|the fix|a pr|a patch)\b|"
+    r"(?:^|[\n.!?]\s*)working on (?:this|it)(?: one)?(?: now)?\s*(?:[.!,:;]|$)|"
+    r"\bi(?:'ve| have)? (?:already |just )?started (?:working )?on (?:this|it|a pr|a fix)\b|"
+    r"\bi(?:'ve| have) [^.!?\n]{0,60}\band (?:have )?started (?:working )?on (?:this|it)\b|"
+    r"\bi(?:'m| am) (?:now )?(?:picking|taking) (?:this|it) (?:up|on)\b|"
+    r"(?:^|\n)[ \t]*/assign(?:[ \t]+@me)?[ \t]*(?:\r?\n|$)|"
+    r"\bi(?:'m| am) (?:very |really |also )?interested (?:to (?:work on|take|pick up|tackle|handle)|"
     r"in (?:working on|taking|picking up|tackling|handling)) (?:this|it|the issue)\b|"
     r"\bi(?:'d| would) be happy to (?:work on|take|pick up|tackle|handle) (?:this|it|the issue)\b|"
     r"\b(?:please )?assign me\b|"
@@ -725,7 +793,7 @@ CLAIM_PATTERN = re.compile(
     r"i(?:'d| would) (?:like|love|be happy) to (?:please )?|"
     r"i (?:want to|wanna) (?:please )?)(?:be|get) assigned"
     r"(?: (?:to (?:(?:work on|fix|tackle|handle|solve) )?|)"
-    r"(?:(?:this |the )?issue|this|it)\b)?"
+    r"(?:(?:this |the )?issue|this(?: one)?|it)\b)?"
     r"(?:\s+please)?"
     r"(?:"
     r"\s*[\?\!\.,;:]|"
@@ -736,6 +804,16 @@ CLAIM_PATTERN = re.compile(
     r"\b(?:(?:can|could|may) i|i(?:'d| would) (?:like|love) to|i(?:'ll| will| can)) "
     r"(?:pick|take) (?:this|it) (?:up|on)\b|"
     r"\bi(?:'m| am) interested in (?:picking|taking) (?:this|it) (?:up|on)\b",
+    re.IGNORECASE,
+)
+# A reply that okays a claim ("Go for it", "Assigned to you") confirms it instead of clearing it.
+GO_AHEAD = re.compile(
+    r"\bgo for it\b|"
+    r"(?<!n't )(?<!not )(?<!never )\bgo ahead\b|"
+    r"\bassigned (?:this |it )?(?:to )?you\b|"
+    r"\ball yours\b|"
+    r"\bsounds (?:good|great|ok|okay|fine)\b|"
+    r"\bthat would be (?:great|awesome|amazing|wonderful)\b",
     re.IGNORECASE,
 )
 QUOTED_REPLY = re.compile(r"^ {0,3}>[^\n]*$|\n\s*On .{0,120}wrote:.*", re.MULTILINE | re.DOTALL)
@@ -757,9 +835,16 @@ def is_bot_comment(node: dict[str, Any]) -> bool:
     return author.get("__typename") == "Bot" or login.endswith("[bot]") or login.endswith("bot")
 
 
+def comment_text(node: dict[str, Any]) -> str:
+    body = QUOTED_REPLY.sub("", node.get("body") or "")
+    # Phone keyboards type curly apostrophes like U+2019; match them like straight ones.
+    return body.replace("\u2019", "'")
+
+
 def recently_claimed(issue: dict[str, Any], claimed_since: dt.datetime) -> bool:
-    """True when the latest human comment is a recent request to take the issue. Any later reply,
-    such as a maintainer saying "we don't assign issues, just open a PR", clears the claim.
+    """True when the latest human comment is a recent request to take the issue, or a recent
+    go-ahead ("Go for it", "Assigned to you") right after one. Any other later reply, such as a
+    maintainer saying "we don't assign issues, just open a PR", clears the claim.
     Bot comments (stale or ping bots) are skipped so they don't hide a claim."""
     nodes = [node for node in (issue.get("comments") or {}).get("nodes") or [] if node and not is_bot_comment(node)]
     if not nodes:
@@ -767,10 +852,13 @@ def recently_claimed(issue: dict[str, Any], claimed_since: dt.datetime) -> bool:
     latest = nodes[-1]
     if iso_to_datetime(latest["createdAt"]) < claimed_since:
         return False
-    body = QUOTED_REPLY.sub("", latest.get("body") or "")
-    # Phone keyboards type curly apostrophes like U+2019; match them like straight ones.
-    body = body.replace("\u2019", "'")
-    return bool(CLAIM_PATTERN.search(body))
+    if CLAIM_PATTERN.search(comment_text(latest)):
+        return True
+    return (
+        len(nodes) > 1
+        and bool(GO_AHEAD.search(comment_text(latest)))
+        and bool(CLAIM_PATTERN.search(comment_text(nodes[-2])))
+    )
 
 
 def issue_is_available(
@@ -787,6 +875,78 @@ def issue_is_available(
     if claimed_since is not None and recently_claimed(issue, claimed_since):
         return False
     return iso_to_datetime(issue["updatedAt"]) >= updated_since
+
+
+def label_key(name: str) -> str:
+    """'Status: Waiting-for-feedback' and ':construction: work in progress' become plain words."""
+    text = re.sub(r":[a-z0-9_+-]+:", " ", name.lower().replace("\u2019", "'"))
+    return " ".join(re.sub(r"[^\w']+", " ", text).split())
+
+
+# Labels a maintainer uses to say an issue can't be picked up right now. Kept narrow on purpose:
+# "needs triage", "not planned" (often "PRs welcome"), "question" and "discussion" stay listed.
+WAITING_LABEL = re.compile(
+    r"\b(?:wip|work in progress|in ?progress|on hold)\b|^hold$|(?<!not )\bblocked\b|"
+    r"\bwait(?:ing)?\b(?! (?:for|on) (?:a )?(?:contributors?|prs?|pull requests?|volunteers?|help|someone))|"
+    r"\bawaiting (?:info|information|feedback|response|reply|answer|author|user)\b|"
+    r"\bneeds? (?:more )?(?:info|information|feedback|data|response|reply|answer|author (?:reply|feedback|response))\b"
+)
+CLOSED_LABEL = re.compile(
+    r"(?:(?:status|resolution|closed|r|s) )?"
+    r"(?:wontfix|won't fix|wont fix|will not fix|invalid|duplicate|not a bug|works as intended|working as intended)"
+)
+TRACKER_LABEL = re.compile(r"(?:(?:type|kind|issue type) )?(?:tracking|tracker|tracking issue|epic|umbrella)")
+SUPPORT_LABEL = re.compile(
+    r"(?:(?:type|kind|t) )?(?:support|support request|support question|user support|help request)"
+)
+WORK_LABEL = re.compile(
+    r"\b(?:bugs?|enhancements?|features?|feat|docs?|documentation|improvements?|refactor(?:ing)?|tests?|testing|"
+    r"performance|perf|regression|crash|defect|security|accessibility|a11y|translations?|i18n|l10n)\b"
+)
+QUESTION_TITLE = re.compile(
+    r"^\W*(?:[\[(【]\s*(?:question|help|support|discussion|讨论|求助|问题|提问|疑问)\s*[\])】]|"
+    r"(?:question|discussion|support)\s*:)",
+    re.IGNORECASE,
+)
+TRACKER_TITLE = re.compile(
+    r"^\W*[\[(【]\s*"
+    r"(?:tracker|tracking(?: issue)?|epic|roadmap(?: p\d)?|umbrella(?: issue)?|meta(?: issue)?)\s*[\])】]|"
+    r"^\W*tracking issue\b|\btracking issue\s*$|\b(?:meta|umbrella) issue\b",
+    re.IGNORECASE,
+)
+
+
+def not_a_task(title: str, labels: list[str]) -> str | None:
+    """Why an issue with a newcomer label is still not something to pick up, or None.
+
+    Covers maintainer status labels (in progress, blocked, waiting for the reporter, won't fix,
+    duplicate), trackers and epics, and questions or support requests without a bug or feature label.
+    """
+    keys = [label_key(label) for label in labels]
+    if any(WAITING_LABEL.search(key) for key in keys):
+        return "waiting"
+    if any(CLOSED_LABEL.fullmatch(key) for key in keys):
+        return "closed"
+    if any(TRACKER_LABEL.fullmatch(key) for key in keys) or TRACKER_TITLE.search(title):
+        return "tracker"
+    has_work_label = any(WORK_LABEL.search(key) for key in keys)
+    if not has_work_label and (QUESTION_TITLE.search(title) or any(SUPPORT_LABEL.fullmatch(key) for key in keys)):
+        return "question"
+    return None
+
+
+LEGACY_DESCRIPTION = re.compile(
+    r"^\W*[\[(]\s*(?:legacy|deprecated|unmaintained|obsolete|archived)\s*[\])]|"
+    r"^\W*(?:legacy|deprecated|unmaintained|obsolete|archived)\s*[:!\-\u2013\u2014]|"
+    r"\bno longer (?:maintained|supported|developed)\b|"
+    r"\b(?:is|are) (?:now )?(?:unmaintained|deprecated)\b|\bhas been deprecated\b",
+    re.IGNORECASE,
+)
+
+
+def is_legacy_project(description: str | None) -> bool:
+    """True when the description says the project is legacy, deprecated or unmaintained."""
+    return bool(LEGACY_DESCRIPTION.search(description or ""))
 
 
 AI_TERMS = re.compile(
@@ -1084,34 +1244,26 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
     core_api_seconds = 0.0
     for batch_index, batch in enumerate(chunked(names, 6)):
         request_started = time.perf_counter()
-        query = build_repo_query(batch, labels, per_repo)
-        try:
-            response = github.graphql(query)
-        except RuntimeError as error:
-            log(f"batch {batch_index} failed, retrying one repository at a time: {error}")
-            response = {"data": {}}
-            for single_index, name in enumerate(batch):
-                try:
-                    single = github.graphql(build_repo_query([name], labels, per_repo))
-                    response["data"][f"r{single_index}"] = (single.get("data") or {}).get("r0")
-                except RuntimeError as single_error:
-                    log(f"skipping {name}: {single_error}")
+        data, incomplete = fetch_repo_batch(github, batch, labels, per_repo, batch_index)
         core_api_seconds += time.perf_counter() - request_started
-        data = response.get("data") or {}
         for index, name in enumerate(batch):
             repo = data.get(f"r{index}")
             if repo:
                 fetched[name] = repo["nameWithOwner"]
-            if not repo or repo.get("isArchived"):
+            if not repo or repo.get("isArchived") or is_legacy_project(repo.get("description")):
                 continue
             full_name = repo["nameWithOwner"]
             topics = [node["topic"]["name"] for node in repo["repositoryTopics"]["nodes"]]
             available = []
             # GraphQL answers with a null node for issues it can't return (hidden or deleted ones).
-            for issue in (repo.get("issues") or {}).get("nodes") or []:
+            for position, issue in enumerate((repo.get("issues") or {}).get("nodes") or []):
+                if position in incomplete.get(index, ()):
+                    continue
                 if not issue or not issue_is_available(issue, updated_since, claimed_since):
                     continue
                 label_names = [label["name"] for label in issue["labels"]["nodes"]]
+                if not_a_task(issue["title"], label_names):
+                    continue
                 available.append(
                     {
                         "repo": full_name,
