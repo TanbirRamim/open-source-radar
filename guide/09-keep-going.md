@@ -24,11 +24,13 @@ A natural progression:
 
 ## Programs that pay or mentor contributors
 
-These change over time, so check each program's site for current dates and eligibility:
+Radar keeps a [list of programs and their deadlines](https://tanbirramim.github.io/open-source-radar/programs/): who can apply, what they pay and the next dates, each checked against the program's own site. You can put every deadline in your calendar from there. The best known ones:
 
 - [Google Summer of Code](https://summerofcode.withgoogle.com): paid, mentored summer projects with open source organizations.
 - [Outreachy](https://www.outreachy.org): paid internships for people from groups underrepresented in tech.
 - [LFX Mentorship](https://mentorship.lfx.linuxfoundation.org): mentored projects in Linux Foundation and CNCF projects.
+- [Hacktoberfest](https://hacktoberfest.com): a yearly October event, open to anyone. Since 2026 it's about building with open source AI, online and at local events.
+- If you maintain a project, grants like [NLnet](https://nlnet.nl/funding/) and the [Sovereign Tech Agency](https://www.sovereign.tech/) are on the same page.
 - [GitHub Sponsors](https://github.com/sponsors): some maintainers and contributors receive sponsorship once they are established.
 - Many foundations and companies run their own programs or bounties; project READMEs usually link to them.
 
@@ -52,7 +54,7 @@ When you publish something yourself, the things that made projects welcoming to 
 
 - [ ] I picked one project to become a regular in.
 - [ ] I have a list of my merged contributions with links.
-- [ ] I know which mentorship or paid programs I might apply to.
+- [ ] I know which mentorship or paid programs I might apply to, and when they open.
 
 Back to the [guide index](README.md) · Find your next issue in the [issue index](../issues/README.md).
 
