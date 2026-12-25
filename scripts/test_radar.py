@@ -1517,7 +1517,9 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(query.count(": search(type: ISSUE, first: 100"), 2)
         self.assertIn("repo:owner/one is:pr created:>=2026-07-15 sort:updated-desc", query)
         self.assertIn("repo:other/two is:pr created:>=2026-07-15 sort:updated-desc", query)
-        self.assertIn("createdAt mergedAt state authorAssociation author { __typename }", query)
+        self.assertIn(
+            "createdAt mergedAt state authorAssociation author { __typename login } mergedBy { login }", query
+        )
 
 
 class ExternalMergeStatsTests(unittest.TestCase):

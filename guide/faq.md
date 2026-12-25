@@ -22,7 +22,7 @@ One. Claim the next one after your first pull request is open.
 
 ### What does the welcomeness score mean?
 
-It is a 0–100 summary built from five signals over a 90-day window: outside PR merge rate, median time to merge, maintainer replies on listed issues, pushes in the last 30 days, and having a contributing guide. Projects with fewer than 10 outside PRs in the window (or capped search results) get no score rather than a guess. Treat it as a quick hint for choosing where to start, not a verdict on a project. See [chapter 3](03-choose-a-project.md) for other ways to judge a project.
+It is a 0–100 summary built from five signals over a 90-day window: outside PR merge rate, median time to merge, maintainer replies on listed issues, pushes in the last 30 days, and having a contributing guide. Projects with fewer than 10 outside PRs in the window (or capped search results) get no score rather than a guess. Treat it as a quick hint for choosing where to start, not a verdict on a project. The [welcoming projects page](https://tanbirramim.github.io/open-source-radar/welcoming/) ranks projects by it, and [chapter 3](03-choose-a-project.md) has other ways to judge a project.
 
 ### I'm not sure I can finish it. Should I still try?
 

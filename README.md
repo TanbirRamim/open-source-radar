@@ -115,10 +115,10 @@ Thresholds, the newcomer labels and excluded projects live in [`scripts/config.t
 
 ### How the welcomeness score works
 
-The score is being rolled out (tracked in [#985](https://github.com/TanbirRamim/open-source-radar/issues/985)) and will show on issue cards. To help gauge how responsive a project is, alongside [Projects that merge outside contributors](https://tanbirramim.github.io/open-source-radar/stats/#welcoming-projects) on the stats page, each project can carry a 0–100 welcomeness score built from five parts over a **90-day window**:
+Each listed project can carry a 0–100 welcomeness score that shows how it treats pull requests from people outside the team. It's on the issue cards and on the [welcoming projects page](https://tanbirramim.github.io/open-source-radar/welcoming/), which ranks projects by language and has a README badge for maintainers. The score is built from five parts over a **90-day window**:
 
 - **40 points:** merge rate of pull requests from outside contributors in the last 90 days
-- **20 points:** median time to merge outside pull requests (full points at 3 days or less, zero at 30 days or more, linear in between)
+- **20 points:** median time to merge outside pull requests (full points at 3 days or less, zero at 30 days or more, linear in between), multiplied by the merge rate, so a project that merges few outside pull requests can't earn them with one quick merge
 - **15 points:** share of the project's listed issues with a maintainer reply
 - **15 points:** repository pushed in the last 30 days
 - **10 points:** contributing guide detected

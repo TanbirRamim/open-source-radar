@@ -35,6 +35,10 @@ It is refreshed twice a day. The same data, without the website extras, is commi
         "merge_rate": 0.25,                      // merged_in_window / created_in_window
         "median_time_to_merge_hours": 36.5
       },
+      "welcome": {                               // welcomeness score, or null when there isn't enough data
+        "score": 87,                             // 0-100, the sum of the parts
+        "parts": {"merge_rate": 33, "merge_speed": 17, "replies": 12, "recent_push": 15, "contributing": 10}
+      },
       "policy": {
         "ai": "none",                            // none | policy | disclose | restricted (detected, may be wrong)
         "ai_file": null,                         // file the AI rule was found in
@@ -80,13 +84,22 @@ not guarantee that its advice is current or helpful.
 `repositories[repo].external_prs` is a recent non-maintainer contribution signal. The pipeline
 runs one GitHub PR search per displayed repository for PRs created in the configured window,
 ordered by recent updates. It includes GitHub users who are not an `OWNER`, `MEMBER`, or
-`COLLABORATOR`, and excludes bots. `merged_in_window` counts PRs created in the window that have
+`COLLABORATOR`, and excludes bots. It also leaves out service accounts that GitHub lists as users (`weblate`, logins ending in `bot`) and anyone who merged one of their own PRs in the sample: only people with write access can, and GitHub reports a maintainer with a private org membership as a plain contributor. `merged_in_window` counts PRs created in the window that have
 since merged; it does not include PRs created earlier and merged during this window. `merge_rate` is the share of those PRs
 that are currently merged. `median_time_to_merge_hours` is the median time between
 opening and merging them. Results are bounded to the first 100 search results per repository, so
 counts and rates are recent-sample signals rather than full-window totals when `capped` is true.
 The flag is set when the search returns 100 PRs, before filtering out team members and bots.
 `external_prs` is `null` when the search for that repository failed in the last run.
+
+`repositories[repo].welcome` is the welcomeness score, computed by `welcomeness()` in
+[`scripts/radar.py`](../scripts/radar.py) from the fields above. Each part is whole points out of the
+weights in `WELCOME_WEIGHTS`: merge rate (40), merge speed (20, full at a median of 3 days or less, none at
+30 days or more, multiplied by the merge rate), the share of the project's listed issues with
+`maintainer_replied` (15), a push in the last 30 days (15) and a detected contributing guide (10). It is
+`null` when `external_prs` is missing or capped, or has fewer than 10 PRs in the window: no score means
+not enough data, never a low score. CLA, DCO and AI rules don't change it. The site recomputes it at
+deploy, so older datasets without the field get one too.
 
 ## Extra fields in the website copy
 
@@ -97,6 +110,9 @@ The copy published for the website (`site/data/issues.json`, built as `site_payl
 - `quickstart_slugs`: object mapping tracked language names to their quickstart guide slug (only for languages with a guide under `languages/`); absent from `data/issues.json`. The slug is the guide's file name, which can differ from the language slug: HTML and CSS both point to `html-css` (see `QUICKSTART_ALIASES`).
 - `topic_feed_slugs`: sorted list of topic slugs that have a generated RSS feed in the current run; absent from `data/issues.json`, and empty if no topic has beginner issues.
 - `topic_titles`: object mapping every configured topic slug to its display title from [`scripts/config.toml`](../scripts/config.toml) (for example `"web": "Web development"`); absent from `data/issues.json`.
+- `welcome_weights`: the most points each welcomeness part can earn (`WELCOME_WEIGHTS`), so the site can show "17/20"; absent from `data/issues.json`.
+
+The deploy also writes [`welcoming/projects.json`](https://tanbirramim.github.io/open-source-radar/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`), its open `beginner` and `help_wanted` counts and its rules. The `/welcoming/` and `/badge/` pages read it. Each listed project, and each project listed in the last 30 days, also gets a README badge at `badges/<owner>/<name>.svg` (lowercase) showing its score, or "listed" when it has none.
 
 ## Example: five newest beginner issues in Go
 
