@@ -4848,7 +4848,7 @@ class TopicPageTests(unittest.TestCase):
         self.assertIn('href="../../../feeds/topics/web.xml"', page)
         self.assertIn('href="../../../assets/style.css"', page)
         # Relative, so the link works on the custom domain and under a github.io project folder.
-        self.assertIn('<a href="../../../?topic=web&amp;level=beginner">Filter these on the live site</a>', page)
+        self.assertIn('<a href="../../../?topic=web&amp;level=beginner">Filter these on the issue list</a>', page)
         self.assertNotIn("Hard one", page)
         self.assertIn("<loc>https://radar.tanbirramim.com/beginner/topic/web/</loc>", sitemap)
 
