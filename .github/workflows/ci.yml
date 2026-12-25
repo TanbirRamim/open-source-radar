@@ -89,6 +89,8 @@ jobs:
         run: node --test scripts/site_empty_hints.test.mjs
       - name: Start box how-picks link test
         run: node --test scripts/site_start_how.test.mjs
+      - name: Start here strip test
+        run: node --test scripts/site_start_paths.test.mjs
       - name: Long title clamp tests
         run: node --test scripts/site_long_titles.test.mjs
       - name: Issue date tooltip tests

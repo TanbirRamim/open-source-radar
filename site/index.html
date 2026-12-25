@@ -114,6 +114,31 @@
         active in the last two months. Checked again twice a day.</p>
       <p class="hero-for-you"><a class="strong-link" href="for-you/" data-i18n="hero.forYou">Find issues that match your GitHub</a></p>
 
+      <!-- Start here: one door per kind of visitor. To switch off a door whose page hasn't shipped,
+           put its data-feature name in data-off, e.g. data-off="programs welcoming". -->
+      <nav class="paths" aria-labelledby="paths-title" data-off="">
+        <h2 class="visually-hidden" id="paths-title" data-i18n="paths.title">Start here</h2>
+        <ul class="paths-list" role="list">
+          <li><a href="first-pr/"><span class="paths-who" data-i18n="paths.newWho">New to open source</span>
+            <span class="paths-what" data-i18n="paths.newWhat">Your first PR, step by step</span></a></li>
+          <li data-feature="tracker"><a href="first-pr/#my-prs"><span class="paths-who" data-i18n="paths.trackWho">Working on a PR</span>
+            <span class="paths-what" data-i18n="paths.trackWhat">Track it until it merges</span></a></li>
+          <li data-feature="welcoming"><a href="welcoming/"><span class="paths-who" data-i18n="paths.welcomingWho">Don't want to wait</span>
+            <span class="paths-what" data-i18n="paths.welcomingWhat">Projects that merge PRs fast</span></a></li>
+          <li data-feature="next-step"><a href="for-you/"><span class="paths-who" data-i18n="paths.nextWho">Done a few PRs</span>
+            <span class="paths-what" data-i18n="paths.nextWhat">Bigger issues in projects you know</span></a></li>
+          <li data-feature="programs"><a href="programs/"><span class="paths-who" data-i18n="paths.programsWho">Programs and deadlines</span>
+            <span class="paths-what" data-i18n="paths.programsWhat">GSoC, Outreachy, LFX and more</span></a></li>
+          <li><a href="?signal=docs#summary"><span class="paths-who" data-i18n="paths.docsWho">Not only code</span>
+            <span class="paths-what" data-i18n="paths.docsWhat">Documentation issues</span></a></li>
+          <li><a href="badge/"><span class="paths-who" data-i18n="paths.maintainersWho">Maintainers</span>
+            <span class="paths-what" data-i18n="paths.maintainersWhat">A badge for your README</span></a></li>
+          <li><a class="guide-link" href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md"><span
+                class="paths-who" data-i18n="paths.teachWho">Teachers and clubs</span>
+            <span class="paths-what" data-i18n="paths.teachWhat">Teach from the guide</span></a></li>
+        </ul>
+      </nav>
+
       <section class="start" id="start" aria-labelledby="start-title">
         <h2 id="start-title" data-i18n="start.title">New here? Start with these</h2>
         <p class="start-lede" data-i18n="start.lede">Pick a language you know a little. These five have beginner labels,

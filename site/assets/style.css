@@ -814,6 +814,62 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 h2 > a.anchor { margin-left: .3em; color: inherit; opacity: 0; text-decoration: none; font-weight: 400; }
 h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 
+/* Start here: one door per kind of visitor, under the hero. Quiet rows in four columns on wide
+   screens; on phones a single row you swipe sideways, so the issue list stays near the top. */
+.paths { margin: 1.25rem 0 0; max-width: 60rem; }
+.paths-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.paths-list > li { border-top: 1px solid var(--rule); }
+.paths-list a {
+  display: block;
+  height: 100%;
+  padding: 0.5rem 0 0.75rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+/* Ink titles that turn teal on hover, like the issue titles below, so the hero link stays the one teal call. */
+.paths-who { display: block; color: var(--ink); font-weight: 600; line-height: 1.35; }
+.paths-what { display: block; margin-top: 0.125rem; font-size: var(--step--1); line-height: 1.4; }
+.paths-list a:hover .paths-who { color: var(--teal-strong); text-decoration: underline; text-underline-offset: 0.18em; }
+.paths-list a:hover .paths-what { color: var(--ink); }
+/* The switch for doors whose page hasn't shipped yet (see data-off in index.html). */
+.paths[data-off~="tracker"] [data-feature="tracker"],
+.paths[data-off~="welcoming"] [data-feature="welcoming"],
+.paths[data-off~="next-step"] [data-feature="next-step"],
+.paths[data-off~="programs"] [data-feature="programs"] { display: none; }
+
+@media (max-width: 48rem) {
+  /* Bleed to the screen edges so the row scrolls under them, like the rest of the page's width. */
+  .paths { margin-inline: calc(-1 * clamp(1rem, 4vw, 2.5rem)); }
+  .paths-list {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: clamp(1rem, 4vw, 2.5rem);
+    /* Room above and below so a keyboard focus ring isn't clipped by the scroll box. */
+    padding: 0.5rem clamp(1rem, 4vw, 2.5rem);
+    scrollbar-width: thin;
+  }
+  /* About one and a half doors in view, so the cut-off one says the row goes on. */
+  .paths-list > li { flex: 0 0 min(13.5rem, 58vw); scroll-snap-align: start; }
+  .paths-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+}
+
+/* The skip link's jump to #results stops below the sticky filter bar instead of under it. The bar is
+   one row of fields on wide screens, three below 72rem, and not sticky on phones. The docs door lands
+   on #summary instead, so the match count and the active filters stay in view. */
+.results { scroll-margin-top: 10.5rem; }
+@media (max-width: 72rem) { .results { scroll-margin-top: 20rem; } }
+@media (max-width: 40rem) { .results { scroll-margin-top: 0; } }
+
 /* Start here: five best bets. Rows have a fixed height and the list reserves room for five, so
    filling it after data loads doesn't move anything below (CLS stays 0). */
 

@@ -1463,6 +1463,29 @@
     }, 1500);
   });
 
+  // On phones the Start here strip scrolls sideways. Chrome only scrolls a focused link into view
+  // when most of it is hidden, so a door could take keyboard focus half off screen. Line it up at
+  // the start of the row instead, which is also where the strip snaps. Keyboard focus only: a click
+  // or tap focuses the link too, and moving the row under the pointer would swallow the click.
+  // On desktop the row never overflows, so nothing moves.
+  const pathsList = document.querySelector(".paths-list");
+  const keyboardFocus = (element) => {
+    try {
+      return element.matches(":focus-visible");
+    } catch (error) {
+      return false; // No :focus-visible support: leave focus scrolling to the browser.
+    }
+  };
+  if (pathsList) {
+    pathsList.addEventListener("focusin", (event) => {
+      const door = event.target.closest("li");
+      if (!door || !keyboardFocus(event.target)) return;
+      const box = door.getBoundingClientRect();
+      const view = pathsList.getBoundingClientRect();
+      if (box.left < view.left || box.right > view.right) door.scrollIntoView({ inline: "start", block: "nearest" });
+    });
+  }
+
   // Long lists get tall after "Show more"; give a quick way back to the filters.
   const backToTop = document.getElementById("back-to-top");
   if (backToTop) {
