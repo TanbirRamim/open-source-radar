@@ -2,11 +2,11 @@
 
 **16** open issues (0 labeled for beginners) across **1** active Erlang projects.
 
-[Erlang quickstart](../../languages/erlang.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/erlang.xml)
+[Erlang quickstart](../../languages/erlang.md) · [RSS feed](https://radar.tanbirramim.com/feeds/erlang.xml)
 
 > Updated automatically on **2026-12-25 18:49 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
-> Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
+> Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
 **Legend:** 🟢 beginner label · 🟡 help wanted · 💬 comments · ⚠️ AI restricted · 🤖 disclose AI use · 📄 AI policy · ✍️ CLA required · 🔏 DCO sign-off · 📘 contributing guide. Notes are detected automatically; [how to read them](../../guide/06-rules-before-you-start.md).
 
