@@ -355,6 +355,32 @@ class AvailabilityTests(unittest.TestCase):
         self.assertFalse(radar.issue_is_available(issue(updatedAt="2025-01-01T00:00:00Z"), SINCE))
         self.assertFalse(radar.issue_is_available(issue(locked=True), SINCE))
 
+    def test_issues_opened_by_apps_or_scanners_are_not_listed(self):
+        # GraphQL reports GitHub Apps (github-actions, dependabot) as Bot, without the [bot] suffix.
+        for author in (
+            {"login": "github-actions", "__typename": "Bot"},
+            {"login": "renovate[bot]", "__typename": "User"},
+            {"login": "snyk-bot", "__typename": "User"},
+            {"login": "Snyk-Bot"},
+        ):
+            with self.subTest(author=author):
+                self.assertFalse(radar.issue_is_available(issue(author=author), SINCE))
+
+    def test_issues_from_people_and_project_bot_accounts_stay(self):
+        # Projects file real tasks from their own accounts: symfony's carsonbot, stdlib-bot, gvisor-bot.
+        for author in (
+            None,
+            {"login": "octocat", "__typename": "User"},
+            {"login": "carsonbot", "__typename": "User"},
+            {"login": "stdlib-bot", "__typename": "User"},
+        ):
+            with self.subTest(author=author):
+                self.assertTrue(radar.issue_is_available(issue(author=author), SINCE))
+
+    def test_issue_query_asks_who_opened_each_issue(self):
+        query = radar.build_repo_query(["owner/repo"], ["good first issue"], 5)
+        self.assertIn("updatedAt locked author { login __typename }", query)
+
 
 class RecentlyClaimedTests(unittest.TestCase):
     def test_no_comments_is_not_claimed(self):
@@ -1434,6 +1460,22 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(radar.is_excluded("whole-org-fork/x", self.config))
         self.assertFalse(radar.is_excluded("a/b", {}))
 
+    def test_practice_repos_and_issue_farms_are_excluded_with_a_reason(self):
+        config = radar.load_config()
+        for name in (
+            "lingdojo/kana-dojo",
+            "fork-commit-merge/fork-commit-merge",
+            "practical-tutorials/project-based-learning",
+        ):
+            with self.subTest(name=name):
+                self.assertTrue(radar.is_excluded(name, config))
+        text = (Path(radar.__file__).parent / "config.toml").read_text(encoding="utf-8")
+        section = text.split("[exclude]", 1)[1].split("\n[", 1)[0]
+        entries = [line for line in section.splitlines() if line.strip().startswith('"')]
+        self.assertTrue(entries)
+        for line in entries:
+            self.assertRegex(line, r'^\s*"[^"]+",\s*#\s*\S', "give every excluded project a one-line reason")
+
     def test_shrink_guard(self):
         radar.check_not_shrunk(0, 5, 0.6)  # first run
         radar.check_not_shrunk(1000, 700, 0.6)  # normal churn
@@ -1781,22 +1823,118 @@ class WiderDiscoverySettingsTests(unittest.TestCase):
 
 
 class StarBandTests(unittest.TestCase):
-    bands: ClassVar[list] = ["200..499", "500..1999", "2000..9999"]
+    bands: ClassVar[list] = ["200..499", "500..1999", "2000..9999", ">=10000"]
 
-    def test_morning_and_evening_runs_take_turns(self):
-        morning = dt.datetime(2026, 12, 25, 5, 17, tzinfo=dt.UTC)
-        evening = dt.datetime(2026, 12, 25, 17, 17, tzinfo=dt.UTC)
-        next_morning = dt.datetime(2026, 12, 26, 5, 17, tzinfo=dt.UTC)
-        picked = [radar.star_band_for_run(self.bands, when) for when in (morning, evening, next_morning)]
-        self.assertEqual(len(set(picked)), 3)
-
-    def test_every_band_comes_round_within_two_days(self):
-        start = dt.datetime(2026, 12, 25, 5, 17, tzinfo=dt.UTC)
-        seen = {radar.star_band_for_run(self.bands, start + dt.timedelta(hours=12 * run)) for run in range(4)}
-        self.assertEqual(seen, set(self.bands))
+    def test_consecutive_runs_take_every_band_once(self):
+        for first in (0, 1, 2, 3, 41):
+            with self.subTest(first=first):
+                picked = [radar.star_band_for_run(self.bands, run) for run in range(first, first + 4)]
+                self.assertEqual(sorted(picked), sorted(self.bands))
 
     def test_no_bands_means_no_band_search(self):
-        self.assertIsNone(radar.star_band_for_run([], dt.datetime(2026, 12, 25, tzinfo=dt.UTC)))
+        self.assertIsNone(radar.star_band_for_run([], 7))
+
+
+class RunNumberTests(unittest.TestCase):
+    """Each refresh gets the next number. The old slot came from the clock, and with GitHub starting the
+    05:17 and 17:17 crons hours late, both daily runs landed after noon UTC and took the same band."""
+
+    noon = dt.datetime(2026, 12, 25, 12, 15, tzinfo=dt.UTC)
+
+    def test_counts_on_from_the_saved_number(self):
+        self.assertEqual(radar.next_run(41, {"GITHUB_RUN_NUMBER": "900"}, self.noon), 42)
+
+    def test_without_a_saved_number_uses_the_workflow_run_number(self):
+        self.assertEqual(radar.next_run(None, {"GITHUB_RUN_NUMBER": "900"}, self.noon), 900)
+
+    def test_local_run_without_either_falls_back_to_the_date(self):
+        morning = dt.datetime(2026, 12, 25, 5, tzinfo=dt.UTC)
+        self.assertEqual(radar.next_run(None, {}, self.noon), radar.next_run(None, {}, morning) + 1)
+
+    def test_bad_saved_values_are_ignored(self):
+        for value in (True, -3, "41", 4.5):
+            with self.subTest(value=value):
+                self.assertEqual(radar.next_run(value, {"GITHUB_RUN_NUMBER": "900"}, self.noon), 900)
+        self.assertEqual(
+            radar.next_run(None, {"GITHUB_RUN_NUMBER": "x"}, self.noon), radar.next_run(None, {}, self.noon)
+        )
+
+    def discover_runs(self, times, known=None, env=None):
+        """discover() once per start time, sharing one data dir. Returns the band each run searched."""
+
+        class FakeGitHub:
+            def __init__(self):
+                self.bands = []
+
+            def search_repositories(self, query, page, sort="stars"):
+                if sort == "updated":
+                    band = re.search(r"stars:(\S+)", query).group(1)
+                    if band not in self.bands:
+                        self.bands.append(band)
+                    return {"items": []}
+                return {"items": [{"full_name": "big/top", "stargazers_count": 40000}]}
+
+        config = {
+            "discovery": {
+                "min_stars": 500,
+                "pushed_within_days": 60,
+                "repos_per_language": 10,
+                "pages_per_query": 1,
+                "star_bands": StarBandTests.bands,
+                "keep_days": 14,
+                "rest_days": 3,
+            },
+            "languages": {"Python": "python"},
+            "exclude": {"repositories": []},
+        }
+        picked = []
+        with tempfile.TemporaryDirectory() as tmp:
+            known_path = Path(tmp) / "known_repos.json"
+            if known is not None:
+                known_path.write_text(json.dumps(known), encoding="utf-8")
+            for when in times:
+                github = FakeGitHub()
+                with (
+                    patch.multiple(
+                        radar,
+                        REPOS_PATH=Path(tmp) / "repos.json",
+                        ISSUES_PATH=Path(tmp) / "issues.json",
+                        KNOWN_PATH=known_path,
+                    ),
+                    patch.object(radar, "now_utc", return_value=when),
+                    patch.dict(radar.os.environ, env or {}, clear=True),
+                    patch.object(radar, "log"),
+                ):
+                    radar.discover(github, config)
+                picked.extend(github.bands)
+            saved = json.loads(known_path.read_text(encoding="utf-8"))
+        return picked, saved
+
+    # When the refresh really ran: GitHub starts the twice-daily cron 7+ hours late.
+    delayed: ClassVar[list] = [
+        dt.datetime(2026, 12, 24, 12, 28, tzinfo=dt.UTC),
+        dt.datetime(2026, 12, 24, 21, 59, tzinfo=dt.UTC),
+        dt.datetime(2026, 12, 25, 12, 15, tzinfo=dt.UTC),
+        dt.datetime(2026, 12, 25, 13, 11, tzinfo=dt.UTC),  # a manual dispatch counts as a run too
+    ]
+
+    def test_four_late_runs_search_four_different_bands(self):
+        picked, saved = self.discover_runs(self.delayed)
+        self.assertEqual(len(picked), 4)
+        self.assertEqual(sorted(picked), sorted(StarBandTests.bands))
+        self.assertIsInstance(saved[radar.RUN_KEY], int)
+
+    def test_a_workflow_run_number_starts_the_count_and_the_saved_number_carries_on(self):
+        picked, saved = self.discover_runs(self.delayed[:2], env={"GITHUB_RUN_NUMBER": "602"})
+        self.assertEqual(picked, [StarBandTests.bands[602 % 4], StarBandTests.bands[603 % 4]])
+        self.assertEqual(saved[radar.RUN_KEY], 603)
+
+    def test_a_known_repos_file_without_the_number_still_loads(self):
+        old_file = {"owner/kept": {"language": "Go", "stars": 900, "checked": "2026-12-24", "listed": "2026-12-24"}}
+        picked, saved = self.discover_runs(self.delayed[:1], known=old_file)
+        self.assertEqual(len(picked), 1)
+        self.assertEqual(saved["owner/kept"], old_file["owner/kept"])
+        self.assertIn(radar.RUN_KEY, saved)
 
     def test_band_queries_swap_the_star_floor_for_the_band(self):
         config = {"discovery": {"min_stars": 500, "pushed_within_days": 60}}
@@ -1881,6 +2019,18 @@ class KnownReposTests(unittest.TestCase):
                     self.assertEqual(radar.load_known(path), {})
                     logged.assert_called_once()
             self.assertEqual(radar.load_known(Path(tmp) / "missing.json"), {})
+
+    def test_load_known_leaves_out_the_run_number_quietly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "known_repos.json"
+            path.write_text(json.dumps({radar.RUN_KEY: 7, "owner/a": {"checked": "2026-12-20"}}), encoding="utf-8")
+            with patch.object(radar, "log") as logged:
+                self.assertEqual(radar.load_known(path), {"owner/a": {"checked": "2026-12-20"}})
+            logged.assert_not_called()
+            self.assertEqual(radar.saved_run(path), 7)
+            self.assertIsNone(radar.saved_run(Path(tmp) / "missing.json"))
+            path.write_text("[]", encoding="utf-8")
+            self.assertIsNone(radar.saved_run(path))
 
     def test_load_known_drops_bad_entries_and_fields(self):
         payload = {

@@ -37,7 +37,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
@@ -270,13 +270,35 @@ def discovery_settings(config: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_slot(now: dt.datetime) -> int:
-    """A counter that moves on with every scheduled run (two a day), used to rotate star bands."""
+# data/known_repos.json keeps the number of the last refresh next to its per-project entries.
+RUN_KEY = "_run"
+
+
+def next_run(previous: Any, env: Mapping[str, str], now: dt.datetime) -> int:
+    """The number of this refresh, which picks the star band and the language order. It goes up by
+    one every run, scheduled or manual: the saved number plus one, else the workflow's
+    GITHUB_RUN_NUMBER, else (a local run) a slot from the date, two a day. A slot from the clock
+    alone gave both daily runs the same band once GitHub started the crons after noon UTC."""
+    if isinstance(previous, int) and not isinstance(previous, bool) and previous >= 0:
+        return previous + 1
+    number = env.get("GITHUB_RUN_NUMBER", "")
+    if number.isdigit():
+        return int(number)
     return now.date().toordinal() * 2 + (1 if now.hour >= 12 else 0)
 
 
-def star_band_for_run(bands: list[str], now: dt.datetime) -> str | None:
-    return bands[run_slot(now) % len(bands)] if bands else None
+def saved_run(path: Path) -> int | None:
+    """The run number saved in data/known_repos.json; None when the file is missing, broken or older."""
+    try:
+        known = read_json(path, {})
+    except (OSError, ValueError):
+        return None
+    value = known.get(RUN_KEY) if isinstance(known, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def star_band_for_run(bands: list[str], run: int) -> str | None:
+    return bands[run % len(bands)] if bands else None
 
 
 def band_queries(language: str, band: str, config: dict[str, Any], today: dt.date) -> list[str]:
@@ -350,6 +372,7 @@ def load_known(path: Path) -> dict[str, Any]:
     if not isinstance(known, dict):
         log(f"ignoring {path.name}: expected an object, got {type(known).__name__}")
         return {}
+    known = {name: entry for name, entry in known.items() if name != RUN_KEY}
     cleaned = {}
     for name, entry in known.items():
         if not isinstance(entry, dict) or name.count("/") != 1:
@@ -481,6 +504,7 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
     now = now_utc()
     today = now.date()
     settings = discovery_settings(config)
+    run = next_run(saved_run(KNOWN_PATH), os.environ, now)
     cap = config["discovery"]["repos_per_language"]
     pages = config["discovery"]["pages_per_query"]
     searches = 0
@@ -517,7 +541,7 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
 
     # The two extra searches are optional: if one fails after its retries, keep what was found so far.
     # One star range per run, most recently updated first, so each run looks past the usual top of the list.
-    band = star_band_for_run(settings["star_bands"], now)
+    band = star_band_for_run(settings["star_bands"], run)
     if band:
         band_found = 0
         try:
@@ -537,14 +561,14 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
                             break
         except RuntimeError as error:
             log(f"star band search stopped early: {error}")
-        log(f"star band {band}: {band_found} more repositories")
+        log(f"star band {band} (run {run}): {band_found} more repositories")
 
     # Projects that opened a beginner issue in the last few days, whatever their place in the star ranking.
     # The language order rotates per run, so a search budget that runs out doesn't always cut the same ones.
     if settings["new_issue_labels"]:
         found_by_issue: dict[str, str] = {}
         languages = list(config["languages"])
-        offset = run_slot(now) % len(languages) if languages else 0
+        offset = run % len(languages) if languages else 0
         try:
             for language in languages[offset:] + languages[:offset]:
                 query = new_issue_query(language, settings["new_issue_labels"], settings["new_issue_days"], today)
@@ -569,7 +593,7 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
         known = update_known(load_known(KNOWN_PATH), read_json(REPOS_PATH, None), read_json(ISSUES_PATH, None))
         known = forget_old(known, today)
         repos, counts = select_repos(repos, known, config, settings, today)
-        write_json(KNOWN_PATH, known, compact=True)
+        write_json(KNOWN_PATH, {**known, RUN_KEY: run}, compact=True)
         log(
             "selected {total} repositories: {new-issue} with new issues, {listed} listed recently, {new} new, "
             "{recheck} re-checked; {resting} resting, {over_cap} over the max_repos cap".format(
@@ -614,7 +638,7 @@ def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
     issues(states: OPEN, first: {per_repo}, orderBy: {{field: UPDATED_AT, direction: DESC}},
            filterBy: {{labels: {label_list}}}) {{
       nodes {{
-        number title url createdAt updatedAt locked
+        number title url createdAt updatedAt locked author {{ login __typename }}
         comments(last: 2) {{ totalCount nodes {{ createdAt body authorAssociation author {{ login __typename }} }} }}
         assignees {{ totalCount }}
         labels(first: 10) {{ nodes {{ name color }} }}
@@ -661,6 +685,18 @@ def build_external_merge_query(repos: list[str], since: dt.date) -> str:
   }}"""
         )
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+# Scanners that open issues from a plain user account instead of as a GitHub App.
+SCANNER_ACCOUNTS = {"snyk-bot", "renovate-bot", "pyup-bot"}
+
+
+def opened_by_bot(issue: dict[str, Any]) -> bool:
+    """True for issues a GitHub App or a dependency or security scanner opened, like backstage's
+    Snyk alerts. Project accounts that file real tasks (symfony's carsonbot, stdlib-bot) count as people."""
+    author = issue.get("author") or {}
+    login = (author.get("login") or "").lower()
+    return author.get("__typename") == "Bot" or login.endswith("[bot]") or login in SCANNER_ACCOUNTS
 
 
 def linked_pr_states(issue: dict[str, Any]) -> list[str]:
@@ -740,9 +776,9 @@ def recently_claimed(issue: dict[str, Any], claimed_since: dt.datetime) -> bool:
 def issue_is_available(
     issue: dict[str, Any], updated_since: dt.datetime, claimed_since: dt.datetime | None = None
 ) -> bool:
-    """An issue is worth listing when nobody is assigned, no open or merged PR is linked,
-    nobody claimed it in a recent comment, it is not locked, and it saw activity recently."""
-    if issue.get("locked"):
+    """An issue is worth listing when a person opened it, nobody is assigned, no open or merged PR is
+    linked, nobody claimed it in a recent comment, it is not locked, and it saw activity recently."""
+    if issue.get("locked") or opened_by_bot(issue):
         return False
     if (issue.get("assignees") or {}).get("totalCount", 0) > 0:
         return False

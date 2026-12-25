@@ -59,8 +59,13 @@ max_per_page = 400
 min_ratio = 0.6
 
 [exclude]
-# Projects whose maintainers asked not to be listed: "owner/repo" or "owner/*".
-repositories = []
+# Projects whose maintainers asked not to be listed, and practice repos or issue farms whose issues
+# aren't a real first contribution: "owner/repo" or "owner/*", each with a one-line reason.
+repositories = [
+  "fork-commit-merge/fork-commit-merge",  # practice repo: a bot resets its tasks after every merge
+  "lingdojo/kana-dojo",  # issue farm: ~40 generated "Add new Japanese Idiom N" issues in two days
+  "practical-tutorials/project-based-learning",  # link list: merged 0 of 49 outside PRs in 90 days
+]
 
 [policy]
 # Contribution files are re-scanned only when older than this.
