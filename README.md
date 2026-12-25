@@ -8,7 +8,7 @@ Read this in: [हिंदी](README.hi.md) · [বাংলা](README.bn.md)
 
 Open, unclaimed issues from active projects, checked twice a day. Each one shows the project's rules (CLA, AI policy) and how fast it merges outside PRs.
 
-[**Browse issues on the website**](https://tanbirramim.github.io/open-source-radar/) &nbsp;|&nbsp; [**Read the guide**](guide/README.md) &nbsp;|&nbsp; [**Issues by language**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues by topic**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Projects directory**](projects/README.md) &nbsp;|&nbsp; [**Dataset on Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
+[**Browse issues on the website**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Read the guide**](guide/README.md) &nbsp;|&nbsp; [**Issues by language**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues by topic**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Projects directory**](projects/README.md) &nbsp;|&nbsp; [**Dataset on Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 
 [![Refresh issue data](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml)
 [![CI](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml)
@@ -20,31 +20,31 @@ If Radar saved you some searching, a star helps the next person find it.
 
 </div>
 
-[![The Open Source Radar home page: the headline, a Start here row with a way in for each kind of visitor, and five picks for a first PR](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![The Open Source Radar home page: the headline, a Start here row with a way in for each kind of visitor, and five picks for a first PR](docs/img/site.jpg)](https://radar.tanbirramim.com/)
 
 ## Start here
 
 | If you're | Start with |
 | --- | --- |
-| New to open source | [Beginner issues by language](https://tanbirramim.github.io/open-source-radar/beginner/), then [your first PR, step by step](https://tanbirramim.github.io/open-source-radar/first-pr/) |
-| Looking for issues in your languages | [Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/) reads your public repos and picks issues that fit |
-| A few merged PRs in | [Next step](https://tanbirramim.github.io/open-source-radar/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages |
-| Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://tanbirramim.github.io/open-source-radar/programs/), with dates and a calendar feed |
-| More into docs, translation or design | [Documentation issues](https://tanbirramim.github.io/open-source-radar/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
-| A maintainer | [Get your project's badge](https://tanbirramim.github.io/open-source-radar/badge/), check its [welcomeness score](https://tanbirramim.github.io/open-source-radar/welcoming/) and read [how projects get listed](#how-issues-are-selected) |
-| A teacher or club organiser | [The guide](guide/README.md) to teach from and [your first PR](https://tanbirramim.github.io/open-source-radar/first-pr/) as the checklist. Share a filtered link like [Python, beginner labels](https://tanbirramim.github.io/open-source-radar/?language=Python&level=beginner) |
+| New to open source | [Beginner issues by language](https://radar.tanbirramim.com/beginner/), then [your first PR, step by step](https://radar.tanbirramim.com/first-pr/) |
+| Looking for issues in your languages | [Match my GitHub](https://radar.tanbirramim.com/for-you/) reads your public repos and picks issues that fit |
+| A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages |
+| Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://radar.tanbirramim.com/programs/), with dates and a calendar feed |
+| More into docs, translation or design | [Documentation issues](https://radar.tanbirramim.com/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
+| A maintainer | [Get your project's badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected) |
+| A teacher or club organiser | [The guide](guide/README.md) to teach from and [your first PR](https://radar.tanbirramim.com/first-pr/) as the checklist. Share a filtered link like [Python, beginner labels](https://radar.tanbirramim.com/?language=Python&level=beginner) |
 
 ## What's on Radar
 
-- [Issue search](https://tanbirramim.github.io/open-source-radar/): every listed issue with its project's rules (CLA, DCO, AI policy) and how fast the project merges outside PRs, refreshed twice a day. The site itself is in 17 languages.
-- [Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/): issues that fit the languages and topics of your public repos. Once you have merged PRs elsewhere, its Next step view starts with the projects that merged them, then help wanted issues. Your browser asks GitHub directly; nothing goes to Radar.
-- [Your first PR](https://tanbirramim.github.io/open-source-radar/first-pr/): a checklist from claiming an issue to the merge, and a tracker that tells you when your PR is merged.
-- [Welcoming projects](https://tanbirramim.github.io/open-source-radar/welcoming/): projects in each language ranked by a score out of 100 for how they treat outside PRs (how many get merged, how fast, whether maintainers reply).
-- [Programs and deadlines](https://tanbirramim.github.io/open-source-radar/programs/): GSoC, Outreachy, LFX Mentorship and other mentoring programs, plus funding like NLnet, with dates and a calendar feed.
-- [Beginner hub](https://tanbirramim.github.io/open-source-radar/beginner/): a page for every language and topic, no JavaScript needed.
-- [Stats](https://tanbirramim.github.io/open-source-radar/stats/): how many beginner issues stay free, how old they get, and which projects merge outside PRs.
+- [Issue search](https://radar.tanbirramim.com/): every listed issue with its project's rules (CLA, DCO, AI policy) and how fast the project merges outside PRs, refreshed twice a day. The site itself is in 17 languages.
+- [Match my GitHub](https://radar.tanbirramim.com/for-you/): issues that fit the languages and topics of your public repos. Once you have merged PRs elsewhere, its Next step view starts with the projects that merged them, then help wanted issues. Your browser asks GitHub directly; nothing goes to Radar.
+- [Your first PR](https://radar.tanbirramim.com/first-pr/): a checklist from claiming an issue to the merge, and a tracker that tells you when your PR is merged.
+- [Welcoming projects](https://radar.tanbirramim.com/welcoming/): projects in each language ranked by a score out of 100 for how they treat outside PRs (how many get merged, how fast, whether maintainers reply).
+- [Programs and deadlines](https://radar.tanbirramim.com/programs/): GSoC, Outreachy, LFX Mentorship and other mentoring programs, plus funding like NLnet, with dates and a calendar feed.
+- [Beginner hub](https://radar.tanbirramim.com/beginner/): a page for every language and topic, no JavaScript needed.
+- [Stats](https://radar.tanbirramim.com/stats/): how many beginner issues stay free, how old they get, and which projects merge outside PRs.
 - [The guide](guide/README.md): ten chapters on the parts people skip, translated into 8 languages so far, with 6 more in progress.
-- [Feeds](https://tanbirramim.github.io/open-source-radar/feeds/), the [projects directory](projects/README.md), a [badge for maintainers](https://tanbirramim.github.io/open-source-radar/badge/) and the [data](docs/data.md), also on [Hugging Face](https://huggingface.co/datasets/TanbirRamim/open-source-radar).
+- [Feeds](https://radar.tanbirramim.com/feeds/), the [projects directory](projects/README.md), a [badge for maintainers](https://radar.tanbirramim.com/badge/) and the [data](docs/data.md), also on [Hugging Face](https://huggingface.co/datasets/TanbirRamim/open-source-radar).
 
 ## Right now on the radar
 
@@ -58,17 +58,17 @@ If Radar saved you some searching, a star helps the next person find it.
 
 ## Using the website
 
-The [website](https://tanbirramim.github.io/open-source-radar/) lists every issue with its project, stars, language, license, labels and detected project rules.
+The [website](https://radar.tanbirramim.com/) lists every issue with its project, stars, language, license, labels and detected project rules.
 
 - **Search** matches the title, repository, labels, project description and license. Press `/` to jump to it and `Esc` to clear it.
 - **Filters** narrow by language, topic, label level (beginner or help wanted), project rules (AI restrictions, CLA, DCO, contributing guide), last activity and signals such as "no comments yet" or "maintainer replied".
 - **Sort** by recent updates, newest issues, most-starred project, fewest comments, most open issues, fastest-merging projects, or best match for a first PR.
 - **Each issue** has a few actions under it: copy a claim comment, fork the project, track your progress, save the issue, show only that project, or hide it. Hidden projects and saved issues stay on your device.
-- **[Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. If that account already has merged PRs in other people's projects, the page starts with open issues in those projects, then bigger ones in its languages (Next step). Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
+- **[Match my GitHub](https://radar.tanbirramim.com/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. If that account already has merged PRs in other people's projects, the page starts with open issues in those projects, then bigger ones in its languages (Next step). Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
 
 The URL keeps your filters, so you can bookmark or share a search. Press `?` on the site for the keyboard shortcuts.
 
-Some ready-made searches (beginner labels): [Python](https://tanbirramim.github.io/open-source-radar/?language=Python&level=beginner), [JavaScript](https://tanbirramim.github.io/open-source-radar/?language=JavaScript&level=beginner), [TypeScript](https://tanbirramim.github.io/open-source-radar/?language=TypeScript&level=beginner), [Rust](https://tanbirramim.github.io/open-source-radar/?language=Rust&level=beginner), [Go](https://tanbirramim.github.io/open-source-radar/?language=Go&level=beginner), [Java](https://tanbirramim.github.io/open-source-radar/?language=Java&level=beginner), [C++](https://tanbirramim.github.io/open-source-radar/?language=C%2B%2B&level=beginner), [no comments yet, past 7 days](https://tanbirramim.github.io/open-source-radar/?level=beginner&signal=no-comments&activity=7).
+Some ready-made searches (beginner labels): [Python](https://radar.tanbirramim.com/?language=Python&level=beginner), [JavaScript](https://radar.tanbirramim.com/?language=JavaScript&level=beginner), [TypeScript](https://radar.tanbirramim.com/?language=TypeScript&level=beginner), [Rust](https://radar.tanbirramim.com/?language=Rust&level=beginner), [Go](https://radar.tanbirramim.com/?language=Go&level=beginner), [Java](https://radar.tanbirramim.com/?language=Java&level=beginner), [C++](https://radar.tanbirramim.com/?language=C%2B%2B&level=beginner), [no comments yet, past 7 days](https://radar.tanbirramim.com/?level=beginner&signal=no-comments&activity=7).
 
 ## Why this exists
 
@@ -90,7 +90,7 @@ Open Source Radar fixes the first part with data and the second part with a guid
 | Brand new to open source | [Guide, chapter 1: why contribute and what counts](guide/01-why-contribute.md) |
 | Ready to set up Git and GitHub | [Chapter 2: set up your tools](guide/02-setup.md) |
 | Looking for a project | [Projects directory](projects/README.md) and [chapter 3: choose a project](guide/03-choose-a-project.md) |
-| Looking for an issue | [The website](https://tanbirramim.github.io/open-source-radar/) or the [issue index](issues/README.md) |
+| Looking for an issue | [The website](https://radar.tanbirramim.com/) or the [issue index](issues/README.md) |
 | About to open your first pull request | [Chapter 5: your first pull request, step by step](guide/05-first-pull-request.md) |
 | Unsure about CLAs, DCO or AI rules | [Chapter 6: rules to check before you start](guide/06-rules-before-you-start.md) |
 | Waiting on a review | [Chapter 8: reviews, feedback and rejection](guide/08-reviews.md) |
@@ -137,7 +137,7 @@ Thresholds, the newcomer labels and excluded projects live in [`scripts/config.t
 
 ### How the welcomeness score works
 
-Each listed project can carry a 0–100 welcomeness score that shows how it treats pull requests from people outside the team. It's on the issue cards and on the [welcoming projects page](https://tanbirramim.github.io/open-source-radar/welcoming/), which ranks projects by language and has a README badge for maintainers. The score is built from five parts over a **90-day window**:
+Each listed project can carry a 0–100 welcomeness score that shows how it treats pull requests from people outside the team. It's on the issue cards and on the [welcoming projects page](https://radar.tanbirramim.com/welcoming/), which ranks projects by language and has a README badge for maintainers. The score is built from five parts over a **90-day window**:
 
 - **40 points:** merge rate: the share of pull requests outside contributors opened in the last 90 days that have been merged. Outside means anyone but the project's owners, members and collaborators, people who merge their own pull requests, and bots
 - **20 points:** median time to merge those pull requests (full points at 3 days or less, zero at 30 days or more, linear in between), multiplied by the merge rate, so a project that merges few outside pull requests can't earn them with one quick merge
@@ -162,14 +162,14 @@ python3 -m http.server -d site 8000                   # then open http://localho
 The full dataset behind the website is one JSON file, refreshed twice a day and free to use in your own bots, newsletters, dashboards or Discord servers:
 
 ```bash
-curl -s https://tanbirramim.github.io/open-source-radar/data/issues.json | jq '.issues | length'
+curl -s https://radar.tanbirramim.com/data/issues.json | jq '.issues | length'
 ```
 
 The format, with examples, is documented in [docs/data.md](docs/data.md).
 
-AI assistants and crawlers can start from [llms.txt](https://tanbirramim.github.io/open-source-radar/llms.txt), a short plain-text summary of the site with links to every beginner page and the data file ([what's in it](docs/data.md#llmstxt)).
+AI assistants and crawlers can start from [llms.txt](https://radar.tanbirramim.com/llms.txt), a short plain-text summary of the site with links to every beginner page and the data file ([what's in it](docs/data.md#llmstxt)).
 
-Prefer a feed reader? Every language has an RSS feed of its 50 newest beginner issues, for example [Python](https://tanbirramim.github.io/open-source-radar/feeds/python.xml). All feeds are listed on the [feed index](https://tanbirramim.github.io/open-source-radar/feeds/index.html).
+Prefer a feed reader? Every language has an RSS feed of its 50 newest beginner issues, for example [Python](https://radar.tanbirramim.com/feeds/python.xml). All feeds are listed on the [feed index](https://radar.tanbirramim.com/feeds/index.html).
 
 ## Contributing
 
@@ -388,9 +388,9 @@ Your name goes here with your first merged pull request.
 
 ## For maintainers
 
-Listed here? [Get a copy-paste badge](https://tanbirramim.github.io/open-source-radar/badge/) that sends newcomers straight to your beginner issues on Radar:
+Listed here? [Get a copy-paste badge](https://radar.tanbirramim.com/badge/) that sends newcomers straight to your beginner issues on Radar:
 
-[![Listed on Open Source Radar](https://tanbirramim.github.io/open-source-radar/assets/listed.svg)](https://tanbirramim.github.io/open-source-radar/badge/)
+[![Listed on Open Source Radar](https://radar.tanbirramim.com/assets/listed.svg)](https://radar.tanbirramim.com/badge/)
 
 ## Please, be a good citizen
 

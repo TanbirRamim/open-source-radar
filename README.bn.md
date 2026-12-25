@@ -8,7 +8,7 @@
 
 সক্রিয় ওপেন সোর্স প্রকল্পগুলোর খোলা, unclaimed, নতুনদের জন্য উপযোগী issue, ভাষা ও বিষয় অনুযায়ী সাজানো এবং প্রতি ১২ ঘণ্টায় হালনাগাদ হয়, সাথে একটি সম্পূর্ণ, ব্যবহারিক অবদান গাইড।
 
-[**ওয়েবসাইটে issue দেখুন**](https://tanbirramim.github.io/open-source-radar/) &nbsp;|&nbsp; [**গাইড পড়ুন**](guide/bn/README.md) &nbsp;|&nbsp; [**ভাষা অনুযায়ী issue**](issues/README.md#by-language) &nbsp;|&nbsp; [**বিষয় অনুযায়ী issue**](issues/README.md#by-topic) &nbsp;|&nbsp; [**প্রকল্পের ডিরেক্টরি**](projects/README.md) &nbsp;|&nbsp; [**Hugging Face-এ ডেটাসেট**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
+[**ওয়েবসাইটে issue দেখুন**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**গাইড পড়ুন**](guide/bn/README.md) &nbsp;|&nbsp; [**ভাষা অনুযায়ী issue**](issues/README.md#by-language) &nbsp;|&nbsp; [**বিষয় অনুযায়ী issue**](issues/README.md#by-topic) &nbsp;|&nbsp; [**প্রকল্পের ডিরেক্টরি**](projects/README.md) &nbsp;|&nbsp; [**Hugging Face-এ ডেটাসেট**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 
 [![Refresh issue data](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml)
 [![CI](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml)
@@ -20,8 +20,8 @@
 
 </div>
 
-[![Open Source Radar ওয়েবসাইট: একটি সার্চ বক্স, ভাষা, বিষয় ও স্তরের ফিল্টার, এবং CLA বা AI প্রকাশের মতো প্রকল্পের নিয়মসহ খোলা beginner issue-এর তালিকা](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![Open Source Radar ওয়েবসাইট: একটি সার্চ বক্স, ভাষা, বিষয় ও স্তরের ফিল্টার, এবং CLA বা AI প্রকাশের মতো প্রকল্পের নিয়মসহ খোলা beginner issue-এর তালিকা](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)
 
-এখানে নতুন? [Beginner hub](https://tanbirramim.github.io/open-source-radar/beginner/) দিয়ে শুরু করুন। কতগুলো beginner issue আসলে খালি থাকে জানতে চান? [Stats page](https://tanbirramim.github.io/open-source-radar/stats/) দেখুন।
+এখানে নতুন? [Beginner hub](https://radar.tanbirramim.com/beginner/) দিয়ে শুরু করুন। কতগুলো beginner issue আসলে খালি থাকে জানতে চান? [Stats page](https://radar.tanbirramim.com/stats/) দেখুন।
 
 এটি README-এর শুরুর অংশের বাংলা অনুবাদ। পুরো বিবরণ দেখতে [English README](README.md) পড়ুন।

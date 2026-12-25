@@ -8,7 +8,7 @@ Leia isto em: [English](README.md)
 
 Issues abertas, não reivindicadas e amigáveis para iniciantes, de projetos de código aberto ativos, organizadas por linguagem e tópico e atualizadas a cada 12 horas, além de um guia de contribuição completo e prático.
 
-[**Navegue pelas issues no site**](https://tanbirramim.github.io/open-source-radar/) &nbsp;|&nbsp; [**Leia o guia**](guide/pt-BR/README.md) &nbsp;|&nbsp; [**Issues por linguagem**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues por tópico**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Diretório de projetos**](projects/README.md) &nbsp;|&nbsp; [**Dataset no Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
+[**Navegue pelas issues no site**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Leia o guia**](guide/pt-BR/README.md) &nbsp;|&nbsp; [**Issues por linguagem**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues por tópico**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Diretório de projetos**](projects/README.md) &nbsp;|&nbsp; [**Dataset no Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 
 [![Refresh issue data](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml)
 [![CI](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml)
@@ -20,8 +20,8 @@ Achou útil? Uma estrela ajuda outros iniciantes a encontrarem o radar.
 
 </div>
 
-[![Site do Open Source Radar: caixa de busca, filtros por linguagem, tópico e nível, e a lista de issues abertas para iniciantes com as regras dos projetos, como CLA ou divulgação do uso de IA](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![Site do Open Source Radar: caixa de busca, filtros por linguagem, tópico e nível, e a lista de issues abertas para iniciantes com as regras dos projetos, como CLA ou divulgação do uso de IA](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)
 
-É novo por aqui? Comece pelo [hub para iniciantes](https://tanbirramim.github.io/open-source-radar/beginner/). Quer saber quantas issues para iniciantes continuam realmente disponíveis? Veja a [página de estatísticas](https://tanbirramim.github.io/open-source-radar/stats/).
+É novo por aqui? Comece pelo [hub para iniciantes](https://radar.tanbirramim.com/beginner/). Quer saber quantas issues para iniciantes continuam realmente disponíveis? Veja a [página de estatísticas](https://radar.tanbirramim.com/stats/).
 
 Este é o início do README traduzido para o português. Leia o [README completo em inglês](README.md).

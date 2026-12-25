@@ -5,7 +5,7 @@
 (() => {
   // Every snippet URL is built from this one constant. It must equal SITE_URL in scripts/radar.py
   // (scripts/test_welcoming.py checks), so moving the site means changing the two together.
-  const SITE = "https://tanbirramim.github.io/open-source-radar/";
+  const SITE = "https://radar.tanbirramim.com/";
   const IMAGE = `${SITE}assets/listed.svg`;
   const PROJECTS_URL = "../welcoming/projects.json";
   const PLAIN_PREVIEW = "../assets/listed.svg";
@@ -151,7 +151,8 @@
     outputs.markdown.value = s.markdown;
     outputs.html.value = s.html;
     fit();
-    preview.href = s.link;
+    // The copied snippets need the public address; the preview just goes up from /badge/ on this one.
+    preview.href = s.link.replace(SITE, "../");
     const src = result.project ? badgeUrl(result.canonical, "../") : PLAIN_PREVIEW;
     if (image.getAttribute("src") !== src) {
       image.removeAttribute("width");
