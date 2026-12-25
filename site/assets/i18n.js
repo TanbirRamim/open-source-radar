@@ -146,7 +146,7 @@
       "forYou.label": "GitHub username",
       "forYou.submit": "Find issues",
       "forYou.remember": "Remember on this device",
-      "forYou.privacy": "Your browser asks GitHub directly. Radar does not receive your username. If enabled, this device stores your username and language choices.",
+      "forYou.privacy": "Your browser asks GitHub directly, so Radar never sees your username. The lookup is forgotten when you close the tab, unless you choose to remember it on this device.",
       "forYou.emptyBrowse": "You can still browse every beginner issue:",
       "forYou.how": "How the matching works",
       "forYou.loading": "Looking up {login} on GitHub…",

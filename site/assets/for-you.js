@@ -730,7 +730,12 @@
     }
     setBusy(false);
     const profile = buildProfile(entry.repos, entry.starred, { login: entry.login });
-    current = { entry, profile, skip: new Set(skip.filter((name) => profile.languages.some((l) => l.name === name))) };
+    current = {
+      entry,
+      profile,
+      skip: new Set(skip.filter((name) => profile.languages.some((l) => l.name === name))),
+      remember: rememberResult,
+    };
     writeUrl(entry.login, current.skip);
     if (rememberResult) saveRemembered(storage, entry.login, current.skip, remember.checked);
     document.title = t("forYou.resultTitle", { login: entry.login });
@@ -803,7 +808,7 @@
           if (box.checked) current.skip.delete(language.name);
           else current.skip.add(language.name);
           writeUrl(entry.login, current.skip);
-          saveRemembered(storage, entry.login, current.skip, remember.checked);
+          if (current.remember) saveRemembered(storage, entry.login, current.skip, remember.checked);
           results.replaceChildren();
           empty.hidden = true;
           renderAll();
@@ -926,8 +931,9 @@
       return;
     }
     const login = parseUsername(input.value);
-    const skip = current?.entry.login.toLowerCase() === login.toLowerCase() ? current.skip : [];
-    saveRemembered(storage, login, skip, true);
+    const same = Boolean(login) && current?.entry.login.toLowerCase() === login.toLowerCase();
+    saveRemembered(storage, login, same ? current.skip : [], true);
+    if (same) current.remember = true;
   });
 
   loadData().catch(() => { /* shown when a lookup needs it */ });
@@ -935,6 +941,8 @@
   const initial = initialLookup(params, remembered);
   if (initial) {
     input.value = initial.login;
-    run(initial.login, { skip: initial.skip });
+    // A shared ?u= link for someone else never replaces the saved lookup; the same name keeps it in sync.
+    const own = Boolean(remembered) && initial.login.toLowerCase() === remembered.login.toLowerCase();
+    run(initial.login, { skip: initial.skip, rememberResult: own });
   }
 })();
