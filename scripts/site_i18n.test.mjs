@@ -56,6 +56,7 @@ const dynamicKeys = [
   "issue.oneComment", "hidden.unhidden", "issue.onlyAria", "issue.unhideAria", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
   "pick.quiet", "pick.stalls", "issue.searchLabel", "load.error", "more", "query.copied",
   "repo.forks", "repo.guide", "repo.openMany", "repo.openOne", "repo.showAll", "repo.stars",
+  "season.all", "season.beginner", "season.firstPr", "season.closes", "season.gsoc", "season.opens", "season.starts", "season.until",
   "summary.match", "summary.matchProject", "time.days", "time.months", "time.openedPrefix", "time.pushedPrefix", "time.today",
   "time.updatedPrefix", "time.year", "time.years", "time.yesterday", "title.issue", "title.issues",
 ];
@@ -301,12 +302,23 @@ test("every localized guide folder has a README.md", () => {
   }
 });
 
-test("the 24 Pull Requests banner keeps both links in every locale", () => {
+test("the season banner sentences keep the program name and the date in every locale", () => {
+  // site/assets/app.js turns {name} into a link to the program's card, so every sentence needs it.
   for (const locale of Object.keys(loadI18n("en").messages)) {
-    const html = loadI18n(locale).t("season.24pr");
-    assert.match(html, /href="https:\/\/24pullrequests\.com"/, `${locale} links 24 Pull Requests`);
-    assert.match(html, /href="\?level=beginner"/, `${locale} links the beginner filter`);
+    const { t } = loadI18n(locale);
+    for (const key of ["season.opens", "season.closes", "season.starts"]) {
+      assert.match(t(key), /\{name\}/, `${locale} ${key} has {name}`);
+      assert.match(t(key), /\{when\}/, `${locale} ${key} has {when}`);
+    }
+    assert.match(t("season.until"), /\{name\}.*\{date\}|\{date\}.*\{name\}/, `${locale} season.until`);
+    for (const key of ["season.gsoc", "season.beginner", "season.firstPr", "season.all"]) assert.doesNotMatch(t(key), /[<{]/, `${locale} ${key}`);
   }
+});
+
+test("the home page banner has no hard-coded season left", () => {
+  assert.match(indexSource, /<p class="season-banner" id="season-banner" hidden><\/p>/);
+  assert.doesNotMatch(indexSource, /24pullrequests\.com/);
+  assert.ok(!Object.hasOwn(loadI18n("en").messages.en, "season.24pr"));
 });
 
 const firstPrSource = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");

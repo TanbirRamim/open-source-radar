@@ -228,14 +228,42 @@
     document.getElementById("repo-stars").textContent = compact.format(count);
   }
 
-  // ---- Seasonal banner: 24 Pull Requests (December 1-24), shown from November 24 ------------
+  // ---- Season banner: the most pressing program in data/programs.json -----------------------
 
-  const now = new Date();
-  const month = now.getMonth();
-  const day = now.getDate();
-  if ((month === 10 && day >= 24) || (month === 11 && day <= 24)) {
-    document.getElementById("season-banner").hidden = false;
+  // The render writes data/programs.json next to issues.json, and pickSeason in programs.js picks
+  // an open or soon-opening program marked banner: true, so a new season needs a data change, not
+  // a code change. Any failure, or nothing to show, leaves the banner hidden.
+  const NAME_MARK = "\uE001";
+  function seasonLink(href, text) {
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.textContent = text;
+    return anchor;
   }
+  async function showSeasonBanner() {
+    const banner = document.getElementById("season-banner");
+    const programs = window.RadarPrograms;
+    if (!banner || !programs) return;
+    let list;
+    try {
+      const response = await fetch("data/programs.json", { cache: "no-cache" });
+      if (!response.ok) return;
+      list = await response.json();
+    } catch (error) {
+      return;
+    }
+    const pick = programs.pickSeason(Array.isArray(list) ? list : [], programs.todayNumber());
+    if (!pick) return;
+    const message = programs.seasonMessage(pick, locale);
+    // The program name becomes a link to its card, wherever the translation puts {name}.
+    const [before, ...after] = t(message.key, { ...message.values, name: NAME_MARK }).split(NAME_MARK);
+    const parts = [before, seasonLink(message.href, message.name), after.join(message.name), " "];
+    if (message.prepare) parts.push(seasonLink(message.prepare.href, t(message.prepare.key)), " · ");
+    parts.push(seasonLink("programs/", t("season.all")));
+    banner.replaceChildren(...parts);
+    banner.hidden = false;
+  }
+  showSeasonBanner();
 
   // ---- Helpers -----------------------------------------------------------------------------
 
