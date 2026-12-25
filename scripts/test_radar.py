@@ -1759,6 +1759,7 @@ class WiderDiscoverySettingsTests(unittest.TestCase):
         self.assertTrue(settings["star_bands"])
         self.assertIn("good first issue", settings["new_issue_labels"])
         self.assertGreater(settings["keep_days"], settings["rest_days"])
+        self.assertTrue(0 < settings["reserve_percent"] < 100)
         # About 1 GraphQL point per project checked, out of 5,000 an hour.
         self.assertTrue(0 < settings["max_repos"] <= 4000)
         # 30 searches a minute, so 300 is ten minutes at most.
@@ -1772,6 +1773,7 @@ class WiderDiscoverySettingsTests(unittest.TestCase):
             {"keep_days": -1},
             {"max_repos": "3000"},
             {"max_searches": True},
+            {"reserve_percent": 101},
         ):
             with self.subTest(discovery=discovery), self.assertRaises(SystemExit) as raised:
                 radar.discovery_settings({"discovery": {"min_stars": 500, **discovery}})
@@ -1805,6 +1807,12 @@ class StarBandTests(unittest.TestCase):
             self.assertNotIn("stars:>=500", query)
             self.assertIn('language:"Go"', query)
 
+    def test_open_ended_band_covers_projects_past_the_top_of_the_list(self):
+        config = {"discovery": {"min_stars": 500, "pushed_within_days": 60}}
+        for query in radar.band_queries("TypeScript", ">=10000", config, dt.date(2026, 10, 1)):
+            self.assertIn("stars:>=10000", query)
+            self.assertNotIn("stars:>=500", query)
+
     def test_new_issue_query_lists_labels_and_window(self):
         query = radar.new_issue_query("C#", ["good first issue", "beginner"], 2, dt.date(2026, 12, 25))
         self.assertEqual(
@@ -1824,14 +1832,21 @@ class KnownReposTests(unittest.TestCase):
     }
     previous_issues: ClassVar[dict] = {
         "generated_at": "2026-12-20T05:50:00+00:00",
-        "repositories": {"owner/listed": {"stars": 910, "pushed": "2026-12-19"}},
+        "repositories": {"owner/listed": {"stars": 910, "pushed": "2026-12-19", "open_count": 3}},
     }
 
     def test_update_known_records_checked_and_listed_days(self):
         known = radar.update_known({}, self.previous_repos, self.previous_issues)
         self.assertEqual(
             known["owner/listed"],
-            {"language": "Go", "stars": 910, "checked": "2026-12-20", "listed": "2026-12-20", "pushed": "2026-12-19"},
+            {
+                "language": "Go",
+                "stars": 910,
+                "checked": "2026-12-20",
+                "listed": "2026-12-20",
+                "pushed": "2026-12-19",
+                "open": 3,
+            },
         )
         self.assertEqual(known["owner/empty"], {"language": "Go", "stars": 800, "checked": "2026-12-20"})
 
@@ -1845,6 +1860,56 @@ class KnownReposTests(unittest.TestCase):
         stale = {**self.previous_issues, "generated_at": "2026-12-19T17:50:00+00:00"}
         self.assertEqual(radar.update_known({}, self.previous_repos, stale), {})
         self.assertEqual(radar.update_known({}, None, self.previous_issues), {})
+
+    def test_update_known_skips_projects_that_did_not_answer_and_follows_renames(self):
+        previous = {
+            **self.previous_repos,
+            "repos": {**self.previous_repos["repos"], "owner/failed": {"language": "Go", "stars": 700}},
+            "fetched": {"owner/listed": "new-owner/listed", "owner/empty": "owner/empty"},
+        }
+        issues = {**self.previous_issues, "repositories": {"new-owner/listed": {"stars": 910, "pushed": "2026-12-19"}}}
+        known = radar.update_known({"owner/listed": {"checked": "2026-12-01"}}, previous, issues)
+        self.assertEqual(sorted(known), ["new-owner/listed", "owner/empty"])
+        self.assertEqual(known["new-owner/listed"]["listed"], "2026-12-20")
+
+    def test_load_known_survives_a_broken_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "known_repos.json"
+            for text in ('{"owner/a": {"checked": "2026-12', "[]", "null", '"text"'):
+                path.write_text(text, encoding="utf-8")
+                with self.subTest(text=text), patch.object(radar, "log") as logged:
+                    self.assertEqual(radar.load_known(path), {})
+                    logged.assert_called_once()
+            self.assertEqual(radar.load_known(Path(tmp) / "missing.json"), {})
+
+    def test_load_known_drops_bad_entries_and_fields(self):
+        payload = {
+            "owner/good": {"language": "Go", "stars": 900, "checked": "2026-12-20", "extra": 1},
+            "owner/null": None,
+            "owner/list": [],
+            "not-a-repo": {"checked": "2026-12-20"},
+            "owner/bad-types": {"stars": "900", "checked": 20261220, "listed": True, "language": "Go"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "known_repos.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with patch.object(radar, "log"):
+                known = radar.load_known(path)
+        self.assertEqual(
+            known,
+            {
+                "owner/good": {"language": "Go", "stars": 900, "checked": "2026-12-20"},
+                "owner/bad-types": {"language": "Go"},
+            },
+        )
+        # And the rest of discovery copes with what is left.
+        radar.select_repos(
+            {},
+            radar.forget_old(known, dt.date(2026, 12, 25)),
+            {"discovery": {"pushed_within_days": 60}, "languages": {"Go": "go"}, "exclude": {}},
+            {"keep_days": 14, "rest_days": 3, "max_repos": 0},
+            dt.date(2026, 12, 25),
+        )
 
     def test_forget_old_drops_entries_after_thirty_quiet_days(self):
         known = {
@@ -1911,6 +1976,78 @@ class SelectReposTests(unittest.TestCase):
         self.assertEqual(list(chosen), ["owner/new-issue", "owner/top-stars", "owner/listed", "owner/band"])
         self.assertEqual(counts["over_cap"], 1)
         self.assertEqual(counts["new"], 1)
+
+    def test_rechecks_go_longest_unchecked_first_not_by_stars(self):
+        candidates = {
+            "owner/big": {"language": "Go", "stars": 90000},
+            "owner/small": {"language": "Go", "stars": 300},
+        }
+        known = {"owner/big": {"checked": "2026-12-20"}, "owner/small": {"checked": "2026-12-10"}}
+        chosen, _ = radar.select_repos(candidates, known, self.config, self.settings(max_repos=1), self.today)
+        self.assertEqual(list(chosen), ["owner/small"])
+
+    def test_listed_projects_with_more_issues_win_when_the_list_is_full(self):
+        known = {
+            "owner/many": {"language": "Go", "stars": 300, "listed": "2026-12-24", "pushed": "2026-12-24", "open": 9},
+            "owner/few": {"language": "Go", "stars": 90000, "listed": "2026-12-24", "pushed": "2026-12-24", "open": 1},
+        }
+        chosen, _ = radar.select_repos({}, known, self.config, self.settings(max_repos=1), self.today)
+        self.assertEqual(list(chosen), ["owner/many"])
+
+    def test_reserve_keeps_room_for_new_and_rechecks_when_the_list_is_full(self):
+        known = {
+            f"owner/listed{n}": {"language": "Go", "stars": 1000, "listed": "2026-12-24", "pushed": "2026-12-24"}
+            for n in range(10)
+        }
+        known.update({f"owner/due{n}": {"checked": "2026-12-01"} for n in range(5)})
+        candidates = {f"owner/due{n}": {"language": "Go", "stars": 600} for n in range(5)}
+        candidates["owner/band"] = {"language": "Go", "stars": 400, "source": "band"}
+        settings = self.settings(max_repos=10, reserve_percent=30)
+        _, counts = radar.select_repos(candidates, known, self.config, settings, self.today)
+        self.assertEqual((counts["listed"], counts["new"], counts["recheck"]), (7, 1, 2))
+        # With nothing new or due, listed projects get the whole cap back.
+        _, counts = radar.select_repos({}, known, self.config, settings, self.today)
+        self.assertEqual(counts["listed"], 10)
+
+    def test_every_due_recheck_gets_a_turn_within_a_few_runs(self):
+        # 40 listed projects, 100 empty ones all due at once, 60 new finds every run, room for 80.
+        # Ranking new finds above rechecks would leave no room for rechecks at all.
+        known = {
+            f"owner/listed{n}": {
+                "language": "Go",
+                "stars": 5000 - n,
+                "checked": "2026-12-20",
+                "listed": "2026-12-20",
+                "pushed": "2026-12-20",
+            }
+            for n in range(40)
+        }
+        due = {f"owner/empty{n}" for n in range(100)}
+        known.update(
+            {name: {"language": "Go", "stars": 200 + n, "checked": "2026-12-20"} for n, name in enumerate(due)}
+        )
+        settings = self.settings(max_repos=80, reserve_percent=30)
+        rechecked: set[str] = set()
+        now = dt.datetime(2026, 12, 25, 5, 17, tzinfo=dt.UTC)
+        # 40 slots left per run, shared half and half with new finds: 20 rechecks a run, 5 runs for all 100.
+        for run in range(5):
+            today = now.date()
+            candidates = {name: {"language": "Go", "stars": known[name]["stars"]} for name in due}
+            candidates.update(
+                {f"owner/band{run}-{n}": {"language": "Go", "stars": 9000, "source": "band"} for n in range(60)}
+            )
+            chosen, counts = radar.select_repos(candidates, known, self.config, settings, today)
+            self.assertLessEqual(len(chosen), 80)
+            self.assertEqual(counts["listed"], 40)
+            # Fetch checks everything chosen; nothing new turns up listable.
+            for name in chosen:
+                entry = known.setdefault(name, {"language": "Go", "stars": 9000})
+                entry["checked"] = today.isoformat()
+                if "listed" in entry:
+                    entry["listed"] = today.isoformat()
+            rechecked |= due & set(chosen)
+            now += dt.timedelta(hours=12)
+        self.assertEqual(rechecked, due)
 
 
 class WiderDiscoverTests(unittest.TestCase):
@@ -1999,6 +2136,8 @@ class WiderDiscoverTests(unittest.TestCase):
             },
         )
         kinds = [(kind, sort) for kind, sort, _ in github.searches]
+        # Bands run before the new-issue search, so a spent budget cuts the cheaper-to-lose one.
+        self.assertEqual(kinds.index(("issues", "created")), len(kinds) - 1)
         self.assertEqual(kinds.count(("repositories", "stars")), 2)
         self.assertEqual(kinds.count(("issues", "created")), 1)
         self.assertEqual(kinds.count(("repositories", "updated")), 2)
@@ -2022,6 +2161,79 @@ class WiderDiscoverTests(unittest.TestCase):
         self.assertNotIn("mid/band", result["repos"])
         self.assertEqual(known["mid/band"]["checked"], "2026-12-24")
         self.assertEqual(known["old/listed"]["listed"], "2026-12-24")
+
+    def test_a_failing_extra_search_is_logged_and_skipped(self):
+        class FlakyGitHub:
+            def search_repositories(self, query, page, sort="stars"):
+                if sort == "updated":
+                    raise RuntimeError("GET search failed: 502")
+                return {"items": [{"full_name": "big/top", "stargazers_count": 40000}]}
+
+            def search_issues(self, query, page):
+                raise RuntimeError("GET search failed: 502")
+
+            def graphql(self, query):
+                return {"data": {}}
+
+        config = {
+            "discovery": {
+                "min_stars": 500,
+                "pushed_within_days": 60,
+                "repos_per_language": 10,
+                "pages_per_query": 1,
+                "star_bands": ["200..499"],
+                "new_issue_labels": ["good first issue"],
+            },
+            "languages": {"Python": "python"},
+            "exclude": {"repositories": []},
+        }
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(radar, "REPOS_PATH", Path(tmp) / "repos.json"),
+            patch.object(radar, "log") as logged,
+        ):
+            result = radar.discover(FlakyGitHub(), config)
+        self.assertEqual(result["repos"], {"big/top": {"language": "Python", "stars": 40000}})
+        messages = " ".join(str(entry.args[0]) for entry in logged.call_args_list)
+        self.assertIn("star band search stopped early", messages)
+        self.assertIn("new-issue search stopped early", messages)
+
+    def test_nothing_selected_keeps_the_previous_list(self):
+        # Everything found is resting and nothing is listed: fetch should not get an empty list.
+        previous_repos = {
+            "discovered_at": "2026-12-24T17:17:00+00:00",
+            "repos": {"big/top": {"language": "Python", "stars": 40000}},
+        }
+        previous_issues = {"generated_at": "2026-12-24T17:50:00+00:00", "repositories": {}}
+
+        class TopOnly:
+            def search_repositories(self, query, page, sort="stars"):
+                return {"items": [{"full_name": "big/top", "stargazers_count": 40000}]}
+
+        config = {
+            "discovery": {
+                "min_stars": 500,
+                "pushed_within_days": 60,
+                "repos_per_language": 10,
+                "pages_per_query": 1,
+                "keep_days": 14,
+                "rest_days": 3,
+            },
+            "languages": {"Python": "python"},
+            "exclude": {"repositories": []},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            repos_path = Path(tmp) / "repos.json"
+            issues_path = Path(tmp) / "issues.json"
+            repos_path.write_text(json.dumps(previous_repos), encoding="utf-8")
+            issues_path.write_text(json.dumps(previous_issues), encoding="utf-8")
+            with (
+                patch.multiple(radar, REPOS_PATH=repos_path, ISSUES_PATH=issues_path, KNOWN_PATH=Path(tmp) / "k.json"),
+                patch.object(radar, "now_utc", return_value=dt.datetime(2026, 12, 25, 5, 17, tzinfo=dt.UTC)),
+            ):
+                result = radar.discover(TopOnly(), config)
+            self.assertEqual(result, previous_repos)
+            self.assertEqual(json.loads(repos_path.read_text(encoding="utf-8")), previous_repos)
 
     def test_search_budget_stops_further_searches(self):
         class CountingGitHub:
@@ -2346,7 +2558,10 @@ class MaintainerReplyFetchTests(unittest.TestCase):
                 patch.object(radar, "now_utc", return_value=dt.datetime(2026, 10, 13, tzinfo=dt.UTC)),
             ):
                 result = radar.fetch(FakeGitHub(), radar.load_config(), force=True)
+            saved = json.loads(repos_path.read_text(encoding="utf-8"))
         self.assertEqual(len(result["issues"]), 1)
+        # Discovery reads this next run to know which projects were really checked.
+        self.assertEqual(saved["fetched"], {"owner/repo": "owner/repo"})
 
 
 class RenderSmokeTests(unittest.TestCase):
@@ -4925,12 +5140,16 @@ class ReadmeFactsTests(unittest.TestCase):
             f"projects with {discovery['floor_stars']}+ stars that opened an unassigned beginner issue",
             f"stays on the list for {discovery['keep_days']} days",
             f"sits out for {discovery['rest_days']} days",
+            f"keeps {discovery['reserve_percent']}% of that for new projects and re-checks",
             f"checks at most {discovery['max_repos']:,} projects",
         ):
             self.assertIn(phrase, readme)
         for band in discovery["star_bands"]:
-            low, high = (int(part) for part in band.split(".."))
-            self.assertIn(f"{low:,} to {high:,}", readme)
+            if band.startswith(">="):
+                self.assertIn(f"{int(band[2:]):,} and up", readme)
+            else:
+                low, high = (int(part) for part in band.split(".."))
+                self.assertIn(f"{low:,} to {high:,}", readme)
         quickstarts = [p for p in (root / "languages").glob("*.md") if p.name != "README.md"]
         self.assertIn(f"[quickstarts for {len(quickstarts)} languages](languages/README.md)", readme)
 

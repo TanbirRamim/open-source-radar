@@ -17,8 +17,9 @@ floor_stars = 200
 new_issue_labels = ["good first issue", "good-first-issue", "first-timers-only", "beginner", "beginner-friendly"]
 new_issue_days = 2
 new_issue_pages = 3
-# 2. One star range per run, taking turns, sorted by latest push instead of stars.
-star_bands = ["200..499", "500..1999", "2000..9999"]
+# 2. One star range per run, taking turns, most recently updated first instead of most stars.
+#    ">=10000" reaches the big projects below each language's top 200.
+star_bands = ["200..499", "500..1999", "2000..9999", ">=10000"]
 band_pages = 1
 # Projects that had listable issues stay on the list this many days, even if no search finds them.
 keep_days = 14
@@ -28,6 +29,8 @@ rest_days = 3
 # another fraction of one for the outside-PR stats; searches run at 30 a minute. 2,600 keeps a full run
 # no slower than the old 3,500-project runs (about 45 minutes) once the listed projects grow.
 max_repos = 2600
+# Share of max_repos (percent) kept for never-checked projects and due re-checks, so they can't be crowded out.
+reserve_percent = 30
 max_searches = 250
 
 [issues]

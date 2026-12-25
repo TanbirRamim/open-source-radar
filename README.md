@@ -100,8 +100,8 @@ The [data pipeline](scripts/radar.py) is a single Python script with no dependen
 1. **Discovers projects** through GitHub search in 35 languages. A project has to be public, not archived, not a fork, and have commits in the last 60 days. Each run searches three ways:
    - the most-starred projects (500+ stars) with an open `good first issue` or `help wanted` issue
    - projects with 200+ stars that opened an unassigned beginner issue in the last two days
-   - one star range per run (200 to 499, then 500 to 1,999, then 2,000 to 9,999), most recently pushed first, so smaller projects get a turn
-2. **Remembers what it found.** A project with open beginner issues stays on the list for 14 days, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits.
+   - one star range per run (200 to 499, then 500 to 1,999, then 2,000 to 9,999, then 10,000 and up), most recently updated first, so projects outside the top of each language get a turn
+2. **Remembers what it found.** A project with listable issues (beginner or help wanted) stays on the list for 14 days while it keeps pushing commits, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits, and keeps 30% of that for new projects and re-checks, which take turns so none waits long.
 3. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
 4. **Drops issues that are not available:** assigned, locked, linked to an open or merged pull request, or not updated in 180 days.
 5. **Scans contribution files** (`CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, pull request templates) for AI policies, CLA and DCO requirements, weekly.
