@@ -909,6 +909,123 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .first-pr-stuck h2 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); }
 .first-pr-done.all-done { padding: 0.75rem 1rem; border: 1px solid var(--teal); border-radius: var(--radius-l); background: var(--surface); }
 
+/* My first PRs (first-pr.js): your tracked issues as quiet rows in one box, above the checklist.
+   Steps reuse the signal marks: a dot per step, filled once reached, a diamond for a closed PR. */
+.my-prs { margin: 0 0 2rem; padding: 1rem 1.25rem 1.25rem; border: 1px solid var(--rule); border-radius: var(--radius-l); background: var(--surface); }
+.my-prs[hidden] { display: none; }
+.my-prs-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
+.my-prs h2 { margin: 0; font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; }
+.my-prs h2:focus { outline: none; }
+.my-prs-sync { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; margin: 0; font-size: var(--step--1); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.my-prs-sync .link-button { font-weight: 500; }
+.my-prs-sync .link-button[aria-disabled="true"] { color: var(--ink-soft); cursor: default; }
+.my-prs-note { margin: 0.5rem 0 0; font-size: var(--step--1); color: var(--ink-soft); }
+.my-prs-note.warn { color: var(--warn); }
+/* Wrapped lines start under the text, not under the diamond. */
+.my-prs-note.warn, .my-prs-error { padding-inline-start: 14px; text-indent: -14px; }
+.my-prs-note.warn::before,
+.my-prs-error::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+  vertical-align: 0.1em;
+}
+.my-prs-empty > p { margin: 0.5rem 0 0; color: var(--ink-soft); max-width: 60ch; }
+.my-prs-empty > p:first-child { color: var(--ink); }
+.my-prs-empty .my-prs-refill { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.my-prs-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.my-pr { padding-block: 1rem; border-top: 1px solid var(--rule); }
+.my-pr:last-child { padding-bottom: 0.5rem; }
+.my-pr-meta { margin: 0; font-size: var(--step--1); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.my-pr-meta > * + *::before,
+.my-pr-pr > * + *::before { content: "·"; content: "·" / ""; margin-inline: 0.5rem; }
+.my-pr-repo { font-weight: 600; color: var(--teal-strong); overflow-wrap: anywhere; }
+.my-pr-heading { margin: 0.25rem 0 0; font-size: var(--step-0); font-weight: 600; line-height: 1.35; }
+.my-pr-title { color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.my-pr-title:hover { color: var(--teal-strong); text-decoration: underline; }
+.my-pr-steps { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; margin: 0.5rem 0 0; padding: 0; font-size: 0.8125rem; line-height: 1.4; }
+.my-pr-steps li { white-space: nowrap; color: var(--ink-soft); }
+.my-pr-steps li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+}
+.my-pr-steps li.done { color: var(--teal-strong); }
+.my-pr-steps li.done::before { background: currentColor; }
+.my-pr-steps li.now { color: var(--ink); font-weight: 600; }
+.my-pr-steps li.now::before { border-color: var(--teal); background: var(--teal); }
+.my-pr[data-step="merged"] .my-pr-steps li.now { color: var(--amber-ink); }
+.my-pr[data-step="merged"] .my-pr-steps li.now::before { border-color: var(--amber); background: var(--amber); }
+.my-pr[data-step="closed"] .my-pr-steps li.now { color: var(--warn); }
+.my-pr[data-step="closed"] .my-pr-steps li.now::before { border-color: var(--warn); background: var(--warn); border-radius: 1px; transform: rotate(45deg) scale(0.85); }
+.my-pr-pr, .my-pr-other, .my-pr-next { margin: 0.5rem 0 0; font-size: var(--step--1); color: var(--ink-soft); }
+.my-pr-pr { font-variant-numeric: tabular-nums; }
+.my-pr-pr a { font-weight: 600; }
+.my-pr-next { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.my-pr-next a:first-child { font-weight: 600; }
+.my-pr-merged { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--amber-wash); }
+.my-pr-merged p { margin: 0; }
+.my-pr-merged p + p { margin-top: 0.25rem; }
+.my-pr-congrats { color: var(--ink); font-weight: 500; }
+.my-pr-share { font-size: var(--step--1); }
+.my-pr-share .link-button { font-weight: 500; }
+.my-pr-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; font-size: var(--step--1); }
+.my-pr-actions .link-button { color: var(--ink-soft); font-weight: 500; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
+.my-pr-actions .link-button:hover { color: var(--ink); text-decoration-color: currentColor; }
+.my-prs-user { margin: 0.75rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--rule); font-size: var(--step--1); color: var(--ink-soft); }
+.my-prs-user strong { color: var(--ink); font-weight: 600; }
+.my-prs-user .link-button { font-weight: 500; }
+.my-prs-user-line { margin: 0; }
+.my-prs-user-line .link-button + .link-button { margin-inline-start: 0.75rem; }
+.my-prs-form { margin-top: 0.75rem; font-size: var(--step--1); }
+.my-prs-form > * { max-width: 32rem; }
+.my-prs-form label { display: block; margin-bottom: 0.25rem; font-weight: 600; color: var(--ink); }
+.my-prs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.my-prs-row input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step-0);
+}
+.my-prs-row input::placeholder { color: var(--ink-soft); opacity: 0.8; }
+.my-prs-row input[aria-invalid="true"] { border-color: var(--warn); }
+.my-prs-row button[type="submit"] {
+  min-height: 2.5rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.my-prs-row button[type="submit"]:hover { border-color: var(--teal-strong); background: var(--teal-strong); }
+.my-prs-row .link-button { font-weight: 500; color: var(--ink-soft); }
+.my-prs-help { margin: 0.25rem 0 0; color: var(--ink-soft); }
+/* The outcome of "Find my PRs" reads as a result, not as more help text. */
+.my-prs-form .my-prs-note:not(.warn) { margin-top: 0.25rem; color: var(--ink); }
+.my-prs-error { margin: 0.25rem 0 0; color: var(--warn); }
+@media (max-width: 40rem) {
+  .my-prs { padding: 0.75rem 1rem 1rem; }
+}
+
 /* stats tables: scroll sideways on narrow screens instead of widening the page */
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll table { border-collapse: collapse; min-width: 100%; }
@@ -1098,6 +1215,7 @@ main li code {
   .issue { break-inside: avoid; }
   .programs-filters, .programs-count, .programs-subscribe { display: none !important; }
   .program { break-inside: avoid; }
+  .my-prs-sync, .my-pr-actions, .my-prs-user, .my-prs-form, .my-pr-share { display: none !important; }
   .issue-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
   .issue-title::after { content: " (" attr(href) ")"; font-size: var(--step--1); color: var(--ink-soft); word-break: break-all; }
 }
