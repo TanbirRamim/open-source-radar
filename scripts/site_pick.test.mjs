@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -304,4 +304,10 @@ test("byWelcoming treats a missing score the same as no welcome object", () => {
   const repositories = { "a/one": { welcome: {} }, "a/two": { welcome: { score: 0 } } };
   const rows = [{ repo: "a/one", created: "2026-11-01" }, { repo: "a/two", created: "2026-11-02" }];
   assert.deepEqual([...rows].sort(byWelcoming(repositories)).map((row) => row.repo), ["a/two", "a/one"]);
+});
+
+test("hasWelcomeScores is false until a project has a numeric score", () => {
+  assert.equal(hasWelcomeScores({}), false);
+  assert.equal(hasWelcomeScores({ "a/one": {}, "a/two": { welcome: null }, "a/three": { welcome: {} } }), false);
+  assert.equal(hasWelcomeScores({ "a/one": {}, "a/two": { welcome: { score: 0 } } }), true);
 });

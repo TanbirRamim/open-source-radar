@@ -124,6 +124,12 @@
   // Welcomeness score, highest first, for the "Most welcoming project" sort.
   // A project with no score yet goes after every scored one, and two unscored
   // projects keep the order they arrived in, so the sort stays stable.
+  // True once the pipeline has scored at least one project (#986). Until then the
+  // "Most welcoming project" sort would only repeat "Recently updated".
+  function hasWelcomeScores(repositories) {
+    return Object.values(repositories).some((repo) => typeof repo?.welcome?.score === "number");
+  }
+
   function byWelcoming(repositories) {
     const scoreOf = (issue) => {
       const value = repositories[issue.repo]?.welcome?.score;
@@ -149,7 +155,7 @@
     return keep.concat(stalled);
   }
 
-  const api = { mergesFast, smallProject, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming, mergeHealth, demoteStalled };
+  const api = { mergesFast, smallProject, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();
