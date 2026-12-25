@@ -133,12 +133,22 @@
   let hiddenRepos = loadHidden(siteStorage());
   let savedIssues = loadSaved(siteStorage());
   let trackedIssues = tracker ? tracker.load(siteStorage()) : {};
+  // Each card's track controls redraw when another tab (like /first-pr/) changes the list.
+  const trackRenderers = new WeakMap();
+  if (tracker) {
+    window.addEventListener("storage", (event) => {
+      if (event.key !== null && event.key !== tracker.KEY) return;
+      trackedIssues = tracker.load(siteStorage());
+      document.querySelectorAll(".track-controls").forEach((node) => trackRenderers.get(node)?.());
+    });
+  }
 
   const TRACKER_STATUS_FALLBACKS = {
     claimed: "Claimed",
     forked: "Forked",
     pr: "PR opened",
     merged: "Merged",
+    done: "Done",
   };
   function trackerText(key, fallback, vars) {
     const translated = t(key, vars);
@@ -929,10 +939,11 @@
         trackButton.hidden = true;
         trackButton.setAttribute("aria-pressed", "true");
         trackControls.hidden = false;
-        const currentLabel = trackerStatusLabel(entry.status);
-        trackStatus.textContent = currentLabel;
-        trackStatus.dataset.status = entry.status;
-        const next = tracker.nextStatus(entry.status);
+        // Marked done on /first-pr/: done by your own say-so, not a merge, and nothing comes next.
+        const shown = entry.done ? "done" : entry.status;
+        trackStatus.textContent = trackerStatusLabel(shown);
+        trackStatus.dataset.status = shown;
+        const next = entry.done ? null : tracker.nextStatus(entry.status);
         if (next) {
           const nextLabel = trackerStatusLabel(next);
           const nextText = trackerText("tracker.next", `Next: ${nextLabel}`, { status: nextLabel });
@@ -950,25 +961,27 @@
         trackStop.setAttribute("aria-label", `${stopLabel}: ${issueTitle}`);
       };
       renderTrack();
+      trackRenderers.set(trackControls, renderTrack);
+      // Every write starts from what is stored now, so a change made in another tab isn't undone.
       trackButton.addEventListener("click", () => {
-        trackedIssues = tracker.track(trackedIssues, { url: issue.url, repo: issue.repo, title: issueTitle }, tracker.today());
-        tracker.save(siteStorage(), trackedIssues);
+        trackedIssues = tracker.update(siteStorage(), (fresh) => tracker.track(fresh, { url: issue.url, repo: issue.repo, title: issueTitle }, tracker.today()), trackedIssues);
         renderTrack();
         (trackNext.hidden ? trackStop : trackNext).focus();
       });
       trackNext.addEventListener("click", () => {
-        const entry = trackedIssues[issue.url];
-        const next = entry && tracker.nextStatus(entry.status);
-        if (!next) return;
-        trackedIssues = tracker.setStatus(trackedIssues, issue.url, next, tracker.today());
-        tracker.save(siteStorage(), trackedIssues);
+        let next = null;
+        trackedIssues = tracker.update(siteStorage(), (fresh) => {
+          const entry = fresh[issue.url];
+          next = entry && !entry.done ? tracker.nextStatus(entry.status) : null;
+          return next ? tracker.setStatus(fresh, issue.url, next, tracker.today()) : fresh;
+        }, trackedIssues);
         renderTrack();
+        if (!next) return;
         if (next === "forked") window.open(forkUrl(repo), "_blank", "noopener");
         if (!tracker.nextStatus(next)) trackStop.focus();
       });
       trackStop.addEventListener("click", () => {
-        trackedIssues = tracker.untrack(trackedIssues, issue.url);
-        tracker.save(siteStorage(), trackedIssues);
+        trackedIssues = tracker.update(siteStorage(), (fresh) => tracker.untrack(fresh, issue.url), trackedIssues);
         renderTrack();
         trackButton.focus();
       });

@@ -922,8 +922,9 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .my-prs-note { margin: 0.5rem 0 0; font-size: var(--step--1); color: var(--ink-soft); }
 .my-prs-note.warn { color: var(--warn); }
 /* Wrapped lines start under the text, not under the diamond. */
-.my-prs-note.warn, .my-prs-error { padding-inline-start: 14px; text-indent: -14px; }
+.my-prs-note.warn, .my-prs-error, .my-pr-bad-link { padding-inline-start: 14px; text-indent: -14px; }
 .my-prs-note.warn::before,
+.my-pr-bad-link::before,
 .my-prs-error::before {
   content: "";
   display: inline-block;
@@ -968,7 +969,15 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 .my-pr[data-step="merged"] .my-pr-steps li.now::before { border-color: var(--amber); background: var(--amber); }
 .my-pr[data-step="closed"] .my-pr-steps li.now { color: var(--warn); }
 .my-pr[data-step="closed"] .my-pr-steps li.now::before { border-color: var(--warn); background: var(--warn); border-radius: 1px; transform: rotate(45deg) scale(0.85); }
-.my-pr-pr, .my-pr-other, .my-pr-next { margin: 0.5rem 0 0; font-size: var(--step--1); color: var(--ink-soft); }
+.my-pr-pr, .my-pr-other, .my-pr-next, .my-pr-done, .my-pr-another, .my-pr-bad-link { margin: 0.5rem 0 0; font-size: var(--step--1); color: var(--ink-soft); }
+/* A pasted link GitHub can't find: the warn line with its two quiet fixes. */
+.my-pr-bad-link { color: var(--warn); }
+.my-pr-bad-link .link-button { margin-inline-start: 0.5rem; color: var(--ink-soft); font-weight: 500; text-indent: 0; }
+.my-pr-bad-link .link-button:hover { color: var(--ink); }
+/* Done by your own say-so: plain ink, no amber, nothing that reads as a merge. */
+.my-pr-done { color: var(--ink); }
+.my-pr-done a, .my-pr-another a { font-weight: 600; }
+span.my-pr-title { color: var(--ink-soft); }
 .my-pr-pr { font-variant-numeric: tabular-nums; }
 .my-pr-pr a { font-weight: 600; }
 .my-pr-next { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
@@ -1215,7 +1224,7 @@ main li code {
   .issue { break-inside: avoid; }
   .programs-filters, .programs-count, .programs-subscribe { display: none !important; }
   .program { break-inside: avoid; }
-  .my-prs-sync, .my-pr-actions, .my-prs-user, .my-prs-form, .my-pr-share { display: none !important; }
+  .my-prs-sync, .my-pr-actions, .my-prs-user, .my-prs-form, .my-pr-share, .my-pr-bad-link .link-button { display: none !important; }
   .issue-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
   .issue-title::after { content: " (" attr(href) ")"; font-size: var(--step--1); color: var(--ink-soft); word-break: break-all; }
 }

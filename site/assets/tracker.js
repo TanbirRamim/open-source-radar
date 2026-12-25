@@ -10,6 +10,8 @@
     return Boolean(value) && typeof value === "object" && !Array.isArray(value);
   }
 
+  const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
   // Missing, broken or non-object JSON means nothing is tracked yet.
   function load(storage) {
     try {
@@ -18,7 +20,10 @@
       // Drop entries a hand edit or an older version left behind, so the UI only sees known statuses.
       const clean = {};
       for (const [url, entry] of Object.entries(state)) {
-        if (isPlainObject(entry) && STATUSES.includes(entry.status)) clean[url] = entry;
+        if (!isPlainObject(entry) || !STATUSES.includes(entry.status)) continue;
+        // Entries saved before `since` existed date from their last change (never earlier than
+        // tracking started), or from the first time this code sees them. The next save keeps it.
+        clean[url] = DATE.test(entry.since) ? entry : { ...entry, since: DATE.test(entry.updated) ? entry.updated : today() };
       }
       return clean;
     } catch (e) {
@@ -70,11 +75,39 @@
   }
 
   // An empty tracker removes the key, the way saved issues drop theirs.
+  // Writing the same value again is skipped, so other tabs aren't woken for nothing.
   function save(storage, state) {
     try {
-      if (Object.keys(state).length) storage.setItem(KEY, JSON.stringify(state));
-      else storage.removeItem(KEY);
+      const value = JSON.stringify(state);
+      if (!Object.keys(state).length) storage.removeItem(KEY);
+      else if (storage.getItem(KEY) !== value) storage.setItem(KEY, value);
     } catch (e) { /* storage unavailable */ }
+  }
+
+  // Another tab (the home page, /for-you/ or a second /first-pr/) may have written since this page
+  // loaded its list, so every change starts from what is stored now and touches only its own
+  // issue. With storage blocked, the change applies to the list the page already has.
+  function readable(storage, key = KEY) {
+    try {
+      storage.getItem(key);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function update(storage, change, current = {}) {
+    const next = change(storage && readable(storage) ? load(storage) : { ...current });
+    save(storage, next);
+    return next;
+  }
+
+  // Done by your own say-so: kept apart from a merge GitHub confirms, so the tracker never claims
+  // a merged pull request it didn't find.
+  function markDone(state, url, today) {
+    const next = { ...state };
+    if (!next[url]) return next;
+    next[url] = { ...next[url], done: true, updated: today };
+    return next;
   }
 
   // ---- Pull request checks -------------------------------------------------------------------
@@ -158,14 +191,18 @@
     return { prs: pr ? [pr] : [], people: [] };
   }
 
-  // What went wrong, from the status and headers. Any 403 or 429 stops the run; the reset time
-  // comes from the rate-limit headers, or retry-after for GitHub's short-term limit.
-  function apiError(status, headers = {}, now = Date.now()) {
+  // What went wrong, from the status, headers and GitHub's message. A rate limit stops the run:
+  // the hourly one says when it resets, the short-term one sends retry-after or says so in the
+  // message (wait a minute, as GitHub's docs ask). Any other 403, like a repo blocked for this
+  // visitor, is a failure of that one issue.
+  function apiError(status, headers = {}, now = Date.now(), message = "") {
     if (status === 403 || status === 429) {
       const reset = Number(headers["x-ratelimit-reset"]);
       if (headers["x-ratelimit-remaining"] === "0" && reset > 0) return { kind: "rate", reset: reset * 1000 };
       const wait = Number(headers["retry-after"]);
-      return { kind: "rate", reset: wait > 0 ? now + wait * 1000 : null };
+      if (wait > 0) return { kind: "rate", reset: now + wait * 1000 };
+      if (status === 429 || /rate limit/i.test(String(message))) return { kind: "rate", reset: now + 60 * 1000 };
+      return { kind: "failed", status };
     }
     if (status === 404 || status === 410) return { kind: "missing" };
     return { kind: "failed", status };
@@ -173,38 +210,45 @@
 
   const newestFirst = (a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0);
 
-  // Where a tracked issue stands: tracked, engaged (claimed or commented), pr, merged, or closed
-  // (the pull request was closed without merge). With a username only that user's pull requests
-  // count; without one, those opened since tracking started (a day of slack for time zones).
-  // A pasted pull request link always counts. `other` is someone else's merged PR for the issue.
+  // Where a tracked issue stands: tracked, engaged (claimed or commented), pr, merged, closed
+  // (the pull request was closed without merge) or done (finished by your own say-so: Mark done
+  // here, or Merged set by hand on a card, with no merged pull request found). `base` is the step
+  // GitHub's answer gives on its own. With a username only that user's pull requests count;
+  // without one, those opened since tracking started (a day of slack for time zones), and none
+  // for an entry with no tracking date. A pasted pull request link counts, unless GitHub couldn't
+  // find it (`badPr`). `other` is someone else's merged PR for the issue.
   function derive(entry, check, login) {
     const me = lower(parseLogin(login));
     const status = entry?.status;
-    const pasted = parsePrUrl(entry?.pr)?.url;
+    const link = parsePrUrl(entry?.pr)?.url || null;
+    const badPr = link && check?.badPr === link ? link : null;
+    const pasted = badPr ? null : link;
     const since = Date.parse(`${entry?.since}T00:00:00Z`);
     const prs = Array.isArray(check?.prs) ? check.prs : [];
     const people = Array.isArray(check?.people) ? check.people : [];
-    const recent = (pr) => Number.isNaN(since) || !(Date.parse(pr.created) < since - DAY);
+    const recent = (pr) => !Number.isNaN(since) && !(Date.parse(pr.created) < since - DAY);
     const isMine = (pr) => pr.url === pasted || (me !== "" && lower(pr.author) === me);
     const counts = (pr) => isMine(pr) || (me === "" && recent(pr));
     const ours = prs.filter(counts);
     const newest = (state) => ours.filter((pr) => pr.state === state).sort(newestFirst)[0];
-    // A pasted or saved PR link counts before GitHub has been asked about it.
+    // A pasted or saved PR link counts before GitHub has been asked about it, as an open one:
+    // only GitHub's answer can say it merged.
     const stored = pasted && !prs.some((item) => item.url === pasted)
-      ? { url: pasted, number: parsePrUrl(pasted).number, state: status === "merged" ? "merged" : "open", author: "", created: null, at: null }
+      ? { url: pasted, number: parsePrUrl(pasted).number, state: "open", author: "", created: null, at: null }
       : null;
     const pr = newest("merged") || newest("open") || newest("closed") || stored;
 
-    let step = "tracked";
-    if (status === "merged") step = "merged";
-    else if (pr) step = pr.state === "merged" ? "merged" : pr.state === "open" ? "pr" : "closed";
-    else if (status === "pr") step = "pr";
-    else if (status === "forked" || (me !== "" && people.includes(me))) step = "engaged";
+    let base = "tracked";
+    if (pr) base = pr.state === "merged" ? "merged" : pr.state === "open" ? "pr" : "closed";
+    else if (status === "pr" || status === "merged") base = "pr";
+    else if (status === "forked" || (me !== "" && people.includes(me))) base = "engaged";
+    const finished = entry?.done === true || status === "merged";
+    const step = base === "merged" ? "merged" : finished ? "done" : base;
 
     const other = me !== "" && step !== "merged"
       ? prs.filter((item) => item.state === "merged" && !counts(item)).sort(newestFirst)[0] || null
       : null;
-    return { step, pr, mine: pr ? isMine(pr) : status === "merged", other };
+    return { step, base, pr, mine: pr ? isMine(pr) : false, other, badPr };
   }
 
   // Your own open or merged pull request moves the stored status forward (never back) and is kept
@@ -221,11 +265,21 @@
     return next;
   }
 
-  // Merged is the end of the road. Everything else is checked again after 30 minutes,
-  // or right away when you press Check now.
+  // Finished issues (merged or done) are looked at once, so a merge marked by hand can still be
+  // confirmed. Everything else is checked again after 30 minutes, or right away on Check now.
+  // An issue GitHub failed on waits 30 minutes, then twice as long after each failure, up to a day.
   function due(entry, cached, now, force) {
-    if (!entry || entry.status === "merged") return false;
-    return Boolean(force) || !cached || !(now - cached.at < CHECK_EVERY);
+    if (!entry) return false;
+    if (entry.done === true || entry.status === "merged") return !cached;
+    if (!force && Number.isFinite(cached?.failedAt) && now - cached.failedAt < backoff(cached.failures)) return false;
+    return Boolean(force) || !cached || !Number.isFinite(cached.at) || !(now - cached.at < CHECK_EVERY);
+  }
+  function backoff(failures) {
+    return Math.min(CHECK_EVERY * 2 ** Math.max(0, (Number(failures) || 1) - 1), DAY);
+  }
+  // When an issue was last looked at, successfully or not.
+  function lastLook(check) {
+    return Math.max(Number.isFinite(check?.at) ? check.at : 0, Number.isFinite(check?.failedAt) ? check.failedAt : 0);
   }
 
   // Issues to check this run, longest-unchecked first. Nothing while GitHub's limit is used up.
@@ -233,7 +287,7 @@
     if (limit > now) return [];
     return Object.keys(state)
       .filter((url) => parseIssueUrl(url) && due(state[url], cache[url], now, force))
-      .sort((a, b) => (cache[a]?.at ?? 0) - (cache[b]?.at ?? 0))
+      .sort((a, b) => lastLook(cache[a]) - lastLook(cache[b]))
       .slice(0, max);
   }
 
@@ -255,7 +309,11 @@
       const value = response.headers?.get?.(name);
       if (value !== null && value !== undefined) headers[name] = value;
     }
-    if (!response.ok) throw lookupError(apiError(response.status, headers, now));
+    if (!response.ok) {
+      let message = "";
+      try { message = (await response.json())?.message || ""; } catch (e) { message = ""; }
+      throw lookupError(apiError(response.status, headers, now, message));
+    }
     let body = null;
     try { body = await response.json(); } catch (e) { body = null; }
     return { body, headers };
@@ -268,12 +326,19 @@
   }
 
   // One issue: its pasted pull request if there is one, else its timeline. An issue with more than
-  // 100 events also gets its last page, where a recent pull request most likely shows up.
-  async function checkOne(url, entry, fetchFn, now) {
+  // 100 events also gets its last page, where a recent pull request most likely shows up. A link
+  // GitHub can't find is flagged as `badPr` and the timeline is read instead from then on.
+  async function checkOne(url, entry, fetchFn, now, previous) {
     const pasted = parsePrUrl(entry?.pr);
-    if (pasted) {
-      const { body, headers } = await getJson(fetchFn, `${API}/repos/${pasted.repo}/pulls/${pasted.number}`, now);
-      return { result: fromPull(body), headers };
+    const flagged = pasted && previous?.badPr === pasted.url ? pasted.url : null;
+    if (pasted && !flagged) {
+      try {
+        const { body, headers } = await getJson(fetchFn, `${API}/repos/${pasted.repo}/pulls/${pasted.number}`, now);
+        return { result: fromPull(body), headers };
+      } catch (problem) {
+        if (problem?.info?.kind !== "missing") throw problem;
+        return { result: { prs: [], people: [], badPr: pasted.url }, headers: {} };
+      }
     }
     const issue = parseIssueUrl(url);
     const first = await getJson(fetchFn, `${API}/repos/${issue.repo}/issues/${issue.number}/timeline?per_page=100`, now);
@@ -285,12 +350,13 @@
       events = events.concat(Array.isArray(more.body) ? more.body : []);
       headers = more.headers;
     }
-    return { result: fromTimeline(events, issue.repo), headers };
+    return { result: { ...fromTimeline(events, issue.repo), ...(flagged ? { badPr: flagged } : {}) }, headers };
   }
 
   // Checks the issues that are due, one at a time with a short gap. Returns the updated cache,
-  // the error that stopped the run (rate, network or failed) and when GitHub's limit resets.
-  // A 404 (issue deleted or moved to a private repo) is noted on the issue and the run goes on.
+  // the error that stopped the run (rate or network) and when GitHub's limit resets. A 404 (issue
+  // deleted or moved to a private repo) is noted on the issue, and any other failure of one issue
+  // (a 5xx, a 451, a blocked repo) puts that issue on a growing wait; either way the run goes on.
   async function checkAll(state, cache = {}, options = {}) {
     const { fetch: fetchFn, now = Date.now(), force = false, limit = 0, gap = 400, max = MAX_PER_RUN } = options;
     const sleep = options.sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -302,7 +368,7 @@
     for (let i = 0; i < urls.length; i += 1) {
       if (i && gap) await sleep(gap);
       try {
-        const { result, headers } = await checkOne(urls[i], state[urls[i]], fetchFn, now);
+        const { result, headers } = await checkOne(urls[i], state[urls[i]], fetchFn, now, cache[urls[i]]);
         next[urls[i]] = { at: now, ...result };
         const reset = Number(headers["x-ratelimit-reset"]) * 1000;
         if (headers["x-ratelimit-remaining"] === "0" && reset > 0) {
@@ -313,6 +379,11 @@
         const info = problem?.info || { kind: "network" };
         if (info.kind === "missing") {
           next[urls[i]] = { at: now, missing: true, prs: [], people: [] };
+          continue;
+        }
+        if (info.kind === "failed") {
+          const before = isPlainObject(cache[urls[i]]) ? cache[urls[i]] : { prs: [], people: [] };
+          next[urls[i]] = { ...before, failedAt: now, failures: (Number(before.failures) || 0) + 1 };
           continue;
         }
         error = info;
@@ -330,7 +401,8 @@
       if (!isPlainObject(raw)) return {};
       const clean = {};
       for (const [url, check] of Object.entries(raw)) {
-        if (!isPlainObject(check) || !Number.isFinite(check.at) || !Array.isArray(check.prs) || !Array.isArray(check.people)) continue;
+        const looked = Number.isFinite(check?.at) || Number.isFinite(check?.failedAt);
+        if (!isPlainObject(check) || !looked || !Array.isArray(check.prs) || !Array.isArray(check.people)) continue;
         const prs = check.prs.filter((pr) => isPlainObject(pr) && parsePrUrl(pr.url)?.url === pr.url && PR_STATES.includes(pr.state));
         clean[url] = { ...check, prs, people: check.people.filter((name) => typeof name === "string") };
       }
@@ -342,9 +414,25 @@
 
   function saveChecks(storage, checks) {
     try {
-      if (Object.keys(checks).length) storage.setItem(CHECKS_KEY, JSON.stringify(checks));
-      else storage.removeItem(CHECKS_KEY);
+      const value = JSON.stringify(checks);
+      if (!Object.keys(checks).length) storage.removeItem(CHECKS_KEY);
+      else if (storage.getItem(CHECKS_KEY) !== value) storage.setItem(CHECKS_KEY, value);
     } catch (e) { /* storage unavailable */ }
+  }
+
+  // Like update(): start from the stored checks, since another tab may have checked meanwhile.
+  function updateChecks(storage, change, current = {}) {
+    const next = change(storage && readable(storage, CHECKS_KEY) ? loadChecks(storage) : { ...current });
+    saveChecks(storage, next);
+    return next;
+  }
+  // Two tabs may check at once: per issue, the newer look wins.
+  function newerChecks(base, incoming) {
+    const next = { ...base };
+    for (const [url, check] of Object.entries(incoming || {})) {
+      if (isPlainObject(check) && (!next[url] || lastLook(check) >= lastLook(next[url]))) next[url] = check;
+    }
+    return next;
   }
 
   // What to do next for an issue at this step.
@@ -357,6 +445,7 @@
     }
     if (derived.step === "pr") return { kind: "review", href: prUrl };
     if (derived.step === "closed") return { kind: "closed", href: prUrl };
+    if (derived.step === "done") return { kind: "done", href: null };
     return { kind: "merged", href: null };
   }
 
@@ -411,11 +500,9 @@
       const issueUrl = `https://github.com/${parsed.repo}/issues/${number}`;
       if (!found.has(issueUrl)) {
         if (found.size >= IMPORT_MAX) continue;
-        found.set(issueUrl, { repo: parsed.repo, prs: [], titles: {} });
+        found.set(issueUrl, { repo: parsed.repo, prs: [] });
       }
-      const group = found.get(issueUrl);
-      group.prs.push(pr);
-      group.titles[pr.url] = String(item.title || "");
+      found.get(issueUrl).prs.push(pr);
     }
     const entries = {};
     const checks = {};
@@ -425,7 +512,8 @@
       entries[issueUrl] = {
         status: best.state === "merged" ? "merged" : "pr",
         repo: group.repo,
-        title: group.titles[best.url],
+        // The issue's own title comes from issueTitles(); the PR's title would mislabel the row.
+        title: "",
         updated: String(best.at || todayValue).slice(0, 10),
         since: first ? first.slice(0, 10) : todayValue,
         pr: best.url,
@@ -446,6 +534,36 @@
     }
   }
 
+  // Titles for the issues a refill found (search only knows the pull requests): one request each,
+  // in order, stopping at the rate limit or when offline. Issues GitHub can't give are skipped.
+  async function issueTitles(urls, options = {}) {
+    const { fetch: fetchFn, now = Date.now(), limit = 0, gap = 400 } = options;
+    const sleep = options.sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+    const titles = {};
+    if (limit > now) return { titles, error: { kind: "rate", reset: limit }, limit };
+    let until = limit;
+    const issues = (Array.isArray(urls) ? urls : []).filter((url) => parseIssueUrl(url));
+    for (let i = 0; i < issues.length; i += 1) {
+      const issue = parseIssueUrl(issues[i]);
+      if (i && gap) await sleep(gap);
+      try {
+        const { body, headers } = await getJson(fetchFn, `${API}/repos/${issue.repo}/issues/${issue.number}`, now);
+        if (typeof body?.title === "string" && body.title.trim()) titles[issues[i]] = body.title;
+        const reset = Number(headers["x-ratelimit-reset"]) * 1000;
+        if (headers["x-ratelimit-remaining"] === "0" && reset > 0) {
+          until = reset;
+          break;
+        }
+      } catch (problem) {
+        const info = problem?.info || { kind: "network" };
+        if (info.kind === "missing" || info.kind === "failed") continue;
+        if (info.kind === "rate" && info.reset) until = info.reset;
+        return { titles, error: info, limit: until };
+      }
+    }
+    return { titles, error: null, limit: until };
+  }
+
   // Found issues join the tracker; ones already tracked keep what they have.
   function addFound(state, entries) {
     const next = { ...state };
@@ -456,10 +574,10 @@
   }
 
   const api = {
-    STATUSES, load, track, setStatus, untrack, nextStatus, today, save,
+    KEY, STATUSES, load, track, setStatus, untrack, nextStatus, today, save, update, markDone,
     STEPS, CHECK_EVERY, parsePrUrl, parseIssueUrl, parseLogin, fromTimeline, fromPull, apiError,
-    derive, sync, due, plan, checkAll, loadChecks, saveChecks, nextStep, forYouUrl,
-    importUrl, closingIssue, fromSearch, importPrs, addFound,
+    derive, sync, due, plan, checkAll, loadChecks, saveChecks, updateChecks, newerChecks, nextStep, forYouUrl,
+    importUrl, closingIssue, fromSearch, importPrs, issueTitles, addFound,
   };
   if (typeof window !== "undefined") window.RadarTracker = api;
   if (typeof globalThis !== "undefined") globalThis.RadarTracker = api;

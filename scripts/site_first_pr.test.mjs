@@ -210,8 +210,8 @@ class FakeNode {
   getAttribute(name) { return this.attributes[name] ?? null; }
   addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
   fire(type, event = {}) { for (const listener of this.listeners[type] || []) listener({ preventDefault() {}, ...event }); }
-  contains() { return false; }
-  focus() {}
+  contains(node) { return node === this || this.all.includes(node); }
+  focus() { if (this.ownerDocument) this.ownerDocument.activeElement = this; }
   get all() {
     return this.children.filter((child) => child instanceof FakeNode).flatMap((child) => [child, ...child.all]);
   }
@@ -240,18 +240,21 @@ async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage =
   const panel = new FakeNode("section");
   panel.hidden = true;
   const calls = [];
+  const listeners = { window: {}, document: {} };
+  const listen = (where) => (type, listener) => { (listeners[where][type] ||= []).push(listener); };
   const document = {
     hidden: false,
     activeElement: null,
     querySelectorAll: () => [],
     querySelector: () => null,
     getElementById: (id) => (id === "my-prs" ? panel : null),
-    createElement: (tag) => new FakeNode(tag),
+    createElement: (tag) => Object.assign(new FakeNode(tag), { ownerDocument: document }),
     createDocumentFragment: () => new FakeNode("#fragment"),
-    addEventListener() {},
+    addEventListener: listen("document"),
   };
+  panel.ownerDocument = document;
   const window = {
-    addEventListener() {},
+    addEventListener: listen("window"),
     fetch: async (url) => {
       calls.push(url);
       const route = typeof routes === "function" ? routes(url) : routes[url];
@@ -276,7 +279,8 @@ async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage =
   vm.runInNewContext(trackerScript, context);
   vm.runInNewContext(script, context);
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
-  return { panel, calls, storage };
+  const fire = (where) => (type, event = {}) => { for (const listener of listeners[where][type] || []) listener(event); };
+  return { panel, calls, storage, document, fireWindow: fire("window"), fireDocument: fire("document") };
 }
 
 const AIRFLOW_ISSUE = "https://github.com/apache/airflow/issues/70031";
@@ -305,23 +309,29 @@ test("with nothing tracked the panel shows where to find an issue and makes no r
   assert.equal(page.calls.length, 0);
 });
 
+// GitHub's answer for apache/airflow#70031 once radar-demo-ana's pull request merged.
+const mergedCheck = (author = "radar-demo-ana") => JSON.stringify({
+  [AIRFLOW_ISSUE]: { at: Date.now() - 60 * 60 * 1000, people: [], prs: [{ url: AIRFLOW_PR, number: 78981, state: "merged", author, created: "2026-12-14T15:27:24Z", at: "2026-12-17T16:13:04Z" }] },
+});
+
 test("a merged issue says so and points to For you in next-step mode for that username", async () => {
   const storage = panelStorage({
     "radar-tracked-issues": tracked({ status: "merged", pr: AIRFLOW_PR }),
-    "radar-github-user": "AlessioMasala7",
+    "radar-tracker-checks": mergedCheck(),
+    "radar-github-user": "radar-demo-ana",
   });
   const page = await bootPanel({ storage });
   const row = page.panel.find("my-pr");
   assert.equal(row.dataset.step, "merged");
   const merged = row.find("my-pr-merged");
   assert.equal(merged.find("my-pr-congrats").textContent, "Merged. Your change is part of apache/airflow now.");
-  assert.equal(merged.find("strong-link").href, "../for-you/?u=AlessioMasala7&mode=next");
+  assert.equal(merged.find("strong-link").href, "../for-you/?u=radar-demo-ana&mode=next");
   assert.ok(merged.find("my-pr-share"), "share line for your own merged PR");
   assert.equal(page.calls.length, 0, "a merged issue is never checked again");
 });
 
 test("without a username the next step after a merge is plain For you", async () => {
-  const page = await bootPanel({ storage: panelStorage({ "radar-tracked-issues": tracked({ status: "merged" }) }) });
+  const page = await bootPanel({ storage: panelStorage({ "radar-tracked-issues": tracked({ status: "merged" }), "radar-tracker-checks": mergedCheck() }) });
   assert.equal(page.panel.find("my-pr-merged").find("strong-link").href, "../for-you/");
 });
 
@@ -339,7 +349,7 @@ test("on load only issues due for a check are fetched, and a pull request found 
   const timeline = [{
     event: "cross-referenced",
     created_at: "2026-12-14T15:27:24Z",
-    source: { type: "issue", issue: { html_url: AIRFLOW_PR, state: "open", user: { login: "AlessioMasala7" }, created_at: "2026-12-14T15:27:24Z", closed_at: null, pull_request: { html_url: AIRFLOW_PR, merged_at: null } } },
+    source: { type: "issue", issue: { html_url: AIRFLOW_PR, state: "open", user: { login: "radar-demo-ana" }, created_at: "2026-12-14T15:27:24Z", closed_at: null, pull_request: { html_url: AIRFLOW_PR, merged_at: null } } },
   }];
   const page = await bootPanel({ storage: stale, routes: { "https://api.github.com/repos/apache/airflow/issues/70031/timeline?per_page=100": timeline } });
   assert.deepEqual(page.calls, ["https://api.github.com/repos/apache/airflow/issues/70031/timeline?per_page=100"]);
@@ -376,7 +386,9 @@ test("remove and mark done change the stored tracker", async () => {
   const buttons = page.panel.find("my-pr-actions").all;
   const markDone = buttons.find((node) => node.textContent === "Mark done");
   markDone.fire("click");
-  assert.equal(JSON.parse(storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE].status, "merged");
+  const done = JSON.parse(storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE];
+  assert.equal(done.done, true);
+  assert.equal(done.status, "pr", "the status the card shows isn't turned into a merge");
   const remove = page.panel.find("my-pr-actions").all.find((node) => node.textContent === "Remove");
   remove.fire("click");
   assert.equal(storage.map.has("radar-tracked-issues"), false);
@@ -395,33 +407,39 @@ test("the last check reads as just now, then in minutes", async () => {
   assert.equal(syncText(await bootPanel({ storage: at(10 * 60 * 1000) })), "Checked 10 minutes ago");
 });
 
-// A merged pull request by AlessioMasala7 that closes apache/airflow#70031, as GitHub's search returns it.
+// A merged pull request by radar-demo-ana that closes apache/airflow#70031, as GitHub's search returns it.
 const searchHit = {
   number: 78981, state: "closed", draft: false,
   title: "Make multiselect filter pill and dropdown width responsive",
   body: "Instead of a fixed `460px` width the pill fits its content.\n\nCloses: #70031",
   created_at: "2026-12-14T15:27:24Z", closed_at: "2026-12-17T16:13:04Z",
-  html_url: AIRFLOW_PR, user: { login: "AlessioMasala7" },
+  html_url: AIRFLOW_PR, user: { login: "radar-demo-ana" },
   pull_request: { html_url: AIRFLOW_PR, merged_at: "2026-12-17T16:13:04Z" },
 };
-const searchRoute = (items) => (url) => (url.startsWith("https://api.github.com/search/issues?") ? { total_count: items.length, items } : undefined);
+const searchRoute = (items) => (url) => {
+  if (url.startsWith("https://api.github.com/search/issues?")) return { total_count: items.length, items };
+  if (url === "https://api.github.com/repos/apache/airflow/issues/70031") return { number: 70031, title: "Filter by tag box", state: "closed" };
+  return undefined;
+};
 
 test("an empty tracker offers to find your pull requests, and one search fills it", async () => {
   const page = await bootPanel({ routes: searchRoute([searchHit]) });
   const form = page.panel.find("my-prs-refill");
   assert.ok(form, "the empty state has the username form");
-  form.all.find((node) => node.tagName === "INPUT").value = "AlessioMasala7";
+  form.all.find((node) => node.tagName === "INPUT").value = "radar-demo-ana";
   form.fire("submit");
   await settle();
-  assert.equal(page.calls.length, 1);
-  assert.match(page.calls[0], /^https:\/\/api\.github\.com\/search\/issues\?q=type%3Apr%20author%3AAlessioMasala7%20-user%3AAlessioMasala7%20created%3A%3E%3D\d{4}-\d{2}-\d{2}&sort=created&order=desc&per_page=30$/);
-  assert.equal(page.storage.map.get("radar-github-user"), "AlessioMasala7");
+  assert.equal(page.calls.length, 2);
+  assert.match(page.calls[0], /^https:\/\/api\.github\.com\/search\/issues\?q=type%3Apr%20author%3Aradar-demo-ana%20-user%3Aradar-demo-ana%20created%3A%3E%3D\d{4}-\d{2}-\d{2}&sort=created&order=desc&per_page=30$/);
+  assert.equal(page.storage.map.get("radar-github-user"), "radar-demo-ana");
   const row = page.panel.find("my-pr");
   assert.equal(row.dataset.step, "merged");
   assert.equal(row.find("my-pr-title").href, AIRFLOW_ISSUE);
-  assert.equal(page.panel.find("my-pr-merged").find("strong-link").href, "../for-you/?u=AlessioMasala7&mode=next");
+  assert.notEqual(row.find("my-pr-title").textContent, searchHit.title, "the PR's title isn't used for the issue");
+  assert.equal(page.panel.find("my-pr-merged").find("strong-link").href, "../for-you/?u=radar-demo-ana&mode=next");
   assert.ok(JSON.parse(page.storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE], "stored for the home page cards too");
-  assert.equal(page.calls.length, 1, "the search answer counts as the first check");
+  assert.deepEqual(page.calls.slice(1), ["https://api.github.com/repos/apache/airflow/issues/70031"], "then one request for the issue's title, no check");
+  assert.equal(row.find("my-pr-title").textContent, "Filter by tag box");
 });
 
 test("when none of your pull requests fixes an issue the empty tracker says so and keeps the form", async () => {
@@ -446,8 +464,138 @@ test("a username that is not one asks for a fix and searches nothing", async () 
 });
 
 test("with a username set, finding your pull requests stays one click away", async () => {
-  const storage = panelStorage({ "radar-tracked-issues": tracked({ status: "merged" }), "radar-github-user": "AlessioMasala7" });
+  const storage = panelStorage({ "radar-tracked-issues": tracked({ status: "merged" }), "radar-github-user": "radar-demo-ana" });
   const page = await bootPanel({ storage });
   const find = page.panel.find("my-prs-user").all.find((node) => node.textContent === "Find my PRs");
   assert.ok(find, "Find my PRs next to the username");
+});
+
+// ---- Review fixes --------------------------------------------------------------------------
+
+const OPEN_ISSUE = "https://github.com/apache/airflow/issues/79263";
+const OPEN_PR = "https://github.com/apache/airflow/pull/79476";
+const rowOf = (page, url) => page.panel.findAll("my-pr").find((row) => row.dataset.url === url);
+const actionOf = (page, url, label) => rowOf(page, url).find("my-pr-actions").all.find((node) => node.textContent === label);
+const twoIssues = () => panelStorage({
+  "radar-tracked-issues": JSON.stringify({
+    [AIRFLOW_ISSUE]: { status: "pr", repo: "apache/airflow", title: "Filter by tag box", updated: "2026-12-17", since: "2026-12-12" },
+    [OPEN_ISSUE]: { status: "claimed", repo: "apache/airflow", title: "Docs for agents", updated: "2026-12-19", since: "2026-12-19" },
+  }),
+  "radar-tracker-checks": JSON.stringify({
+    [AIRFLOW_ISSUE]: { at: Date.now(), prs: [], people: [] },
+    [OPEN_ISSUE]: { at: Date.now(), prs: [], people: [] },
+  }),
+});
+
+test("two tabs: a stale tab's write keeps the other tab's change, and the other tab redraws", async () => {
+  const storage = twoIssues();
+  const stale = await bootPanel({ storage, routes: searchRoute([searchHit]) });
+  const other = await bootPanel({ storage });
+  actionOf(other, OPEN_ISSUE, "Mark done").fire("click");
+  // The first tab never heard about it and finds your pull requests.
+  stale.panel.querySelector('[data-focus="user-input"]').value = "radar-demo-ana";
+  stale.panel.find("my-prs-user").fire("submit");
+  stale.panel.querySelector('[data-focus="user-find"]').fire("click");
+  await settle();
+  const stored = JSON.parse(storage.map.get("radar-tracked-issues"));
+  assert.equal(stored[OPEN_ISSUE].done, true, "the other tab's Mark done survives");
+  // The other tab redraws from the storage event.
+  other.fireWindow("storage", { key: "radar-tracked-issues" });
+  assert.equal(rowOf(other, AIRFLOW_ISSUE).dataset.step, "merged");
+});
+
+test("a background redraw keeps keyboard focus on the same control", async () => {
+  const storage = twoIssues();
+  const page = await bootPanel({ storage });
+  const remove = actionOf(page, OPEN_ISSUE, "Remove");
+  remove.focus();
+  page.fireDocument("visibilitychange");
+  const active = page.document.activeElement;
+  assert.notEqual(active, remove, "the list was drawn again");
+  assert.equal(active.dataset.focus, `remove:${OPEN_ISSUE}`);
+  assert.ok(page.panel.contains(active));
+  // Another tab removes that issue: focus goes to the heading, not the page body.
+  const list = JSON.parse(storage.map.get("radar-tracked-issues"));
+  delete list[OPEN_ISSUE];
+  storage.map.set("radar-tracked-issues", JSON.stringify(list));
+  page.fireWindow("storage", { key: "radar-tracked-issues" });
+  assert.equal(page.document.activeElement.dataset.focus, "heading");
+});
+
+test("marked done reads as done by you, never as a merge", async () => {
+  const page = await bootPanel({ storage: twoIssues() });
+  actionOf(page, AIRFLOW_ISSUE, "Mark done").fire("click");
+  const row = rowOf(page, AIRFLOW_ISSUE);
+  assert.equal(row.dataset.step, "done");
+  assert.equal(row.find("my-pr-merged"), undefined);
+  assert.doesNotMatch(row.textContent, /Your change is part of/);
+  assert.equal(row.find("my-pr-done").textContent, "You marked this done. Find another issue");
+  const steps = row.find("my-pr-steps").all.map((node) => node.textContent);
+  assert.deepEqual(steps, ["Tracked", "Claimed", "PR opened", "Done"]);
+});
+
+test("step names match the home page cards", async () => {
+  const storage = panelStorage({
+    "radar-tracked-issues": tracked({ status: "forked" }),
+    "radar-tracker-checks": JSON.stringify({ [AIRFLOW_ISSUE]: { at: Date.now(), prs: [], people: [] } }),
+  });
+  const steps = (await bootPanel({ storage })).panel.find("my-pr-steps").all.map((node) => node.textContent);
+  assert.deepEqual(steps, ["Tracked", "Forked", "PR opened", "Merged"]);
+});
+
+test("action buttons are named after their visible label", async () => {
+  const page = await bootPanel({ storage: twoIssues() });
+  for (const button of rowOf(page, AIRFLOW_ISSUE).find("my-pr-actions").all) {
+    const name = button.getAttribute("aria-label") ?? button.textContent;
+    assert.ok(name.startsWith(button.textContent), `"${name}" starts with "${button.textContent}"`);
+    assert.ok(name.includes("Filter by tag box"), "and says which issue");
+  }
+});
+
+test("without a username a pull request found for the issue isn't called yours", async () => {
+  const storage = panelStorage({
+    "radar-tracked-issues": tracked({ status: "claimed" }),
+    "radar-tracker-checks": JSON.stringify({ [AIRFLOW_ISSUE]: { at: Date.now(), people: [], prs: [{ url: AIRFLOW_PR, number: 78981, state: "open", author: "radar-demo-ben", created: "2026-12-14T15:27:24Z", at: "2026-12-14T15:27:24Z" }] } }),
+  });
+  const row = (await bootPanel({ storage })).panel.find("my-pr");
+  assert.equal(row.find("my-pr-next").all[0].textContent, "Next: watch the linked PR for review comments");
+  assert.match(row.find("my-pr-pr").textContent, /by radar-demo-ben/);
+});
+
+test("a pasted link GitHub can't find says so and can be changed or removed", async () => {
+  const BAD = "https://github.com/apache/airflow/pull/99999";
+  const storage = panelStorage({
+    "radar-tracked-issues": tracked({ status: "pr", pr: BAD }),
+    "radar-tracker-checks": JSON.stringify({ [AIRFLOW_ISSUE]: { at: Date.now(), prs: [], people: [], badPr: BAD } }),
+  });
+  const page = await bootPanel({ storage });
+  const bad = page.panel.find("my-pr-bad-link");
+  assert.match(bad.textContent, /^GitHub can't find a pull request at that link\./);
+  assert.equal(page.panel.find("my-prs-note"), undefined, "the issue isn't called missing");
+  bad.all.find((node) => node.textContent === "Change the link").fire("click");
+  assert.equal(page.panel.find("my-prs-form").all.find((node) => node.tagName === "INPUT").value, BAD);
+  page.panel.find("my-pr-bad-link").all.find((node) => node.textContent === "Remove the link").fire("click");
+  assert.equal(JSON.parse(storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE].pr, undefined);
+});
+
+test("an issue GitHub can't find offers no steps that lead to it", async () => {
+  const storage = panelStorage({
+    "radar-tracked-issues": tracked({ status: "claimed" }),
+    "radar-tracker-checks": JSON.stringify({ [AIRFLOW_ISSUE]: { at: Date.now(), missing: true, prs: [], people: [] } }),
+  });
+  const row = (await bootPanel({ storage })).panel.find("my-pr");
+  assert.equal(row.find("my-pr-next"), undefined);
+  assert.equal(row.find("my-pr-title").href, undefined, "the title isn't a dead link");
+  assert.deepEqual(row.find("my-pr-actions").all.map((node) => node.textContent), ["Remove"]);
+  assert.ok(row.all.some((node) => node.textContent === "Find another issue"));
+});
+
+test("an issue GitHub keeps failing on says Radar will try again", async () => {
+  const storage = panelStorage({
+    "radar-tracked-issues": tracked({ status: "claimed" }),
+    "radar-tracker-checks": JSON.stringify({ [AIRFLOW_ISSUE]: { failedAt: Date.now(), failures: 1, prs: [], people: [] } }),
+  });
+  const page = await bootPanel({ storage });
+  assert.equal(page.calls.length, 0, "it waits before asking again");
+  assert.equal(page.panel.find("my-prs-note").textContent, "GitHub didn't answer for this issue. Radar tries again later.");
 });

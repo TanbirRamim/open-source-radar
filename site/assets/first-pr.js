@@ -106,18 +106,22 @@
     failed: () => t("firstPr.checkFailed"),
     missing: () => t("firstPr.missing"),
     stepsLabel: () => t("firstPr.stepsLabel"),
+    // The same words as the status on the home page cards, plus Tracked and Closed without merge.
     steps: {
       tracked: () => t("firstPr.stepTracked"),
-      engaged: () => t("firstPr.stepEngaged"),
-      pr: () => t("firstPr.stepPr"),
-      merged: () => t("firstPr.stepMerged"),
+      claimed: () => t("tracker.status.claimed"),
+      forked: () => t("tracker.status.forked"),
+      pr: () => t("tracker.status.pr"),
+      merged: () => t("tracker.status.merged"),
       closed: () => t("firstPr.stepClosed"),
+      done: () => t("tracker.status.done"),
     },
     next: {
       comment: () => t("firstPr.nextComment"),
       fork: () => t("firstPr.nextFork"),
       compare: () => t("firstPr.nextCompare"),
       review: () => t("firstPr.nextReview"),
+      reviewLinked: () => t("firstPr.nextReviewLinked"),
       closed: () => t("firstPr.nextClosed"),
     },
     another: () => t("firstPr.findAnother"),
@@ -134,10 +138,13 @@
     share: () => t("firstPr.share"),
     copied: () => t("firstPr.copied"),
     markDone: () => t("firstPr.markDone"),
-    markDoneLabel: (title) => t("firstPr.markDoneLabel", { title }),
+    doneByYou: () => t("firstPr.doneByYou"),
     remove: () => t("firstPr.remove"),
-    removeLabel: (title) => t("firstPr.removeLabel", { title }),
     addPr: () => t("firstPr.addPr"),
+    prNotFound: () => t("firstPr.prNotFound"),
+    prChange: () => t("firstPr.prChange"),
+    prClear: () => t("firstPr.prClear"),
+    issueFailed: () => t("firstPr.issueFailed"),
     prUrlLabel: () => t("firstPr.prUrlLabel"),
     prUrlInvalid: () => t("firstPr.prUrlInvalid"),
     save: () => t("firstPr.save"),
@@ -247,18 +254,27 @@
       .sort((a, b) => String(state[b.url].updated || "").localeCompare(String(state[a.url].updated || "")) || b.index - a.index)
       .map((item) => item.url);
   }
-  function saveAll() {
-    for (const url of Object.keys(checks)) if (!state[url]) delete checks[url];
-    tracker.save(storage, state);
-    tracker.saveChecks(storage, checks);
+  // Another tab (the home page, /for-you/, a second /first-pr/) may have written since this one
+  // last read, so every write starts from what is stored now and changes only its own issue.
+  function change(edit) {
+    state = tracker.update(storage, edit, state);
+    changeChecks((fresh) => fresh);
+  }
+  function changeChecks(edit) {
+    checks = tracker.updateChecks(storage, (fresh) => {
+      const next = edit(fresh);
+      for (const url of Object.keys(next)) if (!state[url]) delete next[url];
+      return next;
+    }, checks);
   }
   // Your own open or merged pull requests move the stored status forward, so the cards agree.
   function resync() {
-    state = tracker.load(storage);
-    for (const url of Object.keys(state)) {
-      state = tracker.sync(state, url, tracker.derive(state[url], checks[url], login), tracker.today());
-    }
-    saveAll();
+    const today = tracker.today();
+    change((fresh) => {
+      let next = fresh;
+      for (const url of Object.keys(next)) next = tracker.sync(next, url, tracker.derive(next[url], checks[url], login), today);
+      return next;
+    });
   }
 
   function syncLine(active) {
@@ -290,22 +306,36 @@
     return null;
   }
 
-  function stepList(step) {
+  function keyed(node, key) {
+    node.dataset.focus = key;
+    return node;
+  }
+
+  function stepList(now, entry) {
     const list = el("ol", "my-pr-steps");
     list.setAttribute("aria-label", text.stepsLabel());
-    const at = step === "closed" ? tracker.STEPS.length - 1 : tracker.STEPS.indexOf(step);
+    const last = tracker.STEPS.length - 1;
+    const reached = now.step === "done" ? now.base : now.step;
+    const at = reached === "closed" ? last : tracker.STEPS.indexOf(reached);
     tracker.STEPS.forEach((name, index) => {
-      const label = step === "closed" && index === at ? text.steps.closed() : text.steps[name]();
-      const item = el("li", index < at ? "done" : index > at ? "todo" : "now", label);
-      if (index === at) item.setAttribute("aria-current", "step");
+      let label = name === "engaged" ? text.steps[entry.status === "forked" ? "forked" : "claimed"]() : text.steps[name]();
+      let mark = index < at ? "done" : index > at ? "todo" : "now";
+      if (index === last && reached === "closed") label = text.steps.closed();
+      // Done by your own say-so takes the last place; steps you skipped stay open.
+      if (now.step === "done") {
+        mark = index === last ? "now" : index <= at ? "done" : "todo";
+        if (index === last) label = text.steps.done();
+      }
+      const item = el("li", mark, label);
+      if (mark === "now") item.setAttribute("aria-current", "step");
       list.append(item);
     });
     return list;
   }
 
-  function prLine(pr, mine) {
+  function prLine(url, pr, mine) {
     const line = el("p", "my-pr-pr");
-    line.append(external(pr.url, text.prLink(pr.number)));
+    line.append(keyed(external(pr.url, text.prLink(pr.number)), `pr:${url}`));
     const date = day(pr.state === "open" ? pr.created : pr.at);
     const when = pr.state === "merged" ? text.prMerged(date) : pr.state === "open" ? text.prOpened(date) : text.prClosed(date);
     if (date) line.append(el("span", "", when));
@@ -317,18 +347,16 @@
     const box = el("div", "my-pr-merged");
     box.append(el("p", "my-pr-congrats", now.mine ? text.mergedMine(repo) : text.mergedOther()));
     const next = el("p");
-    const go = link(tracker.forYouUrl(login), text.mergedNext(), "strong-link");
-    go.dataset.focus = `next:${url}`;
-    next.append(go);
+    next.append(keyed(link(tracker.forYouUrl(login), text.mergedNext(), "strong-link"), `next:${url}`));
     box.append(next);
     if (now.mine && now.pr) {
       const share = el("p", "my-pr-share");
-      const copy = button(text.share());
+      const copy = keyed(button(text.share()), `share:${url}`);
       copy.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(now.pr.url);
         } catch (error) {
-          share.replaceChildren(external(now.pr.url, now.pr.url));
+          share.replaceChildren(keyed(external(now.pr.url, now.pr.url), `share:${url}`));
           return;
         }
         copy.textContent = text.copied();
@@ -341,12 +369,53 @@
     return box;
   }
 
-  function nextLine(url, next) {
+  // Finished by hand (here or on a card) with no merge found: said plainly, without congratulations.
+  function doneLine(url) {
+    const line = el("p", "my-pr-done");
+    line.append(text.doneByYou(), " ", keyed(link(tracker.forYouUrl(login), text.another()), `another:${url}`));
+    return line;
+  }
+
+  function anotherLine(url) {
+    const line = el("p", "my-pr-another");
+    line.append(keyed(link(tracker.forYouUrl(login), text.another()), `another:${url}`));
+    return line;
+  }
+
+  function nextLine(url, next, now) {
     const line = el("p", "my-pr-next");
-    const go = external(next.href, text.next[next.kind]());
-    go.dataset.focus = `next:${url}`;
-    line.append(go);
-    if (next.kind === "closed") line.append(link(tracker.forYouUrl(login), text.another()));
+    // Without your username Radar can't tell whose pull request it found, so it isn't called yours.
+    const label = next.kind === "review" && !now.mine ? text.next.reviewLinked() : text.next[next.kind]();
+    line.append(keyed(external(next.href, label), `next:${url}`));
+    if (next.kind === "closed") line.append(keyed(link(tracker.forYouUrl(login), text.another()), `another:${url}`));
+    return line;
+  }
+
+  // A pasted link GitHub can't find: the link is the problem, not the issue. Change it or drop it.
+  function badLinkLine(url, badPr) {
+    const line = el("p", "my-pr-bad-link");
+    const changeLink = keyed(button(text.prChange()), `change-link:${url}`);
+    changeLink.addEventListener("click", () => {
+      pasting = url;
+      pasteDraft = badPr;
+      pasteError = false;
+      render(`paste:${url}`);
+    });
+    const clearLink = keyed(button(text.prClear()), `clear-link:${url}`);
+    clearLink.addEventListener("click", () => {
+      change((fresh) => {
+        if (!fresh[url]) return fresh;
+        const { pr, ...rest } = fresh[url];
+        return { ...fresh, [url]: rest };
+      });
+      changeChecks((fresh) => {
+        const next = { ...fresh };
+        delete next[url];
+        return next;
+      });
+      render(`title:${url}`);
+    });
+    line.append(text.prNotFound(), " ", changeLink, " ", clearLink);
     return line;
   }
 
@@ -360,10 +429,10 @@
     const input = el("input");
     Object.assign(input, { id, type: "url", value: pasteDraft, autocomplete: "off", spellcheck: false });
     input.placeholder = "https://github.com/owner/repo/pull/123";
-    input.dataset.focus = `paste:${url}`;
-    const save = el("button", "", text.save());
+    keyed(input, `paste:${url}`);
+    const save = keyed(el("button", "", text.save()), `paste-save:${url}`);
     save.type = "submit";
-    const cancel = button(text.cancel());
+    const cancel = keyed(button(text.cancel()), `paste-cancel:${url}`);
     row.append(input, save, cancel);
     form.append(label, row);
     if (pasteError) {
@@ -379,7 +448,7 @@
     });
     cancel.addEventListener("click", () => {
       pasting = null;
-      render(`add:${url}`);
+      render(`title:${url}`);
     });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -390,53 +459,59 @@
         render(`paste:${url}`);
         return;
       }
-      state = tracker.load(storage);
-      const entry = state[url];
-      if (!entry) return;
-      if (tracker.STATUSES.indexOf(entry.status) < tracker.STATUSES.indexOf("pr")) {
-        state = tracker.setStatus(state, url, "pr", tracker.today());
-      }
-      state = { ...state, [url]: { ...state[url], pr: pr.url } };
-      delete checks[url];
+      const today = tracker.today();
+      change((fresh) => {
+        if (!fresh[url]) return fresh;
+        const next = tracker.STATUSES.indexOf(fresh[url].status) < tracker.STATUSES.indexOf("pr")
+          ? tracker.setStatus(fresh, url, "pr", today)
+          : { ...fresh };
+        return { ...next, [url]: { ...next[url], pr: pr.url } };
+      });
+      if (!state[url]) return;
+      changeChecks((fresh) => {
+        const next = { ...fresh };
+        delete next[url];
+        return next;
+      });
       pasting = null;
-      saveAll();
       run(true, url, `next:${url}`);
     });
     return form;
   }
 
-  function actions(url, title, now) {
+  function actions(url, title, now, missing) {
     const bar = el("p", "my-pr-actions");
-    if (now.step !== "merged") {
-      if ((!now.pr || now.step === "closed") && pasting !== url) {
-        const add = button(text.addPr());
-        add.dataset.focus = `add:${url}`;
-        add.addEventListener("click", () => {
-          pasting = url;
-          pasteDraft = "";
-          pasteError = false;
-          render(`paste:${url}`);
-        });
-        bar.append(add);
-      }
-      const done = button(text.markDone());
-      done.setAttribute("aria-label", text.markDoneLabel(title));
+    // Each button's name starts with its visible label (WCAG 2.5.3) and says which issue it is for.
+    const named = (label, key) => {
+      const node = keyed(button(label), key);
+      node.setAttribute("aria-label", `${label}: ${title}`);
+      return node;
+    };
+    const open = !missing && now.step !== "merged" && now.step !== "done";
+    if (open && (!now.pr || now.step === "closed") && !now.badPr && pasting !== url) {
+      const add = named(text.addPr(), `add:${url}`);
+      add.addEventListener("click", () => {
+        pasting = url;
+        pasteDraft = "";
+        pasteError = false;
+        render(`paste:${url}`);
+      });
+      bar.append(add);
+    }
+    if (open) {
+      const done = named(text.markDone(), `done:${url}`);
       done.addEventListener("click", () => {
-        state = tracker.setStatus(tracker.load(storage), url, "merged", tracker.today());
-        saveAll();
-        render(`next:${url}`);
+        change((fresh) => tracker.markDone(fresh, url, tracker.today()));
+        render(`another:${url}`);
       });
       bar.append(done);
     }
-    const remove = button(text.remove());
-    remove.setAttribute("aria-label", text.removeLabel(title));
+    const remove = named(text.remove(), `remove:${url}`);
     remove.addEventListener("click", () => {
       const order = visibleUrls();
       const after = order[order.indexOf(url) + 1] ?? order[order.indexOf(url) - 1];
-      state = tracker.untrack(tracker.load(storage), url);
-      delete checks[url];
+      change((fresh) => tracker.untrack(fresh, url));
       if (pasting === url) pasting = null;
-      saveAll();
       render(after ? `title:${after}` : "heading");
     });
     bar.append(remove);
@@ -449,30 +524,37 @@
     const now = tracker.derive(entry, check, login);
     const issue = tracker.parseIssueUrl(url);
     const title = entry.title || `${issue.repo}#${issue.number}`;
+    const missing = Boolean(check?.missing);
     const item = el("li", "my-pr");
     item.dataset.step = now.step;
+    item.dataset.url = url;
 
     const meta = el("p", "my-pr-meta");
     meta.append(el("span", "my-pr-repo", issue.repo));
     const since = day(entry.since || entry.updated);
     if (since) meta.append(el("span", "", text.trackedOn(since)));
     const heading = el("h3", "my-pr-heading");
-    const titleLink = external(url, title, "my-pr-title");
-    titleLink.dataset.focus = `title:${url}`;
-    heading.append(titleLink);
-    item.append(meta, heading, stepList(now.step));
+    // A deleted or hidden issue keeps its title, but not a link that leads to a 404.
+    heading.append(missing ? keyed(el("span", "my-pr-title", title), `title:${url}`) : keyed(external(url, title, "my-pr-title"), `title:${url}`));
+    item.append(meta, heading, stepList(now, entry));
 
-    if (now.pr) item.append(prLine(now.pr, now.mine));
+    if (now.pr) item.append(prLine(url, now.pr, now.mine));
+    if (now.badPr) item.append(badLinkLine(url, now.badPr));
     if (now.other) {
       const other = el("p", "my-pr-other");
-      other.append(fill(text.other(), "pr", external(now.other.url, text.prLink(now.other.number))));
+      other.append(fill(text.other(), "pr", keyed(external(now.other.url, text.prLink(now.other.number)), `other:${url}`)));
       item.append(other);
     }
-    if (check?.missing) item.append(note(text.missing(), true));
-    if (now.step === "merged") item.append(mergedBlock(url, issue.repo, now));
-    else item.append(nextLine(url, tracker.nextStep(url, entry, now)));
-    if (pasting === url) item.append(prForm(url));
-    item.append(actions(url, title, now));
+    const failing = Number.isFinite(check?.failedAt) && !(check.at > check.failedAt);
+    if (missing) item.append(note(text.missing(), true), anotherLine(url));
+    else {
+      if (failing) item.append(note(text.issueFailed(), true));
+      if (now.step === "merged") item.append(mergedBlock(url, issue.repo, now));
+      else if (now.step === "done") item.append(doneLine(url));
+      else item.append(nextLine(url, tracker.nextStep(url, entry, now), now));
+    }
+    if (pasting === url && !missing) item.append(prForm(url));
+    item.append(actions(url, title, now, missing));
     return item;
   }
 
@@ -508,7 +590,7 @@
     input.placeholder = "octocat";
     input.maxLength = 80;
     input.dataset.focus = "user-input";
-    const save = el("button", "", text.save());
+    const save = keyed(el("button", "", text.save()), "user-save");
     save.type = "submit";
     row.append(input, save);
     const help = el("p", "my-prs-help", text.userHelp());
@@ -556,7 +638,7 @@
     input.placeholder = "octocat";
     input.maxLength = 80;
     input.dataset.focus = "refill-input";
-    const find = el("button", "", text.importButton());
+    const find = keyed(el("button", "", text.importButton()), "refill-find");
     find.type = "submit";
     if (importing) find.setAttribute("aria-disabled", "true");
     row.append(input, find);
@@ -610,18 +692,48 @@
       announce(importNote.message);
       return;
     }
-    const added = Object.keys(result.entries).filter((url) => !state[url]);
-    state = tracker.addFound(state, result.entries);
-    for (const url of added) checks[url] = result.checks[url];
-    importNote = added.length ? null : { message: text.importNone(name), warn: false };
-    saveAll();
+    let added = [];
+    change((fresh) => {
+      added = Object.keys(result.entries).filter((url) => !fresh[url]);
+      return tracker.addFound(fresh, result.entries);
+    });
+    // Issues you already track get the pull requests the search found; new ones get it as their
+    // first check, so they ask GitHub nothing more for 30 minutes.
+    changeChecks((fresh) => {
+      const next = { ...fresh };
+      for (const [url, found] of Object.entries(result.checks)) {
+        const old = next[url];
+        next[url] = old ? { ...old, prs: [...found.prs, ...old.prs.filter((pr) => !found.prs.some((item) => item.url === pr.url))] } : found;
+      }
+      return next;
+    });
+    const found = Object.keys(result.entries).length > 0;
+    importNote = found ? null : { message: text.importNone(name), warn: false };
     resync();
     // The form is gone once the list shows, so focus moves to the heading above the new rows.
-    render(added.length && focus === "refill-input" ? "heading" : focus);
-    announce(added.length ? text.importDone() : importNote.message);
+    render(found && focus === "refill-input" ? "heading" : focus);
+    announce(found ? text.importDone() : importNote.message);
+    if (!added.length) return;
+    // Search only knows the pull requests, so each new issue's own title costs one more request.
+    const got = await tracker.issueTitles(added, { fetch: (url, init) => window.fetch(url, init), limit });
+    if (got.limit > Date.now()) {
+      limit = got.limit;
+      write(LIMIT_KEY, limit);
+    }
+    if (!Object.keys(got.titles).length) return;
+    change((fresh) => {
+      const next = { ...fresh };
+      for (const [url, title] of Object.entries(got.titles)) if (next[url] && !next[url].title) next[url] = { ...next[url], title };
+      return next;
+    });
+    if (!typing()) render();
   }
 
+  // Background redraws (another tab wrote, the tab came back into view) keep keyboard focus on the
+  // same control; if that control is gone, on the heading rather than the page body.
   function render(focus) {
+    const active = document.activeElement;
+    const kept = focus ?? (active && panel.contains(active) ? active.dataset?.focus || "heading" : null);
     const urls = visibleUrls();
     const head = el("div", "my-prs-head");
     const heading = el("h2", "", text.title());
@@ -634,6 +746,7 @@
       const empty = el("div", "my-prs-empty");
       const find = el("p");
       find.innerHTML = text.find(); // our own message, with links to the home page, For you and beginner issues
+      find.querySelectorAll?.("a").forEach((anchor, index) => keyed(anchor, `find:${index}`));
       empty.append(el("p", "", text.empty()), find, refillForm());
       nodes.push(empty);
     } else {
@@ -647,7 +760,9 @@
     }
     body.replaceChildren(...nodes);
     panel.hidden = false;
-    if (focus) panel.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus();
+    if (!kept) return;
+    const target = panel.querySelector(`[data-focus="${CSS.escape(kept)}"]`) || panel.querySelector('[data-focus="heading"]');
+    target?.focus(focus ? undefined : { preventScroll: true });
   }
 
   async function run(force, only = null, focus = null) {
@@ -664,7 +779,7 @@
       limit,
     });
     checking = false;
-    checks = result.cache;
+    changeChecks((fresh) => tracker.newerChecks(fresh, result.cache));
     problem = result.error;
     limit = result.limit > Date.now() ? result.limit : 0;
     write(LIMIT_KEY, limit);
@@ -687,6 +802,7 @@
     state = tracker.load(storage);
     checks = tracker.loadChecks(storage);
     login = tracker.parseLogin(read(USER_KEY));
+    limit = Number(read(LIMIT_KEY)) > Date.now() ? Number(read(LIMIT_KEY)) : 0;
     refresh();
   });
   document.addEventListener("visibilitychange", refresh);
