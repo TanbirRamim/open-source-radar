@@ -253,11 +253,11 @@ test("GitHub errors map to rate limit, missing user or a plain failure", () => {
 });
 
 test("the share link carries the username and any dropped languages, nothing else", () => {
-  const base = "https://tanbirramim.github.io/open-source-radar/for-you/?u=old#x";
-  assert.equal(shareUrl(base, "octocat"), "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat");
+  const base = "https://radar.tanbirramim.com/for-you/?u=old#x";
+  assert.equal(shareUrl(base, "octocat"), "https://radar.tanbirramim.com/for-you/?u=octocat");
   assert.equal(
     shareUrl(base, "octocat", new Set(["Shell", "C++"])),
-    "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat&skip=C%2B%2B%2CShell",
+    "https://radar.tanbirramim.com/for-you/?u=octocat&skip=C%2B%2B%2CShell",
   );
 });
 
@@ -363,13 +363,13 @@ test("each view sets which levels the language lists take and how much help want
 });
 
 test("the override travels in the link as &mode=, and nothing else is added", () => {
-  const base = "https://tanbirramim.github.io/open-source-radar/for-you/?u=old&mode=all#x";
-  assert.equal(shareUrl(base, "octocat", [], "next"), "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat&mode=next");
+  const base = "https://radar.tanbirramim.com/for-you/?u=old&mode=all#x";
+  assert.equal(shareUrl(base, "octocat", [], "next"), "https://radar.tanbirramim.com/for-you/?u=octocat&mode=next");
   assert.equal(shareUrl(base, "octocat", new Set(["Go"]), "first"),
-    "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat&skip=Go&mode=first");
-  assert.equal(shareUrl(base, "octocat", [], null), "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat",
+    "https://radar.tanbirramim.com/for-you/?u=octocat&skip=Go&mode=first");
+  assert.equal(shareUrl(base, "octocat", [], null), "https://radar.tanbirramim.com/for-you/?u=octocat",
     "the automatic view needs no parameter");
-  assert.equal(shareUrl(base, "octocat", [], "bogus"), "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat");
+  assert.equal(shareUrl(base, "octocat", [], "bogus"), "https://radar.tanbirramim.com/for-you/?u=octocat");
 });
 
 test("help wanted issues only join the language lists in Next step and Everything", () => {

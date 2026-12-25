@@ -62,7 +62,7 @@ Maintainers who would rather not have their project listed can open an issue, an
 
 ## Keeping programs current
 
-The [programs page](https://tanbirramim.github.io/open-source-radar/programs/) and its calendar feed are built from [`data/programs.json`](data/programs.json). Nobody updates that file automatically, so it stays right only if people re-check it.
+The [programs page](https://radar.tanbirramim.com/programs/) and its calendar feed are built from [`data/programs.json`](data/programs.json). Nobody updates that file automatically, so it stays right only if people re-check it.
 
 - `python3 scripts/check_programs.py` lists every program last checked more than 120 days ago, or whose dates have all passed. Each line is ready to become a "Re-check ... dates" issue, and `--json` prints the issue title and body.
 - To update a program, read its official page (the `source` field), fix `dates`, set `checked` to the day you read it (today is fine), and link the page in your pull request.

@@ -24,7 +24,7 @@ A natural progression:
 
 ## Programs that pay or mentor contributors
 
-Radar keeps a [list of programs and their deadlines](https://tanbirramim.github.io/open-source-radar/programs/): who can apply, what they pay and the next dates, each checked against the program's own site. You can put every deadline in your calendar from there. The best known ones:
+Radar keeps a [list of programs and their deadlines](https://radar.tanbirramim.com/programs/): who can apply, what they pay and the next dates, each checked against the program's own site. You can put every deadline in your calendar from there. The best known ones:
 
 - [Google Summer of Code](https://summerofcode.withgoogle.com): paid, mentored summer projects with open source organizations.
 - [Outreachy](https://www.outreachy.org): paid internships for people from groups underrepresented in tech.
