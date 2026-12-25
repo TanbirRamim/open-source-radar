@@ -116,10 +116,12 @@ test("messages interpolate values", () => {
 test("every locale has the same keys as English", () => {
   // Loops over every locale in messages, so a new locale is checked without touching this test.
   const { messages } = loadI18n("en");
-  // The first-pr/ page is translated locale by locale (see the first-pr tests below), so leave its keys out here.
-  const en = Object.keys(messages.en).filter((key) => !key.startsWith("firstPr.")).sort();
+  // The first-pr/ and for-you/ pages are translated locale by locale (see their tests below), so leave
+  // their keys out here.
+  const pageOnly = (key) => key.startsWith("firstPr.") || key.startsWith("forYou.");
+  const en = Object.keys(messages.en).filter((key) => !pageOnly(key)).sort();
   for (const [locale, table] of Object.entries(messages)) {
-    const keys = Object.keys(table).filter((key) => !key.startsWith("firstPr."));
+    const keys = Object.keys(table).filter((key) => !pageOnly(key));
     assert.deepEqual(
       keys.filter((key) => !en.includes(key)),
       [],
@@ -405,4 +407,37 @@ test("footer translate link lands on the guide's translation progress heading", 
   assert.ok(anchors.includes(link[1]), `guide/README.md has no heading for #${link[1]}`);
   const afterHeading = guide.slice(guide.indexOf("## Translations"));
   assert.ok(afterHeading.indexOf("translation-progress:start") < 400, "progress table sits right under the heading");
+});
+
+const forYouSource = readFileSync(new URL("../site/for-you/index.html", import.meta.url), "utf8");
+const forYouScript = readFileSync(new URL("../site/assets/for-you.js", import.meta.url), "utf8");
+const forYouKeys = [...new Set([
+  ...[...forYouSource.matchAll(/data-i18n(?:-html|-content)?="([^"]+)"/g)].map((match) => match[1]),
+  ...[...forYouScript.matchAll(/["`](forYou\.[A-Za-z]+)["`]/g)].map((match) => match[1]),
+])].filter((key) => key.startsWith("forYou."));
+
+test("for-you locales are all or nothing, and English has every key the page uses", () => {
+  const { messages } = loadI18n("en");
+  assert.ok(forYouKeys.length > 30, "for-you page is wired to i18n");
+  assert.deepEqual(Object.keys(messages.en).filter((key) => key.startsWith("forYou.")).sort(), [...forYouKeys].sort());
+  for (const [locale, table] of Object.entries(messages)) {
+    const missing = forYouKeys.filter((key) => !Object.hasOwn(table, key));
+    assert.ok(missing.length === 0 || missing.length === forYouKeys.length, `${locale} has a partial for-you page: ${missing}`);
+  }
+});
+
+test("the for-you HTML matches the English messages", () => {
+  const { messages } = loadI18n("en");
+  for (const match of forYouSource.matchAll(/<(\w+)[^>]*data-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
+    assert.equal(match[3].replace(/\s+/g, " ").trim(), messages.en[match[2]], match[2]);
+  }
+});
+
+test("the home page links to for-you in the nav and the hero, in every locale", () => {
+  assert.match(indexSource, /<a href="for-you\/" data-i18n="nav.forYou">/);
+  assert.match(indexSource, /<a class="strong-link" href="for-you\/" data-i18n="hero.forYou">/);
+  for (const locale of Object.keys(loadI18n("en").messages)) {
+    const i18n = loadI18n(locale);
+    for (const key of ["nav.forYou", "hero.forYou"]) assert.ok(Object.hasOwn(i18n.messages[locale], key), `${locale} is missing ${key}`);
+  }
 });

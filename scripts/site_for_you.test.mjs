@@ -1,0 +1,216 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const context = { window: {}, URL };
+vm.runInNewContext(read("../site/assets/pick.js"), context);
+vm.runInNewContext(read("../site/assets/for-you.js"), context);
+const {
+  parseUsername, slimRepo, buildProfile, rankIssues, groupPicks, whyParts, apiError, shareUrl, isGenericTopic,
+} = context.window.RadarForYou;
+const pick = context.window.RadarPick;
+const { mergeHealth } = pick;
+// Values made inside the vm have their own Array/Object prototypes, so compare plain copies.
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+const NOW = Date.parse("2026-12-25T12:00:00Z");
+const daysAgo = (days) => new Date(NOW - days * 86400000).toISOString();
+const own = (name, language, overrides = {}) => ({
+  name: `me/${name}`, language, topics: [], fork: false, archived: false, pushed: daysAgo(10), ...overrides,
+});
+const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 40, capped: false };
+const stalled = { merged_in_window: 0, created_in_window: 9, median_time_to_merge_hours: null, capped: false };
+const repo = (language, overrides = {}) => ({
+  language, topics: [], stars: 500, url: "https://github.com/x/y", external_prs: fast, contributing: "CONTRIBUTING.md",
+  policy: {}, ...overrides,
+});
+const issue = (name, overrides = {}) => ({
+  repo: name, number: 1, title: "Fix it", url: `https://github.com/${name}/issues/1`, level: "beginner",
+  created: "2026-12-20", updated: "2026-12-22", comments: 0, maintainer_replied: false, closed_pr: false, labels: [],
+  ...overrides,
+});
+
+test("parses usernames, @handles and profile URLs, and rejects anything else", () => {
+  assert.equal(parseUsername(" octocat "), "octocat");
+  assert.equal(parseUsername("@TanbirRamim"), "TanbirRamim");
+  assert.equal(parseUsername("https://github.com/sindresorhus?tab=repositories"), "sindresorhus");
+  assert.equal(parseUsername("github.com/some-user/"), "some-user");
+  assert.equal(parseUsername("-leading"), "");
+  assert.equal(parseUsername("double--hyphen"), "");
+  assert.equal(parseUsername("a".repeat(40)), "");
+  assert.equal(parseUsername("<script>"), "");
+  assert.equal(parseUsername(""), "");
+});
+
+test("slimRepo keeps only what the profile needs", () => {
+  const slim = slimRepo({
+    full_name: "me/app", language: "Go", topics: ["cli"], fork: false, archived: true, pushed_at: "2026-12-01T00:00:00Z",
+    owner: { login: "me" }, description: "dropped", stargazers_count: 4,
+  });
+  assert.deepEqual(plain(slim), { name: "me/app", language: "Go", topics: ["cli"], fork: false, archived: true, pushed: "2026-12-01T00:00:00Z" });
+});
+
+test("recent repos count more than old ones, and forks barely count", () => {
+  const profile = buildProfile([
+    own("a", "Python", { pushed: daysAgo(500) }),
+    own("b", "Python", { pushed: daysAgo(500) }),
+    own("c", "TypeScript"),
+    own("d", "Rust", { fork: true }),
+    own("e", "Rust", { fork: true }),
+    own("f", null),
+  ], [], { now: NOW });
+  const names = profile.languages.map((entry) => entry.name);
+  assert.deepEqual(plain(names), ["TypeScript", "Python", "Rust"]);
+  const rust = profile.languages.find((entry) => entry.name === "Rust");
+  assert.equal(rust.repos, 0, "forks are not counted as repos you write");
+  assert.ok(Math.abs(profile.languages.reduce((sum, entry) => sum + entry.share, 0) - 1) < 1e-9);
+});
+
+test("stars add a little weight and generic topics are ignored", () => {
+  const profile = buildProfile(
+    [own("a", "Go", { topics: ["cli", "hacktoberfest", "good-first-issue", "hacktoberfest2023"] })],
+    [{ name: "Other/Thing", language: "Elixir", topics: ["phoenix"], fork: false, archived: false, pushed: null }],
+    { now: NOW },
+  );
+  assert.deepEqual(plain(profile.languages.map((entry) => [entry.name, entry.repos, entry.starred])), [["Go", 1, 0], ["Elixir", 0, 1]]);
+  assert.deepEqual(plain(profile.topics), ["cli", "phoenix"]);
+  assert.ok(profile.starred.has("other/thing"));
+  assert.ok(isGenericTopic("hacktoberfest-2024"));
+  assert.ok(!isGenericTopic("cli"));
+});
+
+function data(entries) {
+  const out = { issues: [], repositories: {} };
+  for (const [name, repoData, issueOverrides = {}] of entries) {
+    out.repositories[name] = repoData;
+    out.issues.push(issue(name, issueOverrides));
+  }
+  return out;
+}
+
+test("ranks by language first, then topics, and skips the user's own and stalled projects", () => {
+  const profile = buildProfile(
+    [own("a", "TypeScript", { topics: ["cli", "terminal"] }), own("b", "TypeScript"), own("c", "Python")],
+    [],
+    { now: NOW, login: "me" },
+  );
+  const radarData = data([
+    ["x/py", repo("Python")],
+    ["x/ts", repo("TypeScript")],
+    ["x/ts-cli", repo("TypeScript", { topics: ["cli"] })],
+    ["x/go-cli", repo("Go", { topics: ["cli", "terminal"] })],
+    ["x/go-one-topic", repo("Go", { topics: ["terminal"] })],
+    ["x/java", repo("Java")],
+    ["x/stalled", repo("TypeScript", { external_prs: stalled })],
+    ["me/own", repo("TypeScript")],
+  ]);
+  const picks = rankIssues(radarData, profile, { now: NOW, pick });
+  assert.deepEqual(plain(picks.map((pick) => pick.issue.repo)), ["x/ts-cli", "x/ts", "x/py", "x/go-cli"]);
+  assert.deepEqual(plain(picks[3].topics), ["cli", "terminal"], "a topic-only match needs two shared topics");
+  assert.equal(picks[3].language, null);
+});
+
+test("only beginner issues, no 20-comment threads, one per project, and hidden projects stay hidden", () => {
+  const profile = buildProfile([own("a", "Rust")], [], { now: NOW });
+  const radarData = data([["x/one", repo("Rust")], ["x/two", repo("Rust")]]);
+  radarData.issues.push(issue("x/one", { number: 2, created: "2026-12-24", url: "https://github.com/x/one/issues/2" }));
+  radarData.issues.push(issue("x/two", { number: 3, level: "help-wanted" }));
+  radarData.issues.push(issue("x/one", { number: 4, created: "2026-12-25", comments: 25, url: "https://github.com/x/one/issues/4" }));
+  const picks = rankIssues(radarData, profile, { now: NOW, pick, hidden: new Set(["x/two"]) });
+  assert.deepEqual(plain(picks.map((pick) => [pick.issue.repo, pick.issue.number])), [["x/one", 2]]);
+});
+
+test("a dropped language is left out, even for starred projects, and related languages still match", () => {
+  const profile = buildProfile(
+    [own("a", "TypeScript"), own("b", "Python")],
+    [{ name: "x/starred-py", language: "Python", topics: [], fork: false, archived: false, pushed: null }],
+    { now: NOW },
+  );
+  const radarData = data([["x/js", repo("JavaScript")], ["x/py", repo("Python")], ["x/starred-py", repo("Python")]]);
+  const all = rankIssues(radarData, profile, { now: NOW, pick });
+  assert.equal(all[0].issue.repo, "x/starred-py", "a starred project gets a boost");
+  const js = all.find((pick) => pick.issue.repo === "x/js");
+  assert.equal(js.language.related, "TypeScript");
+  const withoutPython = rankIssues(radarData, profile, { now: NOW, pick, skip: new Set(["Python"]) });
+  assert.deepEqual(plain(withoutPython.map((pick) => pick.issue.repo)), ["x/js"]);
+  const withoutTs = rankIssues(radarData, profile, { now: NOW, pick, skip: new Set(["TypeScript", "Python"]) });
+  assert.deepEqual(plain(withoutTs), [], "JavaScript no longer matches once TypeScript is dropped too");
+});
+
+test("groups follow the user's languages, with topic-only matches last", () => {
+  const profile = buildProfile(
+    [own("a", "Python", { topics: ["cli", "tui"] }), own("b", "Python"), own("c", "Go")],
+    [],
+    { now: NOW },
+  );
+  const radarData = data([
+    ["x/go", repo("Go")], ["x/py", repo("Python")], ["x/py2", repo("Python")], ["x/rust-cli", repo("Rust", { topics: ["cli", "tui"] })],
+    ["x/notebook", repo("Jupyter Notebook", { stars: 5000 })],
+  ]);
+  const groups = groupPicks(rankIssues(radarData, profile, { now: NOW, pick }));
+  assert.deepEqual(
+    plain(groups.map((group) => [group.language, group.picks.length])),
+    [["Python", 2], ["Go", 1], ["Jupyter Notebook", 1], [null, 1]],
+    "languages you write first, then close relatives, then topic-only matches",
+  );
+});
+
+test("the why line says what matched and how fast the project merges", () => {
+  const profile = buildProfile(
+    [own("a", "TypeScript", { topics: ["cli", "terminal"] }), own("b", "TypeScript")],
+    [{ name: "x/ts", language: "Go", topics: [], fork: false, archived: false, pushed: null }],
+    { now: NOW },
+  );
+  const radarData = data([["x/ts", repo("TypeScript", { topics: ["cli", "terminal", "tui"] })]]);
+  const [match] = rankIssues(radarData, profile, { now: NOW, pick });
+  const parts = whyParts(match, mergeHealth);
+  assert.deepEqual(plain(parts.map((part) => part.key)), ["forYou.whyLanguage", "forYou.whyStarred", "forYou.whyTopics"]);
+  assert.deepEqual(plain(parts[0].values), { language: "TypeScript", count: 2, n: 2 });
+  assert.equal(parts[2].values.topics, "cli, terminal");
+
+  const languageOnly = { ...match, starred: false, topics: [] };
+  const speed = whyParts(languageOnly, mergeHealth);
+  assert.deepEqual(plain(speed.map((part) => part.key)), ["forYou.whyLanguage", "forYou.whyMergeDays"]);
+  assert.equal(speed[1].values.count, 2);
+  const sameDay = whyParts({ ...languageOnly, repo: repo("TypeScript", { external_prs: { ...fast, median_time_to_merge_hours: 5 } }) }, mergeHealth);
+  assert.equal(sameDay[1].key, "forYou.whyMergeDay");
+});
+
+test("a related-language or starred-language match says so", () => {
+  const profile = buildProfile([own("a", "TypeScript")], [
+    { name: "o/a", language: "Ruby", topics: [], fork: false, archived: false, pushed: null },
+  ], { now: NOW });
+  const radarData = data([["x/js", repo("JavaScript", { external_prs: null })], ["x/rb", repo("Ruby", { external_prs: null })]]);
+  const picks = rankIssues(radarData, profile, { now: NOW, pick });
+  const byRepo = Object.fromEntries(picks.map((pick) => [pick.issue.repo, whyParts(pick, mergeHealth)]));
+  assert.deepEqual(plain(byRepo["x/js"][0].values), { language: "JavaScript", related: "TypeScript" });
+  assert.equal(byRepo["x/rb"][0].key, "forYou.whyStarredLanguage");
+});
+
+test("GitHub errors map to rate limit, missing user or a plain failure", () => {
+  assert.deepEqual(plain(apiError(403, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1798201641" })),
+    { kind: "rate", reset: 1798201641000 });
+  assert.equal(apiError(429, {}).kind, "rate");
+  assert.equal(apiError(404).kind, "missing");
+  assert.deepEqual(plain(apiError(403, { "x-ratelimit-remaining": "12" })), { kind: "failed", status: 403 });
+  assert.equal(apiError(500).kind, "failed");
+});
+
+test("the share link carries the username and any dropped languages, nothing else", () => {
+  const base = "https://tanbirramim.github.io/open-source-radar/for-you/?u=old#x";
+  assert.equal(shareUrl(base, "octocat"), "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat");
+  assert.equal(
+    shareUrl(base, "octocat", new Set(["Shell", "C++"])),
+    "https://tanbirramim.github.io/open-source-radar/for-you/?u=octocat&skip=C%2B%2B%2CShell",
+  );
+});
+
+test("the page only talks to GitHub and its own data file", () => {
+  const source = read("../site/assets/for-you.js");
+  const urls = [...source.matchAll(/https?:\/\/[^\s"'`)]+/g)].map((match) => match[0]);
+  for (const url of urls) assert.match(url, /^https:\/\/(api\.)?github\.com(\/|$)/, url);
+  assert.match(source, /fetch\("\.\.\/data\/issues\.json"/);
+  assert.doesNotMatch(source, /Authorization|access_token/);
+});

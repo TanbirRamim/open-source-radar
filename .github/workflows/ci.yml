@@ -44,9 +44,11 @@ jobs:
           ruff check scripts
           ruff format --check scripts
       - name: Website script syntax
-        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js
+        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js && node --check site/assets/for-you.js
       - name: Website pick tests
         run: node --test scripts/site_pick.test.mjs
+      - name: For you matching tests
+        run: node --test scripts/site_for_you.test.mjs
       - name: Claim tracker tests
         run: node --test scripts/site_tracker.test.mjs
       - name: Track this card tests

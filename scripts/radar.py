@@ -1950,8 +1950,8 @@ def render_beginner_hub(
         '    <section class="hero">',
         "      <h1>Good first issues by language and topic</h1>",
         f'      <p class="lede">{description} Updated {updated_time(generated_at)}.</p>',
-        '      <p><a href="../">Search everything on the live site</a> · <a href="../feeds/">RSS feeds</a> · '
-        '<a href="../stats/">State of beginner issues</a></p>',
+        '      <p><a href="../">Search everything on the live site</a> · <a href="../for-you/">Match your GitHub</a> · '
+        '<a href="../feeds/">RSS feeds</a> · <a href="../stats/">State of beginner issues</a></p>',
         "    </section>",
     ]
     # Issues opened in the last 7 days, so returning visitors see what changed.
@@ -2434,7 +2434,8 @@ def render_sitemap(
     stats months (stats_months maps month to snapshot date), which never change after they are taken.
     """
     lastmod = generated_at[:10]
-    urls = [(loc, lastmod) for loc in (SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}badge/", f"{SITE_URL}feeds/")]
+    pages = (SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}for-you/", f"{SITE_URL}badge/", f"{SITE_URL}feeds/")
+    urls = [(loc, lastmod) for loc in pages]
     if page_slugs or topic_slugs or gsoc:
         urls.append((f"{SITE_URL}beginner/", lastmod))
     urls += [(f"{SITE_URL}beginner/{slug}/", lastmod) for slug in page_slugs]
@@ -2497,6 +2498,8 @@ def render_llms_txt(
         f"- [Search all issues]({SITE_URL}): filter by language, topic and difficulty",
         f"- [Beginner issues hub]({SITE_URL}beginner/): every language and topic page",
         f"- [Your first pull request]({SITE_URL}first-pr/): step-by-step walkthrough",
+        f"- [Issues for you]({SITE_URL}for-you/): beginner issues matched to a GitHub username's languages"
+        " and topics, worked out in the browser from the public GitHub API",
         f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
     ]
     if stats:

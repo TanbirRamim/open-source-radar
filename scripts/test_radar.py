@@ -3270,6 +3270,7 @@ class SitemapTests(unittest.TestCase):
             [
                 radar.SITE_URL,
                 radar.SITE_URL + "first-pr/",
+                radar.SITE_URL + "for-you/",
                 radar.SITE_URL + "badge/",
                 radar.SITE_URL + "feeds/",
                 radar.SITE_URL + "?language=C%2B%2B&level=beginner",
@@ -3304,6 +3305,17 @@ class SitemapTests(unittest.TestCase):
             text,
         )
         self.assertIn("unclaimed only if nobody is assigned", text)
+        self.assertIn("- [Issues for you](https://tanbirramim.github.io/open-source-radar/for-you/): ", text)
+        self.assertLess(text.index("first-pr/"), text.index("for-you/"))
+
+    def test_for_you_page_is_a_real_page_with_its_own_title(self):
+        # The sitemap and llms.txt point at site/for-you/, so the committed page has to exist
+        # and follow the same head conventions as the other hand-written pages.
+        page = (Path(__file__).parent.parent / "site" / "for-you" / "index.html").read_text(encoding="utf-8")
+        self.assertRegex(page, r"<title[^>]*>[^<]+ \| Open Source Radar</title>")
+        self.assertIn('<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/for-you/">', page)
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', page)
+        self.assertIn(radar.FONTS_URL, page)
 
     def test_beginner_page_counts_skip_help_wanted_and_unknown_repos(self):
         repositories = {"a/b": {"language": "Go", "buckets": ["web"]}, "c/d": {"language": "Rust", "buckets": []}}
@@ -3826,6 +3838,8 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertIn('<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">', hub)
         self.assertIn(radar.radar_releases_link(), hub)
         self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/</loc>", sitemap)
+        self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/for-you/</loc>", sitemap)
+        self.assertIn('<a href="../for-you/">Match your GitHub</a>', hub)
 
     def test_beginner_hub_headings_have_anchor_links(self):
         import re

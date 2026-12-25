@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">
+  <title data-i18n="forYou.metaTitle">Beginner issues that match your GitHub | Open Source Radar</title>
+  <meta name="description" data-i18n-content="forYou.metaDescription"
+    content="Type a GitHub username and get open, unclaimed beginner issues in the languages and topics you already work with.">
+  <link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/for-you/">
+  <meta property="og:title" data-i18n-content="forYou.title" content="Beginner issues that match your GitHub">
+  <meta property="og:description" data-i18n-content="forYou.metaDescription"
+    content="Type a GitHub username and get open, unclaimed beginner issues in the languages and topics you already work with.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tanbirramim.github.io/open-source-radar/for-you/">
+  <meta property="og:image" content="https://tanbirramim.github.io/open-source-radar/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://api.github.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap"></noscript>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try { const t = localStorage.getItem("radar-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <main class="wrap for-you">
+    <section class="hero">
+      <p><a href="../">Open Source Radar</a></p>
+      <h1 data-i18n="forYou.title">Beginner issues that match your GitHub</h1>
+      <p class="lede" data-i18n="forYou.lede">Type a GitHub username. Radar reads the languages and topics of its public
+        repositories and picks open beginner issues that fit, from projects that merge outside pull requests.</p>
+
+      <form class="for-you-form" id="for-you-form" role="search" aria-describedby="for-you-privacy" novalidate>
+        <label for="for-you-user" data-i18n="forYou.label">GitHub username</label>
+        <div class="for-you-row">
+          <input id="for-you-user" name="u" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"
+            inputmode="text" placeholder="octocat" maxlength="80" required>
+          <button type="submit" id="for-you-submit" data-i18n="forYou.submit">Find issues</button>
+        </div>
+        <p class="for-you-privacy" id="for-you-privacy" data-i18n="forYou.privacy">Your browser asks GitHub directly. Nothing
+          is sent to Radar, and the lookup is forgotten when you close the tab.</p>
+      </form>
+    </section>
+
+    <p class="summary for-you-status" id="for-you-status" role="status" aria-live="polite" hidden></p>
+    <section class="for-you-profile" id="for-you-profile" aria-labelledby="for-you-summary" hidden></section>
+    <div class="for-you-results" id="for-you-results"></div>
+    <div class="empty for-you-empty" id="for-you-empty" hidden>
+      <p class="for-you-empty-text"></p>
+      <p data-i18n="forYou.emptyBrowse">You can still browse every beginner issue:</p>
+      <ul class="for-you-empty-links"></ul>
+    </div>
+    <noscript>
+      <p class="noscript-note">This page needs JavaScript to ask GitHub about a username. Without it you can still
+        browse the <a href="../beginner/">beginner issues by language</a>.</p>
+    </noscript>
+    <p class="for-you-how"><a href="https://github.com/TanbirRamim/open-source-radar/blob/main/site/assets/for-you.js"
+        data-i18n="forYou.how">How the matching works</a></p>
+  </main>
+
+  <template id="issue-template">
+    <li class="issue">
+      <div class="issue-main">
+        <a class="issue-title" target="_blank" rel="noopener"></a>
+        <p class="why"></p>
+        <p class="issue-meta">
+          <a class="repo" target="_blank" rel="noopener"></a>
+          <span class="stars"></span>
+          <span class="lang"></span>
+          <span class="license"></span>
+          <time class="updated"></time>
+        </p>
+        <p class="repo-desc"></p>
+        <ul class="signals"></ul>
+        <ul class="labels for-you-labels"></ul>
+        <p class="issue-actions">
+          <button type="button" class="link-button claim-copy">Copy claim comment</button>
+          <a class="fork-repo" target="_blank" rel="noopener">Fork</a>
+          <button type="button" class="link-button track-issue" aria-pressed="false">Track this</button>
+          <span class="track-controls" hidden>
+            <span class="track-status"></span>
+            <button type="button" class="link-button track-next"></button>
+            <button type="button" class="link-button track-stop">Stop tracking</button>
+          </span>
+          <button type="button" class="link-button save-issue" aria-pressed="false">Save</button>
+          <a class="only-repo">Only this project</a>
+        </p>
+      </div>
+      <div class="issue-side">
+        <span class="level"></span>
+        <span class="comments"></span>
+        <ul class="badges"></ul>
+      </div>
+    </li>
+  </template>
+
+  <script src="../assets/i18n.js" defer></script>
+  <script src="../assets/pick.js" defer></script>
+  <script src="../assets/tracker.js" defer></script>
+  <script src="../assets/for-you.js" defer></script>
+</body>
+
+</html>
