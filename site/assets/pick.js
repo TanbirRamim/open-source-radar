@@ -159,13 +159,13 @@
   // The welcomeness chip on issue cards (#987). The pipeline (#986) stores
   // repo.welcome = { score, parts }; the site only formats it. These are the points each part
   // can earn, used when data/issues.json has no welcome_weights (data from before the score).
-  const WELCOME_WEIGHTS = { merge_rate: 40, merge_speed: 20, replies: 15, recent_push: 15, contributing: 10 };
+  const WELCOME_WEIGHTS = { merge_rate: 40, merge_speed: 20, replies: 15, recent_commit: 15, contributing: 10 };
   // Pipeline field and i18n key suffix (welcome.part.*), in the order the README lists them.
   const WELCOME_PARTS = [
     ["merge_rate", "mergeRate"],
     ["merge_speed", "mergeSpeed"],
     ["replies", "replies"],
-    ["recent_push", "recentPush"],
+    ["recent_commit", "recentCommit"],
     ["contributing", "contributing"],
   ];
   // Same bar as the "welcoming projects only" filter (#1009): from 60 the chip gets the good dot.

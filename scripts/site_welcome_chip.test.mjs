@@ -90,9 +90,9 @@ function renderWelcomeHarness(weights) {
   };
 }
 
-const WEIGHTS = { merge_rate: 40, merge_speed: 20, replies: 15, recent_push: 15, contributing: 10 };
+const WEIGHTS = { merge_rate: 40, merge_speed: 20, replies: 15, recent_commit: 15, contributing: 10 };
 const scored = {
-  welcome: { score: 87, parts: { merge_rate: 33, merge_speed: 17, replies: 12, recent_push: 15, contributing: 10 } },
+  welcome: { score: 87, parts: { merge_rate: 33, merge_speed: 17, replies: 12, recent_commit: 15, contributing: 10 } },
 };
 
 test("welcomeScore reads a numeric score and nothing else", () => {
@@ -124,7 +124,7 @@ test("welcomeParts lists the five parts in README order with their points and ma
       ["merge_rate", "mergeRate", 33, 40],
       ["merge_speed", "mergeSpeed", 17, 20],
       ["replies", "replies", 12, 15],
-      ["recent_push", "recentPush", 15, 15],
+      ["recent_commit", "recentCommit", 15, 15],
       ["contributing", "contributing", 10, 10],
     ],
   );
@@ -156,7 +156,7 @@ test("the chip leads the signals and its breakdown sits right after them, closed
   assert.equal(
     chip.title,
     "Why this score: Merge rate 33/40 · Merge speed 17/20 · Maintainer replies 12/15 · "
-      + "Pushed in the last 30 days 15/15 · Contributing guide 10/10",
+      + "Commits in the last 30 days 15/15 · Contributing guide 10/10",
   );
 
   assert.equal(card.children.length, 2, "the breakdown is the next sibling of the signals list");
@@ -170,11 +170,12 @@ test("the chip leads the signals and its breakdown sits right after them, closed
     "Merge rate 33/40",
     "Merge speed 17/20",
     "Maintainer replies 12/15",
-    "Pushed in the last 30 days 15/15",
+    "Commits in the last 30 days 15/15",
     "Contributing guide 10/10",
   ]);
   assert.equal(how.textContent, "How the score works");
-  assert.equal(how.href, "welcoming/?repo=Owner%2FRepo");
+  // It opens the explanation; the repo card's score link opens the project's own breakdown.
+  assert.equal(how.href, "welcoming/#how");
 });
 
 test("the chip opens and closes its breakdown and says so", () => {
@@ -232,7 +233,7 @@ test("every locale has the chip strings and keeps {score}", () => {
   const { messages } = i18n();
   const keys = [
     "welcome.chip", "welcome.why", "welcome.how", "welcome.repoFact", "welcome.part.mergeRate",
-    "welcome.part.mergeSpeed", "welcome.part.replies", "welcome.part.recentPush", "welcome.part.contributing",
+    "welcome.part.mergeSpeed", "welcome.part.replies", "welcome.part.recentCommit", "welcome.part.contributing",
   ];
   assert.equal(Object.keys(messages).length, 17);
   for (const [locale, table] of Object.entries(messages)) {

@@ -58,43 +58,59 @@
     const speed = mergeWords(project.hours);
     if (typeof project.prs === "number" && !project.capped) {
       if (speed) facts.push(`Merges outside PRs ${speed}`);
-      facts.push(`${project.merged ?? 0} of ${project.prs} merged in 90 days`);
+      facts.push(`Merged ${project.merged ?? 0} of the ${project.prs} opened in 90 days`);
     }
     if (typeof project.score === "number") {
       const where = project.rank && project.language
         ? `${ordinal(project.rank)} of ${project.ranked} scored ${project.language} projects` : "";
       return { state: "scored", score: project.score, where, facts };
     }
-    if (project.capped) {
-      return {
-        state: "capped", facts,
-        note: "It gets more pull requests than Radar reads per project (the latest 100 in 90 days), so the " +
-          "numbers would be partial. No score here means not enough data, not a bad project.",
-      };
+    // project.reason is welcome_gap() in scripts/radar.py: why a listed project has no score.
+    const prs = typeof project.prs === "number" ? project.prs : 0;
+    switch (project.reason) {
+      case "capped":
+        return {
+          state: "capped", facts,
+          note: "It gets more pull requests than Radar reads per project (the latest 100 in 90 days), so the " +
+            "numbers would be partial. No score here means not enough data, not a bad project.",
+        };
+      case "few":
+        return {
+          state: "few", facts,
+          note: `Outside contributors opened ${prs} pull request${prs === 1 ? "" : "s"} there in the last 90 days. ` +
+            `A score needs at least ${minPrs}, so for now it has none.`,
+        };
+      case "none_merged":
+        return {
+          state: "none", facts,
+          note: `None of the ${prs} pull requests outside contributors opened there in the last 90 days got ` +
+            "merged, so it has no score.",
+        };
+      case "pending":
+        return {
+          state: "pending", facts,
+          note: "Radar is counting its outside pull requests again, so its score shows up after the next refresh, " +
+            "within 12 hours.",
+        };
+      default:
+        return { state: "unknown", facts, note: "Radar couldn't read its pull requests on the last refresh, so there's no score right now." };
     }
-    if (typeof project.prs !== "number") {
-      return { state: "unknown", facts, note: "Radar couldn't read its pull requests on the last refresh, so there's no score right now." };
-    }
-    return {
-      state: "few", facts,
-      note: `It had ${project.prs} pull request${project.prs === 1 ? "" : "s"} from outside contributors in the last ` +
-        `90 days. A score needs at least ${minPrs}, so for now it has none.`,
-    };
   }
 
   const PART_LABELS = {
     merge_rate: "Merge rate",
     merge_speed: "Merge speed",
     replies: "Maintainer replies",
-    recent_push: "Pushed in the last 30 days",
+    recent_commit: "Commits in the last 30 days",
     contributing: "Contributing guide",
   };
 
   const api = { mergeWords, issuesWords, repoKey, pickLanguage, describe, ordinal, PART_LABELS };
   if (typeof window !== "undefined") window.RadarWelcoming = api;
-  if (typeof document === "undefined" || !document.getElementById("board-language")) return;
+  if (typeof document === "undefined" || !document.getElementById("board-project")) return;
 
   const params = new URLSearchParams(location.search);
+  // The language filter is left out of the page while no project is ranked; the ?repo= panel still works.
   const form = document.querySelector(".board-controls");
   const select = document.getElementById("board-language");
   const sections = [...document.querySelectorAll(".board[data-language]")];
@@ -103,7 +119,7 @@
 
   function show(language) {
     for (const section of sections) section.hidden = section.dataset.language !== language;
-    select.value = language;
+    if (select) select.value = language;
   }
 
   function writeUrl(language) {
@@ -114,13 +130,15 @@
     history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
   }
 
-  form.hidden = false;
-  form.addEventListener("submit", (event) => event.preventDefault());
-  select.addEventListener("change", () => {
-    show(select.value);
-    writeUrl(select.value);
-  });
-  show(pickLanguage(languages, params.get("language")));
+  if (form && select) {
+    form.hidden = false;
+    form.addEventListener("submit", (event) => event.preventDefault());
+    select.addEventListener("change", () => {
+      show(select.value);
+      writeUrl(select.value);
+    });
+    show(pickLanguage(languages, params.get("language")));
+  }
 
   const key = repoKey(params.get("repo"));
   if (!key) return;

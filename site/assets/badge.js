@@ -18,12 +18,15 @@
     const value = String(input || "").trim()
       .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "")
       .replace(/\.git$/i, "").replace(/\/+$/, "");
-    return REPO.test(value) ? value : "";
+    return REPO.test(value) && !/\/\.\.?$/.test(value) ? value : "";
   }
 
   // A project's own badge. The files are lowercase, so "Owner/Repo" and "owner/repo" get the same one.
+  // A name starting with a dot gets a "~" in front, since Pages leaves out dot files (badge_file() in
+  // scripts/radar.py).
   function badgeUrl(repo, base = SITE) {
-    return `${base}badges/${repo.toLowerCase()}.svg`;
+    const [owner, name] = repo.toLowerCase().split("/");
+    return `${base}badges/${owner}/${name.startsWith(".") ? "~" : ""}${name}.svg`;
   }
 
   // project: true gives the project's own badge, linked to its score on /welcoming/. Otherwise the
@@ -48,10 +51,10 @@
 
   // What welcoming/projects.json says about `repo`. `index` is the parsed file, or null when it
   // couldn't be loaded. state is "empty" (no repository), "unknown" (no list to check against),
-  // "unlisted", "listed" (listed but not scored) or "scored". capped and prs say why a listed
-  // project has no score: too many PRs to read, or how many outside PRs it had.
+  // "unlisted", "listed" (listed but not scored) or "scored". reason says why a listed project has
+  // no score (welcome_gap() in scripts/radar.py), and prs how many outside PRs it had.
   function lookup(index, repo) {
-    const result = { state: "empty", canonical: repo || "", project: false, scored: false, score: null, capped: false, prs: null };
+    const result = { state: "empty", canonical: repo || "", project: false, scored: false, score: null, reason: null, capped: false, prs: null };
     if (!repo) return result;
     const projects = index && typeof index.projects === "object" ? index.projects : null;
     if (!projects) return { ...result, state: "unknown" };
@@ -66,7 +69,8 @@
       project: true,
       scored,
       score: scored ? Math.round(entry.score) : null,
-      capped: entry.capped === true,
+      reason: scored || typeof entry.reason !== "string" ? null : entry.reason,
+      capped: entry.capped === true || entry.reason === "capped",
       prs: Number.isInteger(entry.prs) && entry.prs >= 0 ? entry.prs : null,
     };
   }
@@ -83,8 +87,9 @@
       case "scored": return t("listed.statusScored", { repo, score: String(result.score) });
       case "listed":
         if (result.capped) return t("listed.statusBusy", { repo });
+        if (result.reason === "none_merged" && result.prs !== null) return t("listed.statusNoMerges", { repo, prs: String(result.prs) });
         if (result.prs !== null && result.prs < min) return t("listed.statusFew", { repo, min: String(min), prs: String(result.prs) });
-        return t("listed.statusListed", { repo, min: String(min) });
+        return t("listed.statusListed", { repo });
       case "unlisted": return t("listed.statusNotListed", { repo });
       case "unknown": return t("listed.statusUnknown");
       default: return t("listed.statusEmpty");

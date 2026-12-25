@@ -6,7 +6,7 @@ The easiest way is the [badge page](https://tanbirramim.github.io/open-source-ra
 
 ## Your project's own badge
 
-Every listed project gets a badge at `https://tanbirramim.github.io/open-source-radar/badges/<owner>/<repo>.svg`, with the owner and repository in lowercase. Once Radar has scored the project, the badge shows its welcomeness score out of 100, which mostly comes from how many pull requests from outside contributors it merged in the last 90 days and how fast ([how the score works](../README.md#how-the-welcomeness-score-works)). Until then it says "listed". The image is rebuilt with every data refresh, twice a day, so you add it once.
+Every listed project gets a badge at `https://tanbirramim.github.io/open-source-radar/badges/<owner>/<repo>.svg`, with the owner and repository in lowercase. Once Radar has scored the project, the badge shows its welcomeness score out of 100, which mostly comes from the share of pull requests outside contributors opened in the last 90 days that got merged, and how fast ([how the score works](../README.md#how-the-welcomeness-score-works)). Until then it says "listed". The image is rebuilt with every data refresh, twice a day, so you add it once. If the project leaves the list, the badge stays and says "not listed now" until it's back. After a rename the old address keeps working the same way, and the new one shows the score.
 
 By hand it looks like this, for example for `astral-sh/ruff`:
 
@@ -32,7 +32,7 @@ Both images are small static SVGs served from the Radar site, so they don't depe
 
 Search for it on the [website](https://tanbirramim.github.io/open-source-radar/) or in the [projects directory](../projects/README.md). A project shows up when it is active, has open issues with a beginner label (`good first issue`, `help wanted` and [common variants](../scripts/config.toml)), and those issues have no assignee and no linked pull request. See [how issues are selected](../README.md#how-issues-are-selected).
 
-Not listed but you think it should be? [Open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new). Listed and would rather not be? Ask the same way and it's removed on the next refresh.
+Not listed but you think it should be? [Open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new). Listed and would rather not be? Ask the same way and it's removed on the next refresh, badge included.
 
 ## Help newcomers succeed
 

@@ -15,8 +15,9 @@ TODAY = dt.date(2026, 12, 25)
 GENERATED_AT = "2026-12-25T13:06:04+00:00"
 
 
-def stats(created=20, merged=20, hours=24.0, capped=False):
+def stats(created=20, merged=20, hours=24.0, capped=False, rules=radar.OUTSIDE_PR_RULES):
     return {
+        "rules": rules,
         "capped": capped,
         "created_in_window": created,
         "merged_in_window": merged,
@@ -33,7 +34,9 @@ def repo(**overrides):
         "stars": 1200,
         "language": "Python",
         "pushed": "2026-12-20",
+        "committed": "2026-12-20",
         "contributing": "CONTRIBUTING.md",
+        "guide": "https://github.com/owner/repo/blob/HEAD/CONTRIBUTING.md",
         "policy": {"ai": "none", "ai_file": None, "cla": False, "dco": False},
         "external_prs": stats(),
     }
@@ -60,11 +63,27 @@ class WelcomenessTests(unittest.TestCase):
         self.assertIsNone(self.score(repo(external_prs=stats(created=below, merged=below))))
         self.assertIsNotNone(self.score(repo(external_prs=stats(created=below + 1, merged=below + 1))))
 
-    def test_zero_merges_earn_no_merge_points(self):
-        welcome = self.score(repo(external_prs=stats(created=12, merged=0)))
-        self.assertEqual(welcome["parts"]["merge_rate"], 0)
-        self.assertEqual(welcome["parts"]["merge_speed"], 0)
-        self.assertEqual(welcome["score"], 15 + 15 + 10)
+    def test_zero_merges_means_no_score(self):
+        # A project that merged none of its outside PRs isn't welcoming, whatever else it does
+        # (EpicGames/lore got 40 for replies, a commit and a guide on 2026-12-25 with 0 of 38 merged).
+        project = repo(external_prs=stats(created=38, merged=0))
+        self.assertIsNone(self.score(project))
+        self.assertEqual(radar.welcome_gap(project), "none_merged")
+        self.assertIsNotNone(self.score(repo(external_prs=stats(created=38, merged=1, hours=5.0))))
+
+    def test_numbers_counted_under_older_rules_wait_for_the_next_refresh(self):
+        # Data from before bots and self-merging maintainers were left out (nvim-treesitter: 45 of 54
+        # "outside" PRs, all by a maintainer) must not deploy with a score.
+        for old in (None, 1):
+            project = repo(external_prs=stats(rules=old))
+            self.assertIsNone(self.score(project))
+            self.assertEqual(radar.welcome_gap(project), "pending")
+        self.assertIsNone(radar.welcome_gap(repo()))
+
+    def test_gap_reasons(self):
+        self.assertEqual(radar.welcome_gap(repo(external_prs=None)), "no_data")
+        self.assertEqual(radar.welcome_gap(repo(external_prs=stats(created=100, merged=80, capped=True))), "capped")
+        self.assertEqual(radar.welcome_gap(repo(external_prs=stats(created=9, merged=9))), "few")
 
     def test_a_perfect_project_scores_100(self):
         welcome = self.score(repo(external_prs=stats(created=30, merged=30, hours=2.0)))
@@ -94,14 +113,19 @@ class WelcomenessTests(unittest.TestCase):
         self.assertEqual(self.score(repo(), issues)["parts"]["replies"], 8)  # 7.5 rounds up
         self.assertEqual(self.score(repo(), [])["parts"]["replies"], 0)
 
-    def test_recent_push_window_is_30_days(self):
-        self.assertEqual(self.score(repo(pushed="2026-11-25"))["parts"]["recent_push"], 15)
-        self.assertEqual(self.score(repo(pushed="2026-11-24"))["parts"]["recent_push"], 0)
-        self.assertEqual(self.score(repo(pushed=None))["parts"]["recent_push"], 0)
+    def test_recent_commit_window_is_30_days_on_the_default_branch(self):
+        self.assertEqual(self.score(repo(committed="2026-11-25"))["parts"]["recent_commit"], 15)
+        self.assertEqual(self.score(repo(committed="2026-11-24"))["parts"]["recent_commit"], 0)
+        self.assertEqual(self.score(repo(committed=None))["parts"]["recent_commit"], 0)
+        # A push to another branch (a bot's update branch on a dormant project) doesn't count.
+        self.assertEqual(self.score(repo(pushed="2026-12-24", committed="2025-06-01"))["parts"]["recent_commit"], 0)
 
     def test_contributing_guide(self):
-        self.assertEqual(self.score(repo(contributing=None))["parts"]["contributing"], 0)
+        self.assertEqual(self.score(repo(contributing=None, guide=None))["parts"]["contributing"], 0)
         self.assertEqual(self.score(repo(contributing=".github/CONTRIBUTING.md"))["parts"]["contributing"], 10)
+        # Found by folder listing or as the owner's default guide: contributing.md, CONTRIBUTING.adoc, ...
+        lowercase = repo(contributing=None, guide="https://github.com/owner/repo/blob/HEAD/docs/contributing.rst")
+        self.assertEqual(self.score(lowercase)["parts"]["contributing"], 10)
 
     def test_rules_never_change_the_score(self):
         strict = repo(policy={"ai": "restricted", "ai_file": "AI_POLICY.md", "cla": True, "dco": True})
@@ -182,6 +206,12 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(radar.merge_time_words(23.6), "in about 1 day")
         self.assertEqual(radar.merge_time_words(105.3), "in about 4 days")
 
+    def test_merge_time_words_round_half_up_like_javascript(self):
+        # round() would give "2 hours" and "2 days" here; Math.round() in welcoming.js gives 3.
+        self.assertEqual(radar.merge_time_words(2.5), "in about 3 hours")
+        self.assertEqual(radar.merge_time_words(60.0), "in about 3 days")
+        self.assertEqual(radar.merge_time_words(36.0), "in about 2 days")
+
     def test_issue_words(self):
         self.assertEqual(radar._issues_words(2, 3), "2 beginner issues, 3 help wanted")
         self.assertEqual(radar._issues_words(1, 0), "1 beginner issue")
@@ -222,9 +252,17 @@ class BadgeTests(unittest.TestCase):
     def test_badge_file_is_lowercased(self):
         self.assertEqual(radar.badge_file("GyulyVGC/Sniffnet"), "badges/gyulyvgc/sniffnet.svg")
 
+    def test_badge_file_never_starts_with_a_dot_and_rejects_bad_names(self):
+        # Pages leaves out dot files, so owner/.github gets "~" in front (badgeUrl() in badge.js too).
+        self.assertEqual(radar.badge_file("Owner/.github"), "badges/owner/~.github.svg")
+        self.assertEqual(radar.badge_file("owner/my.dots"), "badges/owner/my.dots.svg")
+        for bad in ("owner/..", "owner/.", "../etc", "owner/a/b", "owner", "own er/x", "owner/x~y"):
+            self.assertIsNone(radar.badge_file(bad), bad)
+
     def test_render_badges_covers_listed_and_recently_listed_projects(self):
         repositories = {"Owner/Scored": repo(welcome={"score": 91, "parts": {}}), "owner/plain": repo(welcome=None)}
         known = {
+            "_run": {"started": "2026-12-25T05:17:00Z"},  # not a repository; load_known() drops it
             "gone/recently": {"listed": "2026-12-20", "checked": "2026-12-24"},
             "gone/long-ago": {"listed": "2026-10-01", "checked": "2026-12-24"},
             "never/listed": {"checked": "2026-12-24"},
@@ -241,15 +279,34 @@ class BadgeTests(unittest.TestCase):
             files = sorted(p.relative_to(Path(tmp) / "site").as_posix() for p in (Path(tmp) / "site").rglob("*.svg"))
             scored = (Path(tmp) / "site" / "badges" / "owner" / "scored.svg").read_text(encoding="utf-8")
             recent = (Path(tmp) / "site" / "badges" / "gone" / "recently.svg").read_text(encoding="utf-8")
+            remembered = json.loads((Path(tmp) / "data" / "badges.json").read_text(encoding="utf-8"))
         self.assertEqual(count, 3)
         self.assertEqual(files, ["badges/gone/recently.svg", "badges/owner/plain.svg", "badges/owner/scored.svg"])
         self.assertIn("welcoming 91", scored)
-        self.assertIn(">listed</text>", recent)
+        self.assertIn(">not listed now</text>", recent)
+        self.assertEqual(remembered, ["gone/recently", "owner/plain", "owner/scored"])
 
-    def test_badge_names_tolerates_a_missing_known_file(self):
+    def test_a_badge_once_served_is_never_taken_away(self):
+        # A README that embeds the badge must not show a broken image when the project leaves the list
+        # for good or is renamed: data/badges.json keeps every name, and the badge says "not listed now".
+        config = {"exclude": {"repositories": ["left/out"]}}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            (Path(tmp) / "data").mkdir()
+            (Path(tmp) / "data" / "badges.json").write_text(
+                json.dumps(["old/name", "back/again", "left/out"]), encoding="utf-8"
+            )
+            values = radar.badge_names({"Back/Again": repo(welcome={"score": 70, "parts": {}})}, "2027-06-01", config)
+            radar.render_badges(values)
+            remembered = json.loads((Path(tmp) / "data" / "badges.json").read_text(encoding="utf-8"))
+            old = (Path(tmp) / "site" / "badges" / "old" / "name.svg").read_text(encoding="utf-8")
+        self.assertEqual(values, {"back/again": "welcoming 70", "old/name": "not listed now"})
+        self.assertIn(">not listed now</text>", old)
+        self.assertEqual(remembered, ["back/again", "old/name"])
+
+    def test_badge_names_tolerates_missing_files(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             names = radar.badge_names({"a/b": repo(welcome=None)}, GENERATED_AT, {})
-        self.assertEqual(names, {"a/b": None})
+        self.assertEqual(names, {"a/b": "listed"})
 
     def test_generic_listed_badge_matches_the_project_badges(self):
         # Two READMEs embed assets/listed.svg, so it stays at that path and only changes with the style.
@@ -288,7 +345,7 @@ class WelcomingPageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             written = radar.render_welcoming_page(repositories, issues, GENERATED_AT, {"Python": "python", "Go": "go"})
             folder = Path(tmp) / "site" / "welcoming"
-            page = (folder / "index.html").read_text(encoding="utf-8") if written else None
+            page = (folder / "index.html").read_text(encoding="utf-8")
             index = json.loads((folder / "projects.json").read_text(encoding="utf-8"))
         return written, page, index
 
@@ -316,7 +373,7 @@ class WelcomingPageTests(unittest.TestCase):
         score = repositories["fast/one"]["welcome"]["score"]
         self.assertIn(f'<span class="board-number">{score}</span>', row)
         self.assertIn("Merges outside PRs in about 2 days", row)
-        self.assertIn("20 of 24 merged", row)
+        self.assertIn("Merged 20 of the 24 opened in 90 days", row)
         self.assertIn('<a href="../?repo=fast%2Fone">1 beginner issue, 1 help wanted</a>', row)
         self.assertIn('href="https://github.com/fast/one/blob/HEAD/AI_POLICY.md">AI restricted</a>', row)
         self.assertIn("<li><span>CLA</span></li>", row)
@@ -331,7 +388,10 @@ class WelcomingPageTests(unittest.TestCase):
         how = page.split('id="how"', 1)[1]
         for weight in radar.WELCOME_WEIGHTS.values():
             self.assertIn(f"<strong>{weight} points</strong>", how)
-        self.assertIn(f"at least {radar.STATS_MIN_EXTERNAL_PRS} outside pull requests", how)
+        self.assertIn(f"at least {radar.STATS_MIN_EXTERNAL_PRS} pull requests from outside contributors", how)
+        self.assertIn("opened in the last 90 days that have been merged", how)
+        self.assertIn("default branch got a commit", how)
+        self.assertNotIn("how many", page)
         self.assertIn('id="maintainers"', page)
         self.assertIn('<a href="../badge/">Get the badge for your project</a>', page)
         self.assertIn('src="../badges/fast/one.svg"', page)
@@ -352,15 +412,40 @@ class WelcomingPageTests(unittest.TestCase):
         self.assertIsNone(projects["busy/three"]["score"])
         self.assertEqual(projects["few/four"]["prs"], 3)
         self.assertIsNone(projects["few/four"]["rank"])
+        self.assertEqual(
+            {name: project["reason"] for name, project in projects.items()},
+            {"busy/three": "capped", "fast/one": None, "few/four": "few", "slow/two": None},
+        )
 
-    def test_no_scored_project_means_no_page_but_an_index(self):
+    def test_title_counts_only_projects_that_merged_outside_prs(self):
+        repositories, issues = page_fixture()
+        repositories["none/five"] = repo(url="https://github.com/none/five", external_prs=stats(created=38, merged=0))
+        radar.add_welcome_scores(repositories, issues, GENERATED_AT)
+        written, page, index = self.render(repositories, issues)
+        self.assertEqual(written, 2)
+        self.assertIn("<title>Welcoming projects: 2 that merge outside PRs | Open Source Radar</title>", page)
+        self.assertIn('<p class="lede">2 projects that merge pull requests from people outside the team', page)
+        self.assertNotIn("none/five</a>", page)
+        self.assertEqual(index["projects"]["none/five"]["reason"], "none_merged")
+        self.assertEqual(index["projects"]["none/five"]["prs"], 38)
+
+    def test_without_a_score_the_page_still_explains_and_hides_old_numbers(self):
+        # Right after a deploy with data counted under older rules, nobody is ranked yet.
         repositories, issues = page_fixture()
         for project in repositories.values():
-            project["welcome"] = None
+            project["external_prs"]["rules"] = 1
+        radar.add_welcome_scores(repositories, issues, GENERATED_AT)
         written, page, index = self.render(repositories, issues)
-        self.assertFalse(written)
-        self.assertIsNone(page)
-        self.assertEqual(len(index["projects"]), 4)
+        self.assertEqual(written, 0)
+        self.assertIn("<title>Welcoming projects | Open Source Radar</title>", page)
+        self.assertIn("No project has a score right now.", page)
+        self.assertNotIn("board-list", page)
+        self.assertNotIn('id="board-language"', page)
+        self.assertIn('id="board-project"', page)
+        self.assertIn('id="how"', page)
+        self.assertIn('src="../assets/listed.svg"', page)
+        fast = index["projects"]["fast/one"]
+        self.assertEqual((fast["reason"], fast["score"], fast["prs"], fast["merged"]), ("pending", None, None, None))
 
     def test_ranking_breaks_ties_on_merged_prs_then_name(self):
         repositories = {
@@ -413,11 +498,12 @@ class RenderWelcomingTests(unittest.TestCase):
                 radar.render(config)
             site = json.loads(site_data_path.read_text(encoding="utf-8"))
             self.assertEqual(site["welcome_weights"], radar.WELCOME_WEIGHTS)
-            # 20 of 24 merged (33) + speed 17 (full speed x 0.83) + 1 of 2 issues replied (8) + push 15 + guide 10
+            # 20 of 24 merged (33) + speed 17 (full speed x 0.83) + 1 of 2 issues replied (8) + commit 15 + guide 10
             self.assertEqual(site["repositories"]["fast/one"]["welcome"]["score"], 83)
             self.assertIsNone(site["repositories"]["busy/three"]["welcome"])
             self.assertTrue((root / "site" / "welcoming" / "index.html").exists())
             self.assertEqual(len(list((root / "site" / "badges").rglob("*.svg"))), 4)
+            self.assertEqual(len(json.loads((root / "data" / "badges.json").read_text(encoding="utf-8"))), 4)
             sitemap = (root / "site" / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn(f"{radar.SITE_URL}welcoming/", sitemap)
 

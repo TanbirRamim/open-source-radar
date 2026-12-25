@@ -22,6 +22,10 @@ test("merge times read the same as merge_time_words() in radar.py", () => {
   assert.equal(mergeWords(9), "in about 9 hours");
   assert.equal(mergeWords(23.6), "in about 1 day");
   assert.equal(mergeWords(105.3), "in about 4 days");
+  // Halves round up on both sides (test_merge_time_words_round_half_up_like_javascript).
+  assert.equal(mergeWords(2.5), "in about 3 hours");
+  assert.equal(mergeWords(60), "in about 3 days");
+  assert.equal(mergeWords(36), "in about 2 days");
 });
 
 test("issue counts read the same as _issues_words() in radar.py", () => {
@@ -57,22 +61,31 @@ test("a scored project says where it ranks and how it merges", () => {
     state: "scored",
     score: 89,
     where: "1st of 22 scored Rust projects",
-    facts: ["Merges outside PRs in about 4 days", "18 of 24 merged in 90 days"],
+    facts: ["Merges outside PRs in about 4 days", "Merged 18 of the 24 opened in 90 days"],
   });
 });
 
 test("an unscored project says why, and never shows a made-up score", () => {
   const { describe } = api();
-  const few = describe({ name: "a/b", score: null, prs: 4, merged: 1, hours: 3, capped: false }, 10);
+  // reason is welcome_gap() in scripts/radar.py.
+  const few = describe({ name: "a/b", score: null, reason: "few", prs: 4, merged: 1, hours: 3, capped: false }, 10);
   assert.equal(few.state, "few");
-  assert.match(few.note, /had 4 pull requests from outside contributors.*at least 10/);
+  assert.match(few.note, /opened 4 pull requests there in the last 90 days\. A score needs at least 10/);
   assert.equal(few.score, undefined);
-  const one = describe({ name: "a/b", score: null, prs: 1, merged: 0, hours: null, capped: false }, 10);
-  assert.match(one.note, /had 1 pull request from/);
-  const busy = describe({ name: "a/b", score: null, prs: 100, merged: 70, hours: 5, capped: true }, 10);
+  const one = describe({ name: "a/b", score: null, reason: "few", prs: 1, merged: 0, hours: null, capped: false }, 10);
+  assert.match(one.note, /opened 1 pull request there/);
+  const none = describe({ name: "a/b", score: null, reason: "none_merged", prs: 38, merged: 0, hours: null }, 10);
+  assert.equal(none.state, "none");
+  assert.match(none.note, /^None of the 38 pull requests outside contributors opened there in the last 90 days got merged/);
+  assert.deepEqual([...none.facts], ["Merged 0 of the 38 opened in 90 days"]);
+  const busy = describe({ name: "a/b", score: null, reason: "capped", prs: 100, merged: 70, hours: 5, capped: true }, 10);
   assert.equal(busy.state, "capped");
   assert.deepEqual([...busy.facts], [], "partial numbers from a capped search are not shown");
-  const unknown = describe({ name: "a/b", score: null, prs: null, merged: null, hours: null, capped: false }, 10);
+  const pending = describe({ name: "a/b", score: null, reason: "pending", prs: null, merged: null, hours: null }, 10);
+  assert.equal(pending.state, "pending");
+  assert.match(pending.note, /after the next refresh/);
+  assert.deepEqual([...pending.facts], []);
+  const unknown = describe({ name: "a/b", score: null, reason: "no_data", prs: null, merged: null, hours: null, capped: false }, 10);
   assert.equal(unknown.state, "unknown");
   const missing = describe(undefined, 10);
   assert.equal(missing.state, "missing");

@@ -827,8 +827,9 @@
       row.append(`${part.label} `, points);
       list.append(row);
     }
+    // "How the score works" opens the explanation; the repo fact link opens this project's own breakdown.
     const how = document.createElement("a");
-    how.href = welcomeLink(issue.repo);
+    how.href = "welcoming/#how";
     how.textContent = t("welcome.how");
     panel.append(lead, list, how);
     listElement.after(panel);
