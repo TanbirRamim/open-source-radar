@@ -2198,9 +2198,9 @@ SITE_URL = "https://tanbirramim.github.io/open-source-radar/"
 # Size and alt text of assets/og.png, so link previews render the large card
 # straight away on every generated page (the home page has these too).
 OG_IMAGE_META = (
-    '  <meta property="og:image:width" content="1280">',
-    '  <meta property="og:image:height" content="640">',
-    '  <meta property="og:image:alt" content="Open Source Radar: find an open source issue you can start today.">',
+    '  <meta property="og:image:width" content="1200">',
+    '  <meta property="og:image:height" content="630">',
+    '  <meta property="og:image:alt" content="Open Source Radar: find your next open source contribution.">',
 )
 
 

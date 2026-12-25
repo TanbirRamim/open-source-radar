@@ -7,7 +7,7 @@
       "meta.title": "Open Source Radar: find an open source issue you can start today",
       "meta.description": "Open, unclaimed, beginner-friendly issues from active open source projects, sorted by language and topic and refreshed automatically. Plus a complete guide to your first contribution.",
       "meta.ogDescription": "Find an open source issue you can start today: unclaimed, beginner-friendly issues from active projects, refreshed automatically.",
-      "meta.imageAlt": "Open Source Radar: find an open source issue you can start today.",
+      "meta.imageAlt": "Open Source Radar: find your next open source contribution.",
       skip: "Skip to issues",
       brandHome: "Open Source Radar home",
       mainNav: "Main",

@@ -5701,8 +5701,13 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<meta property="og:image:width" content="1280">', page)
-        self.assertIn('<meta property="og:image:height" content="640">', page)
+        # The declared size has to be the real size of assets/og.png, on these pages and the home page.
+        header = (radar.ROOT / "site" / "assets" / "og.png").read_bytes()[16:24]
+        width, height = int.from_bytes(header[:4], "big"), int.from_bytes(header[4:], "big")
+        home = (radar.ROOT / "site" / "index.html").read_text(encoding="utf-8")
+        for html in (page, home):
+            self.assertIn(f'<meta property="og:image:width" content="{width}">', html)
+            self.assertIn(f'<meta property="og:image:height" content="{height}">', html)
         self.assertIn('<meta property="og:image:alt" content="Open Source Radar:', page)
         self.assertLess(page.index('property="og:image"'), page.index("og:image:width"))
 
