@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unicodedata
 import unittest
 import xml.etree.ElementTree as ET
@@ -2850,11 +2851,134 @@ class PartialGraphQLDataTests(unittest.TestCase):
                 {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 7, "timelineItems"]},
                 {**RESOURCE_LIMIT, "path": ["r2", "issues"]},
                 {"message": "rate limit field", "path": ["rateLimit"]},
+                {"type": "NOT_FOUND", "path": ["r0"], "message": "Could not resolve to a Repository"},
             ]
         }
         self.assertEqual(radar.graphql_gaps(response, 3), {1: {4, 7}, 2: None})
         self.assertEqual(radar.graphql_gaps({"errors": [{"message": "boom"}]}, 2), {0: None, 1: None})
         self.assertEqual(radar.graphql_gaps({"data": {}}, 2), {})
+
+    def test_a_repository_level_error_wins_over_issue_errors_in_either_order(self):
+        whole = {**RESOURCE_LIMIT, "path": ["r0", "repositoryTopics"]}
+        one_issue = {**RESOURCE_LIMIT, "path": ["r0", "issues", "nodes", 3, "comments"]}
+        for errors in ([whole, one_issue], [one_issue, whole]):
+            with self.subTest(first=errors[0]["path"][1]):
+                self.assertEqual(radar.graphql_gaps({"errors": errors}, 1), {0: None})
+
+    def test_a_rate_limited_batch_is_not_asked_again_one_repository_at_a_time(self):
+        names = [f"owner/repo{index}" for index in range(8)]  # two batches
+
+        class FakeGitHub:
+            def __init__(self, error):
+                self.error = error
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                return {"data": None, "errors": [self.error]}
+
+        for error in (
+            {"type": "RATE_LIMITED", "message": "API rate limit already exceeded for user ID 1."},
+            {"message": "You have exceeded a secondary rate limit. Please wait a few minutes before you try again."},
+        ):
+            with self.subTest(error=error["message"]):
+                github = FakeGitHub(error)
+                result, saved = run_fetch(github, names)
+                self.assertEqual(github.issue_queries, 2)  # one per batch, as on main
+                self.assertEqual(result["issues"], [])
+                self.assertEqual(saved["fetched"], {})  # not checked, so discovery doesn't rest them
+
+    def test_a_rate_limit_during_the_retries_stops_them(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = []
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries.append(query)
+                if "r1: repository(" in query:
+                    errors = [{**RESOURCE_LIMIT, "path": [f"r{index}", "issues"]} for index in range(3)]
+                    return {"data": {}, "errors": errors}
+                return {"data": None, "errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}]}
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b", "owner/c"])
+        self.assertEqual(len(github.issue_queries), 2)  # the batch, then one retry that hit the limit
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(saved["fetched"], {})
+
+    def test_a_missing_repository_is_not_asked_for_again(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                error = {
+                    "type": "NOT_FOUND",
+                    "path": ["r1"],
+                    "message": "Could not resolve to a Repository with the name 'owner/gone'.",
+                }
+                return {
+                    "data": {"r0": graph_repo("owner/a", [graph_issue(1, repo="owner/a")]), "r1": None},
+                    "errors": [error],
+                }
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/gone"])
+        self.assertEqual(github.issue_queries, 1)
+        self.assertEqual([item["repo"] for item in result["issues"]], ["owner/a"])
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a"})
+
+    def test_a_partial_repository_whose_retry_fails_is_dropped(self):
+        partial = graph_repo("owner/b", [graph_issue(1, repo="owner/b", comments={"totalCount": 1, "nodes": [None]})])
+
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                if "r1: repository(" in query:
+                    error = {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 0, "comments", "nodes", 0]}
+                    return {
+                        "data": {"r0": graph_repo("owner/a", [graph_issue(1, repo="owner/a")]), "r1": partial},
+                        "errors": [error],
+                    }
+                raise RuntimeError("POST graphql failed: 502")
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b"])
+        self.assertEqual(github.issue_queries, 2)
+        self.assertEqual([item["repo"] for item in result["issues"]], ["owner/a"])  # not owner/b's partial issue
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a"})
+
+    def test_a_failed_batch_is_asked_again_one_repository_at_a_time(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                if "r1: repository(" in query:
+                    raise RuntimeError("POST graphql failed: 502")
+                name = "owner/a" if 'name: "a"' in query else "owner/b"
+                return {"data": {"r0": graph_repo(name, [graph_issue(1, repo=name)])}}
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b"])
+        self.assertEqual(github.issue_queries, 3)  # the batch, then each repository alone
+        self.assertEqual(sorted(item["repo"] for item in result["issues"]), ["owner/a", "owner/b"])
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a", "owner/b": "owner/b"})
 
 
 class ClaimFollowUpTests(unittest.TestCase):
@@ -2885,10 +3009,38 @@ class ClaimFollowUpTests(unittest.TestCase):
             "No need to ask, just open a PR.",
             "We don't assign issues, anyone is welcome to send a PR.",
             "Please don't go ahead until we agree on the API.",
+            "Please do not go ahead until the API is settled.",
+            "Please don't go for it yet, we haven't agreed on the design.",
+            "I haven't assigned you because we don't assign issues; just send a PR.",
             "Thanks! This is meant for people, not for bots.",
         ):
             with self.subTest(reply=reply):
                 self.assertFalse(self.claimed(("I'd like to work on this.", "NONE"), (reply, "OWNER")))
+
+    def test_a_go_ahead_with_nothing_before_it_is_not_a_claim(self):
+        lone = [comment("Go for it!", authorAssociation="OWNER")]
+        self.assertFalse(radar.recently_claimed(issue(comments={"nodes": lone}), CLAIM_SINCE))
+        after_a_bot = [comment("I'd like to work on this.", author={"login": "stale[bot]"}), *lone]
+        self.assertFalse(radar.recently_claimed(issue(comments={"nodes": after_a_bot}), CLAIM_SINCE))
+
+    def test_a_no_after_a_claim_is_not_a_go_ahead(self):
+        for reply in (
+            "No, not yet. Go ahead once #12 lands.",
+            "Please don't, it sounds good in theory but this module is going away.",
+            "@newcomer no, that would be great later but not now.",
+            "Not yet, sorry. Sounds good otherwise.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertFalse(self.claimed(("I'd like to work on this.", "NONE"), (reply, "OWNER")))
+
+    def test_a_friendly_no_or_dont_in_a_go_ahead_still_counts(self):
+        for reply in (
+            "Go for it! Please don't hesitate to ask if you get stuck.",
+            "No problem, go ahead!",
+            "Sounds good. Please don't change the public API though.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertTrue(self.claimed(("Can I take this?", "NONE"), (reply, "OWNER")))
 
     def test_a_go_ahead_without_a_claim_before_it_is_not_a_claim(self):
         self.assertFalse(self.claimed(("Is this still a problem on main?", "NONE"), ("Go ahead and check.", "OWNER")))
@@ -2920,6 +3072,10 @@ class MoreClaimPhrasesTests(unittest.TestCase):
             "/assign",
             "Thanks!\n/assign",
             "I'm very interested in working on this. Could I take it on?",
+            "Hi @Swati89923 , I'm working on this issue right now, will finish it and submit it.",
+            "I'm working on this together with #4645, since both are in the dynamic patterns demo.",
+            "Is this still up for grabs? I'm new to the repo and would love to take a shot at it.",
+            "Working on this\nWill open a PR soon",
         ):
             with self.subTest(body=body):
                 self.assertTrue(radar.recently_claimed(issue(comments={"nodes": [comment(body)]}), CLAIM_SINCE), body)
@@ -2937,9 +3093,25 @@ class MoreClaimPhrasesTests(unittest.TestCase):
             "/unassign",
             "Run /assign to get assigned automatically.",
             "I'm very interested in this issue.",
+            "Hi! I just started on this project and I'm a bit lost, how do I run the tests?",
+            "I've read the guide and started on this codebase last week.",
+            "I'm working on this project for a client and hit the same error.",
+            "I'm on Windows and would like to try this feature, but the installer fails.",
+            "Nobody is working on this, feel free to open a PR.",
+            "If you want it, just comment /assign",
         ):
             with self.subTest(body=body):
                 self.assertFalse(radar.recently_claimed(issue(comments={"nodes": [comment(body)]}), CLAIM_SINCE), body)
+
+    def test_long_odd_comments_are_quick(self):
+        """Comment bodies are untrusted, so no pattern may backtrack badly on them."""
+        for body in ("\n" * 65536 + "x", "\n " * 32768 + "x", "@" * 65536 + " go for it"):
+            with self.subTest(body=body[:2]):
+                started = time.perf_counter()
+                text = radar.comment_text({"body": body})
+                for pattern in (radar.CLAIM_PATTERN, radar.GO_AHEAD, radar.REFUSAL):
+                    pattern.search(text)
+                self.assertLess(time.perf_counter() - started, 1.0)
 
 
 class NotATaskTests(unittest.TestCase):
@@ -2969,12 +3141,16 @@ class NotATaskTests(unittest.TestCase):
             "status/need-feedback",
             "feature request: needs more info",
             "4 - need data",
+            "more info needed",
+            "status: info-needed",
             "wait on user",
             "agent-fix-inprogress",
             "hold",
             "wontfix",
             "won't fix",
+            ":no_entry_sign: wontfix",
             "invalid",
+            ":x: invalid",
             "duplicate",
             "tracking",
             "tracker",
@@ -2984,6 +3160,12 @@ class NotATaskTests(unittest.TestCase):
         ):
             with self.subTest(label=label):
                 self.assertIsNotNone(radar.not_a_task("Fix the parser", ["help wanted", label]), label)
+
+    def test_underscores_dashes_and_spaces_count_the_same(self):
+        for label in ("needs_info", "in_progress", "wont_fix", "status_blocked", "on_hold", "Needs-Info"):
+            with self.subTest(label=label):
+                self.assertIsNotNone(radar.not_a_task("Fix the parser", ["help wanted", label]), label)
+        self.assertEqual(radar.label_key("Status:_Waiting-for_feedback"), "status waiting for feedback")
 
     def test_labels_that_look_similar_but_keep_the_issue(self):
         for label in (
@@ -3056,8 +3238,9 @@ class NotATaskTests(unittest.TestCase):
             "[EPIC] Reduce duplication hotspots",
             "[Roadmap] Pairs and spread trading foundation",
             "[Roadmap P1] Add speaker diarization",
-            "Dual class testing meta issue",
-            "Meta issue for 'failed to create symbolic link'",
+            "[Meta] Plugin API v2",
+            "Meta: track the 2.0 migration",
+            "META issue: flaky tests on Windows",
             "Hacktoberfest Umbrella Issue",
         ):
             with self.subTest(title=title):
@@ -3073,6 +3256,9 @@ class NotATaskTests(unittest.TestCase):
             "Add support for linking tracking issues in Jira",
             "Show the tracking issue link in the sidebar",
             "Questions page renders twice",
+            "Crash when a meta issue link is opened from the sidebar",
+            "Dual class testing meta issue",
+            "Meta issue for 'failed to create symbolic link'",
             "Support Discussions in the GitHub importer",
             "kew roadmap: 'Project Joy'",
         ):
@@ -3105,6 +3291,8 @@ class LegacyProjectTests(unittest.TestCase):
             "This project is no longer maintained.",
             "A YAML parser. No longer maintained, use ruamel.",
             "This library is deprecated in favour of x.",
+            "Project is no longer maintained, see the fork.",
+            "This repository has been deprecated.",
         ):
             with self.subTest(description=description):
                 self.assertTrue(radar.is_legacy_project(description), description)
@@ -3118,6 +3306,10 @@ class LegacyProjectTests(unittest.TestCase):
             "Detects unmaintained dependencies in your lockfile",
             "The new Open Food Facts mobile application for Android and iOS",
             "Legacy Fabric API for old Minecraft versions",
+            "Drop-in replacement for libfoo, which is no longer maintained",
+            "Maintained fork of oldlib, since the original is no longer supported.",
+            "Python 2 support is deprecated; use 3.10 or newer",
+            "Solutions for CMU 15-445. The C++/BusTub track is deprecated.",
         ):
             with self.subTest(description=description):
                 self.assertFalse(radar.is_legacy_project(description), description)

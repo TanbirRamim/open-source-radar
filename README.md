@@ -103,11 +103,15 @@ The [data pipeline](scripts/radar.py) is a single Python script with no dependen
    - one star range per run (200 to 499, then 500 to 1,999, then 2,000 to 9,999, then 10,000 and up), most recently updated first, so projects outside the top of each language get a turn
 2. **Remembers what it found.** A project with listable issues (beginner or help wanted) stays on the list for 14 days while it keeps pushing commits, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits, and keeps 30% of that for new projects and re-checks, which take turns so none waits long.
 3. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
-4. **Drops issues that are not available:** assigned, locked, linked to an open or merged pull request, claimed in a comment in the last 21 days, or not updated in 180 days. It also leaves out issues that aren't a task you can pick up: ones labelled in progress, blocked, waiting for the reporter, won't fix or duplicate, trackers and epics, questions or support requests without a bug or feature label, and projects that describe themselves as legacy or deprecated.
+4. **Drops issues that are not available:** assigned, locked, opened by a bot, linked to an open or merged pull request, claimed in a comment in the last 21 days, or not updated in 180 days. It also leaves out issues that aren't tasks you can pick up:
+   - issues labeled in progress, blocked, on hold, waiting for feedback or a decision, won't fix, invalid or duplicate
+   - trackers and epics
+   - issues titled `[Question]`, `[Help]`, `[Support]` or `[Discussion]`, or labeled as support requests, unless they also have a bug, feature, docs or other work label
+   - issues from projects that describe themselves as legacy or deprecated
 5. **Scans contribution files** (`CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, pull request templates) for AI policies, CLA and DCO requirements, weekly.
 6. **Renders** the Markdown pages in [`issues/`](issues/README.md) and the JSON behind the website.
 
-All thresholds and label lists live in [`scripts/config.toml`](scripts/config.toml). The badges are detected automatically and can be wrong, so always read the project's own contributing guide. If you spot a mistake, [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose).
+Thresholds, the newcomer labels and excluded projects live in [`scripts/config.toml`](scripts/config.toml). The claim phrases and the not-a-task rules are in [`scripts/radar.py`](scripts/radar.py). The badges are detected automatically and can be wrong, so always read the project's own contributing guide. If you spot a mistake, [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose).
 
 ### How the welcomeness score works
 

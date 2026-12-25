@@ -661,7 +661,9 @@ def graphql_gaps(response: dict[str, Any], count: int) -> dict[int, set[int] | N
     GitHub answers a heavy batch with HTTP 200, partial data and errors such as
     RESOURCE_LIMITS_EXCEEDED; the fields it gave up on come back null, so a claim comment or
     a linked pull request silently goes missing. The value is the set of issue positions that
-    are incomplete, or None when the repository itself is. An error without a path hits all.
+    are incomplete, or None when the repository itself is. An error without a path (a timeout)
+    hits all. A repository GitHub can't find or won't show is just unavailable: asking again
+    would get the same answer. Rate limits are not gaps either; see rate_limited().
     """
     gaps: dict[int, set[int] | None] = {}
     for error in response.get("errors") or []:
@@ -672,6 +674,8 @@ def graphql_gaps(response: dict[str, Any], count: int) -> dict[int, set[int] | N
         if not match or int(match.group(1)) >= count:
             continue
         index = int(match.group(1))
+        if len(path) == 1 and error.get("type") in ("NOT_FOUND", "FORBIDDEN"):
+            continue
         if len(path) > 3 and path[1:3] == ["issues", "nodes"] and isinstance(path[3], int):
             positions = gaps.setdefault(index, set())
             if positions is not None:
@@ -681,23 +685,40 @@ def graphql_gaps(response: dict[str, Any], count: int) -> dict[int, set[int] | N
     return gaps
 
 
+def rate_limited(response: dict[str, Any]) -> bool:
+    """GitHub reports an exhausted GraphQL rate limit as HTTP 200 with a RATE_LIMITED error
+    (a secondary limit can come the same way, with only the message saying so)."""
+    return any(
+        error.get("type") == "RATE_LIMITED"
+        or (not error.get("path") and "rate limit" in str(error.get("message") or "").lower())
+        for error in response.get("errors") or []
+        if isinstance(error, dict)
+    )
+
+
 def fetch_repo_batch(
     github: GitHub, batch: list[str], labels: list[str], per_repo: int, batch_index: int
 ) -> tuple[dict[str, Any], dict[int, set[int]]]:
     """One batch of the issue query. Returns the response data and, per repository, the issue
-    positions to skip because GitHub left parts of them out even when asked again."""
+    positions to skip because GitHub left parts of them out even when asked again. A rate-limited
+    batch is skipped as a whole: asking again one repository at a time would only add requests."""
     try:
         response = github.graphql(build_repo_query(batch, labels, per_repo))
+    except RuntimeError as error:
+        log(f"batch {batch_index} failed, retrying one repository at a time: {error}")
+        response, gaps = {}, dict.fromkeys(range(len(batch)))
+    else:
+        if rate_limited(response):
+            log(f"batch {batch_index}: GraphQL rate limit reached, skipping its {len(batch)} repositories this run")
+            return {}, {}
         gaps = graphql_gaps(response, len(batch))
         if gaps:
             message = (response.get("errors") or [{}])[0].get("message", "")
             log(f"batch {batch_index}: incomplete data for {len(gaps)} repositories ({message}), asking again")
-    except RuntimeError as error:
-        log(f"batch {batch_index} failed, retrying one repository at a time: {error}")
-        response, gaps = {}, dict.fromkeys(range(len(batch)))
     data = dict(response.get("data") or {})
     incomplete: dict[int, set[int]] = {}
-    for index in sorted(gaps):
+    pending = sorted(gaps)
+    for position, index in enumerate(pending):
         name = batch[index]
         try:
             single = github.graphql(build_repo_query([name], labels, per_repo))
@@ -705,6 +726,11 @@ def fetch_repo_batch(
             log(f"skipping {name}: {single_error}")
             data[f"r{index}"] = None
             continue
+        if rate_limited(single):
+            log(f"GraphQL rate limit reached, skipping {len(pending) - position} repositories of batch {batch_index}")
+            for skipped in pending[position:]:
+                data[f"r{skipped}"] = None
+            break
         data[f"r{index}"] = (single.get("data") or {}).get("r0")
         missing = graphql_gaps(single, 1).get(0, set())
         if missing is None:
@@ -771,17 +797,19 @@ def linked_pr_states(issue: dict[str, Any]) -> list[str]:
     return states
 
 
+# "this", but not "this project": "I just started on this project" is not a claim on the issue.
+THIS_ISSUE = r"this(?! (?:project|repo|repository|code ?base|library|framework|package)\b)"
 CLAIM_PATTERN = re.compile(
     r"\b(?:can|could|may) i give (?:(?:it|this|the issue) a try|a try)\b|"
     r"\b(?:can|could|may) i (?:work on|take|pick up|tackle|handle|try)\b|"
     r"\bi(?:'d| would) (?:like|love) to (?:work on|take|pick up|tackle|try)\b|"
     r"\bi(?:'d| would) (?:like|love) to (?:give (?:this|it) a (?:try|go|shot)|implement (?:this|that|it))\b|"
-    r"\bi(?:'m| am)\b[^.!?\n]{0,60}?\band would (?:like|love) to (?:work on|take|pick up|tackle|try)\b|"
+    r"\bi(?:'m| am)\b[^.!?\n]{0,60}?\band would (?:like|love) to (?:work on|take|pick up|tackle)\b|"
     r"\bi(?:'ll| will| shall| want to| wanna| can) (?:work on|take|pick up|tackle|handle)\b|"
-    r"\bi(?:'m| am) (?:currently |still |now |already )?working on (?:this|it|a fix|the fix|a pr|a patch)\b|"
-    r"(?:^|[\n.!?]\s*)working on (?:this|it)(?: one)?(?: now)?\s*(?:[.!,:;]|$)|"
-    r"\bi(?:'ve| have)? (?:already |just )?started (?:working )?on (?:this|it|a pr|a fix)\b|"
-    r"\bi(?:'ve| have) [^.!?\n]{0,60}\band (?:have )?started (?:working )?on (?:this|it)\b|"
+    rf"\bi(?:'m| am) (?:currently |still |now |already )?working on (?:{THIS_ISSUE}|it|a fix|the fix|a pr|a patch)\b|"
+    r"(?:^|[\n.!?])[ \t]*working on (?:this|it)(?: one)?(?: now)?[ \t]*(?:[.!,:;]|\r?\n|$)|"
+    rf"\bi(?:'ve| have)? (?:already |just )?started (?:working )?on (?:{THIS_ISSUE}|it|a pr|a fix)\b|"
+    rf"\bi(?:'ve| have) [^.!?\n]{{0,60}}\band (?:have )?started (?:working )?on (?:{THIS_ISSUE}|it)\b|"
     r"\bi(?:'m| am) (?:now )?(?:picking|taking) (?:this|it) (?:up|on)\b|"
     r"(?:^|\n)[ \t]*/assign(?:[ \t]+@me)?[ \t]*(?:\r?\n|$)|"
     r"\bi(?:'m| am) (?:very |really |also )?interested (?:to (?:work on|take|pick up|tackle|handle)|"
@@ -808,15 +836,20 @@ CLAIM_PATTERN = re.compile(
 )
 # A reply that okays a claim ("Go for it", "Assigned to you") confirms it instead of clearing it.
 GO_AHEAD = re.compile(
-    r"\bgo for it\b|"
-    r"(?<!n't )(?<!not )(?<!never )\bgo ahead\b|"
-    r"\bassigned (?:this |it )?(?:to )?you\b|"
+    r"(?<!n't )(?<!not )(?<!never )\b(?:go for it|go ahead|assigned (?:this |it )?(?:to )?you)\b|"
     r"\ball yours\b|"
     r"\bsounds (?:good|great|ok|okay|fine)\b|"
     r"\bthat would be (?:great|awesome|amazing|wonderful)\b",
     re.IGNORECASE,
 )
-QUOTED_REPLY = re.compile(r"^ {0,3}>[^\n]*$|\n\s*On .{0,120}wrote:.*", re.MULTILINE | re.DOTALL)
+# ...unless the reply says no first: "No, not yet", "Not now, sorry", "Please don't, ...".
+# The possessive quantifiers keep a comment of 60,000 "@" from taking minutes.
+REFUSAL = re.compile(
+    r"^[^\w@]*+(?:@\S++\s++)*+(?:(?:no|nope)\W+)?(?:not (?:yet|now)|please (?:don't|do not))\b(?! hesitate)|"
+    r"\bbut not (?:yet|now)\b",
+    re.IGNORECASE,
+)
+QUOTED_REPLY = re.compile(r"^ {0,3}>[^\n]*$|\n[ \t]*On .{0,120}wrote:.*", re.MULTILINE | re.DOTALL)
 
 
 def has_maintainer_reply(issue: dict[str, Any]) -> bool:
@@ -852,11 +885,13 @@ def recently_claimed(issue: dict[str, Any], claimed_since: dt.datetime) -> bool:
     latest = nodes[-1]
     if iso_to_datetime(latest["createdAt"]) < claimed_since:
         return False
-    if CLAIM_PATTERN.search(comment_text(latest)):
+    text = comment_text(latest)
+    if CLAIM_PATTERN.search(text):
         return True
     return (
         len(nodes) > 1
-        and bool(GO_AHEAD.search(comment_text(latest)))
+        and bool(GO_AHEAD.search(text))
+        and not REFUSAL.search(text)
         and bool(CLAIM_PATTERN.search(comment_text(nodes[-2])))
     )
 
@@ -880,7 +915,7 @@ def issue_is_available(
 def label_key(name: str) -> str:
     """'Status: Waiting-for-feedback' and ':construction: work in progress' become plain words."""
     text = re.sub(r":[a-z0-9_+-]+:", " ", name.lower().replace("\u2019", "'"))
-    return " ".join(re.sub(r"[^\w']+", " ", text).split())
+    return " ".join(re.sub(r"(?:[^\w']|_)+", " ", text).split())
 
 
 # Labels a maintainer uses to say an issue can't be picked up right now. Kept narrow on purpose:
@@ -889,7 +924,8 @@ WAITING_LABEL = re.compile(
     r"\b(?:wip|work in progress|in ?progress|on hold)\b|^hold$|(?<!not )\bblocked\b|"
     r"\bwait(?:ing)?\b(?! (?:for|on) (?:a )?(?:contributors?|prs?|pull requests?|volunteers?|help|someone))|"
     r"\bawaiting (?:info|information|feedback|response|reply|answer|author|user)\b|"
-    r"\bneeds? (?:more )?(?:info|information|feedback|data|response|reply|answer|author (?:reply|feedback|response))\b"
+    r"\bneeds? (?:more )?(?:info|information|feedback|data|response|reply|answer|author (?:reply|feedback|response))\b|"
+    r"\b(?:more )?info(?:rmation)? needed\b"
 )
 CLOSED_LABEL = re.compile(
     r"(?:(?:status|resolution|closed|r|s) )?"
@@ -911,7 +947,7 @@ QUESTION_TITLE = re.compile(
 TRACKER_TITLE = re.compile(
     r"^\W*[\[(【]\s*"
     r"(?:tracker|tracking(?: issue)?|epic|roadmap(?: p\d)?|umbrella(?: issue)?|meta(?: issue)?)\s*[\])】]|"
-    r"^\W*tracking issue\b|\btracking issue\s*$|\b(?:meta|umbrella) issue\b",
+    r"^\W*meta(?: issue)?\s*:|^\W*tracking issue\b|\btracking issue\s*$|\bumbrella issue\b",
     re.IGNORECASE,
 )
 
@@ -938,8 +974,9 @@ def not_a_task(title: str, labels: list[str]) -> str | None:
 LEGACY_DESCRIPTION = re.compile(
     r"^\W*[\[(]\s*(?:legacy|deprecated|unmaintained|obsolete|archived)\s*[\])]|"
     r"^\W*(?:legacy|deprecated|unmaintained|obsolete|archived)\s*[:!\-\u2013\u2014]|"
-    r"\bno longer (?:maintained|supported|developed)\b|"
-    r"\b(?:is|are) (?:now )?(?:unmaintained|deprecated)\b|\bhas been deprecated\b",
+    r"(?:^|[.!]\s+)no longer (?:maintained|supported|developed)\b|"
+    r"(?:^\W*|\bthis )(?:project|repo|repository|library|package|app|tool|plugin|extension|module|fork|code ?base) "
+    r"(?:is|has been) (?:now )?(?:no longer (?:maintained|supported|developed)|unmaintained|deprecated)\b",
     re.IGNORECASE,
 )
 
