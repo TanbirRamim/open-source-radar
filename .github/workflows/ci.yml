@@ -127,6 +127,8 @@ jobs:
         run: node --test scripts/site_releases_link.test.mjs
       - name: Maintainer badge page
         run: node --test scripts/site_badge.test.mjs
+      - name: Welcomeness chip tests
+        run: node --test scripts/site_welcome_chip.test.mjs
       - name: Welcoming projects page tests
         run: node --test scripts/site_welcoming.test.mjs
       - name: Claim command tests

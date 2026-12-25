@@ -887,6 +887,34 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 }
 .signals li.warn::before { border-radius: 1px; transform: rotate(45deg); }
 .signals li.neutral { color: var(--ink-soft); }
+/* Welcomeness chip (#987): one more signal in the same voice. The dotted underline says it opens
+   the breakdown; it turns solid on hover and while the breakdown is open. */
+.signals .welcome-chip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  text-underline-offset: 0.22em;
+}
+.signals .welcome-chip:hover,
+.signals .welcome-chip[aria-expanded="true"] { text-decoration-style: solid; text-decoration-color: currentColor; }
+/* The breakdown reads as a second line of the signals: a bold lead, then the five parts. */
+.welcome-why {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.welcome-why-lead { display: inline; margin: 0 1rem 0 0; font-weight: 600; color: var(--ink); }
+.welcome-why ul { display: inline; margin: 0; padding: 0; list-style: none; }
+.welcome-why li { display: inline-block; margin-right: 1rem; white-space: nowrap; }
+.welcome-points { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.welcome-why a { white-space: nowrap; }
 
 @media (max-width: 40rem) {
   .start { padding: 1rem; }
@@ -1221,7 +1249,7 @@ main li code {
   }
   .skip, .site-nav, .filters-shell, .query, .share-view, .more, .start-form, .issue-actions,
   .only-repo, .hide-repo, .save-issue, .fork-repo, .hidden-repos, .track-issue, .track-controls, .theme-toggle, .locale-picker, .first-pr-progress, .footer-links,
-  dialog, .back-to-top { display: none !important; }
+  .signals .welcome, .welcome-why, dialog, .back-to-top { display: none !important; }
   .issue { break-inside: avoid; }
   .programs-filters, .programs-count, .programs-subscribe { display: none !important; }
   .program { break-inside: avoid; }
