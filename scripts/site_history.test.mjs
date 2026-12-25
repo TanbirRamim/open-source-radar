@@ -8,7 +8,7 @@ const context = { window: {}, URL };
 vm.runInNewContext(read("../site/assets/history.js"), context);
 const {
   query, searchUrl, searchPageUrl, repoPullsUrl, openIssuesUrl, repoName, slimPr, parseSearch, groupByRepo, byRepo,
-  summarize, apiError, load, reposUrl, parseRepos, loadRepos, HistoryError,
+  summarize, apiError, load, reposUrl, parseRepos, loadRepos, HistoryError, isPractice, PRACTICE_REPOS,
 } = context.window.RadarHistory;
 // Values made inside the vm have their own Array/Object prototypes, so compare plain copies.
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -53,13 +53,17 @@ function fakeFetch(answers) {
   return fn;
 }
 
-test("the search asks for merged PRs outside the user's own repositories, 100 at a time", () => {
-  assert.equal(query("octocat"), "type:pr author:octocat is:merged -user:octocat");
+test("the search asks for merged PRs outside the user's own and practice repositories, the latest 100", () => {
+  const q = query("octocat");
+  assert.ok(q.startsWith("type:pr author:octocat is:merged -user:octocat -repo:"), q);
+  assert.ok(PRACTICE_REPOS.length >= 2);
+  for (const name of PRACTICE_REPOS) assert.ok(q.includes(` -repo:${name}`), `leaves out ${name}`);
+  assert.ok(q.includes(" -repo:firstcontributions/first-contributions") && q.includes(" -repo:fork-commit-merge/fork-commit-merge"));
   const url = new URL(searchUrl("octocat"));
   assert.equal(url.origin + url.pathname, "https://api.github.com/search/issues");
-  assert.equal(url.searchParams.get("q"), "type:pr author:octocat is:merged -user:octocat");
+  assert.equal(url.searchParams.get("q"), q);
   assert.equal(url.searchParams.get("per_page"), "100");
-  assert.equal(url.searchParams.get("sort"), "updated");
+  assert.equal(url.searchParams.get("sort"), "created", "newest opened first, so a late comment on an old PR doesn't count as latest");
   assert.equal(url.searchParams.get("page"), null, "page 1 needs no parameter");
   assert.equal(new URL(searchUrl("octocat", { page: 2 })).searchParams.get("page"), "2", "#966 can page with the same helper");
 });
@@ -104,6 +108,28 @@ test("parsing keeps the true total and slim PRs, merged_at first and closed_at a
   assert.deepEqual(plain(parseSearch({ total_count: 0, items: [] })), { total: 0, prs: [], incomplete: false });
   assert.deepEqual(plain(parseSearch(null)), { total: 0, prs: [], incomplete: false });
   assert.equal(slimPr({}).repo, "");
+});
+
+test("practice repos are left out even when search returns them, and the total drops them too", () => {
+  assert.equal(isPractice("FirstContributions/First-Contributions"), true, "in any case");
+  assert.equal(isPractice("fork-commit-merge/fork-commit-merge"), true);
+  assert.equal(isPractice("rust-lang/rust"), false);
+  assert.equal(isPractice(undefined), false);
+  const mixed = parseSearch({
+    total_count: 5,
+    items: [
+      item("fork-commit-merge/fork-commit-merge", 1, "2026-10-01T00:00:00Z"),
+      item("firstcontributions/first-contributions", 2, "2026-09-01T00:00:00Z"),
+      item("Fork-Commit-Merge/Fork-Commit-Merge", 3, "2026-10-02T00:00:00Z"),
+      item("real/project", 4, "2026-11-01T00:00:00Z"),
+      item("real/project", 5, "2026-11-02T00:00:00Z"),
+    ],
+  });
+  assert.equal(mixed.total, 2);
+  assert.deepEqual(plain(mixed.prs.map((pr) => pr.number)), [4, 5]);
+  const practiceOnly = parseSearch({ total_count: 3, items: [1, 2, 3].map((n) => item("fork-commit-merge/fork-commit-merge", n, "2026-10-01T00:00:00Z")) });
+  assert.deepEqual(plain(practiceOnly), { total: 0, prs: [], incomplete: false });
+  assert.deepEqual(plain(summarize(practiceOnly)).projects, 0);
 });
 
 test("grouping counts PRs per project with the first and last merge, most PRs first", () => {
@@ -157,6 +183,12 @@ test("API errors map to a missing user, a rate limit with its reset time, or a p
   assert.deepEqual(plain(apiError(429, {})), { kind: "rate", reset: null });
   assert.deepEqual(plain(apiError(403, { "x-ratelimit-remaining": "7", "retry-after": "30" }, NOW)),
     { kind: "rate", reset: NOW + 30000 }, "a secondary limit says when through retry-after");
+  const soon = String(Math.floor(NOW / 1000) + 10);
+  assert.deepEqual(plain(apiError(403, { "x-ratelimit-remaining": "7", "x-ratelimit-reset": soon, "retry-after": "60" }, NOW)),
+    { kind: "rate", reset: NOW + 60000 }, "a secondary wait that outlasts the bucket's reset wins");
+  const later = String(Math.floor(NOW / 1000) + 600);
+  assert.deepEqual(plain(apiError(429, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": later, "retry-after": "60" }, NOW)),
+    { kind: "rate", reset: Number(later) * 1000 }, "and the bucket's reset wins when it's later");
   assert.deepEqual(plain(apiError(403, { "x-ratelimit-remaining": "7" })), { kind: "failed", status: 403 });
   assert.deepEqual(plain(apiError(500)), { kind: "failed", status: 500 });
 });

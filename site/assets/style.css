@@ -1042,6 +1042,8 @@ main li code {
   background: var(--surface);
 }
 .for-you-who { display: flex; align-items: center; gap: 0.75rem; }
+/* A long username or large text wraps instead of widening the page. */
+.for-you-who > div { min-width: 0; overflow-wrap: anywhere; }
 .for-you-avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid var(--rule); background: var(--paper); }
 .for-you-name { margin: 0; font-size: var(--step-1); font-weight: 600; line-height: 1.3; }
 .for-you-name a { color: var(--ink); text-decoration: none; }
@@ -1065,21 +1067,33 @@ main li code {
 .for-you-history-line { margin: 0; }
 .for-you-history-line .for-you-label { color: var(--ink-soft); }
 .for-you-projects { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
-.for-you-projects li { display: inline-flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
+/* The detail drops under the name on a narrow screen instead of squeezing the name mid-word. */
+.for-you-projects li { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4rem; min-width: 0; }
 .for-you-project { font-weight: 600; overflow-wrap: anywhere; }
+/* On a phone, one project per line with its numbers under the name. */
+@media (max-width: 40rem) {
+  .for-you-projects { flex-direction: column; gap: 0.4rem; }
+  .for-you-projects li { display: flex; flex-direction: column; align-items: flex-start; }
+}
 
 /* First issues / Next step / Everything: radios drawn as one quiet segmented control. */
 .for-you-mode { margin: 0.9rem 0 0; padding: 0; border: 0; min-width: 0; }
 .for-you-mode legend { padding: 0; margin-bottom: 0.3rem; font-size: 0.8125rem; font-weight: 500; color: var(--ink-soft); }
 .for-you-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
+/* Three equal columns sharing whatever room there is: at 320px, or zoomed, or with large text, the
+   labels wrap inside their segment instead of pushing the page sideways. Full width on phones. */
 .for-you-segments {
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: 100%;
+  min-width: 0;
   padding: 4px;
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   background: var(--paper);
 }
-.for-you-segments label { position: relative; display: block; }
+.for-you-segments label { position: relative; display: block; min-width: 0; }
 .for-you-segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .for-you-segments span {
   display: block;
@@ -1089,12 +1103,25 @@ main li code {
   font-weight: 500;
   line-height: 1.5;
   color: var(--ink-soft);
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere;
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 .for-you-segments label:hover span { color: var(--ink); }
-.for-you-segments input:checked + span { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--rule); }
+.for-you-segments input:checked + span { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 2px var(--teal); }
 .for-you-segments input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (max-width: 30rem) {
+  .for-you-segments { display: grid; width: 100%; }
+  /* Centred labels keep their breathing room; this just lets "Everything" fit on one line at 320px. */
+  .for-you-segments span { padding-inline: 0.2rem; }
+}
+/* Windows High Contrast drops the backgrounds and the ring, so mark the chosen view with system colors. */
+@media (forced-colors: active) {
+  .for-you-segments { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
+  .for-you-segments span, .for-you-segments label:hover span { color: CanvasText; background: Canvas; }
+  .for-you-segments input:checked + span { color: HighlightText; background: Highlight; box-shadow: none; }
+  .for-you-segments input:focus-visible + span { outline-color: CanvasText; }
+}
 .for-you-mode-hint { margin: 0; font-size: var(--step--1); color: var(--ink-soft); }
 
 .for-you-known-none { margin: 0.75rem 0 0; color: var(--ink-soft); font-size: var(--step--1); }

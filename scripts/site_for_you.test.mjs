@@ -464,13 +464,102 @@ test("projects where outside contributors come back get a lift and say so, once 
 test("why lines for projects you know say how many PRs and when", () => {
   const month = (iso) => monthLabel(iso, { now: NOW, locale: "en" });
   const card = (count, last) => ({ repo: repo("Go"), language: null, topics: [], starred: false, known: { count, last } });
-  assert.equal(say(whyParts(card(3, "2026-10-05T08:00:00Z"), null, { month })), "You've merged 3 PRs here, last in October");
+  assert.equal(say(whyParts(card(3, "2026-10-05T08:00:00Z"), null, { month })), "3 of your PRs were merged here, last in October");
   assert.equal(say(whyParts(card(1, "2025-03-02T08:00:00Z"), null, { month })), "Your PR was merged here in March 2025");
   assert.equal(say(whyParts(card(2, "2026-12-01T00:00:00Z"), mergeHealth, { month })),
-    "You've merged 2 PRs here, last in December · Outside PRs merged in about 2 days");
+    "2 of your PRs were merged here, last in December · Outside PRs merged in about 2 days");
   assert.equal(sinceLabel("2024-06-01T00:00:00Z", { now: NOW }), "2024");
   assert.equal(sinceLabel("2026-03-14T00:00:00Z", { now: NOW }), "March");
   assert.equal(t("forYou.history", { prs: t("forYou.prs", { count: "23", n: 23 }), projects: t("forYou.projects", { count: "9", n: 9 }), since: "2024" }),
     "23 merged PRs in 9 projects since 2024.");
   assert.equal(t("forYou.prs", { count: "1", n: 1 }), "1 merged PR");
+});
+
+test("with more merged PRs than one search returns, counts say they're from the latest ones", () => {
+  const month = (iso) => monthLabel(iso, { now: NOW, locale: "en" });
+  const items = [...merged("big/project", 60, "2026-12-01T00:00:00Z"), ...merged("other/project", 40, "2026-11-01T00:00:00Z")];
+  const summary = history.summarize(history.parseSearch({ total_count: 250, items }));
+  assert.equal(summary.complete, false);
+  assert.equal(summary.shown, 100);
+  const card = (count, last) => ({ repo: repo("Go"), language: null, topics: [], starred: false, known: { count, last } });
+  assert.equal(say(whyParts(card(60, "2026-12-01T00:00:00Z"), null, { month, latest: summary.shown })),
+    "60 of your latest 100 PRs were merged here, last in December");
+  assert.equal(say(whyParts(card(1, "2026-10-05T00:00:00Z"), null, { month, latest: 100 })), "1 of your latest 100 PRs was merged here, in October");
+  const prs = t("forYou.prs", { count: "250", n: 250 });
+  assert.equal(t("forYou.historyCapped", { prs, projects: t("forYou.projects", { count: "2", n: 2 }), shown: "100" }),
+    "250 merged PRs in other people's projects. The latest 100 are in 2 projects.");
+  assert.equal(t("forYou.projectPrsLatest", { count: "60", shown: "100" }), "60 of the latest 100");
+  assert.equal(t("forYou.knownNoneLatest", { count: "2", n: 2, shown: "100" }),
+    "Radar has nothing to suggest from the 2 projects of your latest 100 merged PRs right now.");
+  for (const key of ["forYou.hintFirst", "forYou.hintNextNew", "forYou.hintAllNew"]) {
+    assert.doesNotMatch(t(key), /merged/, `${key} is shown to people with no merged PRs`);
+  }
+});
+
+test("practice repos don't make a next step and never show up as a project you know", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  const radarData = data([["fork-commit-merge/fork-commit-merge", repo("Go")], ["x/go", repo("Go")]]);
+  const practice = merged("fork-commit-merge/fork-commit-merge", 3, "2026-12-01T00:00:00Z");
+  const practiceOnly = history.parseSearch({ total_count: 3, items: practice });
+  assert.equal(decideMode(practiceOnly), "first");
+  assert.equal(rankKnown(radarData, history.byRepo(practiceOnly), profile, { now: NOW, pick }).length, 0);
+  const withReal = history.parseSearch({ total_count: 4, items: [...practice, ...merged("x/go", 1, "2026-11-01T00:00:00Z")] });
+  assert.equal(withReal.total, 1);
+  assert.equal(decideMode(withReal), "next");
+  assert.deepEqual(plain(rankKnown(radarData, history.byRepo(withReal), profile, { now: NOW, pick }).map((match) => match.issue.repo)), ["x/go"]);
+});
+
+test("a project shown under projects you know doesn't come back in the language lists", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  // Both match the profile's language, so only the exclusion keeps the known one out.
+  const radarData = data([["Known/GoLib", repo("Go")], ["other/golib", repo("Go")]]);
+  const known = knownFrom(merged("known/golib", 2, "2026-12-01T00:00:00Z"));
+  const picks = rankKnown(radarData, known, profile, { now: NOW, pick });
+  assert.deepEqual(plain(picks.map((match) => match.issue.repo)), ["Known/GoLib"]);
+  const settings = modeSettings("next", 2);
+  const without = rankIssues(radarData, profile, { now: NOW, pick, ...settings });
+  assert.deepEqual(plain(without.map((match) => match.issue.repo).sort()), ["Known/GoLib", "other/golib"]);
+  const exclude = new Set(picks.map((match) => match.issue.repo.toLowerCase()));
+  const lists = rankIssues(radarData, profile, { now: NOW, pick, ...settings, exclude });
+  assert.deepEqual(plain(lists.map((match) => match.issue.repo)), ["other/golib"], "matched in any case");
+});
+
+test("a project you know is found whatever the case of its name in Radar's data", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  const radarData = data([["Rust-Lang/Rustlings", repo("Rust")]]);
+  const known = knownFrom(merged("rust-lang/rustlings", 2, "2026-12-01T00:00:00Z"));
+  const picks = rankKnown(radarData, known, profile, { now: NOW, pick });
+  assert.deepEqual(plain(picks.map((match) => match.issue.repo)), ["Rust-Lang/Rustlings"]);
+  assert.equal(picks[0].known.count, 2);
+});
+
+// Same signals, quality decided by the issue: 8 comments (-3), older than 120 days (-1) and a
+// closed PR (-2) on a fast-merging project with a CONTRIBUTING file (+4), and a project that
+// restricts AI help (-1) for the one that falls under the bar. A help wanted issue lacks the +3
+// beginner label bonus, so the bar has to add it back or decent help wanted issues never show.
+const worn = { level: "help-wanted", created: "2026-06-01", comments: 8, closed_pr: true };
+const restricted = { policy: { ai: "restricted" } };
+
+test("the language lists use one quality bar for both levels", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  const radarData = data([
+    ["x/decent", repo("Go"), worn],
+    ["x/worse", repo("Go", restricted), worn],
+    ["x/beginner-decent", repo("Go"), { ...worn, level: "beginner" }],
+    ["x/beginner-worse", repo("Go", restricted), { ...worn, level: "beginner" }],
+  ]);
+  const score = (name) => pick.score(radarData.issues.find((entry) => entry.repo === name), radarData.repositories[name], NOW);
+  assert.deepEqual([score("x/decent"), score("x/worse"), score("x/beginner-decent"), score("x/beginner-worse")], [-2, -3, 1, 0]);
+  const shown = rankIssues(radarData, profile, { now: NOW, pick, ...modeSettings("all") });
+  assert.deepEqual(plain(shown.map((match) => match.issue.repo).sort()), ["x/beginner-decent", "x/decent"],
+    "a help wanted issue that would pass with a beginner label passes, and the worse ones of both levels don't");
+});
+
+test("projects you know only offer issues that pass the same quality bar", () => {
+  const profile = buildProfile([own("a", "Go")], [], { now: NOW, login: "me" });
+  const radarData = data([["k/decent", repo("Go"), worn], ["k/worse", repo("Go", restricted), worn]]);
+  const known = knownFrom([...merged("k/decent", 2, "2026-12-01T00:00:00Z"), ...merged("k/worse", 5, "2026-12-01T00:00:00Z")]);
+  const picks = rankKnown(radarData, known, profile, { now: NOW, pick });
+  assert.deepEqual(plain(picks.map((match) => match.issue.repo)), ["k/decent"],
+    "more merged PRs don't carry an issue under the bar, and the bar doesn't drop decent help wanted issues");
 });

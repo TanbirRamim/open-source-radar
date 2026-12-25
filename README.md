@@ -42,7 +42,7 @@ The [website](https://tanbirramim.github.io/open-source-radar/) lists every issu
 - **Filters** narrow by language, topic, label level (beginner or help wanted), project rules (AI restrictions, CLA, DCO, contributing guide), last activity and signals such as "no comments yet" or "maintainer replied".
 - **Sort** by recent updates, newest issues, most-starred project, fewest comments, most open issues, fastest-merging projects, or best match for a first PR.
 - **Each issue** has a few actions under it: copy a claim comment, fork the project, track your progress, save the issue, show only that project, or hide it. Hidden projects and saved issues stay on your device.
-- **[Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
+- **[Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. If that account already has merged PRs in other people's projects, the page starts with open issues in those projects, then bigger ones in its languages (Next step). Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
 
 The URL keeps your filters, so you can bookmark or share a search. Press `?` on the site for the keyboard shortcuts.
 

@@ -2873,8 +2873,9 @@ def render_llms_txt(
         f"- [Search all issues]({SITE_URL}): filter by language, topic and difficulty",
         f"- [Beginner issues hub]({SITE_URL}beginner/): every language and topic page",
         f"- [Your first pull request]({SITE_URL}first-pr/): step-by-step walkthrough",
-        f"- [Issues for you]({SITE_URL}for-you/): beginner issues matched to a GitHub username's languages"
-        " and topics, worked out in the browser from the public GitHub API",
+        f"- [Issues for you]({SITE_URL}for-you/): issues matched to a GitHub username's languages"
+        " and topics, worked out in the browser from the public GitHub API: beginner issues for a first PR,"
+        " and for someone with merged PRs elsewhere, issues in those projects first (Next step)",
         f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
     ]
     if stats:

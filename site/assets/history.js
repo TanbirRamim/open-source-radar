@@ -11,20 +11,38 @@
   // timestamp, and an hour before it's fetched again. sessionStorage forgets it with the tab.
   const CACHE_PREFIX = "radar-history:";
   const REPOS_KEY = "radar-history-repos";
-  // GitHub's search answers at most 100 items per page, sorted by most recently updated here.
+  // GitHub's search answers at most 100 items per page: the latest PRs, newest opened first.
   // total_count still says how many there are, so a summary can stay honest about the rest.
   const PER_PAGE = 100;
   // Search rejects queries longer than 256 characters.
   const MAX_QUERY = 250;
 
-  // Merged PRs by the user, minus the repositories the user owns.
-  const query = (login) => `type:pr author:${login} is:merged -user:${login}`;
+  // Repositories that exist so people can practise opening a pull request, mostly by adding their
+  // name to a list. A merged PR there is a good first step but not experience in a project, so the
+  // search leaves them out: they don't count, don't switch For you to Next step and never show up
+  // as a project you already know. parseSearch drops them too, in case one slips through.
+  const PRACTICE_REPOS = [
+    "firstcontributions/first-contributions",
+    "fork-commit-merge/fork-commit-merge",
+    "alisolanki/Welcome-to-Open-Source",
+    "zero-to-mastery/start-here-guidelines",
+    "Syknapse/Contribute-To-This-Project",
+    "ossamamehmood/Hacktoberfest",
+    "rishabh-bansal/GitStart",
+    "Clueless-Community/first-contribution",
+  ];
+  const practice = new Set(PRACTICE_REPOS.map((name) => name.toLowerCase()));
+  const isPractice = (repo) => practice.has(String(repo || "").toLowerCase());
+
+  // Merged PRs by the user, minus the repositories the user owns and the practice ones. Excluded
+  // qualifiers don't count towards search's 256 character limit.
+  const query = (login) => [`type:pr author:${login} is:merged -user:${login}`, ...PRACTICE_REPOS.map((name) => `-repo:${name}`)].join(" ");
 
   function searchUrl(login, { page = 1, perPage = PER_PAGE } = {}) {
     const url = new URL("/search/issues", API);
     url.searchParams.set("q", query(login));
     url.searchParams.set("per_page", String(perPage));
-    url.searchParams.set("sort", "updated");
+    url.searchParams.set("sort", "created");
     if (page > 1) url.searchParams.set("page", String(page));
     return url.toString();
   }
@@ -79,8 +97,9 @@
   }
 
   function parseSearch(json) {
-    const prs = (Array.isArray(json?.items) ? json.items : []).map(slimPr).filter((pr) => pr.repo && pr.merged);
-    const total = Number.isFinite(json?.total_count) ? json.total_count : prs.length;
+    const found = (Array.isArray(json?.items) ? json.items : []).map(slimPr).filter((pr) => pr.repo && pr.merged);
+    const prs = found.filter((pr) => !isPractice(pr.repo));
+    const total = Number.isFinite(json?.total_count) ? json.total_count - (found.length - prs.length) : prs.length;
     return { total: Math.max(total, prs.length), prs, incomplete: Boolean(json?.incomplete_results) };
   }
 
@@ -121,15 +140,18 @@
   }
 
   // What went wrong, from the status and rate-limit headers. Search has its own bucket of 10
-  // requests a minute; a secondary limit answers 403 with retry-after instead of remaining 0.
+  // requests a minute; a secondary limit answers 403 with retry-after instead of remaining 0, and
+  // its wait can outlast the bucket's reset, so the later of the two is when to try again.
   // 422 is what search says for a login that doesn't exist or can't be searched.
   function apiError(status, headers = {}, now = Date.now()) {
     const remaining = headers["x-ratelimit-remaining"];
     const retryAfter = Number(headers["retry-after"]);
     if (status === 429 || ((status === 403) && (remaining === "0" || retryAfter > 0))) {
       const reset = Number(headers["x-ratelimit-reset"]);
-      if (Number.isFinite(reset) && reset > 0) return { kind: "rate", reset: reset * 1000 };
-      return { kind: "rate", reset: retryAfter > 0 ? now + retryAfter * 1000 : null };
+      const times = [];
+      if (Number.isFinite(reset) && reset > 0) times.push(reset * 1000);
+      if (retryAfter > 0) times.push(now + retryAfter * 1000);
+      return { kind: "rate", reset: times.length ? Math.max(...times) : null };
     }
     if (status === 422 || status === 404) return { kind: "missing" };
     return { kind: "failed", status };
@@ -238,7 +260,7 @@
 
   const api = {
     query, searchUrl, searchPageUrl, repoPullsUrl, openIssuesUrl, repoName, slimPr, parseSearch, groupByRepo, byRepo, summarize,
-    apiError, load, reposUrl, parseRepos, loadRepos, HistoryError, CACHE_PREFIX, PER_PAGE,
+    apiError, load, reposUrl, parseRepos, loadRepos, isPractice, HistoryError, CACHE_PREFIX, PER_PAGE, PRACTICE_REPOS,
   };
   if (typeof window !== "undefined") window.RadarHistory = api;
   if (typeof globalThis !== "undefined") globalThis.RadarHistory = api;

@@ -286,9 +286,11 @@
 
   // Open issues of any level in projects where the user already has merged PRs, up to perProject
   // each: going deeper in a project you know usually beats starting over somewhere new. known maps
-  // a lowercased "owner/name" to { count, last } (RadarHistory.byRepo). Projects rank by how much
-  // and how recently you merged there plus their best issue; the list then takes the best issue of
-  // every project before anyone's second, so the first cards are different projects.
+  // a lowercased "owner/name" to { count, last } (RadarHistory.byRepo), counted in the PRs the
+  // search returned, which are the latest 100 for very active people; for ranking that's the point,
+  // since recent work says more than old totals. Projects rank by how much and how recently you
+  // merged there plus their best issue; the list then takes the best issue of every project before
+  // anyone's second, so the first cards are different projects.
   function rankKnown(data, known, profile, {
     skip = new Set(), hidden = new Set(), now = Date.now(), pick, perProject = 3,
   } = {}) {
@@ -387,12 +389,16 @@
   // The one-line "why" under each pick, as message keys so the page can translate them. month turns
   // an ISO date into "October" (monthLabel in the page's locale); keepsContributors is
   // RadarPick.keepsContributors, so "Outside contributors come back here" shows once the data has it.
-  function whyParts(match, mergeHealth, { month = (iso) => String(iso).slice(0, 7), keepsContributors } = {}) {
+  // latest is how many PRs the counts come from when GitHub has more (summarize's shown when the
+  // history isn't complete), so a count is never read as a total.
+  function whyParts(match, mergeHealth, { month = (iso) => String(iso).slice(0, 7), keepsContributors, latest = null } = {}) {
     const parts = [];
     const language = match.language;
     if (match.known) {
       const { count, last } = match.known;
-      parts.push({ key: "forYou.whyKnown", values: { count, n: count, month: month(last) } });
+      parts.push(latest
+        ? { key: "forYou.whyKnownLatest", values: { count, n: count, shown: latest, month: month(last) } }
+        : { key: "forYou.whyKnown", values: { count, n: count, month: month(last) } });
     } else if (language && !language.related) {
       const { name, repos } = language.entry;
       if (repos > 0) parts.push({ key: "forYou.whyLanguage", values: { language: name, count: repos, n: repos } });
@@ -499,6 +505,13 @@
       return new Set();
     }
   };
+  // Same format as the home page's saveHidden: sorted names, no key when empty.
+  const writeSet = (key, set) => {
+    try {
+      if (set.size) storage?.setItem(key, JSON.stringify([...set].sort()));
+      else storage?.removeItem(key);
+    } catch (e) { /* full or blocked */ }
+  };
   let savedIssues = readSet(SAVED_KEY);
   let trackedIssues = tracker ? tracker.load(storage) : {};
 
@@ -583,21 +596,15 @@
     return { entry, ...extra };
   }
 
-  // Stars for the top projects in the summary: from Radar's data when the project is listed,
-  // otherwise one repository search for the rest. Waits at most a couple of seconds; stars are extra.
-  async function projectStars(groups) {
+  // Stars for the top projects in the summary, from Radar's data when the project is listed. The
+  // rest come from one repository search after the results are on the page (fillStars); stars are
+  // extra, so nothing waits for them and a failed search just leaves them out.
+  function listedStars(groups) {
     const index = new Map(Object.keys(data?.repositories || {}).map((name) => [name.toLowerCase(), name]));
     const stars = {};
-    const missing = [];
     for (const group of groups) {
-      const listed = data.repositories[index.get(group.repo.toLowerCase())];
+      const listed = data?.repositories?.[index.get(group.repo.toLowerCase())];
       if (typeof listed?.stars === "number") stars[group.repo.toLowerCase()] = listed.stars;
-      else missing.push(group.repo);
-    }
-    if (missing.length && radarHistory) {
-      const timeout = new Promise((resolve) => setTimeout(() => resolve({}), 2500));
-      const found = await Promise.race([radarHistory.loadRepos(missing, { storage: session }), timeout]);
-      for (const [key, info] of Object.entries(found)) stars[key] = info.stars;
     }
     return stars;
   }
@@ -677,7 +684,7 @@
     title.title = `${displayTitle(issue.title)} #${issue.number}`;
 
     const why = node.querySelector(".why");
-    why.textContent = whyParts(match, pick?.mergeHealth, { month, keepsContributors: pick?.keepsContributors })
+    why.textContent = whyParts(match, pick?.mergeHealth, { month, keepsContributors: pick?.keepsContributors, latest: latestCount() })
       .map((part) => t(part.key, part.values)).join(" · ");
 
     const repoLink = node.querySelector(".repo");
@@ -894,6 +901,9 @@
     return t("forYou.historyFailed", { login });
   }
 
+  // How many PRs the per-project counts come from, when that's not all of them.
+  const latestCount = () => (current?.summary && !current.summary.complete ? current.summary.shown : null);
+
   // The automatic view needs no parameter, a view picked by hand travels as ?mode=.
   const currentLink = () => shareUrl(location.href, current.entry.login, current.skip,
     current.mode && current.mode !== current.auto ? current.mode : null);
@@ -916,7 +926,7 @@
     }
     const { entry, history, historyError } = found;
     const summary = history?.total > 0 ? radarHistory.summarize(history) : null;
-    const stars = summary ? await projectStars(summary.top) : {};
+    const stars = summary ? listedStars(summary.top) : {};
     setBusy(false);
     const profile = buildProfile(entry.repos, entry.starred, { login: entry.login });
     current = {
@@ -931,6 +941,23 @@
     if (rememberResult) saveRemembered(storage, entry.login, current.skip, remember.checked);
     renderAll();
     if (focusResults) document.getElementById("for-you-summary")?.focus();
+    if (summary) fillStars(current);
+  }
+
+  // The stars Radar doesn't have, filled into the summary in place (so focus stays put) unless a
+  // newer lookup has replaced this one by then.
+  function fillStars(state) {
+    const missing = state.summary.top.map((group) => group.repo).filter((repo) => !(repo.toLowerCase() in state.stars));
+    if (!missing.length || !radarHistory) return;
+    radarHistory.loadRepos(missing, { storage: session }).then((found) => {
+      if (current !== state) return;
+      for (const [key, info] of Object.entries(found)) state.stars[key] = info.stars;
+      for (const item of profileBox.querySelectorAll(".for-you-projects li")) {
+        const group = state.summary.top.find((entry) => entry.repo.toLowerCase() === item.dataset.repo);
+        const detail = item.querySelector(".for-you-detail");
+        if (group && detail) detail.textContent = projectDetail(group, state.summary, state.stars);
+      }
+    }).catch(() => { /* stars are extra */ });
   }
 
   function renderAll() {
@@ -945,7 +972,14 @@
       skip, hidden, pick, levels: settings.levels, levelBoost: settings.levelBoost, exclude,
     }));
     const listed = groups.reduce((sum, group) => sum + Math.min(group.picks.length, MAX_PER_GROUP), 0);
-    const total = knownPicks.length + listed;
+    // Why the language lists are empty: the empty box when nothing matched at all, or a quiet line
+    // under the projects you already know.
+    let reason = "";
+    if (!entry.repos.length) reason = knownPicks.length ? "forYou.noReposKnown" : "forYou.noRepos";
+    else if (!profile.languages.length && !profile.topics.length) reason = "forYou.noLanguages";
+    else if (!listed) reason = "forYou.noMatches";
+    // Only cards on the page count: with a reason, the language lists don't show.
+    const total = knownPicks.length + (reason ? 0 : listed);
     document.title = t(mode === "first" ? "forYou.resultTitle" : "forYou.resultTitleNext", { login: entry.login });
     renderProfile(entry, profile, skip, total > 0);
     results.replaceChildren();
@@ -954,13 +988,12 @@
     if (!total) showMessage("");
     else if (mode === "first") showMessage(t("forYou.found", values));
     else showMessage(t(knownPicks.length ? "forYou.foundKnown" : "forYou.foundNext", values));
-    if (showKnown) results.append(renderKnown(knownPicks, summary));
-    // Why the language lists are empty: the empty box when nothing matched at all, or a quiet line
-    // under the projects you already know.
-    let reason = "";
-    if (!entry.repos.length) reason = knownPicks.length ? "forYou.noReposKnown" : "forYou.noRepos";
-    else if (!profile.languages.length && !profile.topics.length) reason = "forYou.noLanguages";
-    else if (!listed) reason = "forYou.noMatches";
+    if (showKnown) {
+      // None shown: the language choices or hidden projects may be what keeps them off the page.
+      const unfiltered = knownPicks.length ? [] : rankKnown(data, known, profile, { pick });
+      const skippedOnly = unfiltered.length ? rankKnown(data, known, profile, { hidden, pick }) : [];
+      results.append(renderKnown(knownPicks, summary, { skipped: skippedOnly, hidden: skippedOnly.length ? [] : unfiltered }));
+    }
     if (reason) {
       const text = t(reason, { login: entry.login });
       if (knownPicks.length) results.append(el("p", "for-you-note for-you-after", text));
@@ -968,6 +1001,16 @@
       return;
     }
     for (const group of groups) results.append(renderGroup(group));
+  }
+
+  // "5 PRs · 24.6K stars" under a top project, or "of the latest 100" when that's all we read. A
+  // hackathon repo with 0 stars says nothing, so stars only show from 1.
+  function projectDetail(group, summary, stars) {
+    const count = summary.complete
+      ? t("forYou.projectPrs", { count: numberFormat.format(group.count), n: group.count })
+      : t("forYou.projectPrsLatest", { count: numberFormat.format(group.count), shown: numberFormat.format(summary.shown) });
+    const star = stars[group.repo.toLowerCase()];
+    return star > 0 ? `${count} · ${t("repo.stars", { count: compact.format(star) })}` : count;
   }
 
   // "Your open source so far": the totals, a link to all of them on GitHub, and the three projects
@@ -992,21 +1035,21 @@
       const anchor = link(radarHistory.repoPullsUrl(group.repo, entry.login), group.repo, "for-you-project");
       anchor.target = "_blank";
       anchor.rel = "noopener";
-      const count = t("forYou.projectPrs", { count: numberFormat.format(group.count), n: group.count });
-      const star = stars[group.repo.toLowerCase()];
-      // A hackathon repo with 0 stars says nothing, so the count only shows from 1.
-      const detail = star > 0 ? `${count} · ${t("repo.stars", { count: compact.format(star) })}` : count;
-      item.append(anchor, el("span", "for-you-detail", detail));
+      item.dataset.repo = group.repo.toLowerCase();
+      item.append(anchor, el("span", "for-you-detail", projectDetail(group, summary, stars)));
       list.append(item);
     }
     box.append(list);
     return box;
   }
 
+  // Projects you've merged in only come up for people who have some.
   function modeHint(mode) {
+    const merged = current.summary?.total || 0;
     if (mode === "first") return t("forYou.hintFirst");
-    if (mode === "all") return t("forYou.hintAll");
-    return t((current.summary?.total || 0) >= BIG_AFTER ? "forYou.hintNextBig" : "forYou.hintNext");
+    if (mode === "all") return t(merged ? "forYou.hintAll" : "forYou.hintAllNew");
+    if (!merged) return t("forYou.hintNextNew");
+    return t(merged >= BIG_AFTER ? "forYou.hintNextBig" : "forYou.hintNext");
   }
 
   // First issues / Next step / Everything, as a radio group styled as one segmented control.
@@ -1033,7 +1076,10 @@
       label.append(radio, el("span", null, text));
       segments.append(label);
     }
-    row.append(segments, el("p", "for-you-mode-hint", modeHint(mode)));
+    const hint = el("p", "for-you-mode-hint", modeHint(mode));
+    hint.id = "for-you-mode-hint";
+    fieldset.setAttribute("aria-describedby", hint.id);
+    row.append(segments, hint);
     fieldset.append(row);
     return fieldset;
   }
@@ -1160,19 +1206,45 @@
     return renderList(id, group.language ?? t("forYou.otherGroup"), group.picks.slice(0, MAX_PER_GROUP));
   }
 
-  // "In projects you already know". When none of them has an open issue on Radar, say so and point
-  // to their open issues on GitHub instead.
-  function renderKnown(picks, summary) {
+  // "In projects you already know". When the language choices or hidden projects keep its issues
+  // off the page, say which and offer to show them (skipped: picks only the language choices hide;
+  // hidden: picks hidden on this device). When Radar has nothing from those projects, say so and
+  // point to their open issues on GitHub instead.
+  function renderKnown(picks, summary, { skipped = [], hidden = [] } = {}) {
     if (picks.length) {
       const section = renderList("group-known", t("forYou.known"), picks);
       section.classList.add("for-you-known");
+      section.querySelector("h2").tabIndex = -1;
       return section;
     }
     const section = el("section", "for-you-group for-you-known");
     const heading = el("h2", null, t("forYou.known"));
     heading.id = "group-known";
+    heading.tabIndex = -1;
     section.setAttribute("aria-labelledby", "group-known");
-    const note = el("p", "for-you-known-none", `${t("forYou.knownNone", { count: numberFormat.format(summary.projects), n: summary.projects })} `);
+    const filtered = skipped.length ? skipped : hidden;
+    if (filtered.length) {
+      const note = el("p", "for-you-known-none", `${t(skipped.length ? "forYou.knownSkipped" : "forYou.knownHidden")} `);
+      const show = el("button", "link-button", t("forYou.knownShow"));
+      show.type = "button";
+      show.addEventListener("click", () => {
+        const names = readSet(HIDDEN_KEY);
+        for (const match of filtered) {
+          if (match.repo.language) current.skip.delete(match.repo.language);
+          names.delete(match.issue.repo);
+        }
+        writeSet(HIDDEN_KEY, names);
+        writeUrl();
+        if (current.remember) saveRemembered(storage, current.entry.login, current.skip, remember.checked);
+        renderAll();
+        document.getElementById("group-known")?.focus();
+      });
+      note.append(show);
+      section.append(heading, note);
+      return section;
+    }
+    const values = { count: numberFormat.format(summary.projects), n: summary.projects, shown: numberFormat.format(summary.shown) };
+    const note = el("p", "for-you-known-none", `${t(summary.complete ? "forYou.knownNone" : "forYou.knownNoneLatest", values)} `);
     const search = link(radarHistory.openIssuesUrl(summary.groups.map((group) => group.repo)), t("forYou.knownSearch"));
     search.target = "_blank";
     search.rel = "noopener";
