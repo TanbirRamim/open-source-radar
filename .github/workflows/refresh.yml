@@ -80,6 +80,14 @@ jobs:
             exit 1
           fi
 
+      # The collect step rendered site/ with the radar.py this run started on, and the pull above only
+      # updates tracked files, so the gitignored output (sitemap, robots.txt, feeds, beginner and stats
+      # pages) would still be the old render. Render again so the deploy matches HEAD, not a radar.py
+      # that a merge during the run has since replaced (a site URL change, say).
+      - name: Render the site from HEAD
+        if: ${{ !inputs.languages }}
+        run: python scripts/radar.py render
+
       # Same cache-busting as pages.yml: stamp every asset link with the commit so a refresh deploy
       # doesn't overwrite the versioned pages with plain assets/*.js links (#977).
       # Use HEAD, not GITHUB_SHA: the commit step above may have pulled newer commits, so site/

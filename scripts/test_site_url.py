@@ -487,6 +487,23 @@ class SiteUrlTests(unittest.TestCase):
         self.assertEqual(len(old_address_lines("site/feeds/programs.ics", folded)), 1)
         self.assertEqual(old_address_lines("site/feeds/programs.txt", folded), [])
 
+    def test_refresh_deploys_a_render_of_head(self):
+        # refresh.yml pulls before it deploys. If a radar.py change (the site URL, say) lands during a run, the
+        # deploy must not ship the site rendered by the radar.py the run started on.
+        workflow = (ROOT / ".github" / "workflows" / "refresh.yml").read_text(encoding="utf-8")
+        steps = re.split(r"\n      - ", workflow)
+        names = [re.match(r"(?:name: )?(.*)", step).group(1) for step in steps[1:]]
+        commit = names.index("Commit updated data")
+        render = names.index("Render the site from HEAD")
+        version = names.index("Version asset links")
+        upload = next(i for i, name in enumerate(names) if name.startswith("uses: actions/upload-pages-artifact"))
+        self.assertLess(commit, render)
+        self.assertLess(render, version)
+        self.assertLess(version, upload)
+        step = steps[render + 1]
+        self.assertIn("run: python scripts/radar.py render", step)
+        self.assertIn("if: ${{ !inputs.languages }}", step)
+
     def test_badge_snippets_use_site_url(self):
         script = (ROOT / "site" / "assets" / "badge.js").read_text(encoding="utf-8")
         self.assertIn(f'const SITE = "{radar.SITE_URL}";', script)
