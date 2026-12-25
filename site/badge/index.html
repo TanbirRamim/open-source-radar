@@ -33,14 +33,18 @@
       <p><a href="../">Open Source Radar</a></p>
       <h1 data-i18n="listed.title">A badge for your README</h1>
       <p class="lede" data-i18n="listed.lede">Is your project on Open Source Radar? Add a badge to your README or CONTRIBUTING file that sends new contributors straight to your open beginner issues.</p>
+      <p class="badge-intro" data-i18n-html="listed.scoreIntro">Every listed project also gets a badge of its own. Once Radar has scored the project, the badge shows its welcomeness score out of 100. It updates twice a day and stays if the project leaves the list, saying “not listed now”, so you only add it once. <a href="../welcoming/">How the score works and what raises it</a>.</p>
     </section>
 
     <label for="badge-repo" data-i18n="listed.repoLabel">Your repository (owner/name)</label>
     <input id="badge-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name">
     <p id="badge-hint" class="badge-hint" data-i18n="listed.invalid" hidden>That doesn't look like owner/name, so the badge links to the Radar home page for now.</p>
 
-    <p class="badge-preview"><a id="badge-preview" href="../"><img src="../assets/listed.svg" width="168" height="20"
-          alt="Listed on Open Source Radar"></a></p>
+    <div class="badge-preview">
+      <a id="badge-preview" href="../"><img id="badge-image" src="../assets/listed.svg" width="178" height="20"
+          alt="Listed on Open Source Radar"></a>
+      <p id="badge-status" class="badge-status" aria-live="polite" data-i18n="listed.statusEmpty">This is the plain badge. Type your repository above to see your project's own badge.</p>
+    </div>
 
     <label for="badge-markdown" data-i18n="listed.markdown">Markdown</label>
     <textarea id="badge-markdown" rows="3" readonly></textarea>

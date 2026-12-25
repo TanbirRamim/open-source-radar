@@ -20,7 +20,7 @@ Bilo je korisno? Zvezdica pomaže drugim početnicima da pronađu radar.
 
 </div>
 
-[![Veb-sajt Open Source Radar: polje za pretragu, filteri po jeziku, temi i nivou i lista otvorenih issue-a za početnike sa pravilima projekta kao što su CLA ili navođenje upotrebe AI-ja](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![Veb-sajt Open Source Radar: polje za pretragu, filteri po jeziku, temi i nivou i lista otvorenih issue-a za početnike sa pravilima projekta kao što su CLA ili navođenje upotrebe AI-ja](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
 Prvi put si ovde? Počni od [centra za početnike](https://tanbirramim.github.io/open-source-radar/beginner/). Zanima te koliko issue-a za početnike zaista ostaje slobodno? Pogledaj [stranicu sa statistikom](https://tanbirramim.github.io/open-source-radar/stats/).
 

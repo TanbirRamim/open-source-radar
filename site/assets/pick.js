@@ -156,6 +156,44 @@
     };
   }
 
+  // The welcomeness chip on issue cards (#987). The pipeline (#986) stores
+  // repo.welcome = { score, parts }; the site only formats it. These are the points each part
+  // can earn, used when data/issues.json has no welcome_weights (data from before the score).
+  const WELCOME_WEIGHTS = { merge_rate: 40, merge_speed: 20, replies: 15, recent_commit: 15, contributing: 10 };
+  // Pipeline field and i18n key suffix (welcome.part.*), in the order the README lists them.
+  const WELCOME_PARTS = [
+    ["merge_rate", "mergeRate"],
+    ["merge_speed", "mergeSpeed"],
+    ["replies", "replies"],
+    ["recent_commit", "recentCommit"],
+    ["contributing", "contributing"],
+  ];
+  // Same bar as the "welcoming projects only" filter (#1009): from 60 the chip gets the good dot.
+  const WELCOMING_SCORE = 60;
+
+  function welcomeScore(repo) {
+    const value = repo?.welcome?.score;
+    return typeof value === "number" && Number.isFinite(value) ? value : null;
+  }
+
+  function welcomeTone(score) {
+    return typeof score === "number" && score >= WELCOMING_SCORE ? "good" : "neutral";
+  }
+
+  // [{ key, field, points, max }] in README order. A part the data lacks counts as 0 points.
+  function welcomeParts(welcome, weights) {
+    return WELCOME_PARTS.map(([field, key]) => {
+      const points = welcome?.parts?.[field];
+      const max = weights?.[field];
+      return {
+        key,
+        field,
+        points: typeof points === "number" ? points : 0,
+        max: typeof max === "number" ? max : WELCOME_WEIGHTS[field],
+      };
+    });
+  }
+
   function demoteStalled(issues, repositories) {
     const keep = [];
     const stalled = [];
@@ -166,7 +204,10 @@
     return keep.concat(stalled);
   }
 
-  const api = { mergesFast, smallProject, keepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled };
+  const api = {
+    mergesFast, smallProject, keepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming,
+    hasWelcomeScores, welcomeScore, welcomeTone, welcomeParts, WELCOME_WEIGHTS, mergeHealth, demoteStalled,
+  };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;
 })();

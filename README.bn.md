@@ -20,7 +20,7 @@
 
 </div>
 
-[![Open Source Radar ওয়েবসাইট: একটি সার্চ বক্স, ভাষা, বিষয় ও স্তরের ফিল্টার, এবং CLA বা AI প্রকাশের মতো প্রকল্পের নিয়মসহ খোলা beginner issue-এর তালিকা](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![Open Source Radar ওয়েবসাইট: একটি সার্চ বক্স, ভাষা, বিষয় ও স্তরের ফিল্টার, এবং CLA বা AI প্রকাশের মতো প্রকল্পের নিয়মসহ খোলা beginner issue-এর তালিকা](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
 এখানে নতুন? [Beginner hub](https://tanbirramim.github.io/open-source-radar/beginner/) দিয়ে শুরু করুন। কতগুলো beginner issue আসলে খালি থাকে জানতে চান? [Stats page](https://tanbirramim.github.io/open-source-radar/stats/) দেখুন।
 

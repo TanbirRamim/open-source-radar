@@ -22,6 +22,7 @@ import html
 import json
 import os
 import re
+import shutil
 import statistics
 import sys
 import time
@@ -624,6 +625,12 @@ def gql_string(value: str) -> str:
     return json.dumps(value)
 
 
+def last_commit_date(repo: dict[str, Any]) -> str | None:
+    """Date of the last commit on the default branch, from defaultBranchRef. None for an empty repository."""
+    committed = (((repo.get("defaultBranchRef") or {}).get("target") or {}).get("committedDate")) or ""
+    return committed[:10] or None
+
+
 def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
     label_list = "[" + ",".join(gql_string(label) for label in labels) + "]"
     parts = []
@@ -632,6 +639,7 @@ def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
         parts.append(
             f"""  r{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{
     nameWithOwner url description stargazerCount forkCount isArchived pushedAt
+    defaultBranchRef {{ target {{ ... on Commit {{ committedDate }} }} }}
     primaryLanguage {{ name }}
     licenseInfo {{ spdxId }}
     repositoryTopics(first: 20) {{ nodes {{ topic {{ name }} }} }}
@@ -742,8 +750,26 @@ def fetch_repo_batch(
     return data, incomplete
 
 
+# Where GitHub looks for a contributing guide, in Radar's lookup order: the repository's root, .github
+# and docs folders, then the same folders of the owner's public .github repository (its default guide).
+GUIDE_FOLDERS = ["", ".github", "docs"]
+GUIDE_NAME = re.compile(r"contributing(?:\.[a-z0-9]+)?", re.IGNORECASE)
+
+
+def _guide_trees(indent: str) -> str:
+    listing = "{ ... on Tree { entries { name type } } }"
+    return "\n".join(
+        f"{indent}g{index}: object(expression: {gql_string('HEAD:' + folder)}) {listing}"
+        for index, folder in enumerate(GUIDE_FOLDERS)
+    )
+
+
 def build_policy_query(repos: list[str]) -> str:
-    """Fetch contribution-policy files only for repositories that will be displayed."""
+    """Fetch contribution-policy files only for repositories that will be displayed.
+
+    Besides the text of POLICY_FILES, it lists the folders a contributing guide can be in (see
+    find_guide()), so a guide named contributing.md or CONTRIBUTING.adoc counts too.
+    """
     parts = []
     for index, full_name in enumerate(repos):
         owner, name = full_name.split("/", 1)
@@ -754,9 +780,49 @@ def build_policy_query(repos: list[str]) -> str:
         parts.append(
             f"""  r{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{
 {files}
+    url
+{_guide_trees("    ")}
+    owner {{ repository(name: ".github") {{
+      url isPrivate
+{_guide_trees("      ")}
+    }} }}
   }}"""
         )
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def _guide_in(repo: dict[str, Any] | None) -> str | None:
+    """URL of the contributing guide in one repository's GUIDE_FOLDERS listings (g0, g1, ...), or None."""
+    if not repo or not repo.get("url"):
+        return None
+    for index, folder in enumerate(GUIDE_FOLDERS):
+        entries = (repo.get(f"g{index}") or {}).get("entries") or []
+        names = sorted(
+            (entry["name"] for entry in entries if entry.get("type") == "blob" and GUIDE_NAME.fullmatch(entry["name"])),
+            key=lambda name: (name != "CONTRIBUTING.md", not name.lower().endswith(".md"), name),
+        )
+        if names:
+            return f"{repo['url']}/blob/HEAD/{folder + '/' if folder else ''}{names[0]}"
+    return None
+
+
+def find_guide(repo: dict[str, Any], files: list[str] | None = None) -> str | None:
+    """URL of the contributing guide GitHub would show for a repository, from a build_policy_query result.
+
+    A guide Radar read the text of (``files``, from detect_policy) comes first, then any file named
+    CONTRIBUTING, in any case and with any extension, in the root, .github or docs folder. Without one,
+    GitHub shows the owner's default guide from its public .github repository, so that counts too.
+    """
+    path = contributing_guide(files)
+    if path and repo.get("url"):
+        return f"{repo['url']}/blob/HEAD/{path}"
+    own = _guide_in(repo)
+    if own:
+        return own
+    defaults = (repo.get("owner") or {}).get("repository")
+    if defaults and defaults.get("isPrivate") is False:
+        return _guide_in(defaults)
+    return None
 
 
 def build_external_merge_query(repos: list[str], since: dt.date) -> str:
@@ -767,7 +833,9 @@ def build_external_merge_query(repos: list[str], since: dt.date) -> str:
         parts.append(
             f"""  external{index}: search(type: ISSUE, first: 100, query: {gql_string(search)}) {{
     nodes {{
-      ... on PullRequest {{ createdAt mergedAt state authorAssociation author {{ __typename }} }}
+      ... on PullRequest {{
+        createdAt mergedAt state authorAssociation author {{ __typename login }} mergedBy {{ login }}
+      }}
     }}
   }}"""
         )
@@ -1106,9 +1174,38 @@ def difficulty(labels: list[str]) -> str:
 TEAM_AUTHOR_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 
 
+# Plain user accounts that open PRs for a service, not a person (Hosted Weblate's translation PRs).
+AUTOMATED_USER_LOGINS = {"weblate"}
+
+
+def is_automated_login(login: str) -> bool:
+    """True for logins that look like a bot or a service account, even when GitHub calls them a User."""
+    login = login.lower()
+    return login.endswith("bot") or login.endswith("[bot]") or login in AUTOMATED_USER_LOGINS
+
+
+# Which rules counted a project's outside PRs. 2 leaves out bots and people who merge their own PRs.
+# Bump it when the counting changes: numbers counted under older rules get no welcomeness score until
+# the next refresh counts them again, so a deploy never mixes the two.
+OUTSIDE_PR_RULES = 2
+
+
 def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> dict[str, Any]:
-    """Summarise merge outcomes for recent PRs from human authors outside the repository team."""
+    """Summarise merge outcomes for recent PRs from human authors outside the repository team.
+
+    authorAssociation hides private org membership (a maintainer shows up as CONTRIBUTOR), so an author
+    who merged one of their own PRs counts as team: only people with write access can do that. Service
+    accounts like weblate are left out too. Both would make a project look far more open than it is.
+    """
     nodes = (search or {}).get("nodes") or []
+    writers = {
+        (pull.get("author") or {}).get("login")
+        for pull in nodes
+        if pull
+        and pull.get("mergedAt")
+        and (pull.get("mergedBy") or {}).get("login")
+        and (pull.get("mergedBy") or {}).get("login") == (pull.get("author") or {}).get("login")
+    }
     external_created = 0
     external_open = 0
     external_merged = []
@@ -1123,6 +1220,9 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
             continue
         if pull.get("authorAssociation") in TEAM_AUTHOR_ASSOCIATIONS:
             continue
+        login = pull["author"].get("login") or ""
+        if login and (login in writers or is_automated_login(login)):
+            continue
         external_created += 1
         if pull.get("state") == "OPEN":
             external_open += 1
@@ -1132,6 +1232,7 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
         external_merged.append(merged_at)
         external_merge_hours.append((merged_at - created_at).total_seconds() / 3600)
     return {
+        "rules": OUTSIDE_PR_RULES,
         "capped": len(nodes) >= 100,
         "created_in_window": external_created,
         "merged_in_window": len(external_merged),
@@ -1174,9 +1275,94 @@ def fetch_external_merge_stats(
     return stats, time.perf_counter() - started, api_seconds, batches
 
 
+# Welcomeness score (#985): points per part, documented in README "How the welcomeness score works"
+# and guide/faq.md. Keep the three in step; the site reads these weights from the data files.
+WELCOME_WEIGHTS = {"merge_rate": 40, "merge_speed": 20, "replies": 15, "recent_commit": 15, "contributing": 10}
+# Merge speed earns full points at this median or faster, none at WELCOME_SLOW_DAYS or slower.
+WELCOME_FAST_DAYS = 3
+WELCOME_SLOW_DAYS = 30
+WELCOME_COMMIT_DAYS = 30
+
+
+def _welcome_points(weight: int, fraction: float) -> int:
+    """Points for one part, rounded half up (Python's round() would make 7.5 into 8 but 2.5 into 2)."""
+    return int(weight * min(max(fraction, 0.0), 1.0) + 0.5)
+
+
+def welcome_gap(repo: dict[str, Any]) -> str | None:
+    """Why a project has no welcomeness score, or None when it can have one.
+
+    "no_data": the outside-PR search failed. "pending": the numbers were counted before the current
+    OUTSIDE_PR_RULES (data from an older refresh), so they may still include bots and maintainers;
+    the next refresh counts them again. "capped": the search hit 100 PRs, so open PRs crowd out older
+    merged ones and the merge rate would look too low. "few": under STATS_MIN_EXTERNAL_PRS outside PRs.
+    "none_merged": none of them got merged, and a project that merges no outside PRs isn't welcoming,
+    whatever else it does. A missing score never means a low score.
+    """
+    stats = repo.get("external_prs")
+    if not stats:
+        return "no_data"
+    if stats.get("rules") != OUTSIDE_PR_RULES:
+        return "pending"
+    if stats.get("capped"):
+        return "capped"
+    if (stats.get("created_in_window") or 0) < STATS_MIN_EXTERNAL_PRS:
+        return "few"
+    if not stats.get("merged_in_window"):
+        return "none_merged"
+    return None
+
+
+def welcomeness(repo: dict[str, Any], issues: list[dict[str, Any]], today: dt.date) -> dict[str, Any] | None:
+    """How likely a project is to review and merge a newcomer's PR, as 0-100 points from five parts.
+
+    ``issues`` are the project's listed issues; ``today`` is the date the data was collected.
+    Returns None when welcome_gap() finds a reason the numbers can't carry a score.
+
+    Merge speed is scaled by the merge rate: the median only describes the PRs that did get merged,
+    so a project that merged 1 of 30 outside PRs within a day would otherwise earn every speed point.
+    """
+    if welcome_gap(repo):
+        return None
+    stats = repo["external_prs"]
+    hours = stats.get("median_time_to_merge_hours")
+    speed = 0.0
+    if isinstance(hours, (int, float)):
+        speed = (WELCOME_SLOW_DAYS - hours / 24) / (WELCOME_SLOW_DAYS - WELCOME_FAST_DAYS)
+    replied = sum(1 for issue in issues if issue.get("maintainer_replied")) / len(issues) if issues else 0.0
+    # The default branch's last commit, not pushedAt: a push to any branch (a bot's update branch on
+    # a dormant project, say) would count as activity.
+    committed = repo.get("committed")
+    recent = bool(committed) and (today - dt.date.fromisoformat(committed[:10])).days <= WELCOME_COMMIT_DAYS
+    merge_rate = stats.get("merge_rate") or 0.0
+    fractions = {
+        "merge_rate": merge_rate,
+        "merge_speed": min(max(speed, 0.0), 1.0) * merge_rate,
+        "replies": replied,
+        "recent_commit": 1.0 if recent else 0.0,
+        # Any guide GitHub would show for the project, including its owner's default one.
+        "contributing": 1.0 if repo.get("guide") or repo.get("contributing") else 0.0,
+    }
+    parts = {name: _welcome_points(weight, fractions[name]) for name, weight in WELCOME_WEIGHTS.items()}
+    return {"score": sum(parts.values()), "parts": parts}
+
+
+def add_welcome_scores(repositories: dict[str, Any], issues: list[dict[str, Any]], generated_at: str) -> None:
+    """Set repo["welcome"] on every repository, from its own listed issues and the collection date."""
+    today = iso_to_datetime(generated_at).date()
+    per_repo: dict[str, list[dict[str, Any]]] = {}
+    for issue in issues:
+        per_repo.setdefault(issue["repo"], []).append(issue)
+    for name, repo in repositories.items():
+        repo["welcome"] = welcomeness(repo, per_repo.get(name, []), today)
+
+
 def policy_needs_refresh(policy: dict[str, Any] | None, refresh_before: dt.datetime) -> bool:
     """Treat missing or invalid cache timestamps as stale, not as fatal errors."""
     if not policy:
+        return True
+    # Scanned before Radar looked for guides beyond the fixed POLICY_FILES paths.
+    if "guide" not in policy:
         return True
     scanned_at = policy.get("scanned_at")
     if not isinstance(scanned_at, str):
@@ -1217,7 +1403,12 @@ def fetch_policies(github: GitHub, repositories: list[str], policies: dict[str, 
             if not repo:
                 continue
             texts = {path: (repo.get(f"p{i}") or {}).get("text") or "" for i, path in enumerate(POLICY_FILES)}
-            policies[name] = {**detect_policy(texts), "scanned_at": now_utc().isoformat(timespec="seconds")}
+            policy = detect_policy(texts)
+            policies[name] = {
+                **policy,
+                "guide": find_guide(repo, policy["files"]),
+                "scanned_at": now_utc().isoformat(timespec="seconds"),
+            }
     return time.perf_counter() - started, api_seconds, batches
 
 
@@ -1327,6 +1518,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
                 "language": (repo.get("primaryLanguage") or {}).get("name") or tracked.get(name, {}).get("language"),
                 "license": (repo.get("licenseInfo") or {}).get("spdxId"),
                 "pushed": repo["pushedAt"][:10],
+                "committed": last_commit_date(repo),
                 "topics": topics,
                 "buckets": topic_buckets(topics, config),
                 "open_count": len(available),
@@ -1347,7 +1539,10 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         policy = policies.get(full_name, {})
         repo["policy"] = {key: policy.get(key) for key in ("ai", "ai_file", "cla", "dco")}
         repo["contributing"] = contributing_guide(policy.get("files"))
+        repo["guide"] = policy.get("guide")
         repo["external_prs"] = external_stats[full_name]
+    generated_at = now_utc().isoformat(timespec="seconds")
+    add_welcome_scores(repositories, issues, generated_at)
 
     log(
         f"timing core: {len(names)} repositories, {(len(names) + 5) // 6} batches, "
@@ -1367,7 +1562,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         previous = read_json(ISSUES_PATH, {}) or {}
         check_not_shrunk(len(previous.get("issues", [])), len(issues), config["safety"]["min_ratio"])
     payload = {
-        "generated_at": now_utc().isoformat(timespec="seconds"),
+        "generated_at": generated_at,
         "repositories": repositories,
         "issues": issues,
     }
@@ -1813,6 +2008,10 @@ def render(config: dict[str, Any]) -> None:
     repositories = payload["repositories"]
     issues = payload["issues"]
     generated_at = payload["generated_at"]
+    # Scored again from the same data and date, so data committed before a formula change (or before
+    # the score existed) deploys with the current formula, and the site always matches the docs.
+    # Outside-PR numbers counted under older OUTSIDE_PR_RULES get no score until the next refresh.
+    add_welcome_scores(repositories, issues, generated_at)
     global RADAR_STARS
     RADAR_STARS = payload.get("radar_stars") if isinstance(payload.get("radar_stars"), int) else None
     limit = config["issues"]["max_per_page"]
@@ -1933,6 +2132,7 @@ def render(config: dict[str, Any]) -> None:
         },
         "topic_feed_slugs": sorted(feed_topic_slugs),
         "topic_titles": {slug: bucket["title"] for slug, bucket in config["topics"].items()},
+        "welcome_weights": WELCOME_WEIGHTS,
     }
     write_json(SITE_DATA_PATH, site_payload, compact=True)
     page_slugs = render_language_pages(
@@ -1962,6 +2162,8 @@ def render(config: dict[str, Any]) -> None:
     )
     stats = render_stats_page(repositories, issues, generated_at)
     stats_months = render_stats_archive() if stats else {}
+    ranked = render_welcoming_page(repositories, issues, generated_at, languages)
+    badge_count = render_badges(badge_names(repositories, generated_at, config))
     render_sitemap(
         query_only_languages(feed_languages, languages, page_slugs),
         generated_at,
@@ -1971,6 +2173,7 @@ def render(config: dict[str, Any]) -> None:
         stats=stats,
         stats_months=stats_months,
         programs=programs,
+        welcoming=ranked > 0,
     )
     language_counts, topic_counts = beginner_page_counts(language_pages, topic_pages, repositories, issues)
     render_llms_txt(
@@ -1983,17 +2186,21 @@ def render(config: dict[str, Any]) -> None:
         language_counts=language_counts,
         topic_counts=topic_counts,
         programs=programs,
+        welcoming=ranked > 0,
+        discovery=config.get("discovery"),
     )
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
+    scored = sum(1 for repo in repositories.values() if repo.get("welcome"))
+    log(f"welcomeness: {scored} of {len(repositories)} projects scored, {badge_count} badges")
 
 
 SITE_URL = "https://tanbirramim.github.io/open-source-radar/"
 # Size and alt text of assets/og.png, so link previews render the large card
 # straight away on every generated page (the home page has these too).
 OG_IMAGE_META = (
-    '  <meta property="og:image:width" content="1280">',
-    '  <meta property="og:image:height" content="640">',
-    '  <meta property="og:image:alt" content="Open Source Radar: find an open source issue you can start today.">',
+    '  <meta property="og:image:width" content="1200">',
+    '  <meta property="og:image:height" content="630">',
+    '  <meta property="og:image:alt" content="Open Source Radar: find your next open source contribution.">',
 )
 
 
@@ -2743,6 +2950,13 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
             section_heading("welcoming-projects", "Projects that merge outside contributors"),
             f"    <p>Projects with free beginner issues and at least {STATS_MIN_EXTERNAL_PRS} PRs from people "
             "outside the team in the last 90 days, sorted by how many of those got merged.</p>",
+        ]
+        if any(repo.get("welcome") for repo in repositories.values()):
+            page.append(
+                "    <p>For a score per project and a top list per language, see "
+                '<a href="../welcoming/">welcoming projects</a>.</p>'
+            )
+        page += [
             '    <div class="table-scroll"><table>',
             "      <tr><th>Project</th><th>Merged</th><th>Median time to merge</th><th>Free beginner issues</th></tr>",
         ]
@@ -2874,6 +3088,521 @@ def save_stats_snapshot(snapshot: dict[str, Any]) -> list[str]:
         archived = {**snapshot, "url": f"{SITE_URL}stats/{month}/"}
         path.write_text(json.dumps(archived, indent=2) + "\n", encoding="utf-8")
     return stats_archive_months()
+
+
+# --------------------------------------------------------------------------- #
+# Welcoming projects: the /welcoming/ leaderboard and per-project README badges
+# --------------------------------------------------------------------------- #
+
+WELCOMING_TOP = 20
+WELCOMING_PER_LANGUAGE = 15
+WELCOME_PART_LABELS = {
+    "merge_rate": "Merge rate",
+    "merge_speed": "Merge speed",
+    "replies": "Maintainer replies",
+    "recent_commit": "Commits in the last 30 days",
+    "contributing": "Contributing guide",
+}
+BADGES_DIR = "badges"
+BADGE_LABEL = "Open Source Radar"
+BADGE_FONT = "Verdana,Geneva,DejaVu Sans,sans-serif"
+# Verdana advance widths at 11px (shields.io's badge font), from the font's hmtx table. Badges are sized
+# from these and pinned with textLength, so they look the same where Verdana is missing.
+_VERDANA_11 = {
+    **dict.fromkeys("0123456789", 6.99),
+    " ": 3.87,
+    "/": 5.0,
+    "-": 5.0,
+    ".": 4.0,
+    "O": 8.66,
+    "R": 7.65,
+    "S": 7.52,
+    "a": 6.61,
+    "b": 6.85,
+    "c": 5.73,
+    "d": 6.85,
+    "e": 6.55,
+    "f": 3.87,
+    "g": 6.85,
+    "h": 6.96,
+    "i": 3.02,
+    "j": 3.79,
+    "k": 6.51,
+    "l": 3.02,
+    "m": 10.7,
+    "n": 6.96,
+    "o": 6.68,
+    "p": 6.85,
+    "q": 6.85,
+    "r": 4.69,
+    "s": 5.73,
+    "t": 4.33,
+    "u": 6.96,
+    "v": 6.51,
+    "w": 9.0,
+    "x": 6.51,
+    "y": 6.51,
+    "z": 5.78,
+}
+
+
+def badge_text_width(text: str) -> float:
+    return round(sum(_VERDANA_11.get(char, 7.0) for char in text), 1)
+
+
+# A project that leaves the list keeps its badge with this text, so a README that has it never shows
+# a broken image. It shows the score again when the project is back.
+BADGE_NOT_LISTED = "not listed now"
+BADGE_NAME = re.compile(r"[a-z0-9-]+/[a-z0-9._-]+")
+
+
+def badge_value(welcome: dict[str, Any] | None) -> str:
+    """Right-hand text of a listed project's badge: the score when there is one, else "listed"."""
+    return f"welcoming {welcome['score']}" if welcome else "listed"
+
+
+def badge_svg_name(value: str) -> str:
+    """The badge's accessible name: "Open Source Radar welcomeness score: 87 of 100" or "Open Source Radar: listed"."""
+    if value.startswith("welcoming "):
+        return f"{BADGE_LABEL} welcomeness score: {value.split()[1]} of 100"
+    return f"{BADGE_LABEL}: {value}"
+
+
+def badge_svg(value: str) -> str:
+    """A flat 20px README badge in Radar's colours: the radar mark and name, then ``value``.
+
+    Same height and font as shields.io badges so it lines up with them in a README; no gradients,
+    no scripts, a <title> and role="img" for screen readers, under 1 KB. The left half is a lighter
+    slate than the site's ink so the badge still stands out on GitHub's dark theme.
+    site/assets/listed.svg is this badge with "listed", for READMEs that added it before.
+    """
+    label_width = badge_text_width(BADGE_LABEL)
+    value_width = badge_text_width(value)
+    left = round(5 + 14 + 4 + label_width + 6)
+    right = round(6 + value_width + 6)
+    total = left + right
+    name = badge_svg_name(value)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total}" height="20" role="img" aria-label="{name}">'
+        f"<title>{name}</title>"
+        f'<clipPath id="r"><rect width="{total}" height="20" rx="3"/></clipPath>'
+        f'<g clip-path="url(#r)"><rect width="{left}" height="20" fill="#3A4D61"/>'
+        f'<rect x="{left}" width="{right}" height="20" fill="#0E7C72"/></g>'
+        '<g fill="none" stroke="#4FD1C1" stroke-width="1.5"><circle cx="12" cy="10" r="5.75"/>'
+        '<circle cx="12" cy="10" r="2.75"/></g><circle cx="12" cy="10" r="1.25" fill="#F0A94B"/>'
+        f'<g fill="#fff" font-family="{BADGE_FONT}" font-size="11">'
+        f'<text x="23" y="14" textLength="{label_width}">{BADGE_LABEL}</text>'
+        f'<text x="{left + 6}" y="14" textLength="{value_width}">{html.escape(value)}</text></g></svg>\n'
+    )
+
+
+def badge_file(full_name: str) -> str | None:
+    """Path of a project's badge under site/, or None for a name GitHub wouldn't allow.
+
+    Lowercased, so the URL survives a change of case on GitHub. A repository name can start with a dot
+    (owner/.github), but Pages leaves out files whose names do, so those get a "~" in front: GitHub
+    names can't contain one, so it can't clash. badgeUrl() in site/assets/badge.js does the same.
+    """
+    name = full_name.lower()
+    if not BADGE_NAME.fullmatch(name) or name.split("/")[1] in (".", ".."):
+        return None
+    owner, repo = name.split("/")
+    return f"{BADGES_DIR}/{owner}/{'~' if repo.startswith('.') else ''}{repo}.svg"
+
+
+def badge_names(repositories: dict[str, Any], generated_at: str, config: dict[str, Any]) -> dict[str, str]:
+    """The text of every badge to serve, keyed by lowercased owner/repo.
+
+    Listed projects show their score (or "listed"). Every project that ever had a badge keeps one,
+    from data/badges.json, with BADGE_NOT_LISTED, and so do projects listed in the last
+    KNOWN_FORGET_DAYS (from data/known_repos.json), which covers the ones that dropped off between
+    a deploy and the refresh that records them. Projects that asked to be left out get none.
+    """
+    values = {name.lower(): badge_value(repo.get("welcome")) for name, repo in repositories.items()}
+    earlier = read_json(ROOT / "data" / "badges.json", [])
+    cutoff = (iso_to_datetime(generated_at).date() - dt.timedelta(days=KNOWN_FORGET_DAYS)).isoformat()
+    known = load_known(ROOT / "data" / "known_repos.json")
+    recent = [name for name, entry in known.items() if (entry.get("listed") or "") >= cutoff]
+    for name in [*(earlier if isinstance(earlier, list) else []), *recent]:
+        if isinstance(name, str) and not is_excluded(name, config):
+            values.setdefault(name.lower(), BADGE_NOT_LISTED)
+    return values
+
+
+def render_badges(values: dict[str, str]) -> int:
+    """Write site/badges/<owner>/<repo>.svg for every project in ``values`` and record the names in
+    data/badges.json, which the refresh commits, so later deploys keep serving them. Returns how many."""
+    folder = ROOT / "site" / BADGES_DIR
+    if folder.exists():
+        shutil.rmtree(folder)
+    written = []
+    for name, value in sorted(values.items()):
+        path = badge_file(name)
+        if not path:
+            continue
+        target = ROOT / "site" / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(badge_svg(value), encoding="utf-8")
+        written.append(name)
+    (ROOT / "data").mkdir(parents=True, exist_ok=True)
+    (ROOT / "data" / "badges.json").write_text(json.dumps(written, indent=1) + "\n", encoding="utf-8")
+    return len(written)
+
+
+def merge_time_words(hours: float | None) -> str:
+    """The median time to merge an outside PR in plain words. Same wording as mergeWords() in welcoming.js."""
+    if hours is None:
+        return ""
+    if hours < 1:
+        return "in under an hour"
+    # Rounded half up like Math.round, not with round(): that makes 2.5 into 2 but 3.5 into 4.
+    if hours < 23.5:
+        count = int(hours + 0.5)
+        return f"in about {count} hour{'s' if count != 1 else ''}"
+    days = int(hours / 24 + 0.5)
+    return f"in about {days} day{'s' if days != 1 else ''}"
+
+
+def _issue_counts(issues: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    counts: dict[str, dict[str, int]] = {}
+    for issue in issues:
+        entry = counts.setdefault(issue["repo"], {"beginner": 0, "help-wanted": 0})
+        entry[issue["level"]] = entry.get(issue["level"], 0) + 1
+    return counts
+
+
+def _issues_words(beginner: int, help_wanted: int) -> str:
+    """ "2 beginner issues, 3 help wanted", "1 help wanted issue". Same wording as issuesWords() in welcoming.js."""
+    if beginner and help_wanted:
+        return f"{beginner} beginner issue{'s' if beginner != 1 else ''}, {help_wanted} help wanted"
+    if beginner:
+        return f"{beginner} beginner issue{'s' if beginner != 1 else ''}"
+    if help_wanted:
+        return f"{help_wanted} help wanted issue{'s' if help_wanted != 1 else ''}"
+    return "no open issues"
+
+
+def welcoming_ranking(repositories: dict[str, Any]) -> list[str]:
+    """Scored projects, best first. Ties go to the project with more merged outside PRs (more evidence)."""
+    scored = [name for name, repo in repositories.items() if repo.get("welcome")]
+    return sorted(
+        scored,
+        key=lambda name: (
+            -repositories[name]["welcome"]["score"],
+            -((repositories[name].get("external_prs") or {}).get("merged_in_window") or 0),
+            name.lower(),
+        ),
+    )
+
+
+def welcoming_index(repositories: dict[str, Any], issues: list[dict[str, Any]], generated_at: str) -> dict[str, Any]:
+    """site/welcoming/projects.json: one small record per listed project, keyed by lowercased owner/repo.
+
+    The /welcoming/?repo= panel and the /badge/ lookup read it instead of the full issues.json.
+    """
+    counts = _issue_counts(issues)
+    ranking = welcoming_ranking(repositories)
+    ranks: dict[str, int] = {}
+    seen: dict[str, int] = {}
+    for name in ranking:
+        language = repositories[name].get("language") or "Other"
+        seen[language] = seen.get(language, 0) + 1
+        ranks[name] = seen[language]
+    projects = {}
+    for name in sorted(repositories, key=str.lower):
+        repo = repositories[name]
+        welcome = repo.get("welcome")
+        reason = None if welcome else welcome_gap(repo) or "no_data"
+        # Numbers counted under older rules may include bots and maintainers, so they aren't shown.
+        stats = {} if reason == "pending" else repo.get("external_prs") or {}
+        policy = repo.get("policy") or {}
+        record = {
+            "name": name,
+            "language": repo.get("language"),
+            "score": welcome["score"] if welcome else None,
+            "parts": welcome["parts"] if welcome else None,
+            "reason": reason,
+            "rank": ranks.get(name),
+            "ranked": seen.get(repo.get("language") or "Other", 0),
+            "prs": stats.get("created_in_window") if stats else None,
+            "merged": stats.get("merged_in_window"),
+            "hours": stats.get("median_time_to_merge_hours"),
+            "capped": bool(stats.get("capped")),
+            "beginner": counts.get(name, {}).get("beginner", 0),
+            "help_wanted": counts.get(name, {}).get("help-wanted", 0),
+        }
+        if policy.get("ai") in ("restricted", "disclose", "policy"):
+            record["ai"] = policy["ai"]
+        if policy.get("cla"):
+            record["cla"] = True
+        if policy.get("dco"):
+            record["dco"] = True
+        projects[name.lower()] = record
+    return {
+        "generated_at": generated_at,
+        "weights": WELCOME_WEIGHTS,
+        "min_prs": STATS_MIN_EXTERNAL_PRS,
+        "projects": projects,
+    }
+
+
+def _welcoming_row(rank: int, name: str, repo: dict[str, Any], counts: dict[str, int]) -> list[str]:
+    welcome = repo["welcome"]
+    stats = repo.get("external_prs") or {}
+    radar_view = "../?" + urllib.parse.urlencode({"repo": name})
+    merged = stats.get("merged_in_window") or 0
+    facts = []
+    speed = merge_time_words(stats.get("median_time_to_merge_hours"))
+    facts.append(f"Merges outside PRs {speed}" if speed else "No outside PRs merged in 90 days")
+    facts.append(f"Merged {merged} of the {stats.get('created_in_window') or 0} opened in 90 days")
+    issues_link = (
+        f'<a href="{html.escape(radar_view, quote=True)}">'
+        f"{_issues_words(counts.get('beginner', 0), counts.get('help-wanted', 0))}</a>"
+    )
+    rules = []
+    policy = repo.get("policy") or {}
+    ai_names = {"restricted": "AI restricted", "disclose": "Disclose AI use", "policy": "AI policy"}
+    if policy.get("ai") in ai_names:
+        css = ' class="ai-restricted"' if policy["ai"] == "restricted" else ""
+        label = ai_names[policy["ai"]]
+        if policy.get("ai_file") and repo.get("url"):
+            href = html.escape(f"{repo['url']}/blob/HEAD/{policy['ai_file']}", quote=True)
+            label = f'<a href="{href}">{label}</a>'
+        else:
+            label = f"<span>{label}</span>"
+        rules.append(f"<li{css}>{label}</li>")
+    if policy.get("cla"):
+        rules.append("<li><span>CLA</span></li>")
+    if policy.get("dco"):
+        rules.append("<li><span>DCO</span></li>")
+    parts = "".join(
+        f"<li>{WELCOME_PART_LABELS[part]} <span>{points}/{WELCOME_WEIGHTS[part]}</span></li>"
+        for part, points in welcome["parts"].items()
+    )
+    description = shorten(repo.get("description") or "", 140)
+    return [
+        f'      <li class="board-row" data-repo="{html.escape(name.lower(), quote=True)}">',
+        f'        <span class="board-rank">{rank}</span>',
+        '        <div class="board-main">',
+        f'          <p class="board-name">{repo_link(name)}</p>',
+        *([f'          <p class="board-desc">{html.escape(description)}</p>'] if description else []),
+        '          <div class="board-facts">'
+        + "".join(f"<span>{html.escape(fact)}</span>" for fact in facts)
+        + issues_link
+        + ('<ul class="badges board-rules" aria-label="Project rules">' + "".join(rules) + "</ul>" if rules else "")
+        + f'<details class="board-why"><summary>How {welcome["score"]} adds up</summary>'
+        f'<ul class="board-parts">{parts}</ul></details>' + "</div>",
+        "        </div>",
+        f'        <p class="board-score"><span class="board-number">{welcome["score"]}</span>'
+        '<span class="board-of">of 100</span></p>',
+        "      </li>",
+    ]
+
+
+def render_welcoming_page(
+    repositories: dict[str, Any],
+    issues: list[dict[str, Any]],
+    generated_at: str,
+    languages: dict[str, str],
+) -> bool:
+    """Write site/welcoming/index.html and projects.json: the projects that merge outside PRs, per language.
+
+    ``languages`` maps configured language names to slugs, used for section anchors. Returns how many
+    projects are ranked. With none (data from before the current OUTSIDE_PR_RULES, say), the page
+    still explains the score and says when the ranking shows up, so links to it keep working.
+    """
+    ranking = welcoming_ranking(repositories)
+    folder = ROOT / "site" / "welcoming"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "projects.json").write_text(
+        json.dumps(welcoming_index(repositories, issues, generated_at), ensure_ascii=False, separators=(",", ":"))
+        + "\n",
+        encoding="utf-8",
+    )
+    counts = _issue_counts(issues)
+    by_language: dict[str, list[str]] = {}
+    for name in ranking:
+        by_language.setdefault(repositories[name].get("language") or "Other", []).append(name)
+    ordered = sorted(by_language.items(), key=lambda item: (-len(item[1]), item[0].lower()))
+
+    def anchor(language: str) -> str:
+        slug = languages.get(language) or re.sub(r"[^a-z0-9]+", "-", language.lower()).strip("-") or "other"
+        return f"lang-{slug}"
+
+    url = f"{SITE_URL}welcoming/"
+    title = "Open source projects that merge outside contributors' pull requests"
+    description = (
+        f"{len(ranking)} active open source projects that merge pull requests from people outside the team, "
+        "ranked by the share that gets merged, how fast, and whether maintainers reply. Updated twice a day."
+    )
+    weights = WELCOME_WEIGHTS
+    options = [f'          <option value="">All languages ({len(ranking)})</option>'] + [
+        f'          <option value="{html.escape(language, quote=True)}">{html.escape(language)} ({len(names)})</option>'
+        for language, names in sorted(by_language.items(), key=lambda item: item[0].lower())
+    ]
+    sample_file = (badge_file(ranking[0]) if ranking else None) or "assets/listed.svg"
+    sample_name = badge_svg_name(badge_value(repositories[ranking[0]]["welcome"]) if ranking else "listed")
+    page = [
+        "<!doctype html>",
+        '<html lang="en" data-i18n-fragments>',
+        "<head>",
+        '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"  <title>Welcoming projects{f': {len(ranking)} that merge outside PRs' if ranking else ''}"
+        " | Open Source Radar</title>",
+        f'  <meta name="description" content="{html.escape(description, quote=True)}">',
+        f'  <link rel="canonical" href="{url}">',
+        f'  <meta property="og:title" content="{html.escape(title, quote=True)}">',
+        f'  <meta property="og:description" content="{html.escape(description, quote=True)}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:url" content="{url}">',
+        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
+        '  <meta name="twitter:card" content="summary_large_image">',
+        '  <link rel="alternate" type="application/json" href="projects.json">',
+        '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
+        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
+        '  <link rel="manifest" href="../manifest.webmanifest">',
+        *FONT_LINKS,
+        '  <link rel="stylesheet" href="../assets/style.css">',
+        '  <script src="../assets/i18n.js" defer></script>',
+        '  <script src="../assets/welcoming.js" defer></script>',
+        "  <script>",
+        '    try { const t = localStorage.getItem("radar-theme"); '
+        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
+        "  </script>",
+        "</head>",
+        "<body>",
+        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <main class="wrap welcoming" id="main">',
+        '    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Open Source Radar</a> '
+        '<span aria-hidden="true">›</span> <span aria-current="page">Welcoming projects</span></nav>',
+        '    <section class="hero">',
+        "      <h1>Projects that welcome new contributors</h1>",
+        f'      <p class="lede">{len(ranking)} projects that merge pull requests from people outside the team, '
+        "ranked by what happened to the ones opened in the last 90 days: the share that got merged, how fast, "
+        f"and whether maintainers reply on newcomer issues. Updated {updated_time(generated_at)}.</p>"
+        if ranking
+        else '      <p class="lede">Projects ranked by what happened to pull requests from people outside the '
+        "team in the last 90 days: the share that got merged, how fast, and whether maintainers reply on "
+        f"newcomer issues. Updated {updated_time(generated_at)}.</p>",
+        '      <p><a href="#how">How the score works</a> · <a href="#maintainers">For maintainers: get your badge</a>'
+        ' · <a href="../">All issues</a></p>',
+        "    </section>",
+        *(
+            []
+            if ranking
+            else [
+                '    <p class="board-note">No project has a score right now. Radar counts outside pull requests '
+                "again on every refresh, twice a day, and the ranking shows up here after the next one.</p>"
+            ]
+        ),
+        *(
+            [
+                '    <form class="board-controls" hidden>',
+                '      <label class="field"><span>Language</span>',
+                '        <select id="board-language" name="language">',
+                *options,
+                "        </select>",
+                "      </label>",
+                "    </form>",
+            ]
+            if ranking
+            else []
+        ),
+        '    <div class="board-project" id="board-project" hidden></div>',
+    ]
+    if ranking:
+        page += [
+            '    <section class="board" id="all" data-language="" aria-labelledby="board-all">',
+            f'      <h2 id="board-all">Top {min(WELCOMING_TOP, len(ranking))}, all languages</h2>',
+            '      <ol class="board-list">',
+        ]
+        for rank, name in enumerate(ranking[:WELCOMING_TOP], 1):
+            page += _welcoming_row(rank, name, repositories[name], counts.get(name, {}))
+        page += ["      </ol>", "    </section>"]
+    for language, names in ordered:
+        section_id = anchor(language)
+        shown = names[:WELCOMING_PER_LANGUAGE]
+        note = (
+            f"Top {len(shown)} of {len(names)} scored projects."
+            if len(names) > len(shown)
+            else f"{len(names)} scored project{'s' if len(names) != 1 else ''}."
+        )
+        page += [
+            f'    <section class="board" id="{section_id}" data-language="{html.escape(language, quote=True)}" '
+            f'aria-labelledby="{section_id}-title">',
+            f'      <h2 id="{section_id}-title">{html.escape(language)}</h2>',
+            f'      <p class="board-note">{note}</p>',
+            '      <ol class="board-list">',
+        ]
+        for rank, name in enumerate(shown, 1):
+            page += _welcoming_row(rank, name, repositories[name], counts.get(name, {}))
+        page += ["      </ol>", "    </section>"]
+    page += [
+        section_heading("how", "How the score works"),
+        '    <div class="board-text">',
+        "      <p>Every listed project gets up to 100 points from five things Radar checks on each refresh:</p>",
+        "      <ul>",
+        f"        <li><strong>{weights['merge_rate']} points</strong> for the merge rate: the share of pull "
+        "requests outside contributors opened in the last 90 days that have been merged. Outside means anyone "
+        "but the project's owners, members and collaborators, people who merge their own pull requests, and "
+        "bots.</li>",
+        f"        <li><strong>{weights['merge_speed']} points</strong> for how fast those got merged: full points "
+        f"for a median of {WELCOME_FAST_DAYS} days or less, none at {WELCOME_SLOW_DAYS} days or more, multiplied by "
+        "the merge rate. Merging 1 of 30 within a day doesn't earn them all.</li>",
+        f"        <li><strong>{weights['replies']} points</strong> for the share of the project's listed issues "
+        "where a maintainer replied.</li>",
+        f"        <li><strong>{weights['recent_commit']} points</strong> if the default branch got a commit in the "
+        f"last {WELCOME_COMMIT_DAYS} days. Pushes to other branches don't count.</li>",
+        f"        <li><strong>{weights['contributing']} points</strong> for a contributing guide: a CONTRIBUTING "
+        "file in the repository, or the default one its owner set up for all their projects.</li>",
+        "      </ul>",
+        f"      <p>A project needs at least {STATS_MIN_EXTERNAL_PRS} pull requests from outside contributors in "
+        "those 90 days to get a score, and at least one of them merged. One that merged none isn't ranked, "
+        "whatever else it does well. Very busy projects get no score either: Radar reads the latest 100 pull "
+        "requests per project, and for them that's only a few weeks, which makes the merge rate look worse "
+        "than it is. For those, no score means not enough data, not a bad project. Rules like a CLA or an AI "
+        "policy are shown next to each project but don't change the score.</p>",
+        "      <p>It's a hint for choosing where to start, not a verdict. More in the <a href=\"https://github.com/"
+        'TanbirRamim/open-source-radar/blob/main/guide/faq.md#what-does-the-welcomeness-score-mean">FAQ</a> '
+        'and the <a href="https://github.com/TanbirRamim/open-source-radar#how-the-welcomeness-score-works">'
+        "README</a>.</p>",
+        "    </div>",
+        section_heading("maintainers", "For maintainers: get your badge"),
+        '    <div class="board-text">',
+        "      <p>Every listed project has a badge that shows its score, or “listed” while it has none, and "
+        "updates twice a day. If the project leaves the list, the badge stays and says “not listed now”, so "
+        "it never turns into a broken image. It links back here, so people reading your README can see how "
+        "you treat outside pull requests.</p>",
+        f'      <p class="board-badge-sample"><img src="../{html.escape(sample_file, quote=True)}" '
+        f'alt="{html.escape(sample_name, quote=True)}" '
+        'height="20" loading="lazy"> <a href="../badge/">Get the badge for your project</a></p>',
+        "      <p>What raises the score, in the order it counts:</p>",
+        "      <ul>",
+        "        <li><strong>Review and merge outside pull requests.</strong> The merge rate is worth the most "
+        "points.</li>",
+        f"        <li><strong>Merge within days.</strong> A median of {WELCOME_FAST_DAYS} days or less earns the speed "
+        "points, multiplied by the merge rate.</li>",
+        "        <li><strong>Reply on your beginner issues.</strong> A maintainer comment tells newcomers the issue "
+        "is real and still wanted.</li>",
+        "        <li><strong>Add a CONTRIBUTING.md</strong> with how to set up, test and claim an issue.</li>",
+        "        <li><strong>Label beginner issues</strong> <code>good first issue</code> or <code>help wanted</code>. "
+        "Radar only scores projects it lists, and it lists projects with open, unclaimed issues like these.</li>",
+        "      </ul>",
+        "    </div>",
+        f'    <p class="muted">Data: <a href="projects.json">projects.json</a> · {radar_star_link()}</p>',
+        f"    <p>{radar_releases_link()}</p>",
+        "  </main>",
+        *STALE_NOTE_SCRIPT,
+        *AGE_HINT_SCRIPT,
+        "</body>",
+        "</html>",
+        "",
+    ]
+    (folder / "index.html").write_text("\n".join(page), encoding="utf-8")
+    return len(ranking)
 
 
 def render_stats_archive() -> dict[str, str]:
@@ -3910,6 +4639,7 @@ def render_sitemap(
     stats: bool = False,
     stats_months: dict[str, str] | None = None,
     programs: bool = False,
+    welcoming: bool = False,
 ) -> None:
     """Write site/sitemap.xml: the home page, the feed index and one beginner search per language.
 
@@ -3932,6 +4662,8 @@ def render_sitemap(
         urls.append((f"{SITE_URL}stats/", lastmod))
         # An archived month keeps the date of its snapshot; it does not change again.
         urls += [(f"{SITE_URL}stats/{month}/", date) for month, date in (stats_months or {}).items()]
+    if welcoming:
+        urls.append((f"{SITE_URL}welcoming/", lastmod))
     urls += [
         (f"{SITE_URL}?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}", lastmod) for name in languages
     ]
@@ -3961,17 +4693,75 @@ def render_llms_txt(
     language_counts: dict[str, int] | None = None,
     topic_counts: dict[str, int] | None = None,
     programs: bool = False,
+    welcoming: bool = False,
+    discovery: dict[str, Any] | None = None,
 ) -> None:
     """Write site/llms.txt: a short markdown summary that AI assistants and crawlers can read and cite.
 
     Follows the llms.txt proposal (https://llmstxt.org/): a title, a one-line summary, then
-    link lists. Only beginner pages that exist this run are listed, so no link 404s.
+    link lists. Only pages that exist this run are listed, so no link 404s: ``programs`` and
+    ``welcoming`` say whether the programs and welcoming pages were written. ``discovery`` is
+    config.toml's [discovery] table (read from the file when not given).
     """
+    guide = f"{RADAR_REPO_URL}/blob/main/guide/README.md"
+    if discovery is None:
+        discovery = load_config()["discovery"]
+    floor_stars = discovery.get("floor_stars", discovery["min_stars"])
+    who = [
+        f"- New to open source: [beginner issues by language and topic]({SITE_URL}beginner/),"
+        f" a [first pull request checklist]({SITE_URL}first-pr/) and a [10-chapter guide]({guide}),"
+        " translated into several languages.",
+        f"- A few merged pull requests: [Match my GitHub]({SITE_URL}for-you/) starts with projects that already"
+        " merged your work, then help wanted issues in your languages.",
+    ]
+    if programs:
+        who.append(
+            f"- Looking for a program: [Programs and deadlines]({SITE_URL}programs/) lists GSoC, Outreachy,"
+            " LFX Mentorship and other mentoring programs, plus funding such as NLnet, with dates and a calendar feed."
+        )
+    if welcoming:
+        who.append(
+            f"- Want a fast review: [Welcoming projects]({SITE_URL}welcoming/) ranks projects in each language"
+            " by a welcomeness score out of 100 for how they treat outside pull requests: how many get merged,"
+            " how fast and whether maintainers reply."
+        )
+    who += [
+        f"- Not only code: [documentation issues]({SITE_URL}?signal=docs), translations of Radar's guide and"
+        " site, and the design, testing, triage and community work listed in chapter 1 of the guide.",
+        f"- Maintainers: a [README badge]({SITE_URL}badge/)"
+        + (" that shows the project's welcomeness score once it has one" if welcoming else "")
+        + f". Projects are found automatically through GitHub search when they have at least {floor_stars} stars,"
+        f" commits in the last {discovery['pushed_within_days']} days and issues labeled for newcomers or help"
+        " wanted; maintainers can ask to be left out.",
+        "- Teachers and clubs: the guide and the first pull request checklist work as a session plan, and"
+        f" filtered links such as {SITE_URL}?language=Python&level=beginner can be shared.",
+    ]
+    questions = []
+    if programs:
+        questions.append(
+            "- Is there one place to find GSoC and Outreachy deadlines?"
+            f" Yes: [Programs and deadlines]({SITE_URL}programs/) has the dates, who each program is for and a"
+            " calendar feed."
+        )
+    questions += [
+        "- I've had my first pull request merged. What next? Stay in that project and take a bigger issue there."
+        f" [Match my GitHub]({SITE_URL}for-you/) shows issues in projects that already merged your work.",
+        f"- Can I contribute without writing code? Yes. Start with [documentation issues]({SITE_URL}?signal=docs)"
+        " or help translate Radar's guide; chapter 1 of the guide lists design, testing, triage and community work.",
+    ]
+    if welcoming:
+        questions.append(
+            "- Which projects merge newcomers' pull requests fast?"
+            f" [Welcoming projects]({SITE_URL}welcoming/) ranks them per language by how many outside pull"
+            " requests get merged and how fast."
+        )
     lines = [
         "# Open Source Radar",
         "",
-        "> A free, twice-daily list of unclaimed beginner-friendly issues from active open source"
-        " projects on GitHub, searchable by language and topic, plus a step-by-step guide to a first pull request.",
+        "> A free list of open, unclaimed issues from active open source projects on GitHub, refreshed twice a day,"
+        " for anyone looking for their next contribution, from a first pull request to a fiftieth. Searchable by"
+        " language, topic and level, with each project's rules (CLA, DCO, AI policy) and how fast it merges"
+        " outside pull requests.",
         "",
         f"Last updated {generated_at[:16].replace('T', ' ')} UTC: {issue_count} open issues"
         f" from {repo_count} projects.",
@@ -3979,6 +4769,15 @@ def render_llms_txt(
         "An issue counts as unclaimed only if nobody is assigned, no open or merged pull request is linked to it,"
         " nobody asked to take it in a comment in the last 21 days, and it is not locked."
         " Claimed or closed issues drop out on the next refresh.",
+        "",
+        # Plain answers for assistants asked "where do I start?" by people at different stages.
+        "## Who it's for",
+        "",
+        *who,
+        "",
+        "## Questions people ask",
+        "",
+        *questions,
         "",
         "## Main pages",
         "",
@@ -3998,6 +4797,12 @@ def render_llms_txt(
         )
     if stats:
         lines.append(f"- [Stats]({SITE_URL}stats/): beginner issues by language and age, plus welcoming projects")
+    if welcoming:
+        lines.append(
+            f"- [Welcoming projects]({SITE_URL}welcoming/): projects ranked by a 0-100 welcomeness score from the"
+            " share of outside pull requests opened in the last 90 days that got merged, how fast, maintainer"
+            " replies, recent commits and a contributing guide, by language"
+        )
     lines += [
         "- [Source code and guide](https://github.com/TanbirRamim/open-source-radar)",
         "",
@@ -4011,6 +4816,11 @@ def render_llms_txt(
         lines.append(f"- [stats.json]({SITE_URL}stats/stats.json): the numbers behind the stats page")
     if programs:
         lines.append(f"- [programs.ics]({PROGRAMS_CALENDAR_URL}): the program deadlines as a calendar feed")
+    if welcoming:
+        lines.append(
+            f"- [projects.json]({SITE_URL}welcoming/projects.json): welcomeness score, its parts and outside PR"
+            " numbers for every listed project"
+        )
 
     def format_page_link(href: str, label: str, count: int | None) -> str:
         if count is None:

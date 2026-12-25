@@ -726,6 +726,14 @@
       span.textContent = text;
       facts.append(span);
     }
+    const welcome = welcomeScore(repo);
+    if (welcome !== null) {
+      // Same page the chip's "How the score works" opens, with this project's breakdown on top.
+      const link = document.createElement("a");
+      link.href = welcomeLink(name);
+      link.textContent = t("welcome.repoFact", { score: numberFormat.format(welcome) });
+      facts.append(link);
+    }
     const guide = contributingPath(repo);
     if (guide) {
       const link = document.createElement("a");
@@ -770,6 +778,67 @@
       listElement.append(item);
     }
     if (!listElement.children.length) listElement.remove();
+  }
+
+  // Welcomeness score (#987): "Welcoming · 87" leads the card's signals, with a good dot from 60.
+  // The chip is a disclosure button: its title shows the five parts on hover, and a click (or
+  // Enter) opens the same breakdown under the signals for keyboard and screen reader users.
+  const { welcomeScore, welcomeTone, welcomeParts } = window.RadarPick;
+  let welcomePanels = 0;
+
+  function welcomeLink(name) {
+    return `welcoming/?repo=${encodeURIComponent(name)}`;
+  }
+
+  function renderWelcome(listElement, issue, repo) {
+    const score = welcomeScore(repo);
+    if (score === null) return;
+    const parts = welcomeParts(repo.welcome, data.welcome_weights).map((part) => ({
+      label: t(`welcome.part.${part.key}`),
+      points: `${numberFormat.format(part.points)}/${numberFormat.format(part.max)}`,
+    }));
+    const id = `welcome-why-${++welcomePanels}`;
+
+    const item = document.createElement("li");
+    item.className = `welcome ${welcomeTone(score)}`;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "welcome-chip";
+    chip.textContent = t("welcome.chip", { score: numberFormat.format(score) });
+    chip.title = `${t("welcome.why")}: ${parts.map((part) => `${part.label} ${part.points}`).join(" · ")}`;
+    chip.setAttribute("aria-expanded", "false");
+    chip.setAttribute("aria-controls", id);
+    item.append(chip);
+    listElement.prepend(item);
+
+    const panel = document.createElement("div");
+    panel.className = "welcome-why";
+    panel.id = id;
+    panel.hidden = true;
+    const lead = document.createElement("p");
+    lead.className = "welcome-why-lead";
+    lead.textContent = t("welcome.why");
+    const list = document.createElement("ul");
+    for (const part of parts) {
+      const row = document.createElement("li");
+      const points = document.createElement("span");
+      points.className = "welcome-points";
+      points.textContent = part.points;
+      row.append(`${part.label} `, points);
+      list.append(row);
+    }
+    // "How the score works" opens the explanation; the repo fact link opens this project's own breakdown.
+    const how = document.createElement("a");
+    how.href = "welcoming/#how";
+    how.textContent = t("welcome.how");
+    panel.append(lead, list, how);
+    listElement.after(panel);
+
+    chip.addEventListener("click", () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      chip.setAttribute("aria-expanded", String(open));
+    });
   }
 
   // ---- Start here: five best bets for a language and comfort level ---------------------------
@@ -993,7 +1062,10 @@
     setAgo(node.querySelector(".opened"), issue.created,
       daysAgo(issue.created).replace(t("time.updatedPrefix"), t("time.openedPrefix")));
     node.querySelector(".repo-desc").textContent = repo.description || "";
-    renderSignals(node.querySelector(".signals"), issue, repo);
+    const signalsList = node.querySelector(".signals");
+    // The chip goes in first: renderSignals drops the list when it ends up empty.
+    renderWelcome(signalsList, issue, repo);
+    renderSignals(signalsList, issue, repo);
 
     const labels = node.querySelector(".labels");
     labels.setAttribute("aria-label", t("issue.labels"));
@@ -1390,6 +1462,29 @@
       shareStatus.textContent = "";
     }, 1500);
   });
+
+  // On phones the Start here strip scrolls sideways. Chrome only scrolls a focused link into view
+  // when most of it is hidden, so a door could take keyboard focus half off screen. Line it up at
+  // the start of the row instead, which is also where the strip snaps. Keyboard focus only: a click
+  // or tap focuses the link too, and moving the row under the pointer would swallow the click.
+  // On desktop the row never overflows, so nothing moves.
+  const pathsList = document.querySelector(".paths-list");
+  const keyboardFocus = (element) => {
+    try {
+      return element.matches(":focus-visible");
+    } catch (error) {
+      return false; // No :focus-visible support: leave focus scrolling to the browser.
+    }
+  };
+  if (pathsList) {
+    pathsList.addEventListener("focusin", (event) => {
+      const door = event.target.closest("li");
+      if (!door || !keyboardFocus(event.target)) return;
+      const box = door.getBoundingClientRect();
+      const view = pathsList.getBoundingClientRect();
+      if (box.left < view.left || box.right > view.right) door.scrollIntoView({ inline: "start", block: "nearest" });
+    });
+  }
 
   // Long lists get tall after "Show more"; give a quick way back to the filters.
   const backToTop = document.getElementById("back-to-top");

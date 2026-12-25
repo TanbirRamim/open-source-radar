@@ -256,7 +256,7 @@ test("every locale defines the welcomeness score strings", () => {
     "welcome.part.mergeRate",
     "welcome.part.mergeSpeed",
     "welcome.part.replies",
-    "welcome.part.recentPush",
+    "welcome.part.recentCommit",
     "welcome.part.contributing",
     "filters.welcoming",
   ];

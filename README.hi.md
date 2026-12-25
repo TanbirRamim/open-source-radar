@@ -20,7 +20,7 @@
 
 </div>
 
-[![Open Source Radar वेबसाइट: सर्च बॉक्स, language, topic और level के फ़िल्टर, तथा CLA या AI नीति जैसे प्रोजेक्ट नियमों के साथ खुले beginner issues की सूची](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![Open Source Radar वेबसाइट: सर्च बॉक्स, language, topic और level के फ़िल्टर, तथा CLA या AI नीति जैसे प्रोजेक्ट नियमों के साथ खुले beginner issues की सूची](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
 यहाँ नए हैं? [Beginner hub](https://tanbirramim.github.io/open-source-radar/beginner/) से शुरुआत करें। जानना चाहते हैं कि कितने beginner issues वास्तव में उपलब्ध रहते हैं? [Stats page](https://tanbirramim.github.io/open-source-radar/stats/) देखें।
 

@@ -814,6 +814,62 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
 h2 > a.anchor { margin-left: .3em; color: inherit; opacity: 0; text-decoration: none; font-weight: 400; }
 h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 
+/* Start here: one door per kind of visitor, under the hero. Quiet rows in four columns on wide
+   screens; on phones a single row you swipe sideways, so the issue list stays near the top. */
+.paths { margin: 1.25rem 0 0; max-width: 60rem; }
+.paths-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.paths-list > li { border-top: 1px solid var(--rule); }
+.paths-list a {
+  display: block;
+  height: 100%;
+  padding: 0.5rem 0 0.75rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+/* Ink titles that turn teal on hover, like the issue titles below, so the hero link stays the one teal call. */
+.paths-who { display: block; color: var(--ink); font-weight: 600; line-height: 1.35; }
+.paths-what { display: block; margin-top: 0.125rem; font-size: var(--step--1); line-height: 1.4; }
+.paths-list a:hover .paths-who { color: var(--teal-strong); text-decoration: underline; text-underline-offset: 0.18em; }
+.paths-list a:hover .paths-what { color: var(--ink); }
+/* The switch for doors whose page hasn't shipped yet (see data-off in index.html). */
+.paths[data-off~="tracker"] [data-feature="tracker"],
+.paths[data-off~="welcoming"] [data-feature="welcoming"],
+.paths[data-off~="next-step"] [data-feature="next-step"],
+.paths[data-off~="programs"] [data-feature="programs"] { display: none; }
+
+@media (max-width: 48rem) {
+  /* Bleed to the screen edges so the row scrolls under them, like the rest of the page's width. */
+  .paths { margin-inline: calc(-1 * clamp(1rem, 4vw, 2.5rem)); }
+  .paths-list {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: clamp(1rem, 4vw, 2.5rem);
+    /* Room above and below so a keyboard focus ring isn't clipped by the scroll box. */
+    padding: 0.5rem clamp(1rem, 4vw, 2.5rem);
+    scrollbar-width: thin;
+  }
+  /* About one and a half doors in view, so the cut-off one says the row goes on. */
+  .paths-list > li { flex: 0 0 min(13.5rem, 58vw); scroll-snap-align: start; }
+  .paths-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+}
+
+/* The skip link's jump to #results stops below the sticky filter bar instead of under it. The bar is
+   one row of fields on wide screens, three below 72rem, and not sticky on phones. The docs door lands
+   on #summary instead, so the match count and the active filters stay in view. */
+.results { scroll-margin-top: 10.5rem; }
+@media (max-width: 72rem) { .results { scroll-margin-top: 20rem; } }
+@media (max-width: 40rem) { .results { scroll-margin-top: 0; } }
+
 /* Start here: five best bets. Rows have a fixed height and the list reserves room for five, so
    filling it after data loads doesn't move anything below (CLS stays 0). */
 
@@ -887,6 +943,34 @@ h2:hover > a.anchor, h2 > a.anchor:focus { opacity: .5; }
 }
 .signals li.warn::before { border-radius: 1px; transform: rotate(45deg); }
 .signals li.neutral { color: var(--ink-soft); }
+/* Welcomeness chip (#987): one more signal in the same voice. The dotted underline says it opens
+   the breakdown; it turns solid on hover and while the breakdown is open. */
+.signals .welcome-chip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  text-underline-offset: 0.22em;
+}
+.signals .welcome-chip:hover,
+.signals .welcome-chip[aria-expanded="true"] { text-decoration-style: solid; text-decoration-color: currentColor; }
+/* The breakdown reads as a second line of the signals: a bold lead, then the five parts. */
+.welcome-why {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.welcome-why-lead { display: inline; margin: 0 1rem 0 0; font-weight: 600; color: var(--ink); }
+.welcome-why ul { display: inline; margin: 0; padding: 0; list-style: none; }
+.welcome-why li { display: inline-block; margin-right: 1rem; white-space: nowrap; }
+.welcome-points { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.welcome-why a { white-space: nowrap; }
 
 @media (max-width: 40rem) {
   .start { padding: 1rem; }
@@ -1221,7 +1305,7 @@ main li code {
   }
   .skip, .site-nav, .filters-shell, .query, .share-view, .more, .start-form, .issue-actions,
   .only-repo, .hide-repo, .save-issue, .fork-repo, .hidden-repos, .track-issue, .track-controls, .theme-toggle, .locale-picker, .first-pr-progress, .footer-links,
-  dialog, .back-to-top { display: none !important; }
+  .signals .welcome, .welcome-why, dialog, .back-to-top { display: none !important; }
   .issue { break-inside: avoid; }
   .programs-filters, .programs-count, .programs-subscribe { display: none !important; }
   .program { break-inside: avoid; }
@@ -1233,7 +1317,15 @@ main li code {
 .badge-page label { display: block; font-weight: 600; margin-top: 1.25rem; }
 .badge-page input, .badge-page textarea { width: 100%; font: inherit; padding: 0.5rem; border: 1px solid var(--rule); border-radius: var(--radius); background: transparent; color: inherit; }
 .badge-page textarea { font-family: var(--font-code); font-size: 0.85rem; resize: vertical; }
-.badge-page .badge-preview { margin-top: 1rem; }
+.badge-page .badge-intro { margin: 0; max-width: 62ch; }
+.badge-page .badge-hint { margin: 0.35rem 0 0; color: var(--ink-soft); font-size: var(--step--1); }
+/* The preview keeps its 20px row while a badge loads, so swapping badges never moves the page. */
+.badge-page .badge-preview { margin-top: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius-l); background: var(--surface); }
+.badge-page .badge-preview a { display: block; width: max-content; min-height: 20px; }
+.badge-page .badge-preview img { display: block; height: 20px; }
+.badge-page .badge-status { margin: 0.625rem 0 0; color: var(--ink-soft); font-size: var(--step--1); max-width: 62ch; }
+/* Line the footer up with the narrow column above it. */
+.badge-page + .site-footer { max-width: 46rem; }
 .badge-page .badge-copy { margin-top: 0.5rem; font: inherit; font-weight: 600; cursor: pointer; padding: 0.5rem 1rem; border: 1px solid var(--ink-soft); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 .badge-page .badge-copy:hover { border-color: var(--ink); background: var(--paper); }
 
@@ -1400,4 +1492,110 @@ main li code {
 @media (max-width: 40rem) {
   .for-you-profile { padding: 0.9rem 1rem; }
   .for-you-row button { padding-inline: 0.9rem; }
+}
+
+/* Welcoming projects (/welcoming/): ranked rows, read like the issue list. */
+.welcoming { padding-bottom: 4rem; max-width: 60rem; }
+.board-controls { margin: 0 0 1.25rem; }
+.board-controls .field { max-width: 18rem; }
+.board h2 { margin: 2rem 0 0.25rem; font-size: var(--step-2); font-weight: 600; line-height: 1.25; }
+.board-controls + .board-project + .board h2,
+.board-controls + .board-project[hidden] + .board h2 { margin-top: 0.5rem; }
+.board-note { margin: 0 0 0.5rem; color: var(--ink-soft); font-size: var(--step--1); }
+.board-list { list-style: none; margin: 0.75rem 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.board-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  padding: 1rem 0.5rem 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.board-row.is-current { background: var(--surface); }
+.board-row.is-current .board-rank { color: var(--teal-strong); }
+.board-rank {
+  padding-top: 0.1rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.board-main { min-width: 0; }
+.board-name { margin: 0; font-size: var(--step-1); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.board-name a { color: var(--ink); text-decoration: none; }
+.board-name a:hover { color: var(--teal-strong); text-decoration: underline; }
+.board-desc {
+  margin: 0.25rem 0 0;
+  max-width: 62ch;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.board-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin: 0.4rem 0 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.board-facts > a { font-weight: 600; }
+.board-rules { justify-content: flex-start; align-self: center; }
+/* Closed, "How 87 adds up" sits at the end of the facts line; open, its parts take a line of their own. */
+.board-why summary { width: fit-content; color: var(--ink-soft); cursor: pointer; }
+.board-why summary:hover { color: var(--ink); }
+.board-why[open] { flex-basis: 100%; }
+.board-why[open] summary { margin-bottom: 0.25rem; }
+.board-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+.board-parts span { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.board-score { margin: 0; text-align: right; }
+.board-number {
+  display: block;
+  color: var(--ink);
+  font-size: var(--step-2);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.board-of { display: block; color: var(--ink-soft); font-size: 0.75rem; }
+.board-project {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+.board-project-name { margin: 0; font-size: var(--step-1); font-weight: 600; overflow-wrap: anywhere; }
+.board-project-name a { color: var(--ink); }
+.board-project-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.4rem; margin: 0.35rem 0 0; color: var(--ink-soft); }
+.board-project-score .board-number { display: inline; }
+.board-project-where { margin-left: 0.6rem; font-size: var(--step--1); }
+.board-project .board-parts { margin-top: 0.6rem; }
+.board-project-note { margin: 0.6rem 0 0; max-width: 62ch; color: var(--ink-soft); font-size: var(--step--1); }
+.board-project-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0.75rem 0 0; font-size: var(--step--1); font-weight: 600; }
+.board-text { max-width: 46rem; color: var(--ink-soft); }
+.board-text strong { color: var(--ink); }
+.board-text ul { padding-left: 1.2rem; }
+.board-text li { margin-block: 0.35rem; }
+.board-badge-sample { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.board-badge-sample img { display: block; height: 20px; width: auto; }
+
+@media (max-width: 40rem) {
+  .board-row { grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: 0 0.75rem; padding-right: 0; }
+  .board-number { font-size: var(--step-1); }
+  .board-project { padding: 1rem; }
 }

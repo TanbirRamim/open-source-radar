@@ -687,7 +687,59 @@ class PolicyRefreshTests(unittest.TestCase):
     def test_fresh_policy_does_not_need_refresh(self):
         for scanned_at in ("2026-10-15T00:00:00Z", "2026-10-16T01:00:00+02:00"):
             with self.subTest(scanned_at=scanned_at):
-                self.assertFalse(radar.policy_needs_refresh({"scanned_at": scanned_at}, self.cutoff))
+                self.assertFalse(radar.policy_needs_refresh({"scanned_at": scanned_at, "guide": None}, self.cutoff))
+
+    def test_policy_scanned_before_guide_detection_needs_refresh(self):
+        self.assertTrue(radar.policy_needs_refresh({"scanned_at": "2026-10-15T00:00:00Z"}, self.cutoff))
+
+
+class GuideTests(unittest.TestCase):
+    @staticmethod
+    def tree(*names, kind="blob"):
+        return {"entries": [{"name": name, "type": kind} for name in names]}
+
+    def test_a_guide_radar_read_comes_first(self):
+        repo = {"url": "https://github.com/o/r", "g0": self.tree("contributing.rst")}
+        self.assertEqual(
+            radar.find_guide(repo, ["CONTRIBUTING.md"]), "https://github.com/o/r/blob/HEAD/CONTRIBUTING.md"
+        )
+
+    def test_any_case_and_extension_in_root_github_or_docs(self):
+        # Guides GitHub shows that the fixed paths missed on 2026-12-25 (directus, BizHawk, datasette, ...).
+        for folder, name, path in [
+            (0, "contributing.md", "contributing.md"),
+            (0, "Contributing.md", "Contributing.md"),
+            (0, "CONTRIBUTING.MD", "CONTRIBUTING.MD"),
+            (0, "CONTRIBUTING.adoc", "CONTRIBUTING.adoc"),
+            (0, "CONTRIBUTING", "CONTRIBUTING"),
+            (1, "contributing.md", ".github/contributing.md"),
+            (2, "contributing.rst", "docs/contributing.rst"),
+        ]:
+            with self.subTest(path=path):
+                repo = {"url": "https://github.com/o/r", f"g{folder}": self.tree("README.md", name)}
+                self.assertEqual(radar.find_guide(repo, []), f"https://github.com/o/r/blob/HEAD/{path}")
+
+    def test_not_a_guide(self):
+        for entries in (
+            self.tree("CONTRIBUTORS.md", "contributing.zh-CN.md", "contributing-guide.md"),
+            self.tree("CONTRIBUTING.md", kind="tree"),
+        ):
+            self.assertIsNone(radar.find_guide({"url": "https://github.com/o/r", "g0": entries}, []))
+
+    def test_root_comes_before_github_and_docs(self):
+        repo = {"url": "https://github.com/o/r", "g0": self.tree("contributing.md"), "g2": self.tree("CONTRIBUTING.md")}
+        self.assertEqual(radar.find_guide(repo, []), "https://github.com/o/r/blob/HEAD/contributing.md")
+
+    def test_the_owners_public_default_guide_counts(self):
+        # GitHub shows FalkorDB/.github's CONTRIBUTING.md on FalkorDB/FalkorDB, which has none of its own.
+        defaults = {"url": "https://github.com/FalkorDB/.github", "isPrivate": False}
+        defaults["g0"] = self.tree("CONTRIBUTING.md")
+        repo = {"url": "https://github.com/FalkorDB/FalkorDB", "g0": self.tree("README.md")}
+        repo["owner"] = {"repository": defaults}
+        self.assertEqual(radar.find_guide(repo, []), "https://github.com/FalkorDB/.github/blob/HEAD/CONTRIBUTING.md")
+        defaults["isPrivate"] = True
+        self.assertIsNone(radar.find_guide(repo, []))
+        self.assertIsNone(radar.find_guide({"url": "https://github.com/o/r", "owner": {"repository": None}}, []))
 
 
 class PolicyTests(unittest.TestCase):
@@ -1509,7 +1561,15 @@ class QueryTests(unittest.TestCase):
     def test_policy_query_requests_all_configured_files(self):
         query = radar.build_policy_query(["owner/repo"])
         self.assertIn('expression: "HEAD:AGENTS.md"', query)
-        self.assertEqual(query.count("object(expression:"), len(radar.POLICY_FILES))
+        self.assertEqual(len(re.findall(r"p\d+: object\(expression:", query)), len(radar.POLICY_FILES))
+
+    def test_policy_query_lists_guide_folders_here_and_in_the_owners_github_repo(self):
+        query = radar.build_policy_query(["owner/repo"])
+        for index, folder in enumerate(radar.GUIDE_FOLDERS):
+            listing = f'g{index}: object(expression: "HEAD:{folder}") {{ ... on Tree {{ entries {{ name type }} }} }}'
+            self.assertEqual(query.count(listing), 2, folder)
+        self.assertIn('owner { repository(name: ".github") {', query)
+        self.assertIn("url isPrivate", query)
 
     def test_external_merge_query_has_one_shallow_search_per_repository(self):
         query = radar.build_external_merge_query(["owner/one", "other/two"], dt.date(2026, 7, 15))
@@ -1517,7 +1577,9 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(query.count(": search(type: ISSUE, first: 100"), 2)
         self.assertIn("repo:owner/one is:pr created:>=2026-07-15 sort:updated-desc", query)
         self.assertIn("repo:other/two is:pr created:>=2026-07-15 sort:updated-desc", query)
-        self.assertIn("createdAt mergedAt state authorAssociation author { __typename }", query)
+        self.assertIn(
+            "createdAt mergedAt state authorAssociation author { __typename login } mergedBy { login }", query
+        )
 
 
 class ExternalMergeStatsTests(unittest.TestCase):
@@ -1602,6 +1664,7 @@ class ExternalMergeStatsTests(unittest.TestCase):
         self.assertEqual(
             radar.external_merge_stats(search, self.since),
             {
+                "rules": radar.OUTSIDE_PR_RULES,
                 "capped": False,
                 "created_in_window": 5,
                 "merged_in_window": 4,
@@ -1627,6 +1690,7 @@ class ExternalMergeStatsTests(unittest.TestCase):
         self.assertEqual(
             radar.external_merge_stats(None, self.since),
             {
+                "rules": radar.OUTSIDE_PR_RULES,
                 "capped": False,
                 "created_in_window": 0,
                 "merged_in_window": 0,
@@ -2511,11 +2575,16 @@ class ContributingFetchTests(unittest.TestCase):
             ("refresh", {}, "CONTRIBUTING.md", True),
             (
                 "cached",
-                {"files": ["docs/CONTRIBUTING.md"], "scanned_at": "2026-10-09T00:00:00+00:00"},
+                {
+                    "files": ["docs/CONTRIBUTING.md"],
+                    "guide": "https://github.com/owner/repo/blob/HEAD/docs/CONTRIBUTING.md",
+                    "scanned_at": "2026-10-09T00:00:00+00:00",
+                },
                 "docs/CONTRIBUTING.md",
                 False,
             ),
-            ("legacy", {"scanned_at": "2026-10-09T00:00:00+00:00"}, None, False),
+            # Scanned before Radar looked for guides by folder listing, so it's scanned again.
+            ("legacy", {"files": [], "scanned_at": "2026-10-09T00:00:00+00:00"}, "CONTRIBUTING.md", True),
         ]
         for name, policy, expected, refresh in cases:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
@@ -2602,6 +2671,9 @@ class ContributingFetchTests(unittest.TestCase):
                 self.assertEqual(site_data["repositories"]["owner/repo"]["contributing"], expected)
                 self.assertNotIn("contributing", site_data["issues"][0])
                 self.assertEqual(any("HEAD:CONTRIBUTING.md" in query for query in github.queries), refresh)
+                self.assertEqual(
+                    result["repositories"]["owner/repo"]["guide"], f"https://github.com/owner/repo/blob/HEAD/{expected}"
+                )
 
 
 class MaintainerReplyFetchTests(unittest.TestCase):
@@ -4684,6 +4756,57 @@ class SitemapTests(unittest.TestCase):
             text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertNotIn("## Beginner issues by", text)
 
+    def test_llms_txt_says_who_radar_is_for_and_answers_common_questions(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", programs=True, welcoming=True)
+            text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        who = text[text.index("## Who it's for") : text.index("## Questions people ask")]
+        for audience in (
+            "New to open source",
+            "A few merged pull requests",
+            "Looking for a program",
+            "Not only code",
+            "Maintainers",
+            "Teachers and clubs",
+        ):
+            self.assertIn(f"- {audience}: ", who)
+        for page in ("first-pr/", "for-you/", "programs/", "welcoming/", "badge/", "?signal=docs"):
+            self.assertIn(f"]({radar.SITE_URL}{page})", text)
+        questions = text[text.index("## Questions people ask") : text.index("## Main pages")]
+        self.assertIn("GSoC and Outreachy deadlines?", questions)
+        self.assertIn("first pull request merged. What next?", questions)
+        self.assertIn("without writing code?", questions)
+        # Both sections come before the page list, so pages added to "Main pages" don't touch them.
+        self.assertLess(text.index("## Who it's for"), text.index("## Main pages"))
+        self.assertIn("GSoC and Outreachy deadlines?", questions)
+        self.assertIn("merge newcomers' pull requests fast?", questions)
+        self.assertIn("welcomeness score", who)
+
+    def test_llms_txt_only_links_programs_and_welcoming_when_those_pages_exist(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z")
+            neither = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", programs=True)
+            programs_only = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", welcoming=True)
+            welcoming_only = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        self.assertNotIn("programs", neither)
+        self.assertNotIn("deadlines", neither)
+        self.assertNotIn(f"{radar.SITE_URL}welcoming/", neither)
+        self.assertNotIn("welcomeness", neither)
+        self.assertIn("- Maintainers: a [README badge]", neither)
+        self.assertIn(f"]({radar.SITE_URL}programs/)", programs_only)
+        self.assertNotIn(f"{radar.SITE_URL}welcoming/", programs_only)
+        self.assertIn(f"]({radar.SITE_URL}welcoming/)", welcoming_only)
+        self.assertNotIn("programs", welcoming_only)
+
+    def test_llms_txt_states_the_discovery_rules_from_config(self):
+        discovery = {"min_stars": 500, "floor_stars": 123, "pushed_within_days": 45}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", discovery=discovery)
+            text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn("at least 123 stars, commits in the last 45 days", text)
+
     def test_llms_txt_lists_stats_page_only_when_stats_exist(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", stats=True)
@@ -5578,8 +5701,13 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<meta property="og:image:width" content="1280">', page)
-        self.assertIn('<meta property="og:image:height" content="640">', page)
+        # The declared size has to be the real size of assets/og.png, on these pages and the home page.
+        header = (radar.ROOT / "site" / "assets" / "og.png").read_bytes()[16:24]
+        width, height = int.from_bytes(header[:4], "big"), int.from_bytes(header[4:], "big")
+        home = (radar.ROOT / "site" / "index.html").read_text(encoding="utf-8")
+        for html in (page, home):
+            self.assertIn(f'<meta property="og:image:width" content="{width}">', html)
+            self.assertIn(f'<meta property="og:image:height" content="{height}">', html)
         self.assertIn('<meta property="og:image:alt" content="Open Source Radar:', page)
         self.assertLess(page.index('property="og:image"'), page.index("og:image:width"))
 

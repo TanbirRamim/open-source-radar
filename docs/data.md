@@ -22,18 +22,25 @@ It is refreshed twice a day. The same data, without the website extras, is commi
       "forks": 678,
       "language": "Rust",                        // primary language
       "license": "MIT",                          // SPDX id, or null
-      "pushed": "2026-09-12",                    // last push date
+      "pushed": "2026-09-12",                    // last push date, to any branch
+      "committed": "2026-09-10",                 // date of the default branch's last commit, or null
       "topics": ["cli", "terminal"],             // GitHub topics
       "buckets": ["devtools"],                   // Open Source Radar topic slugs (see scripts/config.toml)
       "contributing": "CONTRIBUTING.md",          // detected contributing guide path, or null
+      "guide": "https://github.com/owner/repo/blob/HEAD/CONTRIBUTING.md", // any guide GitHub shows, or null
       "open_count": 4,                           // listed issues in this project
       "external_prs": {
+        "rules": 2,                              // which counting rules produced these numbers (OUTSIDE_PR_RULES)
         "capped": false,                        // true if the search returned its 100-PR limit
         "created_in_window": 12,                  // non-team human PRs created in the configured window
         "merged_in_window": 3,                   // those PRs currently merged
         "open_in_window": 4,                     // those PRs still open
         "merge_rate": 0.25,                      // merged_in_window / created_in_window
         "median_time_to_merge_hours": 36.5
+      },
+      "welcome": {                               // welcomeness score, or null when there isn't enough data
+        "score": 87,                             // 0-100, the sum of the parts
+        "parts": {"merge_rate": 33, "merge_speed": 17, "replies": 12, "recent_commit": 15, "contributing": 10}
       },
       "policy": {
         "ai": "none",                            // none | policy | disclose | restricted (detected, may be wrong)
@@ -77,16 +84,39 @@ The site links to the detected path on GitHub and offers a **Has a contributing
 guide** filter. The policy-file cache may be stale, and detecting a guide does
 not guarantee that its advice is current or helpful.
 
+`repositories[repo].guide` is the URL of the contributing guide GitHub would show for the project,
+or `null`. It finds more than `contributing`: a file named `CONTRIBUTING` in any case and with any
+extension (`contributing.md`, `CONTRIBUTING.adoc`, ...) in the root, `.github` or `docs` folder, and
+otherwise the owner's default guide in its public `.github` repository. The welcomeness score uses it.
+Policy-cache entries from before this field are scanned again on the next refresh.
+
+`repositories[repo].committed` is the date of the last commit on the default branch, or `null`
+for an empty repository. Unlike `pushed`, a push to another branch (a bot's update branch, say)
+doesn't change it.
+
 `repositories[repo].external_prs` is a recent non-maintainer contribution signal. The pipeline
 runs one GitHub PR search per displayed repository for PRs created in the configured window,
 ordered by recent updates. It includes GitHub users who are not an `OWNER`, `MEMBER`, or
-`COLLABORATOR`, and excludes bots. `merged_in_window` counts PRs created in the window that have
+`COLLABORATOR`, and excludes bots. It also leaves out service accounts that GitHub lists as users (`weblate`, logins ending in `bot`) and anyone who merged one of their own PRs in the sample: only people with write access can, and GitHub reports a maintainer with a private org membership as a plain contributor. `merged_in_window` counts PRs created in the window that have
 since merged; it does not include PRs created earlier and merged during this window. `merge_rate` is the share of those PRs
 that are currently merged. `median_time_to_merge_hours` is the median time between
 opening and merging them. Results are bounded to the first 100 search results per repository, so
 counts and rates are recent-sample signals rather than full-window totals when `capped` is true.
 The flag is set when the search returns 100 PRs, before filtering out team members and bots.
-`external_prs` is `null` when the search for that repository failed in the last run.
+`external_prs` is `null` when the search for that repository failed in the last run. `rules` says
+which counting rules produced the numbers: 2 leaves out bots and people who merge their own PRs. Data
+without it was counted under older rules.
+
+`repositories[repo].welcome` is the welcomeness score, computed by `welcomeness()` in
+[`scripts/radar.py`](../scripts/radar.py) from the fields above. Each part is whole points out of the
+weights in `WELCOME_WEIGHTS`: merge rate (40), merge speed (20, full at a median of 3 days or less, none at
+30 days or more, multiplied by the merge rate), the share of the project's listed issues with
+`maintainer_replied` (15), a commit on the default branch (`committed`) in the last 30 days (15) and a
+contributing guide (`guide`, 10). It is `null` when `external_prs` is missing or capped, has fewer than 10
+PRs in the window, was counted under older `rules`, or has none merged: a project that merges no outside
+PRs isn't welcoming, whatever else it does. Otherwise no score means not enough data, never a low score.
+CLA, DCO and AI rules don't change it. The site recomputes it at deploy, so older datasets without the
+field get one too, except for numbers counted under older `rules`, which wait for the next refresh.
 
 ## Extra fields in the website copy
 
@@ -97,6 +127,11 @@ The copy published for the website (`site/data/issues.json`, built as `site_payl
 - `quickstart_slugs`: object mapping tracked language names to their quickstart guide slug (only for languages with a guide under `languages/`); absent from `data/issues.json`. The slug is the guide's file name, which can differ from the language slug: HTML and CSS both point to `html-css` (see `QUICKSTART_ALIASES`).
 - `topic_feed_slugs`: sorted list of topic slugs that have a generated RSS feed in the current run; absent from `data/issues.json`, and empty if no topic has beginner issues.
 - `topic_titles`: object mapping every configured topic slug to its display title from [`scripts/config.toml`](../scripts/config.toml) (for example `"web": "Web development"`); absent from `data/issues.json`.
+- `welcome_weights`: the most points each welcomeness part can earn (`WELCOME_WEIGHTS`), so the site can show "17/20"; absent from `data/issues.json`.
+
+The deploy also writes [`welcoming/projects.json`](https://tanbirramim.github.io/open-source-radar/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, why it has no score (`reason`: `few`, `capped`, `none_merged`, `pending` or `no_data`), its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`; empty while `pending`), its open `beginner` and `help_wanted` counts and its rules. The `/welcoming/` and `/badge/` pages read it.
+
+Each listed project also gets a README badge at `badges/<owner>/<name>.svg` (lowercase; a name that starts with a dot gets a `~` in front, since Pages leaves out dot files) showing its score, or "listed" when it has none. `data/badges.json` remembers every project that ever had one, so a project that leaves the list, or is renamed, keeps a badge that says "not listed now" instead of a broken image. Projects that ask to be left out lose theirs.
 
 ## Example: five newest beginner issues in Go
 

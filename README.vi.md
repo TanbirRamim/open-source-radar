@@ -20,7 +20,7 @@ Thấy hữu ích? Một ngôi sao giúp những người mới khác tìm thấ
 
 </div>
 
-[![Trang web Open Source Radar: ô tìm kiếm, bộ lọc theo ngôn ngữ, chủ đề và cấp độ, cùng danh sách issue đang mở cho người mới kèm quy định của dự án như CLA hay công khai việc dùng AI](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![Trang web Open Source Radar: ô tìm kiếm, bộ lọc theo ngôn ngữ, chủ đề và cấp độ, cùng danh sách issue đang mở cho người mới kèm quy định của dự án như CLA hay công khai việc dùng AI](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
 Mới đến? Bắt đầu với [trung tâm người mới](https://tanbirramim.github.io/open-source-radar/beginner/). Muốn biết có bao nhiêu issue cho người mới thực sự còn trống? Xem [trang thống kê](https://tanbirramim.github.io/open-source-radar/stats/).
 

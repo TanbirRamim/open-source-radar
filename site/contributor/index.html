@@ -36,11 +36,15 @@
       <p class="lede">Enter a GitHub username to see their open source work.</p>
     </section>
 
-    <form method="get">
+    <!-- Same look as the For you form (.for-you-form / .for-you-row in style.css). -->
+    <form class="for-you-form" method="get">
       <label for="contributor-username">GitHub username</label>
-      <input id="contributor-username" name="u" type="text" required maxlength="39"
-        pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <button type="submit" class="badge-copy">Show</button>
+      <div class="for-you-row">
+        <input id="contributor-username" name="u" type="text" required maxlength="39"
+          pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" placeholder="octocat" autocomplete="off" autocapitalize="none"
+          spellcheck="false">
+        <button type="submit">Show</button>
+      </div>
     </form>
   </main>
   <footer class="site-footer wrap">

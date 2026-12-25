@@ -20,7 +20,7 @@
 
 </div>
 
-[![موقع Open Source Radar: مربع بحث، ومرشحات للغة والموضوع والمستوى، وقائمة بالمشكلات المفتوحة للمبتدئين مع قواعد المشاريع مثل CLA أو الإفصاح عن استخدام الذكاء الاصطناعي](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![موقع Open Source Radar: مربع بحث، ومرشحات للغة والموضوع والمستوى، وقائمة بالمشكلات المفتوحة للمبتدئين مع قواعد المشاريع مثل CLA أو الإفصاح عن استخدام الذكاء الاصطناعي](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
 <div dir="rtl">
 
