@@ -2187,6 +2187,7 @@ def render(config: dict[str, Any]) -> None:
         topic_counts=topic_counts,
         programs=programs,
         welcoming=ranked > 0,
+        discovery=config.get("discovery"),
     )
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
     scored = sum(1 for repo in repositories.values() if repo.get("welcome"))
@@ -4693,17 +4694,74 @@ def render_llms_txt(
     topic_counts: dict[str, int] | None = None,
     programs: bool = False,
     welcoming: bool = False,
+    discovery: dict[str, Any] | None = None,
 ) -> None:
     """Write site/llms.txt: a short markdown summary that AI assistants and crawlers can read and cite.
 
     Follows the llms.txt proposal (https://llmstxt.org/): a title, a one-line summary, then
-    link lists. Only beginner pages that exist this run are listed, so no link 404s.
+    link lists. Only pages that exist this run are listed, so no link 404s: ``programs`` and
+    ``welcoming`` say whether the programs and welcoming pages were written. ``discovery`` is
+    config.toml's [discovery] table (read from the file when not given).
     """
+    guide = f"{RADAR_REPO_URL}/blob/main/guide/README.md"
+    if discovery is None:
+        discovery = load_config()["discovery"]
+    floor_stars = discovery.get("floor_stars", discovery["min_stars"])
+    who = [
+        f"- New to open source: [beginner issues by language and topic]({SITE_URL}beginner/),"
+        f" a [first pull request checklist]({SITE_URL}first-pr/) and a [10-chapter guide]({guide}),"
+        " translated into several languages.",
+        f"- A few merged pull requests: [Match my GitHub]({SITE_URL}for-you/) starts with projects that already"
+        " merged your work, then help wanted issues in your languages.",
+    ]
+    if programs:
+        who.append(
+            f"- Looking for a program: [Programs and deadlines]({SITE_URL}programs/) lists GSoC, Outreachy,"
+            " LFX Mentorship and other mentoring programs, plus funding such as NLnet, with dates and a calendar feed."
+        )
+    if welcoming:
+        who.append(
+            f"- Want a fast review: [Welcoming projects]({SITE_URL}welcoming/) ranks projects in each language"
+            " by a welcomeness score out of 100 for how they treat outside pull requests: how many get merged,"
+            " how fast and whether maintainers reply."
+        )
+    who += [
+        f"- Not only code: [documentation issues]({SITE_URL}?signal=docs), translations of Radar's guide and"
+        " site, and the design, testing, triage and community work listed in chapter 1 of the guide.",
+        f"- Maintainers: a [README badge]({SITE_URL}badge/)"
+        + (" that shows the project's welcomeness score once it has one" if welcoming else "")
+        + f". Projects are found automatically through GitHub search when they have at least {floor_stars} stars,"
+        f" commits in the last {discovery['pushed_within_days']} days and issues labeled for newcomers or help"
+        " wanted; maintainers can ask to be left out.",
+        "- Teachers and clubs: the guide and the first pull request checklist work as a session plan, and"
+        f" filtered links such as {SITE_URL}?language=Python&level=beginner can be shared.",
+    ]
+    questions = []
+    if programs:
+        questions.append(
+            "- Is there one place to find GSoC and Outreachy deadlines?"
+            f" Yes: [Programs and deadlines]({SITE_URL}programs/) has the dates, who each program is for and a"
+            " calendar feed."
+        )
+    questions += [
+        "- I've had my first pull request merged. What next? Stay in that project and take a bigger issue there."
+        f" [Match my GitHub]({SITE_URL}for-you/) shows issues in projects that already merged your work.",
+        f"- Can I contribute without writing code? Yes. Start with [documentation issues]({SITE_URL}?signal=docs)"
+        " or help translate Radar's guide; chapter 1 of the guide lists design, testing, triage and community work.",
+    ]
+    if welcoming:
+        questions.append(
+            "- Which projects merge newcomers' pull requests fast?"
+            f" [Welcoming projects]({SITE_URL}welcoming/) ranks them per language by how many outside pull"
+            " requests get merged and how fast."
+        )
     lines = [
         "# Open Source Radar",
         "",
-        "> A free, twice-daily list of unclaimed beginner-friendly issues from active open source"
-        " projects on GitHub, searchable by language and topic, plus a step-by-step guide to a first pull request.",
+        "> A free list of open, unclaimed issues from active open source projects on GitHub, refreshed twice a day,"
+        " for anyone looking for their next contribution, from a first pull request to a fiftieth. Searchable by"
+        " language, topic and level, with each project's rules (CLA, DCO, AI policy) and how fast it merges"
+        " outside pull requests.",
         "",
         f"Last updated {generated_at[:16].replace('T', ' ')} UTC: {issue_count} open issues"
         f" from {repo_count} projects.",
@@ -4711,6 +4769,15 @@ def render_llms_txt(
         "An issue counts as unclaimed only if nobody is assigned, no open or merged pull request is linked to it,"
         " nobody asked to take it in a comment in the last 21 days, and it is not locked."
         " Claimed or closed issues drop out on the next refresh.",
+        "",
+        # Plain answers for assistants asked "where do I start?" by people at different stages.
+        "## Who it's for",
+        "",
+        *who,
+        "",
+        "## Questions people ask",
+        "",
+        *questions,
         "",
         "## Main pages",
         "",

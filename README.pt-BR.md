@@ -20,7 +20,7 @@ Achou útil? Uma estrela ajuda outros iniciantes a encontrarem o radar.
 
 </div>
 
-[![Site do Open Source Radar: caixa de busca, filtros por linguagem, tópico e nível, e a lista de issues abertas para iniciantes com as regras dos projetos, como CLA ou divulgação do uso de IA](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![Site do Open Source Radar: caixa de busca, filtros por linguagem, tópico e nível, e a lista de issues abertas para iniciantes com as regras dos projetos, como CLA ou divulgação do uso de IA](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
 É novo por aqui? Comece pelo [hub para iniciantes](https://tanbirramim.github.io/open-source-radar/beginner/). Quer saber quantas issues para iniciantes continuam realmente disponíveis? Veja a [página de estatísticas](https://tanbirramim.github.io/open-source-radar/stats/).
 

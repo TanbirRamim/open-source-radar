@@ -24,6 +24,14 @@ One. Claim the next one after your first pull request is open.
 
 It is a 0–100 summary built from five signals over a 90-day window: the share of outside PRs opened in that time that got merged, median time to merge, maintainer replies on listed issues, commits to the default branch in the last 30 days, and having a contributing guide. Projects with fewer than 10 outside PRs in the window (or capped search results) get no score rather than a guess, and so do projects that merged none of them. Treat it as a quick hint for choosing where to start, not a verdict on a project. The [welcoming projects page](https://tanbirramim.github.io/open-source-radar/welcoming/) ranks projects by it, and [chapter 3](03-choose-a-project.md) has other ways to judge a project.
 
+### Can I contribute without writing code?
+
+Yes. Documentation, translation, design, accessibility, testing and triage all count. Radar has a [documentation issues filter](https://tanbirramim.github.io/open-source-radar/?signal=docs), and its own guide and site are translated by contributors. See [chapter 1](01-why-contribute.md#contributions-that-are-not-code) for more.
+
+### Where can I find GSoC, Outreachy and LFX deadlines?
+
+On Radar's [programs page](https://tanbirramim.github.io/open-source-radar/programs/). It lists mentoring programs like GSoC, Outreachy and LFX Mentorship, and funds like NLnet, with their dates, who they're for and a calendar feed.
+
 ### I'm not sure I can finish it. Should I still try?
 
 Yes, but pick something you can size. If you can reproduce the problem and find the code involved within an hour, it is probably a good fit. If you get stuck, it is fine to say so on the issue and unassign yourself. See [chapter 4](04-find-an-issue.md#can-you-finish-it).
@@ -121,4 +129,4 @@ Yes. A merged pull request is real work in public, whatever the project's size. 
 
 ### What should I do next?
 
-Stay in the same project. You already know how to build it and how its maintainers review. Pick a slightly bigger issue, help triage new ones, or review someone else's pull request. See [chapter 9](09-keep-going.md).
+Stay in the same project. You already know how to build it and how its maintainers review. Pick a slightly bigger issue, help triage new ones, or review someone else's pull request. [Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/) shows issues in projects that already merged your work, and the [welcoming projects](https://tanbirramim.github.io/open-source-radar/welcoming/) page ranks projects by how they treat outside pull requests. See [chapter 9](09-keep-going.md).

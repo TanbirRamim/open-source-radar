@@ -330,7 +330,7 @@
       "footer.faq": "Newcomer FAQ",
       "faq.title": "Questions people ask",
       "faq.whatQ": "What is Open Source Radar?",
-      "faq.whatA": "A free list of beginner-friendly issues from active open source projects on GitHub, searchable by language and topic, plus a step-by-step guide to your first pull request.",
+      "faq.whatA": "A free list of open, unclaimed issues from active open source projects on GitHub, searchable by language, topic and level. It also has a step-by-step guide to a first pull request, issue picks matched to your GitHub profile, and dates for programs like GSoC and Outreachy.",
       "faq.unclaimedQ": "How do you decide an issue is unclaimed?",
       "faq.unclaimedA": "An issue is listed only if nobody is assigned, no open or merged pull request is linked to it, nobody asked to take it in a comment in the last 21 days, and it is not locked.",
       "faq.refreshQ": "How often is the list updated?",

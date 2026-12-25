@@ -20,7 +20,7 @@ Issues abiertos, sin asignar y aptos para personas que empiezan, de proyectos ac
 
 </div>
 
-[![El sitio web de Open Source Radar: un cuadro de búsqueda, filtros por lenguaje, tema y nivel, y una lista de issues abiertos para principiantes con reglas del proyecto como CLA o divulgación de IA](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![El sitio web de Open Source Radar: un cuadro de búsqueda, filtros por lenguaje, tema y nivel, y una lista de issues abiertos para principiantes con reglas del proyecto como CLA o divulgación de IA](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
 ¿Es tu primera vez aquí? Empieza con el [centro para principiantes](https://tanbirramim.github.io/open-source-radar/beginner/). ¿Tienes curiosidad por saber cuántos issues para principiantes siguen realmente libres? Mira la [página de estadísticas](https://tanbirramim.github.io/open-source-radar/stats/).
 

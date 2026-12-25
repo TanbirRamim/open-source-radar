@@ -20,7 +20,7 @@ Merasa terbantu? Satu bintang membantu pemula lainnya menemukan Open Source Rada
 
 </div>
 
-[![Situs web Open Source Radar: kolom pencarian, filter berdasarkan bahasa pemrograman, topik, dan tingkat kesulitan, serta daftar issue terbuka yang cocok untuk pemula beserta persyaratan proyek seperti CLA atau deklarasi penggunaan AI](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![Situs web Open Source Radar: kolom pencarian, filter berdasarkan bahasa pemrograman, topik, dan tingkat kesulitan, serta daftar issue terbuka yang cocok untuk pemula beserta persyaratan proyek seperti CLA atau deklarasi penggunaan AI](docs/img/site-search.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
 Baru di sini? Mulai dengan mengunjungi pusat panduan untuk pemula. [pusat panduan untuk pemula](https://tanbirramim.github.io/open-source-radar/beginner/). Ingin tahu berapa banyak issue untuk pemula yang masih tersedia dan belum diklaim? Lihat [halaman statistik](https://tanbirramim.github.io/open-source-radar/stats/).
 

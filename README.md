@@ -4,9 +4,9 @@
 
 Read this in: [हिंदी](README.hi.md) · [বাংলা](README.bn.md) · [Tiếng Việt](README.vi.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es.md) · [Srpski](README.sr.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md)
 
-**Find an open source issue you can start today, and learn how to turn it into a merged pull request.**
+**Find your next open source contribution, whether it's your first PR or your fiftieth.**
 
-Open, unclaimed, newcomer-friendly issues from active open source projects, sorted by language and topic and refreshed every 12 hours, plus a guide to your first contribution.
+Open, unclaimed issues from active projects, checked twice a day. Each one shows the project's rules (CLA, AI policy) and how fast it merges outside PRs.
 
 [**Browse issues on the website**](https://tanbirramim.github.io/open-source-radar/) &nbsp;|&nbsp; [**Read the guide**](guide/README.md) &nbsp;|&nbsp; [**Issues by language**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues by topic**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Projects directory**](projects/README.md) &nbsp;|&nbsp; [**Dataset on Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 
@@ -16,13 +16,35 @@ Open, unclaimed, newcomer-friendly issues from active open source projects, sort
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-C2710C.svg)](CONTRIBUTING.md)
 [![GitHub stars](https://img.shields.io/github/stars/TanbirRamim/open-source-radar?style=social)](https://github.com/TanbirRamim/open-source-radar/stargazers)
 
-Found it useful? A star helps other newcomers find the radar.
+If Radar saved you some searching, a star helps the next person find it.
 
 </div>
 
-[![The Open Source Radar website: a search box, filters for language, topic and level, and a list of open beginner issues with project rules like CLA or AI disclosure](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
+[![The Open Source Radar home page: the headline, a Start here row with a way in for each kind of visitor, and five picks for a first PR](docs/img/site.jpg)](https://tanbirramim.github.io/open-source-radar/)
 
-New here? Start with the [beginner hub](https://tanbirramim.github.io/open-source-radar/beginner/). Curious how many beginner issues actually stay free? See the [stats page](https://tanbirramim.github.io/open-source-radar/stats/).
+## Start here
+
+| If you're | Start with |
+| --- | --- |
+| New to open source | [Beginner issues by language](https://tanbirramim.github.io/open-source-radar/beginner/), then [your first PR, step by step](https://tanbirramim.github.io/open-source-radar/first-pr/) |
+| Looking for issues in your languages | [Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/) reads your public repos and picks issues that fit |
+| A few merged PRs in | [Next step](https://tanbirramim.github.io/open-source-radar/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages |
+| Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://tanbirramim.github.io/open-source-radar/programs/), with dates and a calendar feed |
+| More into docs, translation or design | [Documentation issues](https://tanbirramim.github.io/open-source-radar/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
+| A maintainer | [Get your project's badge](https://tanbirramim.github.io/open-source-radar/badge/), check its [welcomeness score](https://tanbirramim.github.io/open-source-radar/welcoming/) and read [how projects get listed](#how-issues-are-selected) |
+| A teacher or club organiser | [The guide](guide/README.md) to teach from and [your first PR](https://tanbirramim.github.io/open-source-radar/first-pr/) as the checklist. Share a filtered link like [Python, beginner labels](https://tanbirramim.github.io/open-source-radar/?language=Python&level=beginner) |
+
+## What's on Radar
+
+- [Issue search](https://tanbirramim.github.io/open-source-radar/): every listed issue with its project's rules (CLA, DCO, AI policy) and how fast the project merges outside PRs, refreshed twice a day. The site itself is in 17 languages.
+- [Match my GitHub](https://tanbirramim.github.io/open-source-radar/for-you/): issues that fit the languages and topics of your public repos. Once you have merged PRs elsewhere, its Next step view starts with the projects that merged them, then help wanted issues. Your browser asks GitHub directly; nothing goes to Radar.
+- [Your first PR](https://tanbirramim.github.io/open-source-radar/first-pr/): a checklist from claiming an issue to the merge, and a tracker that tells you when your PR is merged.
+- [Welcoming projects](https://tanbirramim.github.io/open-source-radar/welcoming/): projects in each language ranked by a score out of 100 for how they treat outside PRs (how many get merged, how fast, whether maintainers reply).
+- [Programs and deadlines](https://tanbirramim.github.io/open-source-radar/programs/): GSoC, Outreachy, LFX Mentorship and other mentoring programs, plus funding like NLnet, with dates and a calendar feed.
+- [Beginner hub](https://tanbirramim.github.io/open-source-radar/beginner/): a page for every language and topic, no JavaScript needed.
+- [Stats](https://tanbirramim.github.io/open-source-radar/stats/): how many beginner issues stay free, how old they get, and which projects merge outside PRs.
+- [The guide](guide/README.md): ten chapters on the parts people skip, translated into 8 languages so far, with 6 more in progress.
+- [Feeds](https://tanbirramim.github.io/open-source-radar/feeds/), the [projects directory](projects/README.md), a [badge for maintainers](https://tanbirramim.github.io/open-source-radar/badge/) and the [data](docs/data.md), also on [Hugging Face](https://huggingface.co/datasets/TanbirRamim/open-source-radar).
 
 ## Right now on the radar
 
@@ -61,7 +83,7 @@ Open Source Radar fixes the first part with data and the second part with a guid
 - **Refreshed twice a day.** A GitHub Actions workflow rebuilds everything every 12 hours.
 - **A guide for the parts people skip.** Besides fork and clone, it covers how to tell whether a project will review you, how to check an issue is really free, how to handle CLAs, DCO, AI policies and anti-spam bots, and what to do when your pull request is ignored or closed.
 
-## Start here
+## Find the right chapter
 
 | If you are... | Go to |
 | --- | --- |
@@ -162,6 +184,8 @@ This project is itself a good first contribution. The [good first issues](https:
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and see the [Code of Conduct](CODE_OF_CONDUCT.md). Maintainers who prefer their project not to be listed can [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose) and it will be excluded.
 
 ### Contributors
+
+[![Avatars of people who have contributed to Open Source Radar](https://contrib.rocks/image?repo=TanbirRamim/open-source-radar&columns=20&max=300)](https://github.com/TanbirRamim/open-source-radar/graphs/contributors)
 
 Thank you to everyone who has made the radar better:
 
@@ -318,22 +342,6 @@ Thank you to everyone who has made the radar better:
 - [@EugeneNeverov](https://github.com/EugeneNeverov): removing the duplicated hide-project messages from every site locale, with a test that catches repeated keys ([#795](https://github.com/TanbirRamim/open-source-radar/pull/795))
 - [@agammann](https://github.com/agammann): more explicit AI contribution bans in the policy detector ([#799](https://github.com/TanbirRamim/open-source-radar/pull/799)), disclosure-only AI rules no longer read as bans ([#818](https://github.com/TanbirRamim/open-source-radar/pull/818))
 
-Your name goes here with your first merged pull request. And if the radar helped you, please give it a star: it's the simplest way to help other newcomers find it.
-
-## For maintainers
-
-Listed here? [Get a copy-paste badge](https://tanbirramim.github.io/open-source-radar/badge/) that sends newcomers straight to your beginner issues on Radar:
-
-[![Listed on Open Source Radar](https://tanbirramim.github.io/open-source-radar/assets/listed.svg)](https://tanbirramim.github.io/open-source-radar/badge/)
-
-## Please, be a good citizen
-
-Maintainers are people with limited time. When you use this list:
-
-- Comment on or claim an issue only when you are really going to work on it.
-- Do not open pull requests to many projects at once just to collect contributions.
-- Follow each project's rules, including its policy on AI-generated contributions.
-- If you stop working on something, say so, so someone else can pick it up.
 - [@Syrup2718](https://github.com/Syrup2718): the star link on the stats pages ([#798](https://github.com/TanbirRamim/open-source-radar/pull/798)), linked repo names in New this week ([#801](https://github.com/TanbirRamim/open-source-radar/pull/801))
 - [@itsjobangrewal](https://github.com/itsjobangrewal): the `s` shortcut to save the focused issue ([#805](https://github.com/TanbirRamim/open-source-radar/pull/805)), notice for saved issues that are no longer listed ([#808](https://github.com/TanbirRamim/open-source-radar/pull/808))
 - [@bishaldas5112007-lang](https://github.com/bishaldas5112007-lang): Hebrew guide, chapter 3 ([#807](https://github.com/TanbirRamim/open-source-radar/pull/807))
@@ -376,7 +384,22 @@ Maintainers are people with limited time. When you use this list:
 - [@medissaoui711](https://github.com/medissaoui711): the shared footer on the first PR and badge pages ([#1010](https://github.com/TanbirRamim/open-source-radar/pull/1010))
 - [@Lazorisnotgood](https://github.com/Lazorisnotgood): the opt-in "Remember on this device" lookup on the For you page ([#1024](https://github.com/TanbirRamim/open-source-radar/pull/1024))
 
-If you found your first issue here, starring the repository helps other newcomers find it too.
+Your name goes here with your first merged pull request.
+
+## For maintainers
+
+Listed here? [Get a copy-paste badge](https://tanbirramim.github.io/open-source-radar/badge/) that sends newcomers straight to your beginner issues on Radar:
+
+[![Listed on Open Source Radar](https://tanbirramim.github.io/open-source-radar/assets/listed.svg)](https://tanbirramim.github.io/open-source-radar/badge/)
+
+## Please, be a good citizen
+
+Maintainers are people with limited time. When you use this list:
+
+- Comment on or claim an issue only when you are really going to work on it.
+- Do not open pull requests to many projects at once just to collect contributions.
+- Follow each project's rules, including its policy on AI-generated contributions.
+- If you stop working on something, say so, so someone else can pick it up.
 
 ## License
 
