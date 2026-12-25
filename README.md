@@ -97,11 +97,15 @@ The guide is also translated: [Español](guide/es/README.md), [Português](guide
 
 The [data pipeline](scripts/radar.py) is a single Python script with no dependencies. On each run it:
 
-1. **Discovers projects** through GitHub search: public, non-archived, non-fork repositories in 35 languages with at least 500 stars, commits in the last 60 days, and at least one open issue labeled `good first issue` or `help wanted`.
-2. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
-3. **Drops issues that are not available:** assigned, locked, linked to an open or merged pull request, or not updated in 180 days.
-4. **Scans contribution files** (`CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, pull request templates) for AI policies, CLA and DCO requirements, weekly.
-5. **Renders** the Markdown pages in [`issues/`](issues/README.md) and the JSON behind the website.
+1. **Discovers projects** through GitHub search in 35 languages. A project has to be public, not archived, not a fork, and have commits in the last 60 days. Each run searches three ways:
+   - the most-starred projects (500+ stars) with an open `good first issue` or `help wanted` issue
+   - projects with 200+ stars that opened an unassigned beginner issue in the last two days
+   - one star range per run (200 to 499, then 500 to 1,999, then 2,000 to 9,999), most recently pushed first, so smaller projects get a turn
+2. **Remembers what it found.** A project with open beginner issues stays on the list for 14 days, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits.
+3. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
+4. **Drops issues that are not available:** assigned, locked, linked to an open or merged pull request, or not updated in 180 days.
+5. **Scans contribution files** (`CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, pull request templates) for AI policies, CLA and DCO requirements, weekly.
+6. **Renders** the Markdown pages in [`issues/`](issues/README.md) and the JSON behind the website.
 
 All thresholds and label lists live in [`scripts/config.toml`](scripts/config.toml). The badges are detected automatically and can be wrong, so always read the project's own contributing guide. If you spot a mistake, [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose).
 

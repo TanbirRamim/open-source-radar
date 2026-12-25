@@ -10,6 +10,26 @@ repos_per_language = 100
 # Search pages per language per label qualifier (each page is up to 100 repositories).
 pages_per_query = 2
 
+# The searches above always return the same most-starred projects, so each run also looks wider:
+# Lowest star count for projects found through the two extra searches below.
+floor_stars = 200
+# 1. Projects that opened an unassigned beginner issue in the last few days (issue search, per language).
+new_issue_labels = ["good first issue", "good-first-issue", "first-timers-only", "beginner", "beginner-friendly"]
+new_issue_days = 2
+new_issue_pages = 3
+# 2. One star range per run, taking turns, sorted by latest push instead of stars.
+star_bands = ["200..499", "500..1999", "2000..9999"]
+band_pages = 1
+# Projects that had listable issues stay on the list this many days, even if no search finds them.
+keep_days = 14
+# A project whose last check found nothing sits out this many days (a new beginner issue brings it back early).
+rest_days = 3
+# Hard caps per run. Each project checked costs about 1 GraphQL point, and each project with issues
+# another fraction of one for the outside-PR stats; searches run at 30 a minute. 2,600 keeps a full run
+# no slower than the old 3,500-project runs (about 45 minutes) once the listed projects grow.
+max_repos = 2600
+max_searches = 250
+
 [issues]
 # Issues updated longer ago than this are treated as stale and skipped.
 updated_within_days = 180
@@ -27,7 +47,8 @@ labels = [
 # Issues fetched per repository per run (most recently updated first).
 per_repo = 30
 # Maximum issues rendered per Markdown page (the website shows everything).
-max_per_page = 200
+# 400 fits every language today; a 400-row page is about 125 KB, well within what GitHub renders.
+max_per_page = 400
 
 [safety]
 # A full run that finds fewer than this share of the previous run's issues is rejected
