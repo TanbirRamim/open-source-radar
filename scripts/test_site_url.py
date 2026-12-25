@@ -47,8 +47,10 @@ ALLOWED = {
 }
 # Hand-written files people read or the site serves. Tests are left out: they may use the old folder
 # as a fixture to prove the site works under a prefix. issues/ and projects/ are generated from
-# third-party issue titles, so the fixture render below covers their templates instead.
+# third-party issue titles, so the fixture render below covers their templates instead. The monthly
+# stats snapshots are written once and never overwritten, so an old address in one would stay for good.
 SCANNED = ("README*.md", "*.md", "docs/**/*", "guide/**/*", "languages/**/*", "site/**/*", ".github/**/*")
+SCANNED += ("data/stats/*.json",)
 SCANNED_SCRIPTS = ("scripts/*.py", "scripts/*.mjs", "scripts/*.toml")
 TEXT_SUFFIXES = {".md", ".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".txt", ".xml", ".yml"}
 TEXT_SUFFIXES |= {".yaml", ".toml", ".py", ".svg"}
@@ -156,6 +158,10 @@ def render_fixture_site(root: Path) -> None:
     shutil.copytree(ROOT / "languages", root / "languages")
     issues_path = root / "data" / "issues.json"
     issues_path.parent.mkdir(parents=True)
+    programs = json.loads((ROOT / "data" / "programs.json").read_text(encoding="utf-8"))
+    for program in programs:
+        program["checked"] = "2026-11-01"  # load_programs rejects checked dates after the render date
+    (root / "data" / "programs.json").write_text(json.dumps(programs), encoding="utf-8")
     saved = (radar.ROOT, radar.ISSUES_PATH, radar.SITE_DATA_PATH, radar.RADAR_STARS)
     radar.ROOT, radar.ISSUES_PATH, radar.SITE_DATA_PATH = root, issues_path, root / "site" / "data" / "issues.json"
     try:
@@ -400,7 +406,8 @@ class SiteUrlTests(unittest.TestCase):
 
     def test_no_file_points_at_the_old_address(self):
         files = scanned_files()
-        for expected in ("README.md", "docs/data.md", "site/index.html", "site/404.html", "scripts/radar.py"):
+        expected_files = ("README.md", "docs/data.md", "site/index.html", "site/404.html", "scripts/radar.py")
+        for expected in (*expected_files, "data/stats/2026-11.json"):
             self.assertIn(expected, files)
         problems = []
         for rel in files:
