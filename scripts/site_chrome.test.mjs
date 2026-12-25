@@ -223,6 +223,7 @@ class El {
   getAttribute(name) { return this.attrs[name] ?? null; }
   setAttribute(name, value) { this.attrs[name] = String(value); }
   hasAttribute(name) { return name in this.attrs; }
+  removeAttribute(name) { delete this.attrs[name]; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   fire(type, event = {}) { for (const fn of this.listeners[type] || []) fn({ preventDefault() {}, ...event }); }
   focus() { this.focused = true; }
@@ -313,7 +314,7 @@ test("nothing shows for empty JSON, broken JSON or storage that throws", () => {
     const { api, doc, storage } = loadSite({ ...options, elements });
     api.fillTracking(doc, options.throws ? null : storage);
     assert.equal(count.textContent, "");
-    assert.equal(step.textContent, "");
+    assert.equal(step.textContent, "Where each one stands and what to do next");
     assert.equal(link.getAttribute("href"), "../first-pr/");
   }
 });
@@ -322,21 +323,46 @@ test("u= is encoded, an invalid login is ignored, and mode=next needs data-merge
   const { api } = loadSite();
   assert.equal(api.withLogin("../for-you/", "octo-cat", false), "../for-you/?u=octo-cat");
   assert.equal(api.withLogin("../for-you/?mode=next#x", "a", false), "../for-you/?mode=next&u=a#x");
-  const store = (login) => ({ getItem: (key) => (key === "radar-for-you-user" ? JSON.stringify({ login }) : null) });
-  assert.equal(api.storedLogin(store("octo-cat")), "octo-cat");
-  assert.equal(api.storedLogin(store("a&b=c")), null);
-  assert.equal(api.storedLogin(store("-bad")), null);
-  assert.equal(api.storedLogin({ getItem: (key) => (key === "radar-github-user" ? "fallback" : null) }), "fallback");
+  const tracker = (login) => ({ getItem: (key) => (key === "radar-github-user" ? login : null) });
+  assert.equal(api.storedLogin(tracker("octo-cat")), "octo-cat");
+  assert.equal(api.storedLogin(tracker("a&b=c")), null);
+  assert.equal(api.storedLogin(tracker("-bad")), null);
 
   for (const merged of [false, true]) {
     const root = new El(merged ? { "data-merged": "1" } : {});
     const forYou = new El({ href: "../for-you/", "data-user": "", "data-mode-next": "" });
     const plain = new El({ href: "../for-you/", "data-user": "" });
     const { api: chrome, doc } = loadSite({ root, elements: { "a[data-user]": [forYou, plain] } });
-    chrome.fillLogin(doc, store("octo"));
+    chrome.fillLogin(doc, tracker("octo"));
     assert.equal(forYou.getAttribute("href"), merged ? "../for-you/?u=octo&mode=next" : "../for-you/?u=octo");
     assert.equal(plain.getAttribute("href"), "../for-you/?u=octo");
   }
+});
+
+test("a lookup For you remembered keeps its skipped languages after a click on the header link", () => {
+  const saved = { login: "octocat", skip: ["Java", "PHP"] };
+  const store = {
+    getItem: (key) => ({ "radar-for-you-user": JSON.stringify(saved), "radar-github-user": "someone-else" })[key] ?? null,
+  };
+  // site.js leaves the links plain: For you restores the remembered lookup itself.
+  const { api } = loadSite();
+  assert.equal(api.storedLogin(store), null);
+  const link = new El({ href: "../for-you/", "data-user": "", "data-mode-next": "" });
+  const { api: chrome, doc } = loadSite({ elements: { "a[data-user]": [link] } });
+  chrome.fillLogin(doc, store);
+  assert.equal(link.getAttribute("href"), "../for-you/");
+
+  // On /for-you/, the lookup that page starts from that link (and from an older u= link) keeps the skip list.
+  const context = { window: {}, URL, Intl };
+  for (const file of ["pick.js", "history.js", "for-you.js"]) vm.runInNewContext(read(`assets/${file}`), context);
+  const { loadRemembered, initialLookup } = context.window.RadarForYou;
+  const remembered = loadRemembered({ getItem: () => JSON.stringify(saved) });
+  const query = (href) => new URLSearchParams(href.split("?")[1] || "");
+  for (const href of [link.getAttribute("href"), "../for-you/?u=octocat", "../for-you/?u=OctoCat&mode=next"]) {
+    assert.deepEqual(JSON.parse(JSON.stringify(initialLookup(query(href), remembered).skip)), ["Java", "PHP"], href);
+  }
+  // A shared link with its own skip= still wins.
+  assert.deepEqual(JSON.parse(JSON.stringify(initialLookup(query("?u=octocat&skip=Go"), remembered).skip)), ["Go"]);
 });
 
 test("exactly one theme click handler: site.js has it, app.js no longer binds .theme-toggle", () => {
@@ -427,4 +453,48 @@ test("on a page with <base> (404.html), in-page links are pointed back at the pa
   const other = loadSite({ elements: { 'a[href^="#"]': [plain] } });
   other.api.fixFragmentLinks(other.doc);
   assert.equal(plain.getAttribute("href"), "#main");
+});
+
+test("tracking on the page updates the flags, the count and the links without a reload", () => {
+  const store = {};
+  const root = new El();
+  const count = new El();
+  const link = new El({ href: "../first-pr/", "data-tracking-href": "../first-pr/#my-prs" });
+  const forYou = new El({ href: "../for-you/", "data-user": "", "data-mode-next": "" });
+  const elements = { "[data-tracked-count]": [count], "[data-tracking-href]": [link], "a[data-user]": [forYou] };
+  const { api, doc, storage, window } = loadSite({ store, root, elements });
+  window.addEventListener = (type, fn) => { (window.listeners ||= {})[type] = fn; };
+  api.run(doc);
+  assert.equal(root.hasAttribute("data-tracking"), false);
+  store["radar-tracked-issues"] = JSON.stringify({ a: { status: "merged" }, b: { status: "pr" } });
+  doc.fire("radar:tracker");
+  assert.equal(root.getAttribute("data-tracking"), "2");
+  assert.equal(root.getAttribute("data-merged"), "1");
+  assert.equal(count.textContent, "2");
+  assert.equal(link.getAttribute("href"), "../first-pr/#my-prs");
+  assert.equal(forYou.getAttribute("href"), "../for-you/?mode=next");
+  // Another tab untracks everything: back to the plain links.
+  store["radar-tracked-issues"] = "{}";
+  window.listeners.storage({ key: "radar-tracked-issues" });
+  assert.equal(root.hasAttribute("data-tracking"), false);
+  assert.equal(root.hasAttribute("data-merged"), false);
+  assert.equal(count.textContent, "");
+  assert.equal(link.getAttribute("href"), "../first-pr/");
+  assert.equal(forYou.getAttribute("href"), "../for-you/");
+  void storage;
+});
+
+test("tracker.js tells the page when it saves", () => {
+  const events = [];
+  const document = { dispatchEvent: (event) => events.push(event.type) };
+  const window = {};
+  class CustomEvent { constructor(type) { this.type = type; } }
+  vm.runInNewContext(read("assets/tracker.js"), { window, document, CustomEvent });
+  window.RadarTracker.save({ getItem: () => null, setItem() {}, removeItem() {} }, { u: { status: "claimed" } });
+  assert.deepEqual(events, ["radar:tracker"]);
+});
+
+test("Back to top focuses the filters on home, the top of the page elsewhere", () => {
+  const site = read("assets/site.js");
+  assert.match(site, /target = doc\.getElementById\("top"\);\s*target\?\.setAttribute\("tabindex", "-1"\);/);
 });

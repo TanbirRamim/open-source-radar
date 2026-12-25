@@ -54,11 +54,16 @@
     try { storage?.removeItem(REMEMBER_KEY); } catch (error) { /* storage unavailable */ }
   }
 
-  // An explicit shared URL takes priority, including when its username is invalid.
+  // An explicit shared URL takes priority, including when its username is invalid. A link that only
+  // names the remembered login (no skip=) keeps the remembered skip list, so it isn't saved over.
   function initialLookup(params, remembered) {
     if (!params.has("u")) return remembered;
     const login = parseUsername(params.get("u"));
-    return login ? { login, skip: cleanLanguages((params.get("skip") || "").split(",")) } : null;
+    if (!login) return null;
+    if (!params.has("skip") && remembered && remembered.login.toLowerCase() === login.toLowerCase()) {
+      return { login, skip: remembered.skip };
+    }
+    return { login, skip: cleanLanguages((params.get("skip") || "").split(",")) };
   }
 
   // Just the fields the profile needs, so the sessionStorage cache stays a few KB per user.
@@ -656,8 +661,8 @@
   function claimComment(repo) {
     const guide = CONTRIBUTING_PATHS.has(repo.contributing) ? repo.contributing : null;
     // Same text as claimComment() in app.js: a plan, not a request to be assigned.
-    return "Hi! I'd like to work on this. My plan: ... " +
-      (guide ? `I'll read ${guide} first.` : "I'll read the contributing guide first.") + " Is anyone else on it?";
+    return "Hi! I'd like to work on this. My plan: [one line on what you'll change]. " +
+      (guide ? `I'll read ${guide} first. ` : "") + "Is anyone else on it?";
   }
 
   function badge(list, text, href, className, title) {
@@ -722,7 +727,7 @@
       }
       claim.textContent = t("issue.claimCopied");
       status.textContent = t("issue.claimCopied");
-      setTimeout(() => { claim.textContent = t("issue.claimCopy"); }, 2000);
+      setTimeout(() => { claim.textContent = t("issue.claimCopy"); }, 4000);
     });
     const fork = node.querySelector(".fork-repo");
     fork.href = `${repo.url}/fork`;

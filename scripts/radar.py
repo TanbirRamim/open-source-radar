@@ -4988,7 +4988,11 @@ def run_chrome(*, check: bool = False, stars: bool = False) -> int:
     if stars:
         count = (read_json(ISSUES_PATH, {}) or {}).get("radar_stars")
         count = count if isinstance(count, int) and not isinstance(count, bool) else None
-    changed = chrome.stamp_site(ROOT / "site", check=check, stars=count)
+    try:
+        changed = chrome.stamp_site(ROOT / "site", check=check, stars=count)
+    except chrome.ChromeError as error:
+        print(f"Chrome markers are broken: {error}", file=sys.stderr)
+        return 1
     if check and changed:
         print("Chrome is out of date. Run: python scripts/radar.py chrome", file=sys.stderr)
         print(f"{len(changed)} page(s) differ, first: site/{changed[0][0]}", file=sys.stderr)

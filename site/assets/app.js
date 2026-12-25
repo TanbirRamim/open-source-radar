@@ -166,9 +166,10 @@
   function claimComment(issue, repo) {
     // The guide (07-communication.md, "Claiming an issue") says to show a plan, not to ask to be
     // assigned, so the comment leaves room for one and asks whether anyone else is on it.
-    const lines = ["Hi! I'd like to work on this. My plan: ..."];
+    // The bracket is plainly unfinished, so nobody posts it as is; the "copied" note says to fill it in.
+    const lines = ["Hi! I'd like to work on this. My plan: [one line on what you'll change]."];
     const guide = repo && contributingPath(repo);
-    lines.push(guide ? `I'll read ${guide} first.` : "I'll read the contributing guide first.");
+    if (guide) lines.push(`I'll read ${guide} first.`);
     lines.push("Is anyone else on it?");
     return lines.join(" ");
   }
@@ -973,7 +974,7 @@
       }
       claim.textContent = t("issue.claimCopied");
       queryCopyStatus.textContent = t("issue.claimCopied");
-      setTimeout(() => { claim.textContent = t("issue.claimCopy"); }, 2000);
+      setTimeout(() => { claim.textContent = t("issue.claimCopy"); }, 4000);
     });
     const fork = node.querySelector(".fork-repo");
     fork.href = forkUrl(repo);

@@ -96,7 +96,18 @@
     }
   }
 
-  const api = { parseRepo, badgeUrl, snippets, lookup, minPrs, statusText, IMAGE, SITE, PROJECTS_URL };
+  // The "What next" rows for this repository: the issue list filtered to it, and its welcoming score.
+  function withRepo(href, repo) {
+    const [base, hash] = href.split("#");
+    const [path, query = ""] = base.split("?");
+    const params = new URLSearchParams(query);
+    if (repo) params.set("repo", repo);
+    else params.delete("repo");
+    const text = params.toString();
+    return `${path}${text ? `?${text}` : ""}${hash !== undefined ? `#${hash}` : ""}`;
+  }
+
+  const api = { parseRepo, badgeUrl, snippets, lookup, minPrs, statusText, withRepo, IMAGE, SITE, PROJECTS_URL };
   if (typeof window !== "undefined") window.RadarBadge = api;
   if (typeof document === "undefined" || !document.getElementById("badge-repo")) return;
 
@@ -107,6 +118,9 @@
   const outputs = { markdown: document.getElementById("badge-markdown"), html: document.getElementById("badge-html") };
   const preview = document.getElementById("badge-preview");
   const image = document.getElementById("badge-image");
+  // "Preview what newcomers see" and "Your welcoming score" (scripts/chrome.py) follow the typed repo.
+  const nextLinks = [...document.querySelectorAll('[data-dest="preview"] a, [data-dest="score"] a')]
+    .map((link) => [link, link.getAttribute("href")]);
 
   // projects.json is fetched once, for the first valid repository: undefined until then, null if it failed.
   let index;
@@ -159,6 +173,7 @@
       image.src = src;
     }
     image.alt = s.alt;
+    for (const [link, href] of nextLinks) link.setAttribute("href", withRepo(href, result.canonical));
   }
 
   function setStatus(text) {

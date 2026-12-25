@@ -289,6 +289,30 @@ class StampTests(unittest.TestCase):
             chrome.stamp_site(SITE, check=True), [], chrome.first_diff(chrome.stamp_site(SITE, check=True))
         )
 
+    def test_broken_markers_fail_loudly_instead_of_eating_content(self):
+        site = chrome.Site(SITE)
+        page = (
+            "<main><!-- chrome:next kind=home -->\n<p>Keep me</p>\n</main><!-- chrome:footer --><!-- /chrome:footer -->"
+        )
+        with self.assertRaisesRegex(chrome.ChromeError, r"site/x/index.html: <!-- chrome:next --> is never closed"):
+            chrome.stamp_page(page, "x/index.html", site)
+        with self.assertRaisesRegex(chrome.ChromeError, "is never closed"):
+            chrome.stamp_page("<!-- chrome:head -->", "x/index.html", site)
+        with self.assertRaisesRegex(chrome.ChromeError, "has no opening marker"):
+            chrome.stamp_page("<!-- /chrome:head -->", "x/index.html", site)
+        with self.assertRaisesRegex(chrome.ChromeError, r"unknown <!-- chrome:next kind=nope -->"):
+            chrome.stamp_page("<!-- chrome:next kind=nope --><!-- /chrome:next -->", "x/index.html", site)
+        with self.assertRaisesRegex(chrome.ChromeError, r"kind=\(none\)"):
+            chrome.stamp_page("<!-- chrome:next --><!-- /chrome:next -->", "x/index.html", site)
+
+    def test_the_contributor_switch_reads_the_main_element_not_any_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = "<!-- data-contributor-ready --><script>'data-contributor-ready'</script><main class=\"wrap\">"
+            self.assertFalse(minimal_site(Path(tmp), f"contributor/index.html::{text}").has("contributor"))
+        with tempfile.TemporaryDirectory() as tmp:
+            site = minimal_site(Path(tmp), 'contributor/index.html::<main class="wrap" data-contributor-ready>')
+            self.assertTrue(site.has("contributor"))
+
     def test_star_count_is_stamped_only_when_asked(self):
         self.assertEqual(chrome.format_stars(83), "83")
         self.assertEqual(chrome.format_stars(1234), "1.2K")

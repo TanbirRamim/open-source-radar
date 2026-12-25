@@ -155,7 +155,7 @@ DEST: dict[str, Dest] = {
     "my-prs": Dest(
         "first-pr/#my-prs",
         "nav.myPrs",
-        "Your PRs",
+        "Tracked issues",
         "go.myPrsWhy",
         "Where each one stands and what to do next",
         requires="first-pr/index.html#my-prs",
@@ -194,7 +194,7 @@ DEST: dict[str, Dest] = {
         "Your merged PRs on one page",
         # The page is a username form for now; it turns on once it shows the merged PRs and says so
         # with <main data-contributor-ready> (epic #959).
-        requires="contributor/index.html::data-contributor-ready",
+        requires="contributor/index.html@data-contributor-ready",
         user=True,
     ),
     "practice": Dest(
@@ -304,7 +304,7 @@ FOOTER_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("footer.groupAbout", "About Radar", ("releases", "translate", "projects", "quickstarts", "llms")),
 )
 # The footer names a few entries differently from the rest of the site.
-FOOTER_NAMES = {"my-prs": ("go.myPrsFooter", "Your tracked PRs")}
+FOOTER_NAMES = {"my-prs": ("go.myPrsFooter", "Tracked issues")}
 
 
 @dataclass(frozen=True)
@@ -517,8 +517,11 @@ class _IdParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids: set[str] = set()
         self.redirect = False
+        self.main_attrs: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "main":
+            self.main_attrs.update(name for name, _ in attrs)
         for name, value in attrs:
             if name == "id" and value:
                 self.ids.add(value)
@@ -571,6 +574,10 @@ class Site:
     def check(self, requires: str | None) -> bool:
         if not requires:
             return True
+        if "@" in requires:  # "path@attr": the page's <main> carries that attribute
+            path, attribute = requires.split("@", 1)
+            parsed = self._parse(path) if self.exists(path) else None
+            return parsed is not None and attribute in parsed.main_attrs
         if "::" in requires:
             path, needle = requires.split("::", 1)
             return self.exists(path) and self.contains(path, needle)
@@ -699,8 +706,9 @@ def _nav_item(dest_id: str, up: str, page: str | None, current: str | None, site
         label = (
             '<span class="nav-label">'
             '<span class="label-default" data-i18n="nav.firstPr">Your first PR</span>'
-            '<span class="label-tracking"><span data-i18n="nav.myPrs">Your PRs</span> '
-            '<span class="nav-count" data-tracked-count></span>'
+            # Screen readers get the one full label ("Tracked issues: 2"), not the short one and the number.
+            '<span class="label-tracking"><span aria-hidden="true"><span data-i18n="nav.myPrs">Tracked issues</span> '
+            '<span class="nav-count" data-tracked-count></span></span>'
             '<span class="visually-hidden" data-tracked-label></span></span></span>'
         )
         why = (
@@ -905,7 +913,36 @@ def page_folder(rel: str) -> str:
     return f"{folder}/" if folder else ""
 
 
+OPEN_MARKER = re.compile(r"<!-- chrome:(head|header|next|footer)\b")
+CLOSE_MARKER = re.compile(r"<!-- /chrome:(head|header|next|footer) -->")
+
+
+class ChromeError(ValueError):
+    """A page's chrome markers are broken: stamping it would eat page content or fail obscurely."""
+
+
+def check_markers(text: str, rel: str) -> None:
+    """Each opening marker needs its own closing one before the next opening marker of any kind."""
+    depth: str | None = None
+    tokens = sorted(
+        [(m.start(), "open", m.group(1)) for m in OPEN_MARKER.finditer(text)]
+        + [(m.start(), "close", m.group(1)) for m in CLOSE_MARKER.finditer(text)]
+    )
+    for _, kind, name in tokens:
+        if kind == "open":
+            if depth is not None:
+                raise ChromeError(f"site/{rel}: <!-- chrome:{depth} --> is never closed before <!-- chrome:{name} -->")
+            depth = name
+        else:
+            if depth != name:
+                raise ChromeError(f"site/{rel}: <!-- /chrome:{name} --> has no opening marker")
+            depth = None
+    if depth is not None:
+        raise ChromeError(f"site/{rel}: <!-- chrome:{depth} --> is never closed")
+
+
 def stamp_page(text: str, rel: str, site: Site, stars: str | None = None) -> str:
+    check_markers(text, rel)
     folder = page_folder(rel)
     # 404.html is served for missing paths at any depth; its <base> makes every link root-relative.
     up = "" if rel == "404.html" else "../" * folder.count("/")
@@ -920,6 +957,9 @@ def stamp_page(text: str, rel: str, site: Site, stars: str | None = None) -> str
             lines = header_html(up, page, attrs.get("section"), site)
         elif name == "next":
             kind = attrs.pop("kind", "")
+            if kind not in NEXT:
+                known = ", ".join(sorted(NEXT))
+                raise ChromeError(f"site/{rel}: unknown <!-- chrome:next kind={kind or '(none)'} -->; known: {known}")
             if kind == "stats":
                 months = site.stats_months()
                 if months:

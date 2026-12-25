@@ -243,3 +243,13 @@ test("the preview links on the page stay on the address they were opened from", 
     assert.equal(new URL(project, `${root}badge/`).href, `${root}welcoming/?repo=rust-lang%2Frust`);
   }
 });
+
+test("the What next rows follow the typed repository", () => {
+  const { withRepo } = badgeApi();
+  assert.equal(withRepo("../", "Owner/Repo"), "../?repo=Owner%2FRepo");
+  assert.equal(withRepo("../welcoming/", "a/b"), "../welcoming/?repo=a%2Fb");
+  assert.equal(withRepo("../welcoming/?repo=a%2Fb", ""), "../welcoming/");
+  const next = html.match(/<!-- chrome:next kind=badge -->([\s\S]*?)<!-- \/chrome:next -->/)[1];
+  assert.match(next, /<li[^>]*data-dest="preview"[^>]*><a href="\.\.\/"/);
+  assert.match(script, /querySelectorAll\('\[data-dest="preview"\] a, \[data-dest="score"\] a'\)/);
+});

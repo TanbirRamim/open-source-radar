@@ -76,12 +76,19 @@
 
   // An empty tracker removes the key, the way saved issues drop theirs.
   // Writing the same value again is skipped, so other tabs aren't woken for nothing.
+  // The page's own header count and "What next" rows (site.js) listen for radar:tracker; other tabs
+  // hear the storage event.
   function save(storage, state) {
     try {
       const value = JSON.stringify(state);
       if (!Object.keys(state).length) storage.removeItem(KEY);
       else if (storage.getItem(KEY) !== value) storage.setItem(KEY, value);
     } catch (e) { /* storage unavailable */ }
+    try {
+      if (typeof document !== "undefined" && typeof CustomEvent === "function") {
+        document.dispatchEvent(new CustomEvent("radar:tracker"));
+      }
+    } catch (e) { /* no DOM events */ }
   }
 
   // Another tab (the home page, /for-you/ or a second /first-pr/) may have written since this page

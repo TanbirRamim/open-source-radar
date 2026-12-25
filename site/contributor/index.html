@@ -58,7 +58,7 @@
      <ul class="nav-tasks" role="list">
       <li><a href="../" data-dest="issues"><span class="nav-label" data-i18n="nav.issues">Find issues</span><span class="nav-what" data-i18n="go.issuesWhy">Unclaimed issues you can start today</span></a></li>
       <li><a href="../for-you/" data-dest="for-you" data-user data-mode-next aria-current="true"><span class="nav-label" data-i18n="nav.forYou">Match my GitHub</span><span class="nav-what" data-i18n="go.forYouWhy">Issues in your languages, or bigger ones in projects you know</span></a></li>
-      <li class="nav-prs"><a href="../first-pr/" data-dest="first-pr" data-tracking-href="../first-pr/#my-prs"><span class="nav-label"><span class="label-default" data-i18n="nav.firstPr">Your first PR</span><span class="label-tracking"><span data-i18n="nav.myPrs">Your PRs</span> <span class="nav-count" data-tracked-count></span><span class="visually-hidden" data-tracked-label></span></span></span><span class="nav-what"><span class="label-default" data-i18n="go.firstPrWhy">Claim it, fork, open the PR, handle review</span><span class="label-tracking" data-next-step data-i18n="go.myPrsWhy">Where each one stands and what to do next</span></span></a></li>
+      <li class="nav-prs"><a href="../first-pr/" data-dest="first-pr" data-tracking-href="../first-pr/#my-prs"><span class="nav-label"><span class="label-default" data-i18n="nav.firstPr">Your first PR</span><span class="label-tracking"><span aria-hidden="true"><span data-i18n="nav.myPrs">Tracked issues</span> <span class="nav-count" data-tracked-count></span></span><span class="visually-hidden" data-tracked-label></span></span></span><span class="nav-what"><span class="label-default" data-i18n="go.firstPrWhy">Claim it, fork, open the PR, handle review</span><span class="label-tracking" data-next-step data-i18n="go.myPrsWhy">Where each one stands and what to do next</span></span></a></li>
       <li><a href="../programs/" data-dest="programs"><span class="nav-label" data-i18n="nav.programs">Programs</span><span class="nav-what" data-i18n="go.programsWhy">GSoC, Outreachy, LFX and more</span></a></li>
       <li class="nav-maint"><a href="../badge/" data-dest="maintainers"><span class="nav-label" data-i18n="nav.maintainers">For maintainers</span><span class="nav-what" data-i18n="go.maintainersWhy">A badge for your README and how listing works</span></a></li>
      </ul>
@@ -114,7 +114,7 @@
       <h2 id="next-title" data-i18n="next.title">What next</h2>
       <ul class="next-list" role="list">
         <li class="next-lead" data-dest="next-step"><a href="../for-you/?mode=next" data-user><span class="next-name"><span data-i18n="go.nextStep">Your next step</span></span><span class="next-why" data-i18n="go.nextStepWhy">Bigger issues in projects you know</span></a></li>
-        <li data-dest="my-prs" data-when="tracking"><a href="../first-pr/#my-prs"><span class="next-name"><span data-i18n="nav.myPrs">Your PRs</span></span><span class="next-why" data-next-step data-i18n="go.myPrsWhy">Where each one stands and what to do next</span></a></li>
+        <li data-dest="my-prs" data-when="tracking"><a href="../first-pr/#my-prs"><span class="next-name"><span data-i18n="nav.myPrs">Tracked issues</span></span><span class="next-why" data-next-step data-i18n="go.myPrsWhy">Where each one stands and what to do next</span></a></li>
         <li data-dest="first-pr" data-unless="tracking"><a href="../first-pr/"><span class="next-name"><span data-i18n="go.firstPr">Your first PR, step by step</span></span><span class="next-why" data-i18n="go.firstPrWhy">Claim it, fork, open the PR, handle review</span></a></li>
         <li data-dest="programs"><a href="../programs/"><span class="next-name"><span data-i18n="go.programs">Programs and deadlines</span></span><span class="next-why" data-i18n="go.programsWhy">GSoC, Outreachy, LFX and more</span></a></li>
         <li data-dest="welcoming"><a href="../welcoming/"><span class="next-name"><span data-i18n="go.welcoming">Projects that welcome new contributors</span></span><span class="next-why" data-i18n="go.welcomingWhy">They review outside PRs quickly</span></a></li>
@@ -142,7 +142,7 @@
        <h2 data-i18n="footer.groupPr">Your PRs</h2>
        <ul role="list">
         <li><a href="../first-pr/"><span data-i18n="go.firstPr">Your first PR, step by step</span></a></li>
-        <li><a href="../first-pr/#my-prs"><span data-i18n="go.myPrsFooter">Your tracked PRs</span></a></li>
+        <li><a href="../first-pr/#my-prs"><span data-i18n="go.myPrsFooter">Tracked issues</span></a></li>
         <li><a href="../for-you/" data-user><span data-i18n="nav.forYou">Match my GitHub</span></a></li>
         <li><a href="../for-you/?mode=next" data-user><span data-i18n="go.nextStep">Your next step</span></a></li>
         <li><a class="guide-link" href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md"><span class="ext-label" data-i18n="nav.guide">Contribution guide</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>

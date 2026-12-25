@@ -14,6 +14,7 @@
     "go.stepClaim": "comment on the issue to claim it",
     "go.stepPr": "open your pull request",
     "go.stepReview": "answer review comments",
+    "go.myPrsWhy": "Where each one stands and what to do next",
   };
   const STEP_KEYS = { claimed: "go.stepClaim", forked: "go.stepPr", pr: "go.stepReview" };
 
@@ -47,23 +48,27 @@
     return STEP_KEYS[open[0].status] || null;
   }
 
-  // The GitHub login For you remembered (only after the visitor ticked "Remember"), else the tracker's.
+  // The login to add as u= to For you links. When For you remembered a lookup ("Remember on this device"),
+  // it restores that itself, skip list included, so the links stay plain: a u= would start a fresh
+  // lookup and save an empty skip list over the remembered one. Otherwise use the tracker's login.
   function storedLogin(store) {
+    try {
+      const remembered = JSON.parse(store?.getItem("radar-for-you-user") || "null");
+      if (remembered && typeof remembered.login === "string" && LOGIN.test(remembered.login)) return null;
+    } catch (e) { /* unreadable: fall through */ }
     let login = null;
-    try { login = JSON.parse(store?.getItem("radar-for-you-user") || "null")?.login || null; } catch (e) { login = null; }
-    if (!login) {
-      try { login = store?.getItem("radar-github-user") || null; } catch (e) { login = null; }
-    }
+    try { login = store?.getItem("radar-github-user") || null; } catch (e) { login = null; }
     return typeof login === "string" && LOGIN.test(login) ? login : null;
   }
 
   // Adds u=<login> (and mode=next once a tracked PR merged) to a relative link, keeping its #hash.
-  function withLogin(href, login, next) {
+  function withLogin(href, login, next, dropMode = false) {
     const [base, hash] = href.split("#");
     const [path, query = ""] = base.split("?");
     const params = new URLSearchParams(query);
     if (login) params.set("u", login);
     if (next) params.set("mode", "next");
+    if (dropMode) params.delete("mode");
     const text = params.toString();
     return `${path}${text ? `?${text}` : ""}${hash !== undefined ? `#${hash}` : ""}`;
   }
@@ -78,23 +83,37 @@
     doc.querySelectorAll("[data-tracked-label]").forEach((node) => {
       node.textContent = count ? t("nav.myPrsCount", { count: formatted }) : "";
     });
-    if (count) {
-      doc.querySelectorAll("[data-tracking-href]").forEach((link) => link.setAttribute("href", link.getAttribute("data-tracking-href")));
-    }
+    doc.querySelectorAll("[data-tracking-href]").forEach((link) => {
+      if (!link.hasAttribute("data-plain-href")) link.setAttribute("data-plain-href", link.getAttribute("href"));
+      link.setAttribute("href", link.getAttribute(count ? "data-tracking-href" : "data-plain-href"));
+    });
     const key = nextStepKey(entries);
-    if (key) {
-      const line = t("go.nextStepFormat", { step: t(key) });
-      doc.querySelectorAll("[data-next-step]").forEach((node) => { node.textContent = line; });
-    }
+    const line = key ? t("go.nextStepFormat", { step: t(key) }) : t("go.myPrsWhy");
+    doc.querySelectorAll("[data-next-step]").forEach((node) => { node.textContent = line; });
+  }
+
+  // The <html> flags the head script sets before first paint, set again after a change on this page
+  // or in another tab, so the header and the "What next" rows follow without a reload.
+  function setFlags(doc, store) {
+    const entries = tracked(store);
+    const merged = entries.filter(([, entry]) => entry.status === "merged").length;
+    const root = doc.documentElement;
+    if (entries.length) root.setAttribute("data-tracking", String(entries.length));
+    else root.removeAttribute("data-tracking");
+    if (merged) root.setAttribute("data-merged", String(merged));
+    else root.removeAttribute("data-merged");
   }
 
   function fillLogin(doc, store) {
     const login = storedLogin(store);
     const merged = doc.documentElement.hasAttribute("data-merged");
     doc.querySelectorAll("a[data-user]").forEach((link) => {
-      const next = merged && link.hasAttribute("data-mode-next");
-      if (!login && !next) return;
-      link.setAttribute("href", withLogin(link.getAttribute("href"), login, next));
+      const modeNext = link.hasAttribute("data-mode-next");
+      let href = link.getAttribute("href");
+      // A link that gets mode=next only after a merge drops it again if that merge is untracked.
+      if (modeNext && !merged) href = withLogin(href, null, false, true);
+      const next = merged && modeNext;
+      link.setAttribute("href", login || next ? withLogin(href, login, next) : href);
     });
   }
 
@@ -177,7 +196,13 @@
       const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
       // On the home page the filters are what you came back up for.
-      doc.querySelector(".filters select")?.focus({ preventScroll: true });
+      // Elsewhere, focus the top of the page, so Tab carries on from the header, not from the footer.
+      let target = doc.querySelector(".filters select");
+      if (!target) {
+        target = doc.getElementById("top");
+        target?.setAttribute("tabindex", "-1");
+      }
+      target?.focus({ preventScroll: true });
     });
     update();
   }
@@ -203,13 +228,21 @@
     try { fillLogin(doc, store); } catch (e) { /* plain links still work */ }
     // i18n.js rewrites [data-i18n] text after this file runs, so fill the dynamic lines again then.
     doc.addEventListener("radar:i18n-ready", () => fillText(doc, store));
+    // Tracking on this page (tracker.js) or in another tab changes the count, the rows and the links.
+    const refresh = () => {
+      try { setFlags(doc, store); } catch (e) { /* keep the old flags */ }
+      fillText(doc, store);
+      try { fillLogin(doc, store); } catch (e) { /* plain links still work */ }
+    };
+    doc.addEventListener("radar:tracker", refresh);
+    window.addEventListener?.("storage", (event) => { if (!event.key || event.key === TRACKER_KEY) refresh(); });
     // For you says how many merged PRs it found; rows for people with history show from then on.
     doc.addEventListener("radar:history", (event) => {
       if (event.detail?.merged > 0) doc.documentElement.setAttribute("data-history", String(event.detail.merged));
     });
   }
 
-  const api = { TRACKER_KEY, STATUSES, tracked, nextStepKey, storedLogin, withLogin, fillTracking, fillLogin, setupMenu, fixFragmentLinks, run };
+  const api = { TRACKER_KEY, STATUSES, tracked, nextStepKey, storedLogin, withLogin, setFlags, fillTracking, fillLogin, setupMenu, fixFragmentLinks, run };
   if (typeof window !== "undefined") window.RadarChrome = api;
   if (typeof document !== "undefined" && !(typeof window !== "undefined" && window.__radarChromeNoRun)) run(document);
 })();
