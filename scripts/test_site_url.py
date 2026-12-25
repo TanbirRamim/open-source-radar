@@ -14,6 +14,7 @@ radar.py is the one place that says where the site lives. These tests check thre
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import re
 import shutil
@@ -55,6 +56,12 @@ SCANNED_SCRIPTS = ("scripts/*.py", "scripts/*.mjs", "scripts/*.toml")
 TEXT_SUFFIXES = {".md", ".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".txt", ".xml", ".yml"}
 TEXT_SUFFIXES |= {".yaml", ".toml", ".py", ".svg", ".ics"}
 PREFIX = "/open-source-radar"
+# Share images that print the old address in the picture, where no text scan can see it. site/assets/og.png
+# is the og:image on every page, so a merge or rebase that brings one of these back fails here.
+OLD_SHARE_IMAGES = {
+    "8d47ca1860ba9d4df3ceba4104db0a73d1eeb21b9221086d245e2f1f4f359adb": "the 1280x640 card from September 2026",
+    "8f663d858173c85fb9b6e2cdab9f99a0cdc39bf9bbc0e0ba476e9509db26cc7b": "docs/social/og.html as #1022 rendered it",
+}
 
 
 def is_test(path: str) -> bool:
@@ -486,6 +493,12 @@ class SiteUrlTests(unittest.TestCase):
         self.assertFalse(any(OLD_SITE.search(part) for part in folded.splitlines()), "fold did not split the URL")
         self.assertEqual(len(old_address_lines("site/feeds/programs.ics", folded)), 1)
         self.assertEqual(old_address_lines("site/feeds/programs.txt", folded), [])
+
+    def test_share_image_is_not_an_old_render(self):
+        digest = hashlib.sha256((ROOT / "site" / "assets" / "og.png").read_bytes()).hexdigest()
+        self.assertNotIn(digest, OLD_SHARE_IMAGES, "site/assets/og.png shows the old address; re-render it")
+        card = (ROOT / "docs" / "social" / "og.html").read_text(encoding="utf-8")
+        self.assertIn(f'<span class="url">{urllib.parse.urlsplit(radar.SITE_URL).netloc}</span>', card)
 
     def test_refresh_deploys_a_render_of_head(self):
         # refresh.yml pulls before it deploys. If a radar.py change (the site URL, say) lands during a run, the
