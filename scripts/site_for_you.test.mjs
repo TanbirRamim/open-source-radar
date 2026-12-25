@@ -265,3 +265,60 @@ test("the page only talks to GitHub and its own data file", () => {
   assert.match(source, /fetch\("\.\.\/data\/issues\.json"/);
   assert.doesNotMatch(source, /Authorization|access_token/);
 });
+
+function memoryStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  const writes = [];
+  return {
+    writes,
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => { writes.push([key, value]); values.set(key, value); },
+    removeItem: (key) => { writes.push([key]); values.delete(key); },
+  };
+}
+
+test("remembering a lookup requires opt-in and unticking removes it", () => {
+  const { loadRemembered, saveRemembered, forgetRemembered } = context.window.RadarForYou;
+  const storage = memoryStorage();
+  assert.equal(loadRemembered(storage), null);
+  saveRemembered(storage, "octocat", ["Shell"]);
+  saveRemembered(storage, "octocat", ["Shell"], false);
+  assert.deepEqual(storage.writes, []);
+  saveRemembered(storage, "@octocat", ["Shell", "C++", "Shell"], true);
+  assert.deepEqual(plain(loadRemembered(storage)), { login: "octocat", skip: ["C++", "Shell"] });
+  assert.equal(storage.writes[0][0], "radar-for-you-user");
+  forgetRemembered(storage);
+  assert.equal(loadRemembered(storage), null);
+});
+
+test("remembered lookups tolerate blocked or malformed storage", () => {
+  const { loadRemembered, saveRemembered, forgetRemembered } = context.window.RadarForYou;
+  const broken = {
+    getItem() { throw new Error("blocked"); },
+    setItem() { throw new Error("blocked"); },
+    removeItem() { throw new Error("blocked"); },
+  };
+  for (const raw of ["{broken", "null", "[]", '{"login":"<bad>"}']) {
+    assert.equal(loadRemembered(memoryStorage({ "radar-for-you-user": raw })), null);
+  }
+  assert.deepEqual(plain(loadRemembered(memoryStorage({
+    "radar-for-you-user": '{"login":"@octocat","skip":[" Shell ","Shell",null,42,""]}',
+  }))), { login: "octocat", skip: ["Shell"] });
+  assert.equal(loadRemembered(broken), null);
+  assert.doesNotThrow(() => saveRemembered(broken, "octocat", [], true));
+  assert.doesNotThrow(() => forgetRemembered(broken));
+  const storage = memoryStorage();
+  saveRemembered(storage, "<bad>", [], true);
+  assert.deepEqual(storage.writes, []);
+});
+
+test("a URL username takes precedence over a remembered lookup", () => {
+  const { initialLookup } = context.window.RadarForYou;
+  const remembered = { login: "octocat", skip: ["Shell"] };
+  assert.deepEqual(plain(initialLookup(new URLSearchParams(), remembered)), remembered);
+  assert.deepEqual(plain(initialLookup(new URLSearchParams("u=another&skip=C%2B%2B%2C+Shell"), remembered)),
+    { login: "another", skip: ["C++", "Shell"] });
+  assert.equal(initialLookup(new URLSearchParams("u="), remembered), null);
+  assert.equal(initialLookup(new URLSearchParams("u=%3Cbad%3E"), remembered), null);
+  assert.equal(initialLookup(new URLSearchParams(), null), null);
+});

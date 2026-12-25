@@ -44,8 +44,12 @@
             inputmode="text" placeholder="octocat" maxlength="80" required>
           <button type="submit" id="for-you-submit" data-i18n="forYou.submit">Find issues</button>
         </div>
-        <p class="for-you-privacy" id="for-you-privacy" data-i18n="forYou.privacy">Your browser asks GitHub directly. Nothing
-          is sent to Radar, and the lookup is forgotten when you close the tab.</p>
+        <label class="for-you-remember" for="for-you-remember">
+          <input id="for-you-remember" type="checkbox">
+          <span data-i18n="forYou.remember">Remember on this device</span>
+        </label>
+        <p class="for-you-privacy" id="for-you-privacy" data-i18n="forYou.privacy">Your browser asks GitHub directly. Radar
+          does not receive your username. If enabled, this device stores your username and language choices.</p>
       </form>
     </section>
 

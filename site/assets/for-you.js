@@ -19,6 +19,44 @@
     return LOGIN.test(value) ? value : "";
   }
 
+  const REMEMBER_KEY = "radar-for-you-user";
+
+  function cleanLanguages(languages) {
+    if (!languages || typeof languages === "string" || typeof languages[Symbol.iterator] !== "function") return [];
+    return [...new Set([...languages].filter((name) => typeof name === "string")
+      .map((name) => name.trim()).filter(Boolean))].sort();
+  }
+
+  // Remembering a lookup is optional. Storage may be blocked or contain invalid data.
+  function loadRemembered(storage) {
+    try {
+      const saved = JSON.parse(storage?.getItem(REMEMBER_KEY) || "null");
+      const login = parseUsername(saved?.login);
+      return login ? { login, skip: cleanLanguages(saved.skip) } : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function saveRemembered(storage, login, skip = [], enabled = false) {
+    const valid = parseUsername(login);
+    if (!enabled || !valid) return;
+    try {
+      storage?.setItem(REMEMBER_KEY, JSON.stringify({ login: valid, skip: cleanLanguages(skip) }));
+    } catch (error) { /* storage unavailable */ }
+  }
+
+  function forgetRemembered(storage) {
+    try { storage?.removeItem(REMEMBER_KEY); } catch (error) { /* storage unavailable */ }
+  }
+
+  // An explicit shared URL takes priority, including when its username is invalid.
+  function initialLookup(params, remembered) {
+    if (!params.has("u")) return remembered;
+    const login = parseUsername(params.get("u"));
+    return login ? { login, skip: cleanLanguages((params.get("skip") || "").split(",")) } : null;
+  }
+
   // Just the fields the profile needs, so the sessionStorage cache stays a few KB per user.
   function slimRepo(repo) {
     return {
@@ -276,7 +314,7 @@
 
   const api = {
     parseUsername, slimRepo, buildProfile, matchIssue, rankIssues, groupPicks, whyParts, apiError, shareUrl,
-    isGenericTopic, isMetaIssue, RELATED, MIN_SHARE,
+    isGenericTopic, isMetaIssue, RELATED, MIN_SHARE, loadRemembered, saveRemembered, forgetRemembered, initialLookup,
   };
   if (typeof window !== "undefined") window.RadarForYou = api;
   if (typeof globalThis !== "undefined") globalThis.RadarForYou = api;
@@ -302,6 +340,7 @@
 
   const form = document.getElementById("for-you-form");
   const input = document.getElementById("for-you-user");
+  const remember = document.getElementById("for-you-remember");
   const submit = document.getElementById("for-you-submit");
   const status = document.getElementById("for-you-status");
   const profileBox = document.getElementById("for-you-profile");
@@ -322,6 +361,8 @@
 
   const storage = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const session = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
+  const remembered = loadRemembered(storage);
+  remember.checked = Boolean(remembered);
   const readSet = (key) => {
     try {
       const list = JSON.parse(storage?.getItem(key) || "[]");
@@ -675,7 +716,7 @@
     history.replaceState(null, "", url);
   }
 
-  async function run(login, { skip = [], focusResults = false } = {}) {
+  async function run(login, { skip = [], focusResults = false, rememberResult = false } = {}) {
     clearResults();
     setBusy(true);
     showMessage(t("forYou.loading", { login }));
@@ -691,6 +732,7 @@
     const profile = buildProfile(entry.repos, entry.starred, { login: entry.login });
     current = { entry, profile, skip: new Set(skip.filter((name) => profile.languages.some((l) => l.name === name))) };
     writeUrl(entry.login, current.skip);
+    if (rememberResult) saveRemembered(storage, entry.login, current.skip, remember.checked);
     document.title = t("forYou.resultTitle", { login: entry.login });
     renderAll();
     if (focusResults) document.getElementById("for-you-summary")?.focus();
@@ -761,6 +803,7 @@
           if (box.checked) current.skip.delete(language.name);
           else current.skip.add(language.name);
           writeUrl(entry.login, current.skip);
+          saveRemembered(storage, entry.login, current.skip, remember.checked);
           results.replaceChildren();
           empty.hidden = true;
           renderAll();
@@ -874,15 +917,24 @@
       return;
     }
     input.value = login;
-    run(login, { focusResults: true });
+    run(login, { focusResults: true, rememberResult: true });
   });
   input.addEventListener("input", () => input.removeAttribute("aria-invalid"));
+  remember.addEventListener("change", () => {
+    if (!remember.checked) {
+      forgetRemembered(storage);
+      return;
+    }
+    const login = parseUsername(input.value);
+    const skip = current?.entry.login.toLowerCase() === login.toLowerCase() ? current.skip : [];
+    saveRemembered(storage, login, skip, true);
+  });
 
   loadData().catch(() => { /* shown when a lookup needs it */ });
   const params = new URLSearchParams(location.search);
-  const initial = parseUsername(params.get("u"));
+  const initial = initialLookup(params, remembered);
   if (initial) {
-    input.value = initial;
-    run(initial, { skip: (params.get("skip") || "").split(",").map((name) => name.trim()).filter(Boolean) });
+    input.value = initial.login;
+    run(initial.login, { skip: initial.skip });
   }
 })();
