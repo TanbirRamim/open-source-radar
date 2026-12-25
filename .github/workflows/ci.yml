@@ -44,7 +44,7 @@ jobs:
           ruff check scripts
           ruff format --check scripts
       - name: Website script syntax
-        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js && node --check site/assets/for-you.js
+        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js && node --check site/assets/for-you.js && node --check site/assets/contributor.js
       - name: Website pick tests
         run: node --test scripts/site_pick.test.mjs
       - name: For you matching tests
@@ -139,6 +139,8 @@ jobs:
         run: node --test scripts/site_hide_repo.test.mjs
       - name: LLMs link test
         run: node --test scripts/site_llms_link.test.mjs
+      - name: Contributor page tests
+        run: node --test scripts/site_contributor.test.mjs
       - name: Check Node test enrollment
         # Every scripts/*.test.mjs must appear on some `node --test` line above, or CI silently skips it.
         run: |
