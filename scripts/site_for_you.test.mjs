@@ -8,7 +8,7 @@ const context = { window: {}, URL };
 vm.runInNewContext(read("../site/assets/pick.js"), context);
 vm.runInNewContext(read("../site/assets/for-you.js"), context);
 const {
-  parseUsername, slimRepo, buildProfile, rankIssues, groupPicks, whyParts, apiError, shareUrl, isGenericTopic,
+  parseUsername, slimRepo, buildProfile, rankIssues, groupPicks, whyParts, apiError, shareUrl, isGenericTopic, isMetaIssue,
 } = context.window.RadarForYou;
 const pick = context.window.RadarPick;
 const { mergeHealth } = pick;
@@ -137,6 +137,57 @@ test("a dropped language is left out, even for starred projects, and related lan
   assert.deepEqual(plain(withoutPython.map((pick) => pick.issue.repo)), ["x/js"]);
   const withoutTs = rankIssues(radarData, profile, { now: NOW, pick, skip: new Set(["TypeScript", "Python"]) });
   assert.deepEqual(plain(withoutTs), [], "JavaScript no longer matches once TypeScript is dropped too");
+});
+
+test("tracker, umbrella and roadmap issues are not picks, but a task that mentions one is", () => {
+  for (const title of [
+    "Contributor tracker: 59 scoped issues from the 2026-11-04 deep review",
+    "[Tracking] Port the CLI to clap 4",
+    "[TRACKER] Community contributors tasks",
+    "[Tracking Issue] Integration with big data ecosystem",
+    "Tracking issue: Rust gRPC",
+    "Clang/LLVM tracking issue",
+    "Meta issue for symlink failures on Debian",
+    "Meta: docs cleanup",
+    "Hacktoberfest Umbrella Issue",
+    "Release dependency management improvements umbrella",
+    "[Epic] Requested 3D formats",
+    "Epic: offline mode",
+    "Roadmap and ideas for Molly.jl development",
+    "kew roadmap: \"Project Joy\"",
+    "Checklist: v2 release",
+    "Product addition (tracker)",
+    "List of formats planning to add support",
+    ":pushpin: [Tracking] Translations",
+    "📌 Umbrella issue: accessibility",
+  ]) assert.ok(isMetaIssue(title), title);
+  for (const title of [
+    "Fix tracker crash",
+    "Tracker crashes on empty input",
+    "[Bug] Exodus app shows the wrong tracker's number",
+    "Backticks on Roadmap on landing page are messed up",
+    "Add a checklist to the PR template",
+    "Meta tags missing on the docs site",
+    "Epic-games launcher detection fails",
+    "Track widget rebuild counts",
+    "Tracking openrocket in downstream package ecosystem",
+    "[Task] Establish performance baselines and optimization tracking",
+    "Fix 2 issues in the parser",
+    "openstack_sd_config: be able to pass a list of regions",
+    "List of supported languages is out of date",
+    "Topic Tracker: Topic Segmentation & Indexing",
+    "",
+  ]) assert.ok(!isMetaIssue(title), title);
+
+  const profile = buildProfile([own("a", "TypeScript")], [], { now: NOW });
+  const radarData = data([
+    ["x/one", repo("TypeScript"), { title: "Contributor tracker: 59 scoped issues from the deep review", created: "2026-12-24" }],
+    ["x/two", repo("TypeScript"), { title: "[Tracking] Everything for v2" }],
+  ]);
+  radarData.issues.push(issue("x/one", { number: 2, title: "Fix tracker crash", url: "https://github.com/x/one/issues/2" }));
+  const picks = rankIssues(radarData, profile, { now: NOW, pick });
+  assert.deepEqual(plain(picks.map((match) => [match.issue.repo, match.issue.number])), [["x/one", 2]],
+    "the tracker is skipped, the real task in the same project is picked, and a tracker-only project drops out");
 });
 
 test("groups follow the user's languages, with topic-only matches last", () => {

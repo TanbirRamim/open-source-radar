@@ -25,3 +25,15 @@ test("issue cards get a smaller title and tighter meta on phones", () => {
   assert.ok(phoneGap, "phone block sets the meta gap");
   assert.ok(rem(phoneGap[2]) < 1, "column gap tighter than the 1rem desktop gap");
 });
+
+test("on phones the inline comment count and maintainer reply get a separator", () => {
+  const blocks = [...css.matchAll(/@media \(max-width: 40rem\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]);
+  const phone = blocks.find((b) => /\.issue-side \{/.test(b));
+  assert.ok(phone, "a 40rem media block lays .issue-side out in a row");
+  assert.match(rule(phone, ".issue-side"), /flex-direction: row/);
+  const sep = phone.match(/\.issue-side \.comments \+ \.comments::before \{([^}]*)\}/);
+  assert.ok(sep, "the second .comments span gets a ::before separator");
+  assert.match(sep[1], /content: "·" \/ ""/, "a middle dot, hidden from screen readers");
+  assert.doesNotMatch(css.replace(/@media[^{]*\{[\s\S]*?\n\}/g, ""), /\.comments \+ \.comments::before/,
+    "desktop stacks them, so no dot there");
+});

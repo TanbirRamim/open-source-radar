@@ -610,7 +610,10 @@ a.level:hover { border-color: var(--ink-soft); color: var(--ink); }
   .issue-title { font-size: 1.0625rem; line-height: 1.3; }
   .issue-meta { gap: 0.125rem 0.75rem; }
   .issue-actions { gap: 0.25rem 0.75rem; }
-  .issue-side { flex-direction: row; flex-wrap: wrap; align-items: center; text-align: left; }
+  .issue-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; text-align: left; }
+  /* Stacked on desktop, but inline here "4 comments Maintainer replied" runs together;
+     the same "·" as the why line splits them. Decorative, so screen readers skip it. */
+  .issue-side .comments + .comments::before { content: "·"; content: "·" / ""; margin-inline-end: 0.5rem; }
   .badges { justify-content: flex-start; }
 }
 

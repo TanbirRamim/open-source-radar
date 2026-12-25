@@ -130,6 +130,26 @@
   // The page shows a toggle for exactly the languages at or above this share.
   const MIN_SHARE = 0.03;
 
+  // Trackers, umbrellas, roadmaps and epics collect other issues; they are not a task to pick up.
+  // Matched on the title only, and only in forms that name the issue itself ("[Tracking] ...",
+  // "Tracking issue: ...", "59 scoped issues"), so "Fix tracker crash" is still a task.
+  const META_KINDS = "tracking(?:\\s+issue)?|tracker|meta(?:\\s+issue)?|umbrella(?:\\s+issue)?|epic|roadmap|checklist";
+  const META_TITLES = [
+    new RegExp(`^\\[\\s*(?:${META_KINDS})\\s*\\]`, "i"),
+    new RegExp(`^(?:${META_KINDS})(?:\\s*:|\\s+[-–—]\\s)`, "i"),
+    new RegExp(`\\((?:${META_KINDS})\\)`, "i"),
+    /\b(?:tracking|umbrella|meta)[\s-]issue\b/i,
+    /\bumbrella$/i,
+    /^roadmap\s+(?:and|for|to)\b|\broadmap\s*:/i,
+    /\b\d+\s+scoped\s+issues\b|\b\d{2,}\s+(?:open\s+)?(?:issues|tasks)\b/i,
+    /^(?:a\s+)?list\s+of\b.*\b(?:issues|tasks|todos|ideas|improvements|planned|planning)\b/i,
+  ];
+  function isMetaIssue(title) {
+    // Leading emoji, shortcodes (":memo:") and stray punctuation would hide a "[Tracking]" prefix.
+    const text = String(title || "").replace(/^(?::[a-z0-9_+-]+:|[^\p{L}\p{N}[(])+/giu, "").trim();
+    return META_TITLES.some((pattern) => pattern.test(text));
+  }
+
   function languageMatch(profile, name, skip) {
     if (!name || skip.has(name)) return null;
     const own = profile.languages.find((entry) => entry.name === name);
@@ -175,6 +195,7 @@
     for (const issue of data.issues || []) {
       // A thread with 20+ comments is rarely a calm first issue, whatever the label says.
       if (issue.level !== "beginner" || issue.comments >= 20 || hidden.has(issue.repo)) continue;
+      if (isMetaIssue(issue.title)) continue;
       if (login && issue.repo.toLowerCase().startsWith(`${login}/`)) continue;
       const repo = data.repositories?.[issue.repo];
       if (!repo) continue;
@@ -255,7 +276,7 @@
 
   const api = {
     parseUsername, slimRepo, buildProfile, matchIssue, rankIssues, groupPicks, whyParts, apiError, shareUrl,
-    isGenericTopic, RELATED, MIN_SHARE,
+    isGenericTopic, isMetaIssue, RELATED, MIN_SHARE,
   };
   if (typeof window !== "undefined") window.RadarForYou = api;
   if (typeof globalThis !== "undefined") globalThis.RadarForYou = api;
