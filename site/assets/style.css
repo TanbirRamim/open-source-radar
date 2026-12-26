@@ -1347,6 +1347,44 @@ h2:hover > a.anchor, h2 > a.anchor:focus-visible { opacity: 1; }
 .first-pr-stuck h2 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); }
 .first-pr-done.all-done { padding: 0.75rem 1rem; border: 1px solid var(--teal); border-radius: var(--radius-l); background: var(--surface); }
 
+/* First merge card (merge-card.js), on /first-pr/ and /contributor/: a form, then the card and its actions. */
+.merge-card { margin-top: var(--space-16); padding-top: var(--space-10); border-top: 1px solid var(--line-2); scroll-margin-top: var(--space-8); }
+.merge-card h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--step-3); line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+.mc-intro { max-width: 40rem; margin: var(--space-4) 0 0; color: var(--ink-2); }
+.mc-form { display: grid; gap: var(--space-2); max-width: 40rem; margin-top: var(--space-6); }
+.merge-card .mc-form label { margin: 0; font-size: var(--step--1); font-weight: 500; color: var(--ink-2); }
+.mc-row { display: flex; gap: var(--space-2); }
+.merge-card .mc-row input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 var(--space-3); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-family: var(--font-code); font-size: 0.875rem; }
+.mc-row input::placeholder { color: var(--ink-3); opacity: 1; }
+.mc-row input:hover { border-color: var(--ink-3); }
+.mc-row input:focus-visible, .mc-wording input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.mc-row .btn { flex: none; }
+.mc-tracked { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.mc-tracked[hidden], .mc-result[hidden] { display: none; }
+.mc-status { min-height: 1.6em; max-width: 40rem; margin: var(--space-4) 0 0; color: var(--ink-2); }
+.mc-result { display: grid; gap: var(--space-6); max-width: 46rem; margin-top: var(--space-4); }
+.mc-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--space-8); align-items: start; }
+.mc-side > .mc-actions { margin-top: var(--space-6); grid-column: 2; grid-row: 1; align-self: start; }
+.mc-side > .note, .mc-side > .mc-link { grid-column: 1 / -1; }
+.mc-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: var(--radius-l); box-shadow: var(--shadow-1); }
+.mc-wording { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-1); }
+.mc-wording legend { margin-bottom: var(--space-2); padding: 0; font-size: var(--step--1); font-weight: 500; color: var(--ink-2); }
+.merge-card .mc-option { margin: 0; font-weight: 400; display: flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; cursor: pointer; }
+.merge-card .mc-option input { padding: 0; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); }
+.mc-why { margin-top: var(--space-2); }
+.mc-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); }
+.mc-actions a:not([href]) { opacity: 0.6; pointer-events: none; }
+.mc-link { margin: var(--space-1) 0 0; font-family: var(--font-code); font-size: var(--step--2); color: var(--ink-2); overflow-wrap: anywhere; }
+.badge-page > .merge-card { max-width: none; }
+@media (max-width: 40rem) {
+  .mc-side { grid-template-columns: minmax(0, 1fr); }
+  .mc-side > .mc-actions { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 30rem) {
+  .mc-row { flex-direction: column; }
+  .merge-card h2 { font-size: var(--step-2); }
+}
+
 /* My first PRs (first-pr.js): your tracked issues as quiet rows in one box, above the checklist.
    Steps reuse the signal marks: a dot per step, filled once reached, a diamond for a closed PR. */
 .my-prs { margin: 0 0 2rem; padding: 1rem 1.25rem 1.25rem; border: 1px solid var(--rule); border-radius: var(--radius-l); background: var(--surface); }
