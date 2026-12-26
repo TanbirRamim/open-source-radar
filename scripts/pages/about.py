@@ -95,15 +95,6 @@ LINKS = {
     "security": f"{REPO}/security/advisories/new",
     "mail": "contact.tanbirramim@gmail.com",
 }
-ABOUT_PAGE = {
-    "@type": "AboutPage",
-    "@id": f"{common.SITE_URL}about/#page",
-    "url": f"{common.SITE_URL}about/",
-    "name": TITLE,
-    "isPartOf": {"@id": common.WEBSITE["@id"]},
-    "about": {"@id": common.WEBSITE["@id"]},
-    "author": {"@id": common.MAKER["@id"]},
-}
 
 
 def text(key: str, tag: str = "p", cls: str = "", id_: str = "", **values: Any) -> str:
@@ -241,7 +232,9 @@ def render(ctx: common.Context) -> bool:
             next_kind="community",
             css="about",
             i18n="about",
-            head_extra=common.author_head(ABOUT_PAGE),
+            page_type="AboutPage",
+            authored=True,
+            page_extra={"about": {"@id": common.WEBSITE["@id"]}},
             title_key="about.title",
         ),
     )

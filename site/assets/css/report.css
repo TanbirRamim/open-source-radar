@@ -4,6 +4,7 @@
 
 .rp-head .lede { max-width: 42rem; }
 .rp-head .note { max-width: 42rem; }
+.rp-head .rp-byline { margin-top: var(--space-2); }
 
 /* ---- The short version: the headlines as a numbered list of links -------------------------------- */
 .rp-short { padding-top: var(--space-4); }

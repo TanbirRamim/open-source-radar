@@ -484,7 +484,7 @@ def plural(n: int, one: str, many: str) -> str:
 # ---- Page parts -------------------------------------------------------------------------------
 
 
-def head(counts: dict[str, int], checked: str) -> list[str]:
+def head(counts: dict[str, int], checked: str, answer: str = "") -> list[str]:
     webcal = "webcal://" + CALENDAR_URL.removeprefix("https://")
     google = "https://calendar.google.com/calendar/r?" + urllib.parse.urlencode({"cid": webcal})
     lede = (
@@ -500,6 +500,8 @@ def head(counts: dict[str, int], checked: str) -> list[str]:
         f'      <h1 class="page-title"><span data-i18n="events.title">{esc(TITLE)}</span> '
         '<span class="muted" data-i18n="events.titleMore">around the world</span></h1>',
         "      " + keyed("events.ledeCounts", lede, "p", ' class="lede"', **values),
+        # English in every locale for now (no string key), and it says so with lang.
+        *([f'      <p class="ev-answer" id="answer" lang="en">{esc(answer)}</p>'] if answer else []),
         '      <div class="ev-actions">',
         f'        <p class="ev-subscribe">{ICON_CALENDAR}'
         + keyed("events.subscribe", "Every dated event in your calendar:")
@@ -1288,6 +1290,81 @@ def counts_for(events: list[dict[str, Any]]) -> dict[str, int]:
     }
 
 
+# ---- Structured data and the answer at the top ---------------------------------------------------
+
+
+def event_node(event: dict[str, Any]) -> dict[str, Any] | None:
+    """A schema.org Event for one confirmed, dated event; None for anything Radar would have to guess.
+
+    Expected events (last year's dates) and regular calls are left out, and so are venues: the data has the
+    city and country, so that is what the address says. Month-long programs (GSoC, LFX, Season of KDE,
+    24 Pull Requests) are left out too: their dates are an application window or a term, not an event, and
+    some are inferred. They stay on the page and on /programs/.
+    """
+    start, end = common.event_dates(event)
+    if (
+        event.get("status") != "confirmed"
+        or start is None
+        or is_call(event)
+        or event.get("multi_city")
+        or event.get("kind") == "month-long"
+    ):
+        return None
+    online, hybrid = bool(event.get("online")), bool(event.get("hybrid"))
+    places: list[dict[str, Any]] = []
+    if not online:
+        address = {"@type": "PostalAddress"}
+        if event.get("city"):
+            address["addressLocality"] = city_name(event)
+        if event.get("country"):
+            address["addressCountry"] = event["country"]
+        if len(address) == 1:
+            return None
+        places.append({"@type": "Place", "name": place(event).removesuffix(" and online"), "address": address})
+    if online or hybrid:
+        places.append({"@type": "VirtualLocation", "url": event["url"]})
+    mode = "Mixed" if hybrid else "Online" if online else "Offline"
+    node: dict[str, Any] = {
+        "@type": "Event",
+        # The row on the page has id="ev-<id>", so the @id is also a working link.
+        "@id": f"{common.SITE_URL}{SLUG}/#ev-{event['id']}",
+        "name": event["name"],
+        "startDate": start.isoformat(),
+        "endDate": (end or start).isoformat(),
+        "eventStatus": "https://schema.org/EventScheduled",
+        "eventAttendanceMode": f"https://schema.org/{mode}EventAttendanceMode",
+        "location": places[0] if len(places) == 1 else places,
+        "url": event["url"],
+    }
+    if event.get("contributor_angle"):
+        node["description"] = event["contributor_angle"]
+    return node
+
+
+def event_nodes(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    nodes = [node for node in (event_node(e) for e in events) if node]
+    return sorted(nodes, key=lambda n: (n["startDate"], n["name"]))
+
+
+def coming_up(events: list[dict[str, Any]], today: dt.date, count: int = 3) -> str:
+    """'Coming up: FOSDEM 2027 in Brussels, Belgium from 30 Jan 2027, ...', confirmed dates only."""
+    picks = []
+    for event in events:
+        start, _ = common.event_dates(event)
+        if event.get("status") != "confirmed" or start is None or start < today or is_call(event):
+            continue
+        picks.append((start, event))
+    picks.sort(key=lambda pair: (pair[0], pair[1]["name"]))
+    if not picks:
+        return ""
+    bits = []
+    for start, event in picks[:count]:
+        where = place(event)
+        where = "online" if where == "Online" else f"in {where}"
+        bits.append(f"{event['name']} {where}, from {long_day(start)}")
+    return "Coming up, with dates on the official page: " + "; ".join(bits) + "."
+
+
 def render(ctx: common.Context) -> bool:
     events = site_events(ctx)
     now = scan_time(ctx)
@@ -1296,7 +1373,7 @@ def render(ctx: common.Context) -> bool:
     counts = counts_for(events)
     if events:
         content = [
-            *head(counts, min(e["checked"] for e in events)),
+            *head(counts, min(e["checked"] for e in events), coming_up(events, ctx.today)),
             f"    <!-- content:{SLUG} -->",
             *this_week(events, now),
             *calls_list(events, ctx.today),
@@ -1319,7 +1396,7 @@ def render(ctx: common.Context) -> bool:
         SLUG,
         common.document(
             slug=SLUG,
-            title=TITLE,
+            title="Open source events and online sessions for new contributors",
             description=f"{counts['dated']} open source events and {counts['calls']} regular online calls for new "
             "contributors, each checked on its official page, with times in your own time zone.",
             body=body,
@@ -1331,6 +1408,9 @@ def render(ctx: common.Context) -> bool:
             head_extra=[
                 '<link rel="alternate" type="text/calendar" title="Open source events" href="../feeds/events.ics">'
             ],
+            page_type="CollectionPage",
+            breadcrumbs=[("Open Source Radar", common.SITE_URL), ("Events", f"{common.SITE_URL}{SLUG}/")],
+            ld_nodes=event_nodes(events),
             **preview(events, counts, ctx.today),
         ),
     )

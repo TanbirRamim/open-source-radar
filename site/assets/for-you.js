@@ -266,7 +266,7 @@
 
   // Best match per project (one issue each, so ten picks are ten places to try). levels says which
   // issue levels count: ["beginner"] for First issues, both levels in Next step and Everything (and
-  // for the "show help wanted too" fallback in #1019). exclude holds repositories already shown in
+  // ["help-wanted"] for the button under a short First issues list, see offerHelpWanted). exclude holds repositories already shown in
   // "In projects you already know". pick is window.RadarPick (site/assets/pick.js); without it only
   // the profile match counts.
   function rankIssues(data, profile, {
@@ -406,6 +406,29 @@
     return shown;
   }
 
+  // First issues only lists beginner issues, which can leave a less common language with one or two
+  // picks, or none. Each group with fewer than FEW_PICKS gets the help wanted matches (wanted, ranked
+  // by rankIssues) that its button can add. A language the user writes with no beginner picks gets an
+  // empty group when it has some to offer, in the slots the other groups leave free.
+  const FEW_PICKS = 3;
+  function offerHelpWanted(groups, wanted, { maxGroups = 6 } = {}) {
+    const offers = groupPicks(wanted, { maxGroups: Infinity });
+    const out = groups.map((group) => ({
+      ...group,
+      wanted: group.picks.length < FEW_PICKS ? offers.find((offer) => offer.language === group.language)?.picks ?? [] : [],
+    }));
+    const named = out.filter((group) => group.language !== null);
+    const missing = offers.filter((offer) => offer.language !== null && !offer.related &&
+      !named.some((group) => group.language === offer.language));
+    for (const offer of missing.slice(0, Math.max(0, maxGroups - named.length))) {
+      named.push({ language: offer.language, related: null, picks: [], wanted: offer.picks });
+    }
+    // Same order as groupPicks: languages the user writes by share, then relatives, then the rest.
+    const share = (group) => (group.picks[0] ?? group.wanted[0]).language.share;
+    named.sort((a, b) => Number(Boolean(a.related)) - Number(Boolean(b.related)) || share(b) - share(a));
+    return [...named, ...out.filter((group) => group.language === null)];
+  }
+
   // The one-line "why" under each pick, as message keys so the page can translate them. month turns
   // an ISO date into "October" (monthLabel in the page's locale); keepsContributors is
   // RadarPick.keepsContributors, so "Outside contributors come back here" shows once the data has it.
@@ -465,7 +488,7 @@
   }
 
   const api = {
-    parseUsername, slimRepo, buildProfile, matchIssue, rankIssues, rankKnown, filterPicks, parseOnly, groupPicks, whyParts, apiError, shareUrl,
+    parseUsername, slimRepo, buildProfile, matchIssue, rankIssues, rankKnown, filterPicks, parseOnly, groupPicks, offerHelpWanted, whyParts, apiError, shareUrl,
     decideMode, parseMode, modeSettings, monthLabel, sinceLabel, isGenericTopic, isMetaIssue, RELATED, MIN_SHARE,
     BEGINNER_BONUS, BIG_AFTER, loadRemembered, saveRemembered, forgetRemembered, initialLookup,
   };
@@ -481,7 +504,15 @@
   const radarHistory = window.RadarHistory;
   // Like pageT in i18n.js: a locale without this page's strings gets the whole page in English,
   // including the shared card strings, so one translated chip can't sit in an English page.
-  const pageLocale = Object.hasOwn(messages[locale], "forYou.title") ? locale : "en";
+  // The locale file loads async from <head> and can still be on its way when this deferred script
+  // runs, so setPageLocale() runs again once i18n.js says it's in (see RadarI18n.ready below).
+  let pageLocale, numberFormat, compact;
+  function setPageLocale() {
+    pageLocale = Object.hasOwn(messages[locale], "forYou.title") ? locale : "en";
+    numberFormat = new Intl.NumberFormat(pageLocale);
+    compact = new Intl.NumberFormat(pageLocale, { notation: "compact", maximumFractionDigits: 1 });
+  }
+  setPageLocale();
   const englishPlurals = new Intl.PluralRules("en");
   function t(key, values = {}) {
     if (pageLocale === locale) return siteT(key, values);
@@ -489,8 +520,6 @@
     if (typeof template === "object") template = template[englishPlurals.select(values.n)] ?? template.other;
     return template.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? `{${name}}`);
   }
-  const numberFormat = new Intl.NumberFormat(pageLocale);
-  const compact = new Intl.NumberFormat(pageLocale, { notation: "compact", maximumFractionDigits: 1 });
   const month = (iso) => monthLabel(iso, { locale: pageLocale });
 
   const form = document.getElementById("for-you-form");
@@ -971,6 +1000,8 @@
       mode: parseMode(mode), only,
       skip: new Set(skip.filter((name) => profile.languages.some((l) => l.name === name))),
       remember: rememberResult,
+      // Groups whose help wanted issues are showing, so a filter or language change keeps them open.
+      widened: new Set(),
     };
     writeUrl();
     if (rememberResult) saveRemembered(storage, entry.login, current.skip, remember.checked);
@@ -1007,25 +1038,31 @@
     const ranked = rankIssues(data, profile, {
       skip, hidden, pick, levels: settings.levels, levelBoost: settings.levelBoost, exclude,
     });
-    const groups = groupPicks(filterPicks(ranked, only, pick));
+    let groups = groupPicks(filterPicks(ranked, only, pick));
+    if (!settings.levels.includes("help-wanted")) {
+      // A project already listed with a beginner issue keeps that one.
+      const shown = new Set(groups.flatMap((group) => group.picks.map((match) => match.issue.repo.toLowerCase())));
+      const wanted = rankIssues(data, profile, { skip, hidden, pick, levels: ["help-wanted"], exclude: shown });
+      groups = offerHelpWanted(groups, filterPicks(wanted, only, pick));
+    }
     const listed = groups.reduce((sum, group) => sum + Math.min(group.picks.length, MAX_PER_GROUP), 0);
     // Why the language lists are empty: the empty box when nothing matched at all, or a quiet line
     // under the projects you already know.
     let reason = "";
     if (!entry.repos.length) reason = knownPicks.length ? "forYou.noReposKnown" : "forYou.noRepos";
     else if (!profile.languages.length && !profile.topics.length) reason = "forYou.noLanguages";
-    else if (!listed) reason = "forYou.noMatches";
+    else if (!groups.length) reason = "forYou.noMatches";
     // Only cards on the page count: with a reason, the language lists don't show.
     const total = knownPicks.length + (reason ? 0 : listed);
     document.title = t(mode === "first" ? "forYou.resultTitle" : "forYou.resultTitleNext", { login: entry.login });
-    renderProfile(entry, profile, skip, total > 0);
+    renderProfile(entry, profile, skip, total > 0 || !reason);
     results.replaceChildren();
     empty.hidden = true;
     const values = { count: numberFormat.format(total), n: total, login: entry.login };
-    if (!total) showMessage("");
+    if (!total && reason) showMessage("");
     else if (mode === "first") showMessage(t("forYou.found", values));
     else showMessage(t(knownPicks.length ? "forYou.foundKnown" : "forYou.foundNext", values));
-    if (!total && only.size && (familiar.length || ranked.length)) {
+    if (!total && reason && only.size && (familiar.length || ranked.length)) {
       renderEmpty(t("forYou.filteredEmpty"), profile, { browse: false });
       const clear = el("button", "link-button", t("forYou.clearFilters"));
       clear.type = "button";
@@ -1282,7 +1319,30 @@
 
   function renderGroup(group) {
     const id = `group-${(group.language || "other").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-    return renderList(id, group.language ?? t("forYou.otherGroup"), group.picks.slice(0, MAX_PER_GROUP));
+    const title = group.language ?? t("forYou.otherGroup");
+    const picks = group.picks.slice(0, MAX_PER_GROUP);
+    const wanted = (group.wanted ?? []).slice(0, PER_GROUP - picks.length);
+    if (!wanted.length) return renderList(id, title, picks);
+    if (current.widened.has(group.language)) return renderList(id, title, [...picks, ...wanted]);
+    const section = renderList(id, title, picks);
+    if (!picks.length) {
+      // "0 issues" next to the heading would only repeat the line below it.
+      section.querySelector(".for-you-count")?.remove();
+      section.querySelector(".issue-list").replaceWith(el("p", "for-you-note", t("forYou.noBeginner", { language: title })));
+    }
+    const more = el("div", "more");
+    const button = el("button", null, t("forYou.showHelpWanted"));
+    button.type = "button";
+    button.setAttribute("aria-describedby", id);
+    button.addEventListener("click", () => {
+      current.widened.add(group.language);
+      const wider = renderGroup(group);
+      section.replaceWith(wider);
+      wider.querySelectorAll(".issue-title")[picks.length]?.focus();
+    });
+    more.append(button);
+    section.append(more);
+    return section;
   }
 
   // "In projects you already know". When the language choices or hidden projects keep its issues
@@ -1388,6 +1448,16 @@
     const same = Boolean(login) && current?.entry.login.toLowerCase() === login.toLowerCase();
     saveRemembered(storage, login, same ? current.skip : [], true);
     if (same) current.remember = true;
+  });
+
+  // Results drawn before the locale file arrived are redrawn in the reader's language.
+  window.RadarI18n.ready?.then(() => {
+    const before = pageLocale;
+    setPageLocale();
+    if (pageLocale === before || !current || submit.disabled) return;
+    results.replaceChildren();
+    empty.hidden = true;
+    renderAll();
   });
 
   loadData().catch(() => { /* shown when a lookup needs it */ });

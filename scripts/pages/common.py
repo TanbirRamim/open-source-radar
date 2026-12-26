@@ -173,6 +173,11 @@ def document(
     skip_target: str = "main",
     og_title: str | None = None,
     og_description: str | None = None,
+    page_type: str = "WebPage",
+    authored: bool = False,
+    breadcrumbs: Sequence[tuple[str, str]] | None = None,
+    page_extra: Mapping[str, Any] | None = None,
+    ld_nodes: Iterable[dict[str, Any]] = (),
 ) -> str:
     """A full page around ``body`` (lines inside <main>), with every shared part in place.
 
@@ -181,10 +186,31 @@ def document(
     ``scripts`` are paths under assets/ loaded with defer after i18n.js. ``og_title`` and
     ``og_description`` replace the title and description in link previews only, for pages whose preview
     carries live numbers ("214 free beginner issues in Rust, checked 26 Dec").
+
+    Every page gets one JSON-LD graph: its own node (``page_type``, ``breadcrumbs``, ``page_extra``), any
+    ``ld_nodes`` (events, a dataset), and the site and maker nodes they point at by @id. ``authored`` pages
+    also get meta author and rel=author. ``breadcrumbs`` are (name, absolute url) pairs, home first; by
+    default a page one level down gets Radar > page.
     """
     up = up_for(slug)
     url = SITE_URL + (f"{slug}/" if slug else "")
     full_title = title if "Open Source Radar" in title else f"{title} | Open Source Radar"
+    if breadcrumbs is None:
+        breadcrumbs = [("Open Source Radar", SITE_URL), (title, url)] if slug else []
+    graph = ld_json(
+        page_node(
+            url,
+            full_title,
+            description,
+            page_type=page_type,
+            authored=authored,
+            breadcrumbs=breadcrumbs,
+            extra=page_extra,
+        ),
+        *ld_nodes,
+        WEBSITE,
+        MAKER,
+    )
     head_attrs = {"css": css, "i18n": i18n}
     title_attr = f' data-i18n="{esc(title_key)}"' if title_key else ""
     lines = [
@@ -200,6 +226,7 @@ def document(
         f'  <meta property="og:title" content="{esc(og_title or title)}">',
         f'  <meta property="og:description" content="{esc(og_description or description)}">',
         '  <meta property="og:type" content="website">',
+        '  <meta property="og:site_name" content="Open Source Radar">',
         f'  <meta property="og:url" content="{url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
         '  <meta property="og:image:width" content="1200">',
@@ -214,6 +241,8 @@ def document(
         chrome.marker("head", **{k: v for k, v in head_attrs.items() if v}),
         *(f'  <script src="{up}assets/{src}" defer></script>' for src in scripts),
         *(f"  {line}" for line in head_extra),
+        *(f"  {line}" for line in (author_meta() if authored else [])),
+        f"  {graph}",
         "</head>",
         "<body>",
         f'  <a class="skip" href="#{skip_target}" data-i18n="skipContent">Skip to content</a>',
@@ -283,17 +312,27 @@ MAKER = {
         "https://pypi.org/user/TanbirRamim/",
     ],
 }
+# "Open Source Radar" alone also names radar hardware projects and other tools, so the site says what it is
+# and who makes it (publisher and author). sameAs lists the project's own repository.
 WEBSITE = {
     "@type": "WebSite",
     "@id": f"{SITE_URL}#website",
     "name": "Open Source Radar",
     "alternateName": "Radar",
     "url": SITE_URL,
-    "description": "Beginner-friendly open source issues, programs, events and stories for new contributors.",
+    "description": "Good first issues nobody has claimed yet, checked twice a day, with programs, events, a guide "
+    "and stories for new open source contributors.",
     "inLanguage": "en",
     "license": f"{REPO_URL}/blob/main/LICENSE",
     "publisher": {"@id": MAKER["@id"]},
     "author": {"@id": MAKER["@id"]},
+    "sameAs": [REPO_URL],
+    # The issue list reads ?q= (FILTER_KEYS in assets/app.js), so assistants and browsers can search it.
+    "potentialAction": {
+        "@type": "SearchAction",
+        "target": {"@type": "EntryPoint", "urlTemplate": f"{SITE_URL}issues/?q={{search_term_string}}"},
+        "query-input": "required name=search_term_string",
+    },
 }
 # The day of Radar's first commit (d4eb040, "Initial release"). The maker block says the month.
 STARTED = dt.date(2026, 9, 13)
@@ -308,12 +347,56 @@ def ld_json(*nodes: dict[str, Any]) -> str:
 
 
 def author_head(*nodes: dict[str, Any]) -> list[str]:
-    """meta author, rel=author and the JSON-LD for the pages that name their maker (home, /about/)."""
-    return [
-        f'<meta name="author" content="{esc(MAKER["name"])}">',
-        f'<link rel="author" href="{MAKER_URL}">',
-        ld_json(*nodes, WEBSITE, MAKER),
-    ]
+    """meta author, rel=author and the JSON-LD for a page head that ``document()`` does not build."""
+    return [*author_meta(), ld_json(*nodes, WEBSITE, MAKER)]
+
+
+def author_meta() -> list[str]:
+    """meta author and rel=author, for the pages Tanbir wrote (not the lists of other people's issues)."""
+    return [f'<meta name="author" content="{esc(MAKER["name"])}">', f'<link rel="author" href="{MAKER_URL}">']
+
+
+def breadcrumb_list(crumbs: Sequence[tuple[str, str]]) -> dict[str, Any]:
+    """A BreadcrumbList from [(name, absolute url), ...], home first."""
+    return {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": n, "name": name, "item": url} for n, (name, url) in enumerate(crumbs, 1)
+        ],
+    }
+
+
+def page_node(
+    url: str,
+    name: str,
+    description: str,
+    *,
+    page_type: str = "WebPage",
+    authored: bool = False,
+    breadcrumbs: Sequence[tuple[str, str]] = (),
+    extra: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The node for one page, joined to the site and its maker by @id.
+
+    Every page has a publisher. ``authored`` adds the author too, for pages Tanbir wrote (the guide, the
+    report, about); lists of other people's projects and issues only name him as publisher.
+    """
+    node: dict[str, Any] = {
+        "@type": page_type,
+        "@id": f"{url}#page",
+        "url": url,
+        "name": name,
+        "description": description,
+        "inLanguage": "en",
+        "isPartOf": {"@id": WEBSITE["@id"]},
+        "publisher": {"@id": MAKER["@id"]},
+    }
+    if authored:
+        node["author"] = {"@id": MAKER["@id"]}
+    if breadcrumbs:
+        node["breadcrumb"] = breadcrumb_list(breadcrumbs)
+    node.update(extra or {})
+    return node
 
 
 def maker_block(ctx: Context, community: dict[str, Any], *, slug: str, heading_id: str = "maker-title") -> list[str]:
@@ -343,7 +426,7 @@ def maker_block(ctx: Context, community: dict[str, Any], *, slug: str, heading_i
         f'        <img class="maker-photo" src="{photo}" alt="" width="56" height="56" loading="lazy" '
         'decoding="async">',
         '        <div class="maker-text">',
-        f'          <p class="maker-name"><a href="{MAKER_URL}" rel="me">Tanbir Ramim</a></p>',
+        f'          <p class="maker-name"><a href="{MAKER_URL}" rel="me">{esc(MAKER["name"])}</a></p>',
         '          <p class="maker-line">I open the black box.</p>',
         f'          <p class="maker-about">I started Radar in {started} and I maintain it. Every pull request '
         f"gets a reply from me, and {num(prs)} pull requests from {num(people)} contributors "

@@ -34,6 +34,12 @@ jobs:
       # "filters.more" showed up for a while). Stamp every asset link with the commit so a deploy busts them.
       - name: Version asset links
         run: find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9/-]+\.(js|css))\"#\1?v=${GITHUB_SHA::8}\"#g" {} +
+      # Which pages changed since the live site was built (scripts/indexnow.py): writes site/indexnow.json
+      # and real lastmod dates into the sitemap. Never blocks a deploy.
+      - name: IndexNow, find changed pages
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python scripts/indexnow.py prepare "$RUNNER_TEMP/indexnow.txt"
       - uses: actions/configure-pages@v6
         id: pages
       - uses: actions/upload-pages-artifact@v5
@@ -63,3 +69,11 @@ jobs:
           done
           echo "::error::$url is not serving ${GITHUB_SHA::8} after 5 minutes"
           exit 1
+      # Tell Bing and the other IndexNow engines which pages changed, now that the new build is live.
+      - name: IndexNow, submit changed pages
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          [ -f "$RUNNER_TEMP/indexnow.txt" ] || exit 0
+          python scripts/indexnow.py submit "$RUNNER_TEMP/indexnow.txt"

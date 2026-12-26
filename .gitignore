@@ -25,3 +25,7 @@ site/about/
 site/p/
 site/cards/
 site/report/
+# Written by scripts/indexnow.py prepare during a deploy
+site/indexnow.json
+# Written by the render on every deploy (scripts/radar.py), not committed
+site/llms-full.txt

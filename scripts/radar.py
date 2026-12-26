@@ -2148,6 +2148,16 @@ def render_language_feeds(
         '  <link rel="stylesheet" href="../assets/style.css">',
         "  <title>Beginner issue RSS feeds | Open Source Radar</title>",
         f'  <meta name="description" content="{feed_description}">',
+        "  "
+        + page_common.ld_json(
+            page_common.page_node(
+                feed_url,
+                "Beginner issue RSS feeds | Open Source Radar",
+                html.unescape(feed_description),
+                breadcrumbs=[("Open Source Radar", SITE_URL), ("RSS feeds", feed_url)],
+            ),
+            *SITE_NODES,
+        ),
         f'  <link rel="canonical" href="{feed_url}">',
         '  <meta property="og:title" content="Beginner issue RSS feeds">',
         f'  <meta property="og:description" content="{feed_description}">',
@@ -2462,6 +2472,8 @@ def render(config: dict[str, Any]) -> None:
         programs=programs,
         welcoming=ranked > 0,
         discovery=config.get("discovery"),
+        hub_pages=hub_pages,
+        config=config,
     )
     # Last, so the chrome only links pages that exist in the finished site.
     chrome.stamp_site(ROOT / "site")
@@ -2611,6 +2623,7 @@ def render_language_pages(
         ]
         for language in languages
     }
+    with_page = project_page_names(repositories, issues)
     siblings = [
         (f"{language} ({len(pages[language])})", languages[language])
         for language in sorted(pages, key=str.lower)
@@ -2627,6 +2640,7 @@ def render_language_pages(
             ("Other languages", [(name, s) for name, s in siblings if s != slug]),
             _quickstart_file(slug),
             {name: repo["stars"] for name, repo in repositories.items() if "stars" in repo},
+            project_pages=with_page,
         ):
             written.append(slug)
     return written
@@ -2649,6 +2663,7 @@ def render_topic_pages(
         ]
         for slug in topics
     }
+    with_page = project_page_names(repositories, issues)
     siblings = [
         (f"{topics[slug]} ({len(pages[slug])})", slug)
         for slug in sorted(pages, key=lambda s: topics[s].lower())
@@ -2664,6 +2679,7 @@ def render_topic_pages(
             generated_at,
             ("Other topics", [(name, s) for name, s in siblings if s != slug]),
             stars={name: repo["stars"] for name, repo in repositories.items() if "stars" in repo},
+            project_pages=with_page,
         ):
             written.append(slug)
     return written
@@ -2703,6 +2719,7 @@ def render_gsoc_page(
         stars=stars,
         orgs=orgs,
         extra_link=("../../programs/#gsoc", "GSoC dates and deadlines") if programs else None,
+        project_pages=project_page_names(repositories or {}, issues),
     ):
         return 0
     return len(items)
@@ -2760,6 +2777,46 @@ def repo_link(name: str) -> str:
     return f'<a href="https://github.com/{html.escape(name, quote=True)}">{html.escape(name)}</a>'
 
 
+def project_link(name: str, up: str) -> str:
+    """Link to a project's own page on Radar (/p/<owner>/<repo>/); GitHub when the name has no page."""
+    slug = page_projects.page_slug(name)
+    if not slug:
+        return repo_link(name)
+    return f'<a href="{up}{html.escape(slug, quote=True)}/">{html.escape(name)}</a>'
+
+
+def project_page_names(repositories: Mapping[str, Any], issues: list[dict[str, Any]]) -> set[str]:
+    """The projects that get a page under /p/ in this render (the same test as pages/projects.py)."""
+    counts = page_projects.beginner_counts(issues, dict(repositories))
+    return {name for name in counts if page_projects.has_page(name, counts)}
+
+
+# The site and its maker, by the same @id as tanbirramim.com, in every JSON-LD graph radar.py writes itself.
+SITE_NODES = (page_common.WEBSITE, page_common.MAKER)
+
+
+def beginner_page_title(name: str, count: int) -> str:
+    """'Python good first issues: 199 unclaimed | Open Source Radar', the count dropped for long names.
+
+    ``name`` is already HTML-escaped. Search results cut titles at about 60 characters, and the words people
+    type come first.
+    """
+    title = f"{name} good first issues: {count:,} unclaimed | Open Source Radar"
+    if len(html.unescape(title)) > BEGINNER_TITLE_LIMIT:
+        title = f"{name} good first issues | Open Source Radar"
+    return title
+
+
+BEGINNER_TITLE_LIMIT = 65
+
+
+def _and_list(items: list[str]) -> str:
+    """'a', 'a and b', 'a, b and c'."""
+    if len(items) < 2:
+        return "".join(items)
+    return f"{', '.join(items[:-1])} and {items[-1]}"
+
+
 def _title_html(title: str) -> str:
     """Escape an issue title and show `backtick` spans as <code>, the way GitHub renders them."""
     parts = html.escape(title).split("`")
@@ -2800,6 +2857,7 @@ def _write_beginner_page(
     stars: dict[str, int] | None = None,
     orgs: list[tuple[str, int]] | None = None,
     extra_link: tuple[str, str] | None = None,
+    project_pages: Iterable[str] = (),
 ) -> bool:
     """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
 
@@ -2812,19 +2870,25 @@ def _write_beginner_page(
     ``orgs`` is [(owner, issue count), ...], shown as a line under the lede so a reader can see
     which organizations the page covers without scrolling the list.
     ``extra_link`` is (href, text) for one more link at the front of the links line (GSoC dates).
+    ``project_pages`` names the projects with a page under /p/ (project_page_names()): their name links
+    there, so each project page is reachable from the beginner pages and not only from the /p/ index.
     """
     if not items:
         return False
+    with_page = set(project_pages)
     items = sorted(items, key=lambda issue: issue["created"], reverse=True)
     up = "../" * rel.count("/")
     projects = len({issue["repo"] for issue in items})
     url = f"{SITE_URL}{rel}"
     # None when the live site has no filter for this page (GSoC), so we don't link to "these".
     # Relative, so the links follow the site to any host (and work in a local preview).
-    live = f"{up}?{urllib.parse.urlencode(live_params)}" if live_params else None
+    # Straight to /issues/: the home page only forwards query strings there with JavaScript.
+    live = f"{up}issues/?{urllib.parse.urlencode(live_params)}" if live_params else None
     docs_count = sum(1 for issue in items if _is_docs_issue(issue))
     docs_live = (
-        f"{up}?{urllib.parse.urlencode({**live_params, 'signal': 'docs'})}" if docs_count and live_params else None
+        f"{up}issues/?{urllib.parse.urlencode({**live_params, 'signal': 'docs'})}"
+        if docs_count and live_params
+        else None
     )
     if rel == "beginner/gsoc/":
         chrome_next = chrome.marker("next", "    ", kind="beginner-gsoc")
@@ -2836,8 +2900,9 @@ def _write_beginner_page(
         chrome_next = chrome.marker("next", "    ", kind="beginner-language", lang=(live_params or {}).get("language"))
     name = html.escape(label)
     issue_word = "issue" if len(items) == 1 else "issues"
-    # A live count in the title gives every page a unique, current search result line.
-    title = f"{len(items):,} beginner-friendly {name} {issue_word} nobody has claimed yet"
+    # What people search for first ("python good first issues"), then the live count, which gives every page a
+    # unique, current result line. Long names drop the count so the title fits a search result.
+    title = beginner_page_title(name, len(items))
     project_word = "project" if projects == 1 else "projects"
     # Issues opened in the last week get a "new" tag, so returning visitors spot what changed.
     generated = dt.datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
@@ -2864,7 +2929,9 @@ def _write_beginner_page(
         return f'<a href="{html.escape(issue["url"], quote=True)}"{tip}>{_title_html(short)}</a>'
 
     def facts(issue: dict[str, Any], with_repo: bool) -> str:
-        bits = [repo_link(issue["repo"])] if with_repo else []
+        bits = []
+        if with_repo:
+            bits.append(project_link(issue["repo"], up) if issue["repo"] in with_page else repo_link(issue["repo"]))
         if with_repo and stars and issue["repo"] in stars:
             bits.append(f"{format_stars(stars[issue['repo']])} stars")
         bits.append("opened " + _opened_time(issue["created"], generated.date()))
@@ -2902,18 +2969,22 @@ def _write_beginner_page(
     structured = {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
+        "@id": f"{url}#page",
         "name": f"Beginner {label} issues",
         "url": url,
+        "description": html.unescape(description),
+        "inLanguage": "en",
         "dateModified": generated_at,
-        "isPartOf": {"@type": "WebSite", "name": "Open Source Radar", "url": SITE_URL},
-        "breadcrumb": {
-            "@type": "BreadcrumbList",
-            "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Open Source Radar", "item": SITE_URL},
-                {"@type": "ListItem", "position": 2, "name": "Beginner issues", "item": f"{SITE_URL}beginner/"},
-                {"@type": "ListItem", "position": 3, "name": f"Beginner {label} issues", "item": url},
-            ],
-        },
+        # Joined to the site and its maker by @id (both nodes are in the graph below).
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "breadcrumb": page_common.breadcrumb_list(
+            [
+                ("Open Source Radar", SITE_URL),
+                ("Beginner issues", f"{SITE_URL}beginner/"),
+                (f"Beginner {label} issues", url),
+            ]
+        ),
         "mainEntity": {
             "@type": "ItemList",
             "numberOfItems": len(items),
@@ -2923,15 +2994,15 @@ def _write_beginner_page(
             ],
         },
     }
-    # "</" inside a title must not close the script element early.
-    json_ld = json.dumps(structured, ensure_ascii=False).replace("</", "<\\/")
+    # "</" inside a title must not close the script element early (ld_json escapes it).
+    json_ld = page_common.ld_json({k: v for k, v in structured.items() if k != "@context"}, *SITE_NODES)
     page = [
         "<!doctype html>",
         '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
-        f"  <title>{title} | Open Source Radar</title>",
+        f"  <title>{title}</title>",
         f'  <meta name="description" content="{description}">',
         f'  <link rel="canonical" href="{url}">',
         f'  <meta property="og:title" content="{html.escape(preview, quote=True)}">',
@@ -2953,7 +3024,7 @@ def _write_beginner_page(
         '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
-        f'  <script type="application/ld+json">{json_ld}</script>',
+        f"  {json_ld}",
         chrome.marker("head"),
         "</head>",
         "<body>",
@@ -3000,8 +3071,7 @@ def _write_beginner_page(
             else ""
         )
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
-        + '<a class="guide-link" href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md">'
-        "First contribution guide</a>"
+        + f'<a class="guide-link" href="{up}learn/">First contribution guide</a>'
         + (
             f' · <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/languages/{quickstart}">'
             f"{name} quickstart</a>"
@@ -3105,6 +3175,10 @@ def render_beginner_hub(
         return
     beginner = free_beginner_issues(repositories, issues)
     numbers = headline_numbers(repositories, issues, generated_at)
+    with_page = project_page_names(repositories, issues)
+
+    def new_week_link(repo: str) -> str:
+        return project_link(repo, "../") if repo in with_page else repo_link(repo)
 
     def links(entries: list[tuple[str, str, int]]) -> list[str]:
         return [
@@ -3123,10 +3197,41 @@ def render_beginner_hub(
         for slug, title in sorted(topics.items(), key=lambda kv: kv[1].lower())
     ]
     url = f"{SITE_URL}beginner/"
-    title = f"{len(beginner):,} good first issues by language and topic, unclaimed right now"
+    title = f"Good first issues by language: {len(beginner):,} unclaimed"
     description = (
         f"Open, unclaimed beginner issues in {len(languages)} languages and {len(topics)} topics, updated twice a day."
     )
+    # The answer first, for a reader or an assistant asking "where do I find good first issues?".
+    top = sorted(language_entries, key=lambda entry: (-entry[2], entry[1].lower()))[:3]
+    answer = (
+        f"{headline_sentence(numbers)}. Each one has nobody assigned, no linked pull request and no recent claim "
+        "comment."
+        + (
+            " The most are in " + _and_list([f"{name} ({count:,})" for _, name, count in top]) + "."
+            if len(top) > 1
+            else ""
+        )
+    )
+    structured = {
+        "@type": "CollectionPage",
+        "@id": f"{url}#page",
+        "name": "Good first issues by language and topic",
+        "url": url,
+        "description": description,
+        "inLanguage": "en",
+        "dateModified": generated_at,
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "breadcrumb": page_common.breadcrumb_list([("Open Source Radar", SITE_URL), ("Beginner issues", url)]),
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(language_entries) + len(topic_entries),
+            "itemListElement": [
+                {"@type": "ListItem", "position": n, "url": f"{url}{href}", "name": f"{label} good first issues"}
+                for n, (href, label, _) in enumerate([*language_entries, *topic_entries], 1)
+            ],
+        },
+    }
 
     page = [
         "<!doctype html>",
@@ -3147,6 +3252,7 @@ def render_beginner_hub(
         '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
+        f"  {page_common.ld_json(structured, *SITE_NODES)}",
         chrome.marker("head"),
         "</head>",
         "<body>",
@@ -3155,7 +3261,8 @@ def render_beginner_hub(
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         "      <h1>Good first issues by language and topic</h1>",
-        f'      <p class="lede">{description} Updated {updated_time(generated_at)}.</p>',
+        f'      <p class="lede" id="answer">{html.escape(answer)}</p>',
+        f'      <p class="muted">{description} Updated {updated_time(generated_at)}.</p>',
         how_to_line("../"),
         "    </section>",
     ]
@@ -3182,7 +3289,7 @@ def render_beginner_hub(
         page += [section_heading("new", "New this week"), "    <ul>"]
         page += [
             f'      <li><a href="{html.escape(i["url"], quote=True)}">{_title_html(_short_title(i["title"]))}</a> '
-            f'<span class="muted">{repo_link(i["repo"])}, opened {i["created"]}</span></li>'
+            f'<span class="muted">{new_week_link(i["repo"])}, opened {i["created"]}</span></li>'
             for i in fresh
         ]
         page += ["    </ul>"]
@@ -3232,6 +3339,45 @@ def render_beginner_hub(
 
 STATS_MIN_EXTERNAL_PRS = 10
 STATS_TABLE_LIMIT = 15
+
+
+def issues_dataset(generated_at: str) -> dict[str, Any]:
+    """Radar's data as a schema.org Dataset (on /stats/), so dataset search and assistants see who made it.
+
+    Every field is stated on the site or in docs/data.md: what is listed, how often, the files.
+    """
+    return {
+        "@type": "Dataset",
+        "@id": f"{SITE_URL}stats/#data",
+        "name": "Open Source Radar: open, unclaimed beginner issues on GitHub",
+        "description": (
+            "Open GitHub issues with newcomer or help wanted labels that nobody is assigned to and no pull request "
+            "is linked to, from active public projects, with each project's CLA, DCO and AI policy and how fast it "
+            "merges outside pull requests. Refreshed twice a day. Issue titles, descriptions and project metadata "
+            "belong to their projects."
+        ),
+        "url": f"{SITE_URL}stats/",
+        # No license: the issue text belongs to each project (README, License), so Radar's MIT can't cover it.
+        # The report's Dataset (/report/2026/) is Radar's own aggregate numbers and does carry MIT.
+        "isAccessibleForFree": True,
+        "creator": {"@id": page_common.MAKER["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "dateModified": generated_at,
+        "keywords": ["good first issue", "open source", "GitHub issues", "new contributors"],
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "distribution": [
+            {
+                "@type": "DataDownload",
+                "encodingFormat": "application/json",
+                "contentUrl": f"{SITE_URL}data/issues.json",
+            },
+            {
+                "@type": "DataDownload",
+                "encodingFormat": "application/json",
+                "contentUrl": f"{SITE_URL}stats/stats.json",
+            },
+        ],
+    }
 
 
 def render_stats_page(
@@ -3302,6 +3448,19 @@ def render_stats_page(
         f"Half are older than {median_age} days, {fresh} opened in the last 30 days.{top}"
     )
     preview = headline_sentence(numbers, when="day")
+    # The live page; /stats/<month>/ keeps the "State of beginner issues, <month>" title for its snapshot.
+    head_title = "Beginner issue stats, updated twice a day"
+    structured = page_common.ld_json(
+        page_common.page_node(
+            url,
+            f"{head_title} | Open Source Radar",
+            description,
+            breadcrumbs=[("Open Source Radar", SITE_URL), ("Stats", url)],
+            extra={"dateModified": generated_at, "mainEntity": {"@id": f"{url}#data"}},
+        ),
+        issues_dataset(generated_at),
+        *SITE_NODES,
+    )
 
     page = [
         "<!doctype html>",
@@ -3309,7 +3468,7 @@ def render_stats_page(
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
-        f"  <title>{html.escape(title)} | Open Source Radar</title>",
+        f"  <title>{html.escape(head_title)} | Open Source Radar</title>",
         f'  <meta property="article:modified_time" content="{html.escape(generated_at, quote=True)}">',
         '  <meta name="twitter:card" content="summary_large_image">',
         f'  <meta name="twitter:title" content="{html.escape(preview, quote=True)}">',
@@ -3327,6 +3486,7 @@ def render_stats_page(
         '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
         '  <link rel="stylesheet" href="../assets/css/scope.css">',
+        f"  {structured}",
         chrome.marker("head"),
         "</head>",
         "<body>",
@@ -3875,6 +4035,27 @@ def render_welcoming_page(
         f"{len(ranking)} active open source projects that merge pull requests from people outside the team, "
         "ranked by the share that gets merged, how fast, and whether maintainers reply. Updated twice a day."
     )
+    # "Which projects merge newcomers' pull requests fast?": the answer from the same numbers, first.
+    hours = [(repositories[name].get("external_prs") or {}).get("median_time_to_merge_hours") for name in ranking]
+    within_day = sum(1 for h in hours if h is not None and h <= 24)
+    within_week = sum(1 for h in hours if h is not None and h <= 24 * 7)
+    answer = (
+        f"In {within_week:,} of these {len(ranking):,} projects, the typical (median) merged pull request from "
+        f"someone outside the team was merged within a week, and in {within_day:,} within a day."
+        if ranking
+        else ""
+    )
+    structured = page_common.ld_json(
+        page_common.page_node(
+            url,
+            f"Welcoming projects{f': {len(ranking)} that merge outside PRs' if ranking else ''} | Open Source Radar",
+            description,
+            page_type="CollectionPage",
+            breadcrumbs=[("Open Source Radar", SITE_URL), ("Welcoming projects", url)],
+            extra={"dateModified": generated_at},
+        ),
+        *SITE_NODES,
+    )
     weights = WELCOME_WEIGHTS
     options = [f'          <option value="">All languages ({len(ranking)})</option>'] + [
         f'          <option value="{html.escape(language, quote=True)}">{html.escape(language)} ({len(names)})</option>'
@@ -3909,6 +4090,7 @@ def render_welcoming_page(
         # Theme, site.js and i18n.js (before welcoming.js), shared with every page (scripts/chrome.py).
         chrome.marker("head"),
         '  <script src="../assets/welcoming.js" defer></script>',
+        f"  {structured}",
         "</head>",
         "<body>",
         '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
@@ -3920,7 +4102,8 @@ def render_welcoming_page(
         "      <h1>Projects that welcome new contributors</h1>",
         f'      <p class="lede">{len(ranking)} projects that merge pull requests from people outside the team, '
         "ranked by what happened to the ones opened in the last 90 days: the share that got merged, how fast, "
-        f"and whether maintainers reply on newcomer issues. Updated {updated_time(generated_at)}.</p>"
+        f"and whether maintainers reply on newcomer issues. Updated {updated_time(generated_at)}. "
+        f'<span id="answer">{answer}</span></p>'
         if ranking
         else '      <p class="lede">Projects ranked by what happened to pull requests from people outside the '
         "team in the last 90 days: the share that got merged, how fast, and whether maintainers reply on "
@@ -4105,6 +4288,21 @@ def render_stats_archive() -> dict[str, str]:
             '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
             '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
             '  <link rel="stylesheet" href="../../assets/style.css">',
+            "  "
+            + page_common.ld_json(
+                page_common.page_node(
+                    url,
+                    f"{title} | Open Source Radar",
+                    summary,
+                    breadcrumbs=[
+                        ("Open Source Radar", SITE_URL),
+                        ("Stats", f"{SITE_URL}stats/"),
+                        (title, url),
+                    ],
+                    extra={"datePublished": snap["generated_at"]},
+                ),
+                *SITE_NODES,
+            ),
             chrome.marker("head"),
             "</head>",
             "<body>",
@@ -4582,6 +4780,52 @@ def _program_day(value: str, *, year: bool = True) -> str:
     return human_day(dt.date.fromisoformat(value), year=year)
 
 
+# The programs people ask about most, in the order the answer on /programs/ names them.
+ANSWER_PROGRAMS = ("gsoc", "outreachy", "lfx-mentorship")
+
+
+def programs_answer(programs: list[dict[str, Any]], today: dt.date) -> str:
+    """The answer to "when are the GSoC and Outreachy deadlines?", from data/programs.json, for the page top.
+
+    Each flagship program's next application window that has not ended, marked when it is only expected,
+    then the next confirmed deadline of any program. Empty when the data has none of them.
+    """
+    parts = []
+    by_id = {program["id"]: program for program in programs}
+    for program_id in ANSWER_PROGRAMS:
+        program = by_id.get(program_id)
+        if not program:
+            continue
+        ahead = [
+            entry
+            for entry in program.get("dates", [])
+            if entry.get("type") == "apply" and entry.get("start") and date_bounds(entry)[1] >= today
+        ]
+        if not ahead:
+            continue
+        entry = min(ahead, key=lambda e: e["start"])
+        expected = " (expected from last year, not announced yet)" if entry.get("status") == "expected" else ""
+        label = _lower_first(entry.get("label", "applications"))
+        parts.append(f"{program_title(program)} {label}: {program_date_range(entry)}{expected}.")
+    closing = next(
+        (
+            m
+            for m in page_common.program_milestones(programs, today)
+            if m["what"] == "closes" and m["status"] == "confirmed" and m["id"] not in ANSWER_PROGRAMS
+        ),
+        None,
+    )
+    if closing:
+        parts.append(
+            f"Next deadline of the other programs: {closing['program']}, {_lower_first(closing['label'])}, "
+            f"{_program_day(closing['at'])}."
+        )
+    if not parts:
+        return ""
+    paid = sum(1 for program in programs if program.get("paid"))
+    return " ".join(parts) + f" {len(programs)} programs in all, {paid} of them paid."
+
+
 def program_date_range(entry: dict[str, Any]) -> str:
     """ "18 Feb 2027", "15 to 30 Mar 2027", "19 Jan to 3 Feb 2027" or across a new year."""
     start, end = date_bounds(entry)
@@ -4785,13 +5029,18 @@ def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> b
         "Most take applications all year or close every few months.",
         "closed": "Applications closed for this round. They usually come back next year.",
     }
+    answer = programs_answer(programs, today)
     structured = {
-        "@context": "https://schema.org",
         "@type": "CollectionPage",
+        "@id": f"{url}#page",
         "name": title,
         "url": url,
+        "description": description,
+        "inLanguage": "en",
         "dateModified": max(program["checked"] for program in programs),
-        "isPartOf": {"@type": "WebSite", "name": "Open Source Radar", "url": SITE_URL},
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "breadcrumb": page_common.breadcrumb_list([("Open Source Radar", SITE_URL), ("Programs and deadlines", url)]),
         "mainEntity": {
             "@type": "ItemList",
             "numberOfItems": count,
@@ -4801,7 +5050,7 @@ def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> b
             ],
         },
     }
-    json_ld = json.dumps(structured, ensure_ascii=False).replace("</", "<\\/")
+    json_ld = page_common.ld_json(structured, *SITE_NODES)
     page = [
         "<!doctype html>",
         '<html lang="en" data-i18n-fragments>',
@@ -4827,7 +5076,7 @@ def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> b
         # Theme, site.js and i18n.js (before programs.js), shared with every page (scripts/chrome.py).
         chrome.marker("head"),
         f'  <script src="{up}assets/programs.js" defer></script>',
-        f'  <script type="application/ld+json">{json_ld}</script>',
+        f"  {json_ld}",
         "</head>",
         "<body>",
         '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
@@ -4839,6 +5088,7 @@ def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> b
         '    <section class="hero">',
         f"      <h1>{title}</h1>",
         f'      <p class="lede">{html.escape(description)}</p>',
+        *([f'      <p class="programs-answer" id="answer">{html.escape(answer)}</p>'] if answer else []),
         '      <p class="programs-subscribe">Put every deadline in your calendar: '
         f'<a href="{html.escape(webcal, quote=True)}">Apple or Outlook</a> · '
         f'<a href="{html.escape(google, quote=True)}">Google Calendar</a> · '
@@ -5085,6 +5335,19 @@ def query_only_languages(names: Iterable[str], slugs: dict[str, str], page_slugs
     return sorted(name for name in names if slugs.get(name) not in written)
 
 
+ROBOTS_TXT = (
+    "User-agent: *\n"
+    "Allow: /\n"
+    "\n"
+    "# Every crawler is welcome, search engines and AI assistants alike (Googlebot, Bingbot, OAI-SearchBot,\n"
+    "# ChatGPT-User, PerplexityBot, Claude-SearchBot, Claude-User and the rest). Summaries for AI assistants:\n"
+    f"# {SITE_URL}llms.txt\n"
+    f"# {SITE_URL}llms-full.txt\n"
+    "\n"
+    f"Sitemap: {SITE_URL}sitemap.xml\n"
+)
+
+
 def render_sitemap(
     languages: list[str],
     generated_at: str,
@@ -5103,6 +5366,7 @@ def render_sitemap(
     Only languages that currently have beginner issues are listed, so search engines never
     land on an empty filtered view. Every URL gets the run date as lastmod, except archived
     stats months (stats_months maps month to snapshot date), which never change after they are taken.
+    On deploy, scripts/indexnow.py replaces each lastmod with the day that page's content last changed.
     """
     lastmod = generated_at[:10]
     pages = (
@@ -5142,10 +5406,9 @@ def render_sitemap(
     path = ROOT / "site" / "sitemap.xml"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(ET.tostring(urlset, encoding="utf-8", xml_declaration=True) + b"\n")
-    # robots.txt lets crawlers find the sitemap without a manual submission.
-    (path.parent / "robots.txt").write_text(
-        f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8"
-    )
+    # robots.txt lets crawlers find the sitemap without a manual submission. One group for everyone: a named
+    # group (User-agent: GPTBot) would replace this one for that bot, which is how sites block one by mistake.
+    (path.parent / "robots.txt").write_text(ROBOTS_TXT, encoding="utf-8")
 
 
 def render_llms_txt(
@@ -5159,19 +5422,31 @@ def render_llms_txt(
     programs: bool = False,
     welcoming: bool = False,
     discovery: dict[str, Any] | None = None,
+    hub_pages: Iterable[str] = (),
+    config: dict[str, Any] | None = None,
 ) -> None:
-    """Write site/llms.txt: a short markdown summary that AI assistants and crawlers can read and cite.
+    """Write site/llms.txt and site/llms-full.txt: markdown summaries AI assistants and crawlers can read and cite.
 
     Follows the llms.txt proposal (https://llmstxt.org/): a title, a one-line summary, then
     link lists. Only pages that exist this run are listed, so no link 404s: ``programs`` and
-    ``welcoming`` say whether the programs and welcoming pages were written. ``numbers`` is
-    headline_numbers(), for the one line of figures. ``discovery`` is
-    config.toml's [discovery] table (read from the file when not given).
+    ``welcoming`` say whether the programs and welcoming pages were written, ``hub_pages`` lists the
+    slugs pages.render_all() wrote (events, learn, report/2026, p, ...). ``numbers`` is
+    headline_numbers(), for the one line of figures. ``discovery`` is config.toml's [discovery] table
+    (read from the file when not given), ``config`` the whole file (for the method in llms-full.txt).
+
+    llms-full.txt has everything in llms.txt, then the method, the yearly report's findings, the next
+    program dates and events, all read from the data on this run. No number is typed in here.
     """
-    guide = f"{RADAR_REPO_URL}/blob/main/guide/README.md"
+    if config is None or "discovery" not in config:
+        config = {**load_config(), **(config or {})}
     if discovery is None:
-        discovery = load_config()["discovery"]
+        discovery = config["discovery"]
+    hub = set(hub_pages)
     floor_stars = discovery.get("floor_stars", discovery["min_stars"])
+    issues_url = f"{SITE_URL}issues/"
+    # The guide on the site when /learn/ was built, else the Markdown on GitHub.
+    guide = f"{SITE_URL}learn/" if "learn" in hub else f"{RADAR_REPO_URL}/blob/main/guide/README.md"
+    report = page_report.SLUG if page_report.SLUG in hub else None
     who = [
         f"- New to open source: [beginner issues by language and topic]({SITE_URL}beginner/),"
         f" a [first pull request checklist]({SITE_URL}first-pr/) and a [10-chapter guide]({guide}),"
@@ -5191,7 +5466,7 @@ def render_llms_txt(
             " how fast and whether maintainers reply."
         )
     who += [
-        f"- Not only code: [documentation issues]({SITE_URL}?signal=docs), translations of Radar's guide and"
+        f"- Not only code: [documentation issues]({issues_url}?signal=docs), translations of Radar's guide and"
         " site, and the design, testing, triage and community work listed in chapter 1 of the guide.",
         f"- Maintainers: a [README badge]({SITE_URL}badge/)"
         + (" that shows the project's welcomeness score once it has one" if welcoming else "")
@@ -5199,19 +5474,33 @@ def render_llms_txt(
         f" commits in the last {discovery['pushed_within_days']} days and issues labeled for newcomers or help"
         " wanted; maintainers can ask to be left out.",
         "- Teachers and clubs: the guide and the first pull request checklist work as a session plan, and"
-        f" filtered links such as {SITE_URL}?language=Python&level=beginner can be shared.",
+        f" filtered links such as {issues_url}?language=Python&level=beginner can be shared.",
     ]
-    questions = []
+    questions = [
+        f"- Where can I find good first issues? [Beginner issues by language and topic]({SITE_URL}beginner/), or"
+        f" search and filter all of them at [Find issues]({issues_url}). Every one has nobody assigned and no"
+        " linked pull request, checked twice a day.",
+        "- How do I make my first open source contribution? Pick a beginner issue in a language you know a little,"
+        " say in the issue that you are working on it, fork, fix it on a branch, open a pull request that links the"
+        f" issue and answer review. Step by step: [the guide]({guide}) and the"
+        f" [first pull request checklist]({SITE_URL}first-pr/).",
+    ]
     if programs:
         questions.append(
             "- Is there one place to find GSoC and Outreachy deadlines?"
             f" Yes: [Programs and deadlines]({SITE_URL}programs/) has the dates, who each program is for and a"
             " calendar feed."
         )
+    if "events" in hub:
+        questions.append(
+            "- Which open source events are good for new contributors?"
+            f" [Events]({SITE_URL}events/) lists conferences, sprints, hackathons and regular online calls, each"
+            " checked on its official page; dates that are not announced yet are marked as expected."
+        )
     questions += [
         "- I've had my first pull request merged. What next? Stay in that project and take a bigger issue there."
         f" [Match my GitHub]({SITE_URL}for-you/) shows issues in projects that already merged your work.",
-        f"- Can I contribute without writing code? Yes. Start with [documentation issues]({SITE_URL}?signal=docs)"
+        f"- Can I contribute without writing code? Yes. Start with [documentation issues]({issues_url}?signal=docs)"
         " or help translate Radar's guide; chapter 1 of the guide lists design, testing, triage and community work.",
     ]
     if welcoming:
@@ -5223,10 +5512,11 @@ def render_llms_txt(
     lines = [
         "# Open Source Radar",
         "",
-        "> A free list of open, unclaimed issues from active open source projects on GitHub, refreshed twice a day,"
-        " for anyone looking for their next contribution, from a first pull request to a fiftieth. Searchable by"
-        " language, topic and level, with each project's rules (CLA, DCO, AI policy) and how fast it merges"
-        " outside pull requests.",
+        f"> Open Source Radar ({SITE_URL}) is a free, open source website by Tanbir Ramim that lists"
+        " open, unclaimed issues from active open source projects on GitHub, refreshed twice a day, for anyone"
+        " looking for their next contribution, from a first pull request to a fiftieth. Searchable by language,"
+        " topic and level, with each project's rules (CLA, DCO, AI policy) and how fast it merges outside pull"
+        " requests.",
         "",
         page_common.headline_paragraph(numbers),
         "",
@@ -5245,46 +5535,80 @@ def render_llms_txt(
         "",
         "## Main pages",
         "",
-        f"- [Search all issues]({SITE_URL}): filter by language, topic and difficulty",
+        f"- [Home]({SITE_URL}): where to start, with every section",
+        f"- [Find issues]({issues_url}): search and filter every issue by language, topic, difficulty and rules",
         f"- [Beginner issues hub]({SITE_URL}beginner/): every language and topic page",
         f"- [Your first pull request]({SITE_URL}first-pr/): step-by-step walkthrough",
         f"- [Issues for you]({SITE_URL}for-you/): issues matched to a GitHub username's languages"
         " and topics, worked out in the browser from the public GitHub API: beginner issues for a first PR,"
         " and for someone with merged PRs elsewhere, issues in those projects first (Next step)",
-        f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
     ]
+    if "learn" in hub:
+        lines.append(
+            f"- [Learn]({SITE_URL}learn/): how to make your first open source contribution, in short chapters,"
+            " with an FAQ and a glossary"
+        )
     if programs:
         lines.append(
             f"- [Programs and deadlines]({PROGRAMS_PAGE_URL}): GSoC, Outreachy, LFX, Hacktoberfest, NLnet and other"
             " programs that mentor, pay or fund contributors, with who can apply, pay and dates checked on each"
             " official site"
         )
-    if stats:
-        lines.append(f"- [Stats]({SITE_URL}stats/): beginner issues by language and age, plus welcoming projects")
+    optional_pages = (
+        ("events", "Events", "conferences, sprints, hackathons and regular online calls, times in your time zone"),
+        ("resources", "Resources", "free guides, courses and tools for contributors, each link opened by hand"),
+        ("stories", "Stories", "people on how they got into open source"),
+        ("p", "Project pages", "one page per project with free beginner issues, its rules and merge speed"),
+    )
+    lines += [f"- [{label}]({SITE_URL}{slug}/): {text}" for slug, label, text in optional_pages if slug in hub]
     if welcoming:
         lines.append(
             f"- [Welcoming projects]({SITE_URL}welcoming/): projects ranked by a 0-100 welcomeness score from the"
             " share of outside pull requests opened in the last 90 days that got merged, how fast, maintainer"
             " replies, recent commits and a contributing guide, by language"
         )
+    if report:
+        lines.append(
+            f"- [{page_report.TITLE}]({SITE_URL}{report}/): a yearly report by Tanbir Ramim from Radar's own"
+            " scans, with a CSV for every chart"
+        )
+    if stats:
+        lines.append(f"- [Stats]({SITE_URL}stats/): beginner issues by language and age, plus welcoming projects")
     lines += [
-        "- [Source code and guide](https://github.com/TanbirRamim/open-source-radar)",
+        f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
+        *([f"- [Community]({SITE_URL}community/): everyone who has helped build Radar"] if "community" in hub else []),
+        *(
+            [f"- [About]({SITE_URL}about/): how the data is collected and checked, and who makes Radar"]
+            if "about" in hub
+            else []
+        ),
+        f"- [Source code]({RADAR_REPO_URL}): MIT licensed",
         "",
         "## Data",
         "",
         f"- [issues.json]({SITE_URL}data/issues.json): the full dataset behind the site, free to use;"
         " please cache it and link back",
-        "- [Data format](https://github.com/TanbirRamim/open-source-radar/blob/main/docs/data.md)",
+        f"- [Data format]({RADAR_REPO_URL}/blob/main/docs/data.md)",
     ]
     if stats:
         lines.append(f"- [stats.json]({SITE_URL}stats/stats.json): the numbers behind the stats page")
     if programs:
         lines.append(f"- [programs.ics]({PROGRAMS_CALENDAR_URL}): the program deadlines as a calendar feed")
+    if "events" in hub and (ROOT / "site" / "feeds" / "events.ics").is_file():
+        lines.append(f"- [events.ics]({SITE_URL}feeds/events.ics): every dated event as a calendar feed")
     if welcoming:
         lines.append(
             f"- [projects.json]({SITE_URL}welcoming/projects.json): welcomeness score, its parts and outside PR"
             " numbers for every listed project"
         )
+    if report:
+        csvs = sorted(path.name for path in (ROOT / "site" / report).glob("*.csv"))
+        if csvs:
+            lines.append(
+                f"- {page_report.TITLE}, one CSV per chart: "
+                + ", ".join(f"[{name}]({SITE_URL}{report}/{name})" for name in csvs)
+            )
+    lines += ["", "## Who makes it", "", maker_paragraph()]
 
     def format_page_link(href: str, label: str, count: int | None) -> str:
         if count is None:
@@ -5312,9 +5636,94 @@ def render_llms_txt(
             )
             for slug, title in sorted(topic_pages.items(), key=lambda item: item[1].lower())
         ]
+    lines += [
+        "",
+        "## Optional",
+        "",
+        f"- [llms-full.txt]({SITE_URL}llms-full.txt): the same at full length, with how the data is checked, the"
+        " yearly report's findings and the next dates",
+    ]
     path = ROOT / "site" / "llms.txt"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    full = lines[: lines.index("## Optional") - 1]
+    full += llms_full_sections(numbers, config, programs=programs, events="events" in hub, report=report)
+    (ROOT / "site" / "llms-full.txt").write_text("\n".join(full) + "\n", encoding="utf-8")
+
+
+LLMS_FULL_ROWS = 12
+
+
+def maker_paragraph() -> str:
+    """Who makes Radar, for llms.txt: the counts from data/community.json, as in the maker block."""
+    stats = read_json(ROOT / "data" / "community.json", {}).get("stats", {})
+    started = page_common.STARTED
+    text = (
+        "Open Source Radar is made and maintained by Tanbir Ramim (Tanbir Hossain Ramim), "
+        f"{page_common.MAKER_URL}. He started it in {started.strftime('%B')} {started.year}. It is MIT licensed"
+        " and built in the open"
+    )
+    as_of = page_common.iso(stats.get("as_of"))
+    if stats.get("outside_merged_prs") and stats.get("outside_contributors") and as_of:
+        text += (
+            f": {stats['outside_merged_prs']:,} pull requests from {stats['outside_contributors']:,} other people"
+            f" had been merged by {human_day(as_of)}"
+        )
+    return text + "."
+
+
+def llms_full_sections(
+    numbers: Mapping[str, Any], config: dict[str, Any], *, programs: bool, events: bool, report: str | None
+) -> list[str]:
+    """The extra sections of llms-full.txt, each from this run's data or config, skipped when it has none."""
+    issue_rules, discovery = config.get("issues", {}), config.get("discovery", {})
+    today = iso_to_datetime(numbers["checked"]).date() if numbers.get("checked") else now_utc().date()
+    out = [
+        "",
+        "## How the data is checked",
+        "",
+        "- Twice a day Radar searches GitHub for active public projects in"
+        f" {len(config.get('languages', {}))} languages and checks up to"
+        f" {int(discovery.get('max_repos', 0)):,} of them a run through the GitHub API, reading their open"
+        " beginner and help wanted issues.",
+        "- An issue is listed when it is open, nobody is assigned, no open or merged pull request is linked, nobody"
+        f" claimed it in a comment in the last {issue_rules.get('claim_within_days', 21)} days, it is not locked,"
+        f" it was updated in the last {issue_rules.get('updated_within_days', 180)} days and its project was pushed"
+        f" in the last {discovery.get('pushed_within_days', 60)} days.",
+        "- Each project's rules (CLA, DCO sign-off, AI contribution policy, contributing guide) are read from its"
+        " own files, and the AI policy badge links the file it was found in.",
+        "- Programs and events are added by hand. Each links the official page it was checked on, with the date.",
+        f"- Wrong listing? Report it: {RADAR_REPO_URL}/issues/new?template=wrong-listing.yml",
+    ]
+    if report:
+        frozen = read_json(ROOT / "data" / "reports" / f"{page_report.YEAR}.json", None)
+        found = page_report.summary_lines(frozen) if isinstance(frozen, dict) else []
+        if found:
+            out += ["", f"## Findings from {page_report.TITLE}", "", *found, f"Source: {SITE_URL}{report}/"]
+    if programs:
+        milestones = page_common.program_milestones(load_programs(ROOT / "data" / "programs.json", today), today)
+        if milestones:
+            out += ["", "## Next program dates", ""]
+            out += [
+                f"- {human_day(dt.date.fromisoformat(m['at']))}: {m['program']}: {m['label']} ({m['what']},"
+                f" {m['status']})"
+                for m in milestones[:LLMS_FULL_ROWS]
+            ]
+            out.append(f"Source: {PROGRAMS_PAGE_URL}")
+    if events:
+        dated = []
+        for event in read_json(ROOT / "data" / "events.json", []) or []:
+            start, end = page_common.event_dates(event)
+            if start and (end or start) >= today:
+                dated.append((start, event))
+        dated.sort(key=lambda pair: (pair[0], pair[1]["name"]))
+        if dated:
+            out += ["", "## Next events", ""]
+            for start, event in dated[:LLMS_FULL_ROWS]:
+                where = pages.events.place(event)
+                out.append(f"- {human_day(start)}: {event['name']}, {where} ({event.get('status', 'confirmed')})")
+            out.append(f"Source: {SITE_URL}events/")
+    return out
 
 
 def render_projects(

@@ -2,6 +2,12 @@
 
 Notable changes to Open Source Radar. Data refreshes are not listed.
 
+## 2026-12-26
+
+- Search engines and AI assistants: one structured-data graph on every page (events, datasets, breadcrumbs, site search), short answers at the top of the busiest pages, clearer titles, `llms-full.txt`, sitemap dates that only change with the page, and IndexNow pings after each deploy.
+- Project pages are linked from the beginner pages and from each other. A project page with only one free issue stays out of search results and the sitemap.
+- The yearly report has a byline.
+
 ## 2026-09-27
 
 - RSS feeds of the 50 newest beginner issues for every language, at `feeds/<language>.xml`, listed on `feeds/index.html` and linked from each language page. Thanks to @dharma0009 (#16).

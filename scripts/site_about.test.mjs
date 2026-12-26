@@ -57,7 +57,9 @@ test("the maker block states the counts from data/community.json, never typed in
     assert.ok(block.includes(`${num(STATS.outside_merged_prs)} pull requests from ${num(STATS.outside_contributors)} contributors`), name);
     assert.ok(block.includes(`<time datetime="${STATS.as_of}">${day(STATS.as_of)}</time>`), name);
     assert.match(block, /I started Radar in September 2026/, name);
-    assert.match(block, /<a href="https:\/\/tanbirramim\.com" rel="me">Tanbir Ramim<\/a>/, name);
+    // His full name, once: the footer and the byline use the short "Tanbir Ramim".
+    assert.match(block, /<a href="https:\/\/tanbirramim\.com" rel="me">Tanbir Hossain Ramim<\/a>/, name);
+    assert.equal(block.match(/Tanbir (Hossain )?Ramim/g).length, 1, name);
     // English in every locale without pulling the translated page around it back to English.
     assert.match(block, /^<section [^>]*lang="en"/, name);
     assert.doesNotMatch(block.split('<p class="ab-everyone"')[0], /data-i18n/, name);

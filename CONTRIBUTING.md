@@ -93,6 +93,15 @@ New programs are welcome if they're free and help people contribute to open sour
 - Pull requests are squash-merged, and you're credited in the README's Contributors list.
 - If two pull requests fix the same issue, the one from the person assigned to the issue is reviewed first. Without an assignee, the first one that's ready and passing gets reviewed first.
 
+### Your second PR here
+
+Radar's issues come in three levels: `good first issue` for small, well-scoped first steps; `intermediate` for changes that span a couple of files or need a bit more context; and `advanced` for larger pipeline, design, or multi-part work. Once your first PR is merged, the other two are a good next step.
+
+- [Open intermediate issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aopen+is%3Aissue+label%3A%22intermediate%22+no%3Aassignee)
+- [Open advanced issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aopen+is%3Aissue+label%3A%22advanced%22+no%3Aassignee)
+
+For bigger issues in other projects, type your username into [For you](https://radar.tanbirramim.com/for-you/): once you have merged PRs, it shows a next step in projects you already know. If you want something bigger here and nothing fits, ask in the [Q&A thread](https://github.com/TanbirRamim/open-source-radar/discussions/956).
+
 ## Style
 
 - Plain, direct English. Short sentences. Explain things for someone doing this for the first time.

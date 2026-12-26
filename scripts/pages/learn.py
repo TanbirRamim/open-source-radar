@@ -336,6 +336,8 @@ def overview(ctx: common.Context, chapters: list[Chapter], guide: Path) -> list[
         '    <header class="page-head wrap learn-head">',
         f'      <h1 class="page-title" data-i18n="learn.title">{common.esc(TITLE)}</h1>',
         f'      <p class="lede" data-i18n="learn.lede">{common.esc(LEDE)}</p>',
+        # The short answer to "how do I make my first open source contribution?", English for now (no key).
+        f'      <p class="learn-answer" id="answer" lang="en">{common.esc(answer(len(numbered)))}</p>',
         '      <div class="learn-actions">',
     ]
     if numbered:
@@ -540,6 +542,19 @@ def chapter_page(ctx: common.Context, chapters: list[Chapter], index: int, guide
     return body
 
 
+# What /learn/ is called in search results and by assistants; the page itself keeps the short "Learn".
+SEARCH_TITLE = "How to make your first open source contribution"
+
+
+def answer(chapters: int) -> str:
+    return (
+        "To make your first open source contribution: pick a beginner issue in a language you know a little, say "
+        "in the issue that you are working on it, fork the repository, fix it on a branch, open a pull request "
+        f"that links the issue, and answer review until it is merged. The {chapters} chapters below go through each "
+        "step, and the rules that catch people out (CLA, DCO sign-off, AI policies)."
+    )
+
+
 def render(ctx: common.Context) -> bool | list[str]:
     """Write /learn/ and one page per chapter; returns every slug written (for the sitemap)."""
     guide = ctx.root / "guide"
@@ -553,7 +568,7 @@ def render(ctx: common.Context) -> bool | list[str]:
         SLUG,
         common.document(
             slug=SLUG,
-            title=TITLE,
+            title=SEARCH_TITLE,
             description=f"The path from your first fork to a merged pull request, in seven steps and {len(numbered)} "
             "short chapters, with checklists and links to beginner issues.",
             body=overview(ctx, chapters, guide),
@@ -562,16 +577,19 @@ def render(ctx: common.Context) -> bool | list[str]:
             css="learn",
             i18n="learn",
             scripts=("learn.js",),
+            authored=True,
+            breadcrumbs=[("Open Source Radar", common.SITE_URL), ("Learn", f"{common.SITE_URL}{SLUG}/")],
         ),
     )
     written = [SLUG]
     for index, chapter in enumerate(chapters):
         slug = f"{SLUG}/{chapter.slug}"
+        heading = page_title(chapter.text, chapter.title)
         ctx.write_page(
             slug,
             common.document(
                 slug=slug,
-                title=f"{page_title(chapter.text, chapter.title)} | Learn",
+                title=f"{heading} | Learn",
                 description=chapter.summary or LEDE,
                 body=chapter_page(ctx, chapters, index, guide),
                 section="learn",
@@ -579,6 +597,19 @@ def render(ctx: common.Context) -> bool | list[str]:
                 css="learn",
                 i18n="learn",
                 scripts=("learn.js",),
+                page_type="TechArticle",
+                # No author: contributors wrote some chapters (git log guide/), so a chapter names Radar's maker
+                # as publisher only, never as the author of someone else's words.
+                breadcrumbs=[
+                    ("Open Source Radar", common.SITE_URL),
+                    ("Learn", f"{common.SITE_URL}{SLUG}/"),
+                    (heading, f"{common.SITE_URL}{slug}/"),
+                ],
+                page_extra={
+                    "headline": heading,
+                    "isPartOf": [{"@id": f"{common.SITE_URL}{SLUG}/#page"}, {"@id": common.WEBSITE["@id"]}],
+                    **({"timeRequired": f"PT{chapter.minutes}M"} if chapter.minutes else {}),
+                },
             ),
         )
         written.append(slug)
