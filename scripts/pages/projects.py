@@ -416,6 +416,10 @@ def page_title(name: str) -> str:
 
 TITLE_LIMIT = 65
 MORE_PROJECTS = 6
+# A page with one free issue is thin and often gone in a day or two (the issue gets claimed). It stays up and
+# linked for readers, but asks search engines not to index it and is left out of the sitemap and IndexNow.
+MIN_INDEXED = 2
+NOINDEX = '<meta name="robots" content="noindex">'
 
 
 def more_projects(
@@ -559,7 +563,13 @@ def project_page(
             (name, url),
         ],
         page_extra={"about": source, "dateModified": ctx.generated_at},
+        head_extra=[] if indexed(beginner) else [NOINDEX],
     )
+
+
+def indexed(beginner: int) -> bool:
+    """Whether a project page with this many free beginner issues goes in search and the sitemap."""
+    return beginner >= MIN_INDEXED
 
 
 def common_shorten(text: str, limit: int) -> str:
@@ -637,7 +647,7 @@ def slugify(text: str) -> str:
 
 
 def render(ctx: common.Context) -> list[str]:
-    """Write the project pages, the index and the cards. Returns the slugs of the pages written."""
+    """Write the project pages, the index and the cards. Returns the slugs that go in the sitemap."""
     base = ctx.site / SLUG
     if base.exists():
         shutil.rmtree(base)
@@ -663,6 +673,8 @@ def render(ctx: common.Context) -> list[str]:
             slug,
             project_page(ctx, name, ctx.repositories[name], rows, help_wanted.get(name, 0), ranked, pages, counts),
         )
-        written.append(slug)
+        # Only the pages search engines may index go back for the sitemap (and so for IndexNow).
+        if indexed(len(rows)):
+            written.append(slug)
     ctx.write_page(SLUG, index_page(ctx, pages, counts))
     return [SLUG, *written]

@@ -4,7 +4,8 @@
     python scripts/indexnow.py submit CHANGED_FILE    # after the deploy is live
 
 ``prepare`` hashes every page in site/sitemap.xml (with the parts that change on every build taken out: asset
-version stamps, dates, times and "3 days ago" ages), compares the hashes with the ones the live site published
+version stamps, dates, times, "3 days ago" ages, star counts and the neighbour list on project pages; /issues/
+is hashed with data/issues.json, which fills it in), compares the hashes with the ones the live site published
 last time (site/indexnow.json, served next to the sitemap, so nothing is committed), and writes:
 
 - site/indexnow.json: each URL's hash and the day its content last changed;
@@ -56,9 +57,16 @@ VOLATILE = re.compile(
     r"|\d{4}-\d{2}-\d{2}(?:T[0-9:.]+(?:Z|[+-]\d{2}:\d{2})?)?"  # ISO dates in attributes and JSON-LD
     r"|\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?(?:, \d{2}:\d{2} UTC)?"
     r"|\b(?:in )?\d+ (?:hours?|days?|weeks?|months?|years?)(?: ago)?\b"  # "3 days ago", "in 5 days"
-    r'|<span class="repo-stars" id="repo-stars">[^<]*</span>',  # the header's star count (chrome --stars)
+    r'|<span class="repo-stars" id="repo-stars">[^<]*</span>'  # the header's star count (chrome --stars)
+    r"|\b\d[\d,]* stars\b"  # a project's star count moves every run without the page saying anything new
+    # A project page's "More <language> projects" list shows its neighbours' issue counts, which change when
+    # theirs do. The page's own issues and facts are what count.
+    r'|<section class="wrap section pj-more".*?</section>',
     re.DOTALL,
 )
+# Pages whose list is filled in by JavaScript from a data file: the file is hashed with the page, so the
+# page counts as changed when its list does.
+DATA_FOR = {"issues/": ("data/issues.json",)}
 
 Fetch = Callable[[str], Any]
 
@@ -80,6 +88,16 @@ def load_settings(path: Path = CONFIG_PATH) -> dict[str, str]:
 
 def digest(text: str) -> str:
     return hashlib.sha256(VOLATILE.sub("", text).encode("utf-8")).hexdigest()[:16]
+
+
+def page_digest(url: str, path: Path, site_url: str, site: Path = SITE) -> str:
+    """The hash of the page at ``path``, plus the data files that fill it in (DATA_FOR)."""
+    text = path.read_text(encoding="utf-8")
+    for rel in DATA_FOR.get(url[len(site_url) :], ()):
+        data = site / rel
+        if data.is_file():
+            text += "\n" + data.read_text(encoding="utf-8")
+    return digest(text)
 
 
 def sitemap_urls(site: Path = SITE) -> list[tuple[str, str]]:
@@ -170,7 +188,7 @@ def prepare(out: Path, *, site: Path = SITE, opener: Fetch | None = None, today:
         path = page_file(loc, site_url, site)
         if path is None or not path.is_file():
             continue
-        pages.append((loc, digest(path.read_text(encoding="utf-8")), lastmod))
+        pages.append((loc, page_digest(loc, path, site_url, site), lastmod))
     old = fetch_state(f"{site_url}{STATE_NAME}", opener)
     state, changed = compare(pages, old, today)
     (site / STATE_NAME).write_text(json.dumps(state, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")

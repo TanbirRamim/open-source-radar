@@ -24,7 +24,7 @@ function pages(dir = new URL("site/", ROOT), out = []) {
 }
 
 const ALL = pages().map((url) => ({ name: url.pathname.split("/site/")[1], html: readFileSync(url, "utf8") }));
-// Pages that stay out of search: 404 and the contributor form (noindex).
+// Pages that stay out of search: 404, the contributor form and project pages with one free issue (noindex).
 const INDEXED = ALL.filter(({ html }) => !/<meta name="robots" content="noindex">/.test(html));
 
 function blocks(html) {
@@ -87,7 +87,7 @@ test("breadcrumbs count up from 1 and end at the page itself", () => {
       assert.equal(crumbs.at(-1).item, canonical(html), name);
     }
   }
-  assert.ok(seen > 900, `${seen} pages with breadcrumbs`);
+  assert.ok(seen > 100, `${seen} pages with breadcrumbs`);
 });
 
 test("events: one Event per confirmed, dated event, with the fields Google asks for", () => {
@@ -97,9 +97,13 @@ test("events: one Event per confirmed, dated event, with the fields Google asks 
   const ids = new Set(data.map((e) => e.id));
   assert.ok(events.length > 0);
   for (const event of events) {
-    const source = data.find((e) => `${SITE}events/#${e.id}` === event["@id"]);
+    const source = data.find((e) => `${SITE}events/#ev-${e.id}` === event["@id"]);
     assert.ok(source && ids.has(source.id), event.name);
     assert.equal(source.status, "confirmed", `${event.name} is confirmed, not expected`);
+    // Month-long programs (GSoC's application window, mentorship terms) are not events.
+    assert.notEqual(source.kind, "month-long", event.name);
+    // The @id is a link to the event's row on the page.
+    assert.match(html, new RegExp(` id="ev-${source.id}"`), event.name);
     assert.equal(event.startDate, source.start);
     assert.match(event.endDate, ISO_DAY);
     assert.equal(event.url, source.url);
@@ -115,7 +119,7 @@ test("events: one Event per confirmed, dated event, with the fields Google asks 
     if (source.online || source.hybrid) assert.ok(places.some((p) => p["@type"] === "VirtualLocation"), event.name);
   }
   // No expected event and no regular call is marked up: their dates are not announced.
-  assert.ok(!events.some((e) => data.find((d) => `${SITE}events/#${d.id}` === e["@id"])?.status === "expected"));
+  assert.ok(!events.some((e) => data.find((d) => `${SITE}events/#ev-${d.id}` === e["@id"])?.status === "expected"));
 });
 
 test("datasets name Tanbir as creator and list real files", () => {
@@ -124,7 +128,9 @@ test("datasets name Tanbir as creator and list real files", () => {
     for (const node of graphOf(html).filter((n) => n["@type"] === "Dataset")) {
       found.push(name);
       assert.equal(node.creator?.["@id"], PERSON, name);
-      assert.match(node.license, /LICENSE$/, name);
+      // The report is Radar's own numbers (MIT). The issue data is other projects' text, so it claims no license.
+      if (name.startsWith("report/")) assert.match(node.license, /LICENSE$/, name);
+      else assert.equal(node.license, undefined, name);
       assert.match(node.dateModified, ISO_DAY, name);
       assert.ok(node.distribution.length, name);
       for (const file of node.distribution) {
@@ -147,6 +153,32 @@ test("the yearly report has a byline, author tags and a Report node by Tanbir", 
   assert.equal(report.author["@id"], PERSON);
   assert.equal(report.datePublished, "2026-12-26");
   assert.equal(report.isBasedOn["@id"], `${SITE}report/2026/#data`);
+});
+
+test("guide chapters name Tanbir as publisher only, since contributors wrote some of them", () => {
+  const chapters = ALL.filter(({ name }) => /^learn\/[^/]+\/index\.html$/.test(name));
+  assert.ok(chapters.length > 5);
+  for (const { name, html } of chapters) {
+    const head = html.split("</head>")[0];
+    assert.doesNotMatch(head, /<meta name="author"/, name);
+    const article = graphOf(html).find((node) => node["@type"] === "TechArticle");
+    assert.ok(article, name);
+    assert.equal(article.author, undefined, name);
+    assert.equal(article.publisher["@id"], PERSON, name);
+  }
+});
+
+test("a project page with one free issue stays out of search and the sitemap, the rest are in both", () => {
+  const sitemap = new Set([...read("site/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
+  let thin = 0;
+  for (const { name, html } of ALL.filter(({ name }) => /^p\/[^/]+\/[^/]+\/index\.html$/.test(name))) {
+    const one = /<p class="soft pj-answer" id="answer">[^<]* had 1 free beginner issue\b/.test(html);
+    const noindex = /<meta name="robots" content="noindex">/.test(html);
+    assert.equal(noindex, one, name);
+    assert.equal(sitemap.has(`${SITE}${name.slice(0, -"index.html".length)}`), !one, name);
+    thin += one ? 1 : 0;
+  }
+  assert.ok(thin > 0);
 });
 
 test("every project page is linked from a page other than the /p/ index", () => {

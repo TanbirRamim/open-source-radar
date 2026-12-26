@@ -313,12 +313,12 @@ MAKER = {
     ],
 }
 # "Open Source Radar" alone also names radar hardware projects and other tools, so the site says what it is
-# and who makes it. sameAs lists only pages about this project: its repository and its LibHunt listing.
+# and who makes it (publisher and author). sameAs lists the project's own repository.
 WEBSITE = {
     "@type": "WebSite",
     "@id": f"{SITE_URL}#website",
     "name": "Open Source Radar",
-    "alternateName": ["Radar", "Open Source Radar by Tanbir Ramim"],
+    "alternateName": "Radar",
     "url": SITE_URL,
     "description": "Good first issues nobody has claimed yet, checked twice a day, with programs, events, a guide "
     "and stories for new open source contributors.",
@@ -326,7 +326,7 @@ WEBSITE = {
     "license": f"{REPO_URL}/blob/main/LICENSE",
     "publisher": {"@id": MAKER["@id"]},
     "author": {"@id": MAKER["@id"]},
-    "sameAs": [REPO_URL, "https://www.libhunt.com/r/open-source-radar"],
+    "sameAs": [REPO_URL],
     # The issue list reads ?q= (FILTER_KEYS in assets/app.js), so assistants and browsers can search it.
     "potentialAction": {
         "@type": "SearchAction",
@@ -426,10 +426,9 @@ def maker_block(ctx: Context, community: dict[str, Any], *, slug: str, heading_i
         f'        <img class="maker-photo" src="{photo}" alt="" width="56" height="56" loading="lazy" '
         'decoding="async">',
         '        <div class="maker-text">',
-        f'          <p class="maker-name"><a href="{MAKER_URL}" rel="me">Tanbir Ramim</a></p>',
+        f'          <p class="maker-name"><a href="{MAKER_URL}" rel="me">{esc(MAKER["name"])}</a></p>',
         '          <p class="maker-line">I open the black box.</p>',
-        f'          <p class="maker-about">I\'m Tanbir Hossain Ramim. I started Radar in {started} and I maintain it. '
-        "Every pull request "
+        f'          <p class="maker-about">I started Radar in {started} and I maintain it. Every pull request '
         f"gets a reply from me, and {num(prs)} pull requests from {num(people)} contributors "
         "have been merged so far.</p>",
         '          <p class="maker-links">'

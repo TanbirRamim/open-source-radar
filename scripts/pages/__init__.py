@@ -20,7 +20,9 @@ from __future__ import annotations
 from . import about, common, community, events, home, learn, projects, report, resources, stories
 
 # Render order. Home goes last so it can link the sections that exist.
-MODULES = (events, learn, resources, stories, community, about, projects, report, home)
+# resources before learn: learn links resources/ only when that page exists, so a single render (pages.yml)
+# and the refresh's double render must agree.
+MODULES = (events, resources, learn, stories, community, about, projects, report, home)
 
 
 def render_all(ctx: common.Context) -> list[str]:

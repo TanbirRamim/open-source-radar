@@ -3344,7 +3344,7 @@ STATS_TABLE_LIMIT = 15
 def issues_dataset(generated_at: str) -> dict[str, Any]:
     """Radar's data as a schema.org Dataset (on /stats/), so dataset search and assistants see who made it.
 
-    Every field is stated on the site or in docs/data.md: what is listed, how often, the licence, the files.
+    Every field is stated on the site or in docs/data.md: what is listed, how often, the files.
     """
     return {
         "@type": "Dataset",
@@ -3353,10 +3353,12 @@ def issues_dataset(generated_at: str) -> dict[str, Any]:
         "description": (
             "Open GitHub issues with newcomer or help wanted labels that nobody is assigned to and no pull request "
             "is linked to, from active public projects, with each project's CLA, DCO and AI policy and how fast it "
-            "merges outside pull requests. Refreshed twice a day."
+            "merges outside pull requests. Refreshed twice a day. Issue titles, descriptions and project metadata "
+            "belong to their projects."
         ),
         "url": f"{SITE_URL}stats/",
-        "license": page_common.WEBSITE["license"],
+        # No license: the issue text belongs to each project (README, License), so Radar's MIT can't cover it.
+        # The report's Dataset (/report/2026/) is Radar's own aggregate numbers and does carry MIT.
         "isAccessibleForFree": True,
         "creator": {"@id": page_common.MAKER["@id"]},
         "publisher": {"@id": page_common.MAKER["@id"]},
@@ -5681,7 +5683,9 @@ def llms_full_sections(
         "## How the data is checked",
         "",
         "- Twice a day Radar searches GitHub for active public projects in"
-        f" {len(config.get('languages', {}))} languages and reads every candidate issue through the GitHub API.",
+        f" {len(config.get('languages', {}))} languages and checks up to"
+        f" {int(discovery.get('max_repos', 0)):,} of them a run through the GitHub API, reading their open"
+        " beginner and help wanted issues.",
         "- An issue is listed when it is open, nobody is assigned, no open or merged pull request is linked, nobody"
         f" claimed it in a comment in the last {issue_rules.get('claim_within_days', 21)} days, it is not locked,"
         f" it was updated in the last {issue_rules.get('updated_within_days', 180)} days and its project was pushed"

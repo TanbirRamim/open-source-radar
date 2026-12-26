@@ -1297,10 +1297,18 @@ def event_node(event: dict[str, Any]) -> dict[str, Any] | None:
     """A schema.org Event for one confirmed, dated event; None for anything Radar would have to guess.
 
     Expected events (last year's dates) and regular calls are left out, and so are venues: the data has the
-    city and country, so that is what the address says.
+    city and country, so that is what the address says. Month-long programs (GSoC, LFX, Season of KDE,
+    24 Pull Requests) are left out too: their dates are an application window or a term, not an event, and
+    some are inferred. They stay on the page and on /programs/.
     """
     start, end = common.event_dates(event)
-    if event.get("status") != "confirmed" or start is None or is_call(event) or event.get("multi_city"):
+    if (
+        event.get("status") != "confirmed"
+        or start is None
+        or is_call(event)
+        or event.get("multi_city")
+        or event.get("kind") == "month-long"
+    ):
         return None
     online, hybrid = bool(event.get("online")), bool(event.get("hybrid"))
     places: list[dict[str, Any]] = []
@@ -1318,7 +1326,8 @@ def event_node(event: dict[str, Any]) -> dict[str, Any] | None:
     mode = "Mixed" if hybrid else "Online" if online else "Offline"
     node: dict[str, Any] = {
         "@type": "Event",
-        "@id": f"{common.SITE_URL}{SLUG}/#{event['id']}",
+        # The row on the page has id="ev-<id>", so the @id is also a working link.
+        "@id": f"{common.SITE_URL}{SLUG}/#ev-{event['id']}",
         "name": event["name"],
         "startDate": start.isoformat(),
         "endDate": (end or start).isoformat(),

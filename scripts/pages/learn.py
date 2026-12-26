@@ -598,7 +598,8 @@ def render(ctx: common.Context) -> bool | list[str]:
                 i18n="learn",
                 scripts=("learn.js",),
                 page_type="TechArticle",
-                authored=True,
+                # No author: contributors wrote some chapters (git log guide/), so a chapter names Radar's maker
+                # as publisher only, never as the author of someone else's words.
                 breadcrumbs=[
                     ("Open Source Radar", common.SITE_URL),
                     ("Learn", f"{common.SITE_URL}{SLUG}/"),

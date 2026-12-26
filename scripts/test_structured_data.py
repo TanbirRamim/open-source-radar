@@ -94,6 +94,33 @@ class IndexNowTests(unittest.TestCase):
     def test_what_the_page_says_changes_the_hash(self):
         self.assertNotEqual(indexnow.digest(page("2,018 issues")), indexnow.digest(page("2,019 issues")))
 
+    def test_star_counts_and_the_neighbour_list_do_not_change_a_project_page(self):
+        def project(stars: str, neighbour: str, own: str = "2 free beginner issues") -> str:
+            return page(
+                f"a PHP project with {stars} stars on GitHub. It had {own}.</p>"
+                '<section class="wrap section pj-more" aria-labelledby="pj-more-title">'
+                f'<li><a href="../../ChurchCRM/CRM/">ChurchCRM/CRM</a><span class="meta">{neighbour}</span></li>'
+                "</section><p>"
+            )
+
+        same = indexnow.digest(project("719", "2 issues"))
+        self.assertEqual(indexnow.digest(project("1,249", "14 issues")), same)
+        self.assertNotEqual(indexnow.digest(project("719", "2 issues", own="3 free beginner issues")), same)
+
+    def test_the_issue_list_changes_with_its_data_file(self):
+        url = f"{common.SITE_URL}issues/"
+        path = self.site / "issues" / "index.html"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(page("the list is filled in by app.js"), encoding="utf-8")
+        data = self.site / "data" / "issues.json"
+        data.parent.mkdir(parents=True, exist_ok=True)
+        data.write_text('{"generated_at":"2026-12-26T10:00:00Z","issues":[{"number":1}]}', encoding="utf-8")
+        before = indexnow.page_digest(url, path, common.SITE_URL, self.site)
+        data.write_text('{"generated_at":"2026-12-26T22:00:00Z","issues":[{"number":1}]}', encoding="utf-8")
+        self.assertEqual(indexnow.page_digest(url, path, common.SITE_URL, self.site), before)
+        data.write_text('{"generated_at":"2026-12-26T22:00:00Z","issues":[{"number":2}]}', encoding="utf-8")
+        self.assertNotEqual(indexnow.page_digest(url, path, common.SITE_URL, self.site), before)
+
     def test_a_query_url_is_served_by_its_page(self):
         site = common.SITE_URL
         self.assertEqual(indexnow.page_file(site, site, self.site), self.site / "index.html")
