@@ -1336,7 +1336,7 @@
   "status": "confirmed",
   "beginner_friendly": true,
   "beginner_reason": "Info session for people applying as mentees.",
-  "contributor_angle": "Learn how to apply to paid CNCF mentorships; times TBD in several timezones.",
+  "contributor_angle": "Learn how to apply to paid CNCF mentorships; times to be announced, in several time zones.",
   "checked": "2026-12-26"
  },
  {
@@ -1528,6 +1528,26 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Monthly, third Tuesday, two sessions: 08:30 UTC (EMEA/APAC) and 08:30 America/Los_Angeles (AMER)",
+  "schedule": [
+   {
+    "label": "EMEA and APAC",
+    "monthly": {
+     "nth": 3,
+     "weekday": "tue"
+    },
+    "time": "08:30",
+    "tz": "UTC"
+   },
+   {
+    "label": "Americas",
+    "monthly": {
+     "nth": 3,
+     "weekday": "tue"
+    },
+    "time": "08:30",
+    "tz": "America/Los_Angeles"
+   }
+  ],
   "timezone": "UTC / America/Los_Angeles",
   "online": true,
   "hybrid": false,
@@ -1545,6 +1565,20 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Biweekly Wednesdays 10:00 America/Los_Angeles, interleaved with an APAC-friendly session at 07:30 UTC",
+  "schedule": [
+   {
+    "label": "Americas",
+    "fortnightly": "wed",
+    "time": "10:00",
+    "tz": "America/Los_Angeles"
+   },
+   {
+    "label": "APAC",
+    "fortnightly": "wed",
+    "time": "07:30",
+    "tz": "UTC"
+   }
+  ],
   "timezone": "America/Los_Angeles / UTC",
   "online": true,
   "hybrid": false,
@@ -1561,6 +1595,16 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Monthly, third Wednesday, 19:00 Europe/Berlin",
+  "schedule": [
+   {
+    "monthly": {
+     "nth": 3,
+     "weekday": "wed"
+    },
+    "time": "19:00",
+    "tz": "Europe/Berlin"
+   }
+  ],
   "timezone": "Europe/Berlin",
   "online": true,
   "hybrid": false,
@@ -1577,6 +1621,15 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Every 4 weeks on Thursday, 14:00 UTC (next listed 17 Dec 2026)",
+  "schedule": [
+   {
+    "every_days": 28,
+    "anchor": "2026-12-17",
+    "time": "14:00",
+    "tz": "UTC",
+    "until": "2027-01-01"
+   }
+  ],
   "timezone": "UTC",
   "online": true,
   "hybrid": false,
@@ -1594,6 +1647,30 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "First Tuesday every other month: Americas session 17:00 UTC (from Oct 2026), Europe/Asia session 11:00 UTC (from Mar 2027)",
+  "schedule": [
+   {
+    "label": "Americas",
+    "monthly": {
+     "nth": 1,
+     "weekday": "tue",
+     "every": 2
+    },
+    "from": "2026-10-01",
+    "time": "17:00",
+    "tz": "UTC"
+   },
+   {
+    "label": "Europe and Asia",
+    "monthly": {
+     "nth": 1,
+     "weekday": "tue",
+     "every": 2
+    },
+    "from": "2027-03-01",
+    "time": "11:00",
+    "tz": "UTC"
+   }
+  ],
   "timezone": "UTC",
   "online": true,
   "hybrid": false,
@@ -1610,6 +1687,14 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Every 2 weeks on Friday, 17:00 UTC (from 8 Jan 2027)",
+  "schedule": [
+   {
+    "every_days": 14,
+    "anchor": "2027-01-08",
+    "time": "17:00",
+    "tz": "UTC"
+   }
+  ],
   "timezone": "UTC",
   "online": true,
   "hybrid": false,
@@ -1626,6 +1711,14 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Weekly, Thursday 12:00 America/New_York (series until end of 2027)",
+  "schedule": [
+   {
+    "weekly": "thu",
+    "time": "12:00",
+    "tz": "America/New_York",
+    "until": "2027-12-31"
+   }
+  ],
   "timezone": "America/New_York",
   "online": true,
   "hybrid": false,
@@ -1658,6 +1751,15 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Monthly (page says first Tuesdays); next listed Tuesday 19 January 2027, 09:00 PST",
+  "schedule": [
+   {
+    "dates": [
+     "2027-01-19"
+    ],
+    "time": "09:00",
+    "tz": "America/Los_Angeles"
+   }
+  ],
   "timezone": "America/Los_Angeles",
   "online": true,
   "hybrid": false,
@@ -1674,6 +1776,18 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Monthly, first Tuesday, on Discord; 2027 dates: 5 Jan 17:00 UTC, 2 Feb 20:00 UTC, 2 Mar 17:00 UTC, 6 Apr 19:00 UTC, 4 May 16:00 UTC",
+  "schedule": [
+   {
+    "dates": [
+     "2027-01-05T17:00",
+     "2027-02-02T20:00",
+     "2027-03-02T17:00",
+     "2027-04-06T19:00",
+     "2027-05-04T16:00"
+    ],
+    "tz": "UTC"
+   }
+  ],
   "timezone": "UTC",
   "online": true,
   "hybrid": false,
@@ -1722,6 +1836,13 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Weekly, Wednesday 15:00 UTC in #core on Slack",
+  "schedule": [
+   {
+    "weekly": "wed",
+    "time": "15:00",
+    "tz": "UTC"
+   }
+  ],
   "timezone": "UTC",
   "online": true,
   "hybrid": false,
@@ -1738,6 +1859,13 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Every two weeks, Tuesday 07:00 America/Los_Angeles",
+  "schedule": [
+   {
+    "fortnightly": "tue",
+    "time": "07:00",
+    "tz": "America/Los_Angeles"
+   }
+  ],
   "timezone": "America/Los_Angeles",
   "online": true,
   "hybrid": false,
@@ -1754,6 +1882,13 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Regular livestreams, usually Wednesdays; next listed Wednesday 13 January 2027 (Kubernetes v1.38)",
+  "schedule": [
+   {
+    "dates": [
+     "2027-01-13"
+    ]
+   }
+  ],
   "timezone": "see page",
   "online": true,
   "hybrid": false,
@@ -1770,6 +1905,13 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Weekly, Tuesday 11:00 America/Chicago",
+  "schedule": [
+   {
+    "weekly": "tue",
+    "time": "11:00",
+    "tz": "America/Chicago"
+   }
+  ],
   "timezone": "America/Chicago",
   "online": true,
   "hybrid": false,
@@ -1787,6 +1929,14 @@
   "kind": "online-session",
   "region": "Global",
   "recurrence": "Monthly themed week; next: Beginners 8-15 Jan 2027, Agents 5-11 Feb 2027",
+  "schedule": [
+   {
+    "dates": [
+     "2027-01-08/2027-01-15",
+     "2027-02-05/2027-02-11"
+    ]
+   }
+  ],
   "timezone": "see page",
   "online": true,
   "hybrid": false,
