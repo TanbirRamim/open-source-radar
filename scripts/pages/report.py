@@ -112,7 +112,7 @@ def age_span(days: int) -> str:
 def compute(ctx: common.Context) -> dict[str, Any] | None:
     """Every number on the page, from the scan and the snapshots. None when there are no beginner issues."""
     repos = ctx.repositories
-    beginner = [i for i in ctx.issues if i.get("level") == "beginner" and i.get("repo") in repos]
+    beginner = common.free_beginner_issues(repos, ctx.issues)
     dated = [(i, a) for i in beginner if (a := _age(i, ctx.today)) is not None]
     if not dated:
         return None
@@ -190,11 +190,13 @@ def compute(ctx: common.Context) -> dict[str, Any] | None:
 
     replied = sum(bool(i.get("maintainer_replied")) for i in beginner)
     config = ctx.config or {}
+    # The two figures the headline quotes come from radar.headline_numbers(), like every other page.
+    headline = ctx.headline or {}
     return {
         "year": YEAR,
         "generated_at": ctx.generated_at,
-        "issues": len(beginner),
-        "projects": len(projects),
+        "issues": headline.get("beginner", len(beginner)),
+        "projects": headline.get("beginner_projects", len(projects)),
         "languages": len(by_language),
         "median_age_days": round(statistics.median(ages)),
         "older_than_year": sum(1 for a in ages if a > 365),

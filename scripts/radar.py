@@ -1671,8 +1671,7 @@ def record_daily_snapshot(payload: dict[str, Any] | None, config: dict[str, Any]
     repositories = payload.get("repositories") or {}
     free = {
         f"{issue['repo']}#{issue.get('number') or issue.get('url')}": issue
-        for issue in payload.get("issues") or []
-        if issue.get("level") == "beginner" and issue.get("repo") in repositories
+        for issue in free_beginner_issues(repositories, payload.get("issues") or [])
     }
     state_path = root / FREE_STATE_PATH
     try:
@@ -1894,9 +1893,9 @@ def updated_time(generated_at: str) -> str:
 # --------------------------------------------------------------------------- #
 
 
-def free_beginner_issues(repositories: Mapping[str, Any], issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The issues Radar calls "free beginner issues": listed, beginner label, project in the scan."""
-    return [issue for issue in issues if issue.get("level") == "beginner" and issue.get("repo") in repositories]
+# The issues Radar calls "free beginner issues" (listed, beginner label, project in the scan). Defined with
+# the page helpers so the project pages and the yearly report count the same issues as everything here.
+free_beginner_issues = page_common.free_beginner_issues
 
 
 def headline_numbers(

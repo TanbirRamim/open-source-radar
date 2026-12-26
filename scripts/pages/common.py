@@ -85,6 +85,15 @@ def num(value: int) -> str:
     return f"{value:,}"
 
 
+def free_beginner_issues(repositories: Mapping[str, Any], issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The issues Radar calls "free beginner issues": listed, beginner label, project in the scan.
+
+    radar.headline_numbers() counts these, and the project pages, the README cards, the yearly report and
+    the daily snapshot pick them with this same test, so no surface counts a different set.
+    """
+    return [issue for issue in issues if issue.get("level") == "beginner" and issue.get("repo") in repositories]
+
+
 def headline_sentence(numbers: Mapping[str, Any], *, when: str = "text") -> str:
     """'2,018 free beginner issues in 890 projects, checked 25 Dec 2026, 22:54 UTC', the same everywhere.
 

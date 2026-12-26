@@ -62,9 +62,8 @@ def card_file(full_name: str) -> str | None:
 
 def beginner_counts(issues: list[dict[str, Any]], repositories: dict[str, Any]) -> dict[str, int]:
     counts: dict[str, int] = {}
-    for issue in issues:
-        if issue.get("level") == "beginner" and issue.get("repo") in repositories:
-            counts[issue["repo"]] = counts.get(issue["repo"], 0) + 1
+    for issue in common.free_beginner_issues(repositories, issues):
+        counts[issue["repo"]] = counts.get(issue["repo"], 0) + 1
     return counts
 
 
@@ -458,11 +457,15 @@ def index_page(ctx: common.Context, names: list[str], counts: dict[str, int]) ->
         by_language,
         key=lambda lang: (-len(by_language[lang]), -sum(counts[n] for n in by_language[lang]), lang.lower()),
     )
-    total = sum(counts[name] for name in names)
+    # The figures are radar.headline_numbers(), the ones the home page, the README and the report quote.
+    numbers = ctx.headline or {
+        "beginner": sum(counts[name] for name in names),
+        "beginner_projects": len(names),
+    }
     body = [
         *common.page_head(TITLE, LEDE),
         '    <section class="wrap pj-index-intro">',
-        f'      <p class="soft">{plural(len(names), "project")} with {plural(total, "free beginner issue")}, '
+        f'      <p class="soft">{common.headline_sentence(numbers, when="")}, '
         f'checked on <time datetime="{ctx.today.isoformat()}">{common.day(ctx.today, year=True)}</time>. '
         "Each page has the project's open beginner issues and a card its maintainers can add to their README.</p>",
         '      <ul class="chips pj-jump" aria-label="Languages">'
@@ -493,8 +496,8 @@ def index_page(ctx: common.Context, names: list[str], counts: dict[str, int]) ->
     return common.document(
         slug=SLUG,
         title=TITLE,
-        description=f"{num(len(names))} open source projects with free beginner issues, each with its own page "
-        "and README card.",
+        description=f"{num(numbers['beginner_projects'])} open source projects with free beginner issues, each with "
+        "its own page and README card.",
         body=body,
         section="issues",
         next_kind="project",
@@ -518,10 +521,10 @@ def render(ctx: common.Context) -> list[str]:
     names = ctx.data("badges", [])
     by_repo: dict[str, list[dict[str, Any]]] = {}
     help_wanted: dict[str, int] = {}
+    for issue in common.free_beginner_issues(ctx.repositories, ctx.issues):
+        by_repo.setdefault(issue["repo"], []).append(issue)
     for issue in ctx.issues:
-        if issue.get("level") == "beginner":
-            by_repo.setdefault(issue["repo"], []).append(issue)
-        elif issue.get("repo"):
+        if issue.get("level") != "beginner" and issue.get("repo"):
             help_wanted[issue["repo"]] = help_wanted.get(issue["repo"], 0) + 1
     render_cards(ctx.site, names if isinstance(names, list) else [], ctx.repositories, counts, ctx.today, help_wanted)
     ranked = ctx.exists("welcoming/index.html")

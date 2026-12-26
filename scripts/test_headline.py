@@ -1,7 +1,8 @@
 """One set of headline numbers (radar.headline_numbers) and the Radar scope (scripts/scope.py).
 
 Every surface that quotes the figures (README, home, /stats/, /about/, llms.txt, the feeds, the issue
-index, link previews, the scope image, site/data/issues.json) must print the same ones. The render test
+index, link previews, the scope image, site/data/issues.json, the yearly report, the project pages and their
+README cards) must print the same ones. The render test
 below builds a whole site from a fixture and fails if any two of them disagree; the last test checks the
 committed README and scope image against the committed data.
 """
@@ -255,8 +256,19 @@ class EverySurfaceAgreesTests(unittest.TestCase):
                 "beginner hub": (root / "site" / "beginner" / "index.html").read_text(encoding="utf-8"),
                 "scope.svg": (root / "site" / "scope.svg").read_text(encoding="utf-8"),
                 "scope-dark.svg": (root / "site" / "scope-dark.svg").read_text(encoding="utf-8"),
+                "report": (root / "site" / "report" / "2026" / "index.html").read_text(encoding="utf-8"),
+                "project index": (root / "site" / "p" / "index.html").read_text(encoding="utf-8"),
             }
             site_data = json.loads((root / "site" / "data" / "issues.json").read_text(encoding="utf-8"))
+            report = json.loads((root / "data" / "reports" / "2026.json").read_text(encoding="utf-8"))
+            # Each project page and README card counts its own share of the same issues.
+            listed = re.findall(r'<span class="meta">([\d,]+)<span class="visually-hidden">', surfaces["project index"])
+            # A card for a project that left the list says it has none, so only the counted ones add up.
+            on_cards = [
+                int(count.replace(",", ""))
+                for path in (root / "site" / "cards").rglob("*.svg")
+                for count in re.findall(r"<title>[^<]*: ([\d,]+) open beginner issues?, ", path.read_text("utf-8"))
+            ]
         seen = {}
         for name, text in surfaces.items():
             pairs = set(PAIR.findall(text))
@@ -277,6 +289,11 @@ class EverySurfaceAgreesTests(unittest.TestCase):
         self.assertIn(f'<b>{expected[0]}</b> <span data-i18n="home.proofBeginner">', surfaces["home"])
         self.assertIn(f'class="c-big" x="816" y="210">{expected[0]}</text>', surfaces["scope.svg"])
         self.assertIn(f"checked {numbers['checked_text']}", surfaces["README.md"])
+        # The yearly report keeps the same two figures in its frozen data, and the project pages add up to them.
+        self.assertEqual((report["issues"], report["projects"]), (numbers["beginner"], numbers["beginner_projects"]))
+        self.assertEqual(len(listed), numbers["beginner_projects"])
+        self.assertEqual(sum(int(n.replace(",", "")) for n in listed), numbers["beginner"])
+        self.assertEqual((len(on_cards), sum(on_cards)), (numbers["beginner_projects"], numbers["beginner"]))
 
     def test_committed_readme_and_scope_match_the_committed_data(self):
         payload = json.loads((ROOT / "data" / "issues.json").read_text(encoding="utf-8"))

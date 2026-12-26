@@ -79,6 +79,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # site/scope*.svg is the Radar scope (the README hero and the embeddable image), drawn by render.
+          # data covers the daily free-issue snapshots (data/snapshots/) and the yearly report's numbers
+          # (data/reports/), here and in the re-add below.
           git add README.md issues projects data site/scope.svg site/scope-dark.svg
           if git diff --cached --quiet; then
             echo "No changes."
