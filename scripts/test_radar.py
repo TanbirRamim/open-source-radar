@@ -4668,6 +4668,96 @@ class TopicRssFeedTests(unittest.TestCase):
         self.assertIn("/by-language/python.md", channel.find("link").text)
 
 
+class DigestPageTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from unittest.mock import patch
+
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        patcher = patch.object(radar, "ROOT", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write_week(self, date, title):
+        import json
+
+        folder = self.root / "data" / "digests"
+        folder.mkdir(parents=True, exist_ok=True)
+
+        payload = {
+            "date": date,
+            "issues": [
+                {
+                    "repo": "example/project",
+                    "number": 42,
+                    "title": title,
+                    "url": "https://github.com/example/project/issues/42",
+                    "language": "Python",
+                    "labels": ["good first issue"],
+                }
+            ],
+        }
+
+        (folder / f"{date}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    def render_digest(self):
+        import xml.etree.ElementTree as ET
+
+        radar.render_digest("2026-12-26T12:00:00Z")
+
+        page = (self.root / "site" / "digest" / "index.html").read_text(encoding="utf-8")
+
+        feed = ET.parse(self.root / "site" / "feeds" / "digest.xml")
+
+        return page, feed
+
+    def test_empty_digest(self):
+        page, feed = self.render_digest()
+
+        self.assertIn("No weekly digests yet", page)
+        self.assertEqual(feed.findall("./channel/item"), [])
+
+    def test_single_week(self):
+        self.write_week("2026-12-21", "Fix documentation")
+        page, feed = self.render_digest()
+
+        self.assertIn("Fix documentation", page)
+        self.assertIn("example/project", page)
+        self.assertIn("Python", page)
+        self.assertIn("good first issue", page)
+        self.assertEqual(len(feed.findall("./channel/item")), 1)
+
+    def test_multiple_weeks_newest_first(self):
+        self.write_week("2026-12-07", "Older issue")
+        self.write_week("2026-12-21", "Newest issue")
+        self.write_week("2026-12-14", "Middle issue")
+
+        page, feed = self.render_digest()
+
+        self.assertLess(page.index("Newest issue"), page.index("Middle issue"))
+        self.assertLess(page.index("Middle issue"), page.index("Older issue"))
+
+        titles = [item.findtext("title") for item in feed.findall("./channel/item")]
+
+        self.assertEqual(
+            titles,
+            [
+                "Beginner issues for the week of 2026-12-21",
+                "Beginner issues for the week of 2026-12-14",
+                "Beginner issues for the week of 2026-12-07",
+            ],
+        )
+
+    def test_html_escaping(self):
+        self.write_week("2026-12-21", "<b>Fix & improve</b>")
+        page, _feed = self.render_digest()
+
+        self.assertIn("&lt;b&gt;Fix &amp; improve&lt;/b&gt;", page)
+        self.assertNotIn("<b>Fix & improve</b>", page)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -4688,6 +4778,7 @@ class SitemapTests(unittest.TestCase):
                 radar.SITE_URL + "for-you/",
                 radar.SITE_URL + "badge/",
                 radar.SITE_URL + "feeds/",
+                radar.SITE_URL + "digest/",
                 radar.SITE_URL + "issues/?language=C%2B%2B&level=beginner",
                 radar.SITE_URL + "issues/?language=Python&level=beginner",
             ],

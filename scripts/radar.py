@@ -2449,6 +2449,7 @@ def render(config: dict[str, Any]) -> None:
             scope=picture,
         )
     )
+    render_digest(generated_at)
     render_sitemap(
         query_only_languages(feed_languages, languages, page_slugs),
         generated_at,
@@ -5348,6 +5349,134 @@ ROBOTS_TXT = (
 )
 
 
+def render_digest(generated_at: str) -> None:
+    """Render the weekly digest archive and its RSS feed."""
+    weeks = []
+
+    for path in sorted(
+        (ROOT / "data" / "digests").glob("*.json"),
+        reverse=True,
+    ):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        date = dt.date.fromisoformat(payload["date"]).isoformat()
+        weeks.append((date, payload["issues"]))
+
+    weeks.sort(key=lambda week: week[0], reverse=True)
+
+    url = f"{SITE_URL}digest/"
+    title = "Weekly beginner issue digest"
+    description = "Weekly picks of beginner-friendly open source issues."
+
+    page = [
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"  <title>{title} | Open Source Radar</title>",
+        f'  <meta name="description" content="{description}">',
+        f'  <link rel="canonical" href="{url}">',
+        f'  <meta property="og:title" content="{title}">',
+        f'  <meta property="og:description" content="{description}">',
+        f'  <meta property="og:url" content="{url}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
+        '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
+        '  <link rel="stylesheet" href="../assets/style.css">',
+        '  <link rel="alternate" type="application/rss+xml" title="Weekly digest" href="../feeds/digest.xml">',
+        '  <meta name="twitter:card" content="summary_large_image">',
+        chrome.marker("head"),
+        "</head>",
+        "<body>",
+        '  <a class="skip" href="#main">Skip to content</a>',
+        chrome.marker("header", section="issues"),
+        '  <main class="wrap" id="main">',
+        '    <section class="hero">',
+        f"      <h1>{title}</h1>",
+        f'      <p class="lede">{description}</p>',
+        '      <p><a href="../feeds/digest.xml">RSS feed</a> · <a href="../issues/">Browse current issues</a></p>',
+        "    </section>",
+    ]
+
+    if not weeks:
+        page.append("    <p>No weekly digests yet.</p>")
+
+    for index, (date, issues) in enumerate(weeks):
+        if index == 1:
+            page.append("    <h2>Earlier weeks</h2>")
+
+        page.append(f'    <section id="{date}">')
+        heading = "Latest week" if index == 0 else "Week"
+        page.append(f"      <h3>{heading}: {date}</h3>")
+        page.append('      <ol class="irows issue-links" role="list">')
+
+        for issue in issues:
+            issue_title = html.escape(issue["title"])
+            issue_url = html.escape(issue["url"], quote=True)
+            repo = html.escape(issue["repo"])
+            language = html.escape(issue.get("language") or "Unknown")
+            labels = html.escape(", ".join(issue.get("labels", [])))
+
+            page.append(
+                '        <li class="irow"><div class="irow-main">'
+                f'<p class="irow-title"><a href="{issue_url}">'
+                f"{issue_title}</a></p>"
+                f'<p class="meta irow-meta"><span>{repo}</span>'
+                f"<span>{language}</span><span>{labels}</span></p>"
+                "</div></li>"
+            )
+
+        page.extend(["      </ol>", "    </section>"])
+
+    page.extend(
+        [
+            chrome.marker("next", "    ", kind="issues"),
+            "  </main>",
+            chrome.marker("footer"),
+            "</body>",
+            "</html>",
+            "",
+        ]
+    )
+
+    path = ROOT / "site" / "digest" / "index.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(page), encoding="utf-8")
+
+    tree = _build_rss_tree(
+        title="Weekly digest",
+        slug="digest",
+        items=[],
+        repositories={},
+        generated_at=generated_at,
+        feed_url_prefix="",
+        page_url_segment="",
+        channel_link=url,
+        description=description,
+    )
+
+    channel = tree.getroot().find("channel")
+    assert channel is not None
+
+    for date, issues in weeks:
+        item = ET.SubElement(channel, "item")
+        link = f"{url}#{date}"
+
+        ET.SubElement(item, "title").text = f"Beginner issues for the week of {date}"
+        ET.SubElement(item, "link").text = link
+        ET.SubElement(item, "guid", {"isPermaLink": "true"}).text = link
+        ET.SubElement(item, "pubDate").text = format_datetime(dt.datetime.fromisoformat(date).replace(tzinfo=dt.UTC))
+        ET.SubElement(item, "description").text = _xml_text(
+            "; ".join(f"{issue['title']} ({issue['repo']}) - {issue['url']}" for issue in issues)
+        )
+
+    ET.indent(tree, space="  ")
+    feed = ROOT / "site" / "feeds" / "digest.xml"
+    feed.parent.mkdir(parents=True, exist_ok=True)
+    tree.write(feed, encoding="utf-8", xml_declaration=True)
+
+
 def render_sitemap(
     languages: list[str],
     generated_at: str,
@@ -5376,6 +5505,7 @@ def render_sitemap(
         f"{SITE_URL}for-you/",
         f"{SITE_URL}badge/",
         f"{SITE_URL}feeds/",
+        f"{SITE_URL}digest/",
     )
     urls = [(loc, lastmod) for loc in pages]
     urls += [(f"{SITE_URL}{slug}/", lastmod) for slug in hub_pages]
