@@ -3,6 +3,11 @@ description: Request to add your open-source project to Open Source Radar.
 title: "List project: "
 labels: ["data"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Radar finds most projects on its own: public, not archived, commits in the last 60 days, and an open issue with a newcomer label. Projects under 200 stars aren't searched yet, so if yours is smaller or just doesn't show up, ask here. The full rules are in [how issues are selected](https://github.com/TanbirRamim/open-source-radar#how-issues-are-selected).
+
   - type: input
     id: repository
     attributes:
@@ -16,7 +21,7 @@ body:
     id: newcomer-label
     attributes:
       label: Newcomer issue label
-      description: Which label do you use for beginner-friendly issues?
+      description: Which label do you use for beginner-friendly issues? Radar already reads `good first issue`, `help wanted`, `beginner`, `easy` and similar labels.
       placeholder: good first issue
     validations:
       required: true
@@ -39,3 +44,9 @@ body:
       options:
         - label: We review outside pull requests within a week or so
           required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Anything else
+      description: Optional. A link to your contributing guide, or anything a newcomer should know before picking an issue.
