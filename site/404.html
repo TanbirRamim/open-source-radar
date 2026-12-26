@@ -96,6 +96,11 @@
       <h1>This page isn't here</h1>
       <p class="lede">The link might be old, or a language or topic page went away because it has no open beginner
         issues right now. Try one of these instead.</p>
+      <!-- A project page (p/<owner>/<repo>/) is only there while the project has a free beginner issue;
+           a README card links to it, so say what happened. Filled in by the script below. -->
+      <p class="lede" id="project-gone" hidden>Radar has no page for <b id="project-gone-name"></b> right now: a
+        project gets one while it has a beginner issue nobody has taken. <a id="project-gone-link" href="p/">See the
+        projects that have one</a> or look at the project on GitHub.</p>
     </section>
 
     <!-- chrome:next kind=404 -->
@@ -144,12 +149,14 @@
           <li><a href="community/"><span data-i18n="nav.community">Community</span></a></li>
           <li><a href="welcoming/"><span data-i18n="go.welcoming">Projects that welcome new contributors</span></a></li>
           <li><a href="stats/"><span data-i18n="footer.stats">Beginner issue statistics</span></a></li>
+          <li><a href="https://github.com/TanbirRamim/open-source-radar/issues/new"><span class="ext-label" data-i18n="go.report">Tell us about the broken link</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
          </ul>
         </div>
         <div class="footer-group">
          <h2 data-i18n="footer.groupMaintain">Maintainers</h2>
          <ul role="list">
           <li><a href="badge/"><span data-i18n="nav.maintainers">For maintainers</span></a></li>
+          <li><a href="p/"><span data-i18n="footer.projectPages">Project pages and README cards</span></a></li>
           <li><a href="welcoming/"><span data-i18n="go.score">Your welcoming score</span></a></li>
           <li><a href="https://github.com/TanbirRamim/open-source-radar#how-issues-are-selected"><span class="ext-label" data-i18n="footer.selection">How issues are selected</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
           <li><a href="https://github.com/TanbirRamim/open-source-radar/issues/new?template=wrong-listing.yml"><span class="ext-label" data-i18n="go.leaveOut">Fix or remove a listing</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
@@ -205,6 +212,19 @@
       const path = location.pathname + location.search;
       const q = new URLSearchParams({ title: "Broken link: " + path, body: "This page 404s: " + location.href + "\n\nI got here from: " + (document.referrer || "(typed it / unknown)") });
       link.href += "?" + q.toString();
+      // /p/<owner>/<repo>/ (or one folder down on a github.io project site): name the project.
+      const project = /\/p\/([a-z0-9-]+)\/(~?[a-z0-9._-]+)\/?$/i.exec(location.pathname);
+      if (project) {
+        const name = project[1] + "/" + project[2].replace(/^~/, "");
+        document.getElementById("project-gone-name").textContent = name;
+        const github = document.createElement("a");
+        github.href = "https://github.com/" + name;
+        github.textContent = "on GitHub";
+        const gone = document.getElementById("project-gone");
+        gone.lastChild.textContent = " or look at the project ";
+        gone.append(github, ".");
+        gone.hidden = false;
+      }
     })();
   </script>
 </body>

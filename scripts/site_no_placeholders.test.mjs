@@ -75,11 +75,14 @@ test("no page shows a raw string key, an unfilled placeholder or filler text", (
     const ours = visibleText(
       html
         .replace(/<a href="https:\/\/github\.com\/[^"]+\/(?:issues|pull)\/\d+"[^>]*>[\s\S]*?<\/a>/g, " ")
-        .replace(/<article class="prose ch-article"[\s\S]*?<\/article>/g, " "),
+        .replace(/<article class="prose ch-article"[\s\S]*?<\/article>/g, " ")
+        // A project's description on its page (scripts/pages/projects.py) is quoted from GitHub as well.
+        .replace(/<p class="[^"]*\bquoted\b[^"]*">[\s\S]*?<\/p>/g, " "),
     );
     const filler = ours.match(/\b(TODO|FIXME|TBD|lorem ipsum|content goes here|placeholder text|on its way)\b/i);
     if (filler) problems.push(`${name}: "${filler[0]}"`);
-    const unfilled = text.match(/\{[a-zA-Z]+\}/);
+    // Issue titles can quote code with braces ("Support {geometry} in ..."), so they are left out here too.
+    const unfilled = ours.match(/\{[a-zA-Z]+\}/);
     if (unfilled) problems.push(`${name}: unfilled ${unfilled[0]}`);
   }
   assert.deepEqual(problems, []);

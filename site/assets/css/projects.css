@@ -1,0 +1,79 @@
+/* /p/ and /p/<owner>/<repo>/ (scripts/pages/projects.py): one page per project with free beginner
+   issues, and the list of them. Shared parts come from assets/style.css. See DESIGN.md. */
+
+/* ---- Project head ----------------------------------------------------------------------------- */
+.pj-head { padding-bottom: var(--space-8); }
+.pj-meta { margin: var(--space-2) 0 0; font-family: var(--font-code); font-size: var(--step--1); color: var(--ink-3); }
+.pj-title { overflow-wrap: anywhere; }
+.pj-head .lede { max-width: 40rem; }
+.pj-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); margin: var(--space-6) 0 0; }
+
+/* ---- At a glance: facts on hairlines, figures in mono ------------------------------------------- */
+.pj-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0 var(--space-8);
+  margin: 0;
+  border-top: 1px solid var(--line-2);
+}
+.pj-fact { padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.pj-fact dt { font-size: var(--step--1); color: var(--ink-3); }
+.pj-fact dd { margin: var(--space-1) 0 0; }
+.pj-fact-value {
+  display: block;
+  font-family: var(--font-code);
+  font-size: var(--step-2);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pj-fact-note { display: block; margin-top: var(--space-1); font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+.pj-rules { margin-top: var(--space-5); align-items: center; }
+.pj-rules .tag { min-height: 2.25rem; padding: 0 var(--space-3); font-size: 0.875rem; }
+.pj-rules .chip .icon { width: 0.875rem; height: 0.875rem; }
+
+/* ---- Issues ------------------------------------------------------------------------------------ */
+.pj-list .list-title { margin: 0; }
+.pj-issues { margin: 0; padding: 0; list-style: none; }
+.pj-issue { padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.pj-issue-title { color: var(--ink); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.pj-issue-title:hover { color: var(--accent-ink); text-decoration: underline; }
+.pj-issue-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-code);
+  font-size: var(--step--2);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.pj-issue-meta .tag { font-family: var(--font-body); }
+
+/* ---- README card -------------------------------------------------------------------------------- */
+.pj-card > p { max-width: 40rem; margin: var(--space-3) 0 0; }
+.pj-card-img { display: block; width: 100%; max-width: 460px; height: auto; margin-top: var(--space-6); }
+.pj-snippets { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--space-4); margin-top: var(--space-6); max-width: 60rem; }
+.pj-snippets .field > span { font-size: var(--step--1); color: var(--ink-2); }
+.pj-snippets textarea { width: 100%; font-family: var(--font-code); font-size: 0.8125rem; line-height: 1.5; resize: vertical; }
+
+/* ---- The list of project pages ------------------------------------------------------------------ */
+.pj-index-intro > p { max-width: 40rem; margin: 0; }
+.pj-jump { margin-top: var(--space-6); }
+.pj-lang .list-title { margin: 0 0 var(--space-2); justify-content: flex-start; gap: var(--space-3); }
+.pj-index { margin: 0; padding: 0; list-style: none; columns: 3 16rem; column-gap: var(--space-10); }
+.pj-index li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  break-inside: avoid;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.pj-index a { min-width: 0; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.pj-index a:hover { color: var(--accent-ink); text-decoration: underline; }
+.pj-index .meta { flex: none; font-size: var(--step--1); }
+.pj-lang { scroll-margin-top: var(--space-16); }
+.pj-lang.section { padding-top: var(--space-12); }

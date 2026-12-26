@@ -209,7 +209,7 @@ def document(
         "<body>",
         f'  <a class="skip" href="#{skip_target}" data-i18n="skipContent">Skip to content</a>',
         chrome.marker("header", section=section),
-        f'  <main class="page page-{esc(slug or "home")}" id="main">',
+        f'  <main class="page page-{esc((slug or "home").split("/")[0])}" id="main">',
         *body,
     ]
     if next_kind:

@@ -178,6 +178,20 @@
     return lines.join(" ");
   }
 
+  // Radar's own page for a project (scripts/pages/projects.py folder()): lowercase, and a "~" before a
+  // name that starts with a dot, since Pages leaves out dot files. Only projects with a free beginner
+  // issue have one.
+  function projectPagePath(name) {
+    const [owner, repo, extra] = String(name || "").toLowerCase().split("/");
+    if (extra !== undefined || !/^[a-z0-9-]+$/.test(owner || "") || !/^[a-z0-9._-]+$/.test(repo || "") || /^\.+$/.test(repo)) return null;
+    return `p/${owner}/${repo.startsWith(".") ? "~" : ""}${repo}/`;
+  }
+  let beginnerRepoSet = null;
+  function hasProjectPage(name) {
+    if (!beginnerRepoSet) beginnerRepoSet = new Set((data?.issues || []).filter((issue) => issue.level === "beginner").map((issue) => issue.repo));
+    return beginnerRepoSet.has(name) && projectPagePath(name) !== null;
+  }
+
   // GitHub's fork page: the usual next step once a maintainer assigns the issue.
   function forkUrl(repo) {
     return `${repo.url}/fork`;
@@ -958,8 +972,15 @@
     title.title = `${displayTitle(issue.title)} #${issue.number}`;
 
     const repoLink = node.querySelector(".repo");
-    repoLink.href = repo.url;
     repoLink.textContent = issue.repo;
+    // The project's page on Radar (its free beginner issues, merge speed and rules) when it has one.
+    if (hasProjectPage(issue.repo)) {
+      repoLink.href = fromRoot(projectPagePath(issue.repo));
+      repoLink.removeAttribute("target");
+      repoLink.removeAttribute("rel");
+    } else {
+      repoLink.href = repo.url;
+    }
     rowChrome(node, issue, repo);
     const onlyRepo = node.querySelector(".only-repo");
     onlyRepo.textContent = t("issue.onlyProject");
