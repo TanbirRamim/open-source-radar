@@ -4750,6 +4750,29 @@ class DigestPageTests(unittest.TestCase):
             ],
         )
 
+    def test_empty_digest_stays_out_of_search(self):
+        page, _feed = self.render_digest()
+        self.assertIn('<meta name="robots" content="noindex">', page)
+        self.assertNotIn("application/ld+json", page)
+
+    def test_digest_with_weeks_is_indexed_and_joined_to_the_site(self):
+        import json
+
+        self.write_week("2026-12-21", "Fix documentation")
+        page, _feed = self.render_digest()
+        self.assertNotIn("noindex", page)
+        raw = page.split('<script type="application/ld+json">')[1].split("</script>")[0]
+        graph = json.loads(raw)["@graph"]
+        node = next(item for item in graph if item.get("@type") == "CollectionPage")
+        self.assertEqual(node["url"], radar.SITE_URL + "digest/")
+        self.assertEqual(node["dateModified"], "2026-12-21")
+        self.assertEqual(node["isPartOf"], {"@id": radar.page_common.WEBSITE["@id"]})
+
+    def test_load_digests_is_newest_first(self):
+        self.write_week("2026-12-07", "Older")
+        self.write_week("2026-12-21", "Newer")
+        self.assertEqual([date for date, _issues in radar.load_digests()], ["2026-12-21", "2026-12-07"])
+
     def test_html_escaping(self):
         self.write_week("2026-12-21", "<b>Fix & improve</b>")
         page, _feed = self.render_digest()
@@ -4778,7 +4801,6 @@ class SitemapTests(unittest.TestCase):
                 radar.SITE_URL + "for-you/",
                 radar.SITE_URL + "badge/",
                 radar.SITE_URL + "feeds/",
-                radar.SITE_URL + "digest/",
                 radar.SITE_URL + "issues/?language=C%2B%2B&level=beginner",
                 radar.SITE_URL + "issues/?language=Python&level=beginner",
             ],

@@ -2096,8 +2096,13 @@ def render_language_feeds(
     generated_at: str,
     config: dict[str, Any],
     numbers: Mapping[str, Any] | None = None,
+    *,
+    digest: bool = False,
 ) -> None:
-    """Write the RSS feeds and their index page. ``numbers`` is headline_numbers() (worked out here if not given)."""
+    """Write the RSS feeds and their index page. ``numbers`` is headline_numbers() (worked out here if not given).
+
+    ``digest`` says whether data/digests has a saved week, so the index can link the digest page.
+    """
     if numbers is None:
         numbers = headline_numbers(repositories, issues, generated_at)
     ET.register_namespace("atom", ATOM_NAMESPACE)
@@ -2181,6 +2186,14 @@ def render_language_feeds(
         "to subscribe.</p>",
         f'      <p><a href="all.xml">All beginner issues</a>, every language. Radar lists '
         f"{headline_sentence(numbers, when='')} right now, and each feed holds the newest {FEED_ITEMS}.</p>",
+        *(
+            [
+                '      <p><a href="../digest/">Weekly digest</a>: a short list of fresh beginner issues '
+                'every week, also as a <a href="digest.xml">feed</a>.</p>'
+            ]
+            if digest
+            else []
+        ),
         "      <h2>Feeds by language</h2>",
         "      <ul>",
     ]
@@ -2286,7 +2299,8 @@ def render(config: dict[str, Any]) -> None:
     limit = config["issues"]["max_per_page"]
     languages: dict[str, str] = config["languages"]
 
-    render_language_feeds(languages, repositories, issues, generated_at, config, headline)
+    digest_weeks = load_digests()
+    render_language_feeds(languages, repositories, issues, generated_at, config, headline, digest=bool(digest_weeks))
 
     by_language_dir = ROOT / "issues" / "by-language"
     by_topic_dir = ROOT / "issues" / "by-topic"
@@ -2449,7 +2463,7 @@ def render(config: dict[str, Any]) -> None:
             scope=picture,
         )
     )
-    render_digest(generated_at)
+    render_digest(generated_at, digest_weeks)
     render_sitemap(
         query_only_languages(feed_languages, languages, page_slugs),
         generated_at,
@@ -2460,6 +2474,7 @@ def render(config: dict[str, Any]) -> None:
         stats_months=stats_months,
         programs=programs,
         welcoming=ranked > 0,
+        digest=bool(digest_weeks),
         hub_pages=[slug for slug in hub_pages if slug],
     )
     language_counts, topic_counts = beginner_page_counts(language_pages, topic_pages, repositories, issues)
@@ -5349,19 +5364,42 @@ ROBOTS_TXT = (
 )
 
 
-def render_digest(generated_at: str) -> None:
-    """Render the weekly digest archive and its RSS feed."""
+def digest_head(url: str, title: str, description: str, weeks: list[tuple[str, list[dict[str, Any]]]]) -> str:
+    """noindex while the digest is empty, otherwise the page's JSON-LD joined to the site nodes."""
+    if not weeks:
+        return '<meta name="robots" content="noindex">'
+    structured = {
+        "@type": "CollectionPage",
+        "@id": f"{url}#page",
+        "name": title,
+        "url": url,
+        "description": description,
+        "inLanguage": "en",
+        "dateModified": weeks[0][0],
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "breadcrumb": page_common.breadcrumb_list([("Open Source Radar", SITE_URL), ("Weekly digest", url)]),
+    }
+    return page_common.ld_json(structured, *SITE_NODES)
+
+
+def load_digests() -> list[tuple[str, list[dict[str, Any]]]]:
+    """The saved weekly picks in data/digests/*.json (#994) as (date, issues), newest week first."""
     weeks = []
-
-    for path in sorted(
-        (ROOT / "data" / "digests").glob("*.json"),
-        reverse=True,
-    ):
+    for path in (ROOT / "data" / "digests").glob("*.json"):
         payload = json.loads(path.read_text(encoding="utf-8"))
-        date = dt.date.fromisoformat(payload["date"]).isoformat()
-        weeks.append((date, payload["issues"]))
+        weeks.append((dt.date.fromisoformat(payload["date"]).isoformat(), payload["issues"]))
+    return sorted(weeks, key=lambda week: week[0], reverse=True)
 
-    weeks.sort(key=lambda week: week[0], reverse=True)
+
+def render_digest(generated_at: str, weeks: list[tuple[str, list[dict[str, Any]]]] | None = None) -> None:
+    """Render the weekly digest archive and its RSS feed.
+
+    Until the first week is saved the page is an empty state: it stays out of search and the sitemap,
+    and nothing links to it. With weeks, the feeds page links it and it carries the site's JSON-LD.
+    """
+    if weeks is None:
+        weeks = load_digests()
 
     url = f"{SITE_URL}digest/"
     title = "Weekly beginner issue digest"
@@ -5386,6 +5424,7 @@ def render_digest(generated_at: str) -> None:
         '  <link rel="stylesheet" href="../assets/style.css">',
         '  <link rel="alternate" type="application/rss+xml" title="Weekly digest" href="../feeds/digest.xml">',
         '  <meta name="twitter:card" content="summary_large_image">',
+        f"  {digest_head(url, title, description, weeks)}",
         chrome.marker("head"),
         "</head>",
         "<body>",
@@ -5407,24 +5446,27 @@ def render_digest(generated_at: str) -> None:
             page.append("    <h2>Earlier weeks</h2>")
 
         page.append(f'    <section id="{date}">')
-        heading = "Latest week" if index == 0 else "Week"
-        page.append(f"      <h3>{heading}: {date}</h3>")
+        # The latest week sits right under the page title, earlier weeks under their own h2.
+        tag, heading = ("h2", "Latest week") if index == 0 else ("h3", "Week")
+        page.append(f"      <{tag}>{heading}: {date}</{tag}>")
         page.append('      <ol class="irows issue-links" role="list">')
 
         for issue in issues:
             issue_title = html.escape(issue["title"])
             issue_url = html.escape(issue["url"], quote=True)
             repo = html.escape(issue["repo"])
-            language = html.escape(issue.get("language") or "Unknown")
-            labels = html.escape(", ".join(issue.get("labels", [])))
+            # Same row as the beginner pages: owner avatar, title and facts, labels on the right.
+            owner = html.escape(urllib.parse.quote(issue["repo"].split("/", 1)[0]), quote=True)
+            language = f"<span>{html.escape(issue['language'])}</span>" if issue.get("language") else ""
+            labels = "".join(f'<span class="tag">{html.escape(label)}</span>' for label in issue.get("labels", [])[:2])
 
             page.append(
-                '        <li class="irow"><div class="irow-main">'
-                f'<p class="irow-title"><a href="{issue_url}">'
-                f"{issue_title}</a></p>"
-                f'<p class="meta irow-meta"><span>{repo}</span>'
-                f"<span>{language}</span><span>{labels}</span></p>"
-                "</div></li>"
+                '        <li class="irow"><img class="irow-owner" '
+                f'src="https://avatars.githubusercontent.com/{owner}?s=64" '
+                'alt="" width="32" height="32" loading="lazy" decoding="async">'
+                f'<div class="irow-main"><p class="irow-title"><a href="{issue_url}">{issue_title}</a></p>'
+                f'<p class="meta irow-meta"><span>{repo}</span>{language}</p></div>'
+                f'<div class="irow-side"><span class="irow-labels">{labels}</span></div></li>'
             )
 
         page.extend(["      </ol>", "    </section>"])
@@ -5488,6 +5530,7 @@ def render_sitemap(
     stats_months: dict[str, str] | None = None,
     programs: bool = False,
     welcoming: bool = False,
+    digest: bool = False,
     hub_pages: Iterable[str] = (),
 ) -> None:
     """Write site/sitemap.xml: the home page, the feed index and one beginner search per language.
@@ -5505,7 +5548,6 @@ def render_sitemap(
         f"{SITE_URL}for-you/",
         f"{SITE_URL}badge/",
         f"{SITE_URL}feeds/",
-        f"{SITE_URL}digest/",
     )
     urls = [(loc, lastmod) for loc in pages]
     urls += [(f"{SITE_URL}{slug}/", lastmod) for slug in hub_pages]
@@ -5523,6 +5565,8 @@ def render_sitemap(
         urls += [(f"{SITE_URL}stats/{month}/", date) for month, date in (stats_months or {}).items()]
     if welcoming:
         urls.append((f"{SITE_URL}welcoming/", lastmod))
+    if digest:
+        urls.append((f"{SITE_URL}digest/", lastmod))
     urls += [
         (f"{SITE_URL}issues/?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}", lastmod)
         for name in languages
