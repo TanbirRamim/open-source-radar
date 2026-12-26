@@ -2329,13 +2329,6 @@ def preview_title(count: int, where: str, checked_day: str) -> str:
     return f"{count:,} {issues} in {where}, checked {checked_day}"
 
 
-def scope_link(sector: scope.Sector, up: str) -> str:
-    """Where a slice of the scope leads: the issue list filtered to that language, or every beginner page."""
-    if sector.language == scope.OTHER:
-        return f"{up}beginner/"
-    return f"{up}issues/?{urllib.parse.urlencode({'language': sector.language, 'level': 'beginner'})}"
-
-
 def render_scope(repositories: dict[str, Any], issues: list[dict[str, Any]], numbers: Mapping[str, Any]) -> scope.Scope:
     """Write site/scope.svg and site/scope-dark.svg, the README hero and the embeddable image.
 
@@ -3174,7 +3167,7 @@ def render_stats_page(
         *scope.figure(
             picture,
             beginner_projects=numbers["beginner_projects"],
-            link=lambda sector: scope_link(sector, "../"),
+            link=lambda sector: scope.link(sector, "../"),
             id_prefix="stats-scope",
             indent="    ",
         ),

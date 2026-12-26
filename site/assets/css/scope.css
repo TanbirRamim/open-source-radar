@@ -14,20 +14,20 @@
 .scope .s-sweep { stroke: var(--accent); stroke-width: 1.5; opacity: 0.75; }
 .scope .s-now { fill: var(--time); }
 .scope .s-hit { fill: transparent; transition: fill 160ms var(--ease); }
-.scope .b-q { fill: none; stroke: var(--ink-3); stroke-width: 3.4; stroke-linecap: round; opacity: 0.7; transition: opacity 160ms var(--ease); }
+.scope .b-q { fill: none; stroke: var(--ink-3); stroke-width: 3.4; stroke-linecap: round; opacity: 0.8; transition: opacity 160ms var(--ease); }
 .scope .b-r { fill: none; stroke: var(--accent); stroke-width: 5.2; stroke-linecap: round; transition: opacity 160ms var(--ease); }
 .scope .s-label { font: 500 14px var(--font-code); fill: var(--ink-2); }
 .scope .s-count { fill: var(--ink-3); font-weight: 400; }
 .scope .s-label-in { display: none; font: 600 17px var(--font-code); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 .scope .s-ring-label { font: 400 12px var(--font-code); fill: var(--ink-3); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 
-/* Each slice is a link: hovering or focusing one tints it and fades the others, so it reads alone. A slice
-   only keeps focus from the keyboard (a click follows the link), so :focus is the keyboard state here. */
+/* Each slice is a link: hovering or focusing one from the keyboard tints it and fades the others, so it
+   reads alone. :focus-visible keeps the ring off a slice that was clicked. */
 .scope .sc { cursor: pointer; outline: none; }
-.scope .sc:hover .s-hit, .scope .sc:focus .s-hit { fill: color-mix(in oklab, var(--accent) 9%, transparent); }
-.scope .sc:focus .s-hit { stroke: var(--focus); stroke-width: 2.5; }
-.scope .sc:hover .s-label, .scope .sc:focus .s-label, .scope .sc:focus .s-label-in { fill: var(--accent-ink); }
-.scope:has(.sc:hover, .sc:focus) .sc:not(:hover, :focus) :is(.b-q, .b-r) { opacity: 0.25; }
+.scope .sc:hover .s-hit, .scope .sc:focus-visible .s-hit { fill: color-mix(in oklab, var(--accent) 9%, transparent); }
+.scope .sc:focus-visible .s-hit { stroke: var(--focus); stroke-width: 2.5; }
+.scope .sc:hover .s-label, .scope .sc:focus-visible .s-label, .scope .sc:focus-visible .s-label-in { fill: var(--accent-ink); }
+.scope:has(.sc:hover, .sc:focus-visible) .sc:not(:hover, :focus-visible) :is(.b-q, .b-r) { opacity: 0.25; }
 
 .scope-cap { min-width: 0; }
 .scope-sum { margin: 0; max-width: 34rem; font-size: var(--step-1); line-height: 1.55; color: var(--ink); }

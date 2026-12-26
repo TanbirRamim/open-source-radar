@@ -1345,8 +1345,9 @@ def preview(events: list[dict[str, Any]], counts: dict[str, int], today: dt.date
         (start, e["name"]) for e in events if not is_call(e) for start, _ in [common.event_dates(e)] if start
     )
     upcoming = [(start, name) for start, name in dated if start >= today]
+    # The oldest check, like the page head: "checked 24 Dec" must hold for every event counted.
     days = sorted(e["checked"] for e in events if e.get("checked"))
-    checked = common.day(dt.date.fromisoformat(days[-1])) if days else ""
+    checked = common.day(dt.date.fromisoformat(days[0])) if days else ""
     title = f"{num(counts['dated'])} open source events and {num(counts['calls'])} online calls for contributors"
     if checked:
         title += f", checked {checked}"

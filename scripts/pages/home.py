@@ -329,13 +329,6 @@ def paths(ctx: common.Context) -> list[str]:
     ]
 
 
-def scope_link(sector: Any) -> str:
-    """A slice of the scope opens the issue list for that language; the grouped rest opens every beginner page."""
-    if sector.language == "Other":
-        return "beginner/"
-    return _issue_link({"language": sector.language, "level": "beginner"})
-
-
 def languages(ctx: common.Context) -> list[str]:
     """The Radar scope, Radar's signature: every free beginner issue on one dial, with the language chips.
 
@@ -374,7 +367,7 @@ def languages(ctx: common.Context) -> list[str]:
         *scope.figure(
             ctx.scope,
             beginner_projects=ctx.headline["beginner_projects"],
-            link=scope_link,
+            link=scope.link,
             id_prefix="home-scope",
             indent="      ",
             extra=[chip_list],

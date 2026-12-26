@@ -161,7 +161,8 @@ All in `site/assets/style.css` unless noted.
   beginner issue. Rings are age (7 days, 30 days, 90 days, a year, older, the middle is today), slices are
   the ten languages with the most free beginner issues plus "Other", larger green blips have a maintainer
   reply, the static sweep line and the amber middle come from the icon. Blip places are seeded by the issue
-  URL, so they hold still between refreshes. On a page, `scope.figure()` gives the dial as inline SVG (slices
+  URL, so the same data always draws the same picture; a blip moves outward as its issue ages and a little
+  sideways when its slice grows or shrinks. On a page, `scope.figure()` gives the dial as inline SVG (slices
   are links you can tab to, with a text label each) and a caption with the same facts in words; it stays
   English (`lang="en"`, no keys) like the maker block. Below 40rem the label margin is cropped and the slice
   names move inside the rim. `radar.py render` also writes `site/scope.svg` and `site/scope-dark.svg`

@@ -8,7 +8,8 @@
 
 The layout is deterministic. A blip's angle inside its sector and a small radial jitter come from a hash
 of the issue URL, and its distance from the middle from its age, so the same data always draws the same
-picture and an issue keeps its place between refreshes (it drifts outward as it ages).
+picture. Between refreshes a blip drifts outward as its issue ages, and a little sideways when its sector's
+share changes.
 
 ``build()`` turns the issue list into a ``Scope``. ``disc()`` draws the round instrument for a page
 (inline SVG, styled by site/assets/css/scope.css, sectors as keyboard-focusable links). ``card()`` draws
@@ -22,6 +23,7 @@ import datetime as dt
 import hashlib
 import itertools
 import math
+import urllib.parse
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from html import escape
@@ -221,6 +223,16 @@ def plural(count: int, one: str, many: str) -> str:
     return f"{count:,} {one if count == 1 else many}"
 
 
+def link(sector: Sector, up: str = "") -> str:
+    """Where a slice leads: the issue list filtered to its language, or every beginner page for Other.
+
+    ``up`` is the path back to the site root ("../" from /stats/, "" from home).
+    """
+    if sector.language == OTHER:
+        return f"{up}beginner/"
+    return f"{up}issues/?{urllib.parse.urlencode({'language': sector.language, 'level': 'beginner'})}"
+
+
 def sector_label(sector: Sector) -> str:
     return sector.language if sector.language != OTHER else f"{sector.languages} more languages"
 
@@ -386,7 +398,7 @@ def _style(theme: Mapping[str, str]) -> str:
         f".s-wedge{{fill:{theme['accent']};opacity:.07}}"
         f".s-sweep{{stroke:{theme['accent']};stroke-width:1.5;opacity:.75}}"
         ".s-hit{fill:transparent}"
-        f".b-q{{fill:none;stroke:{theme['ink3']};stroke-width:3.4;stroke-linecap:round;opacity:.7}}"
+        f".b-q{{fill:none;stroke:{theme['ink3']};stroke-width:3.4;stroke-linecap:round;opacity:.8}}"
         f".b-r{{fill:none;stroke:{theme['accent']};stroke-width:5.2;stroke-linecap:round}}"
         f".s-label{{font:500 15px {MONO};fill:{theme['ink2']}}}"
         f".s-count{{fill:{theme['ink3']};font-weight:400}}"
@@ -404,7 +416,7 @@ def _style(theme: Mapping[str, str]) -> str:
         f".c-mark{{fill:none;stroke:{theme['accent']};stroke-width:3}}"
         f".c-mark-dot{{fill:{theme['time']}}}"
         f".c-dot-r{{fill:{theme['accent']}}}"
-        f".c-dot-q{{fill:{theme['ink3']};opacity:.7}}"
+        f".c-dot-q{{fill:{theme['ink3']};opacity:.8}}"
         "</style>"
     )
 
