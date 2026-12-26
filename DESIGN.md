@@ -184,12 +184,16 @@ All in `site/assets/style.css` unless noted.
   every project with a free beginner issue, plus the /p/ list. English only, no page script. Facts sit on
   hairlines with mono figures; the README card is `site/cards/<owner>/<repo>.svg`, built like the badges
   (static SVG, its own light and dark colors, a card for every name in `data/badges.json` so an embedded
-  card never breaks). Keep these pages lean: there are hundreds of them.
+  card never breaks). The card never shows a zero: with no merged outside pull request to time it shows
+  help wanted issues or the last commit. Snippets get Copy buttons from `site.js` (`data-copy-from`).
+  Keep these pages lean: there are hundreds of them.
 - **Yearly report** (`scripts/pages/report.py`, `site/assets/css/report.css`, `site/assets/report.js`):
   /report/<year>/, linked from the footer and /stats/, not the main nav. One series per chart in the
   accent, "other" in ink-3, every chart with a table, a CSV and a PNG drawn again from the numbers.
 - **Merge card** (`site/assets/merge-card.js`): on /first-pr/ and /contributor/. The browser asks the
-  GitHub API; the card only says "first" when GitHub shows no earlier merged pull request.
+  GitHub API; the card only says "first" when GitHub shows no earlier merged pull request. It draws from
+  the light or dark tokens (the page's theme until the visitor picks one), keeps the address clear of the
+  rings, and shortens a long repository name before it ever drops the pull request number.
 
 ## Adding or building a page
 

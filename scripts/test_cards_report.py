@@ -86,6 +86,34 @@ class DailySnapshotTest(unittest.TestCase):
         record = self.day("2026-12-26")
         self.assertEqual((record["project_dropped"], record["left"]), (1, 0))
 
+    def test_project_that_comes_back_has_unknown_start(self):
+        radar.record_daily_snapshot(
+            payload("2026-12-26T06:00:00+00:00", [issue("a/one", 1)], ("a/one",)), CONFIG, self.root
+        )
+        back = payload("2026-12-26T18:00:00+00:00", [issue("a/one", 1), issue("b/two", 3)], ("a/one", "b/two"))
+        radar.record_daily_snapshot(back, CONFIG, self.root)
+        state = json.loads((self.root / radar.FREE_STATE_PATH).read_text())
+        self.assertIsNone(state["issues"]["b/two#3"][0])
+        radar.record_daily_snapshot(payload("2026-12-27T06:00:00+00:00", [issue("a/one", 1)]), CONFIG, self.root)
+        record = self.day("2026-12-27")
+        self.assertEqual((record["left"], record["left_hours"], record["left_unknown_start"]), (1, [], 1))
+
+    def test_broken_snapshot_files_never_stop_the_refresh(self):
+        issues_path = self.root / "issues.json"
+        issues_path.write_text(json.dumps(payload("2026-12-26T06:00:00+00:00", [issue("a/one", 1)])))
+        state = self.root / radar.FREE_STATE_PATH
+        state.parent.mkdir(parents=True)
+        state.write_text('{\n"scan": ')
+        day = self.root / radar.DAILY_DIR / "2026-12-26.json"
+        day.parent.mkdir(parents=True)
+        day.write_text('{"day": "2026-12-26", "scans": "x", "left_hours": 3}')
+        path = radar.safe_daily_snapshot(CONFIG, issues_path, self.root)
+        self.assertEqual(path, day)
+        self.assertEqual(self.day("2026-12-26")["scans"], 1)
+        # Even an error the snapshot doesn't expect only skips it.
+        issues_path.write_text("[1, 2")
+        self.assertIsNone(radar.safe_daily_snapshot(CONFIG, issues_path, self.root))
+
     def test_bad_payload_writes_nothing(self):
         self.assertIsNone(radar.record_daily_snapshot(None, CONFIG, self.root))
         self.assertIsNone(radar.record_daily_snapshot({"issues": []}, CONFIG, self.root))
@@ -103,17 +131,30 @@ class CardTest(unittest.TestCase):
         svg = projects.card_svg("lobsters/lobsters", repo, 13, self.CHECKED)
         root = self.parse(svg)
         text = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
-        for part in ("lobsters/lobsters", "13", "30 h", "63/100", "checked 25 Dec 2026", "Open Source Radar"):
+        for part in ("lobsters/lobsters", "13", "30 h", "63 of 100", "checked 25 Dec 2026", "Open Source Radar"):
             self.assertIn(part, text)
         self.assertEqual(root.get("role"), "img")
         self.assertIn("prefers-color-scheme:dark", svg)
         self.assertNotIn("<script", svg)
 
-    def test_card_without_merges_or_listing_says_so(self):
-        svg = projects.card_svg("a/b", {"external_prs": {"merged_in_window": 0}}, 1, self.CHECKED)
-        self.assertIn("outside PRs merged", svg)
+    def test_card_without_merges_shows_no_zero(self):
+        repo = {"external_prs": {"merged_in_window": 0}, "committed": "2026-12-17", "pushed": "2026-12-18"}
+        svg = projects.card_svg("a/b", repo, 1, self.CHECKED)
+        self.assertNotIn("outside PRs merged", svg)
+        self.assertNotIn(">0<", svg)
+        self.assertIn(">17 Dec<", svg)
+        self.assertIn(">last commit<", svg)
         self.assertIn(">beginner issue<", svg)
         self.assertNotIn("welcoming", svg)
+        # The screen reader text still says what is missing.
+        self.assertIn("no outside pull requests merged in 90 days", svg)
+        with_help = projects.card_svg("a/b", repo, 1, self.CHECKED, help_wanted=3)
+        self.assertIn(">help wanted issues<", with_help)
+        self.assertNotIn("last commit", with_help)
+        pushed_only = projects.card_svg("a/b", {"pushed": "2026-12-18"}, 2, self.CHECKED)
+        self.assertIn(">last push<", pushed_only)
+
+    def test_card_for_a_project_that_left_says_so(self):
         gone = projects.card_svg("a/b", None, 0, self.CHECKED)
         self.assertIn("No open beginner issues on Radar right now.", gone)
 
@@ -121,6 +162,18 @@ class CardTest(unittest.TestCase):
         self.assertEqual(projects.merge_short(0.4), "under 1 h")
         self.assertEqual(projects.merge_short(30), "30 h")
         self.assertEqual(projects.merge_short(24 * 15), "15 days")
+
+    def test_language_ids_differ_for_c_cpp_and_csharp(self):
+        ids = [projects.slugify(name) for name in ("C", "C++", "C#", "F#", "Objective-C", "")]
+        self.assertEqual(ids, ["lang-c", "lang-cpp", "lang-csharp", "lang-fsharp", "lang-objective-c", "lang-other"])
+
+    def test_issue_row_never_starts_a_line_with_a_dot(self):
+        row = projects._issue_row(
+            {"url": "https://github.com/a/b/issues/7", "number": 7, "title": "Fix it", "created": "2026-12-01"},
+            dt.date(2026, 12, 25),
+        )
+        self.assertIn("<span>#7&nbsp;·</span>", row)
+        self.assertNotIn("> ·", row)
 
     def test_paths_are_lowercase_and_safe(self):
         self.assertEqual(projects.page_slug("Lobsters/Lobsters"), "p/lobsters/lobsters")
@@ -151,6 +204,62 @@ class ReportTest(unittest.TestCase):
             (root / "data" / "reports" / "2026.json").write_text("{}")
             self.assertTrue(report.will_render(root, dt.date(2027, 1, 2)))
             self.assertFalse(report.will_render(root, dt.date(2025, 6, 1)))
+
+    def test_headline_words(self):
+        self.assertEqual(report.age_span(547), "about 18 months")
+        self.assertEqual(report.age_span(40), "40 days")
+        self.assertEqual(report.age_span(900), "about 2 years")
+        self.assertEqual(report.number_word(2), "two")
+        self.assertEqual(report.number_word(12), "12")
+
+    def test_broken_daily_files_never_stop_the_render(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            daily = root / "data" / "snapshots" / "daily"
+            daily.mkdir(parents=True)
+            (daily / "2026-12-26.json").write_text(
+                json.dumps({"day": "2026-12-26", "became_free": "many", "left": 2, "left_hours": [5, "x", -1, True]})
+            )
+            (daily / "2026-13-45.json").write_text(json.dumps({"day": "2026-13-45", "left": 9}))
+            (daily / "2026-12-27.json").write_text("{")
+            ctx = type("Ctx", (), {"root": root})()
+            days = report.daily_snapshots(ctx)
+            self.assertEqual([d["day"] for d in days], ["2026-12-26"])
+            self.assertEqual(report.count(days[0]["became_free"]), 0)
+            self.assertEqual(report.count(days[0]["left"]), 2)
+
+    def test_month_table_ends_with_this_report(self):
+        data = {
+            "generated_at": "2026-12-25T22:54:00Z",
+            "issues": 2018,
+            "projects": 890,
+            "median_age_days": 547,
+            "opened_last_30_days": 295,
+            "replied": 515,
+            "months": [
+                {
+                    "month": "2026-11",
+                    "beginner_issues": 900,
+                    "projects": 400,
+                    "median_age_days": 500,
+                    "opened_last_30_days": 100,
+                    "maintainer_replied_pct": 30,
+                },
+                {
+                    "month": "2026-12",
+                    "beginner_issues": 1184,
+                    "projects": 513,
+                    "median_age_days": 520,
+                    "opened_last_30_days": 200,
+                    "maintainer_replied_pct": 32,
+                },
+            ],
+        }
+        html, csv = report.months_section(data)
+        page = "\n".join(html)
+        self.assertIn("These are the two it kept", page)
+        self.assertIn("25 Dec 2026 (this report)", page)
+        self.assertTrue(csv.rstrip().endswith("25 Dec 2026 (this report),2018,890,547,295,26"))
 
     def test_method_words_come_from_the_scan_rules(self):
         self.assertEqual(report.span_words(180), "six months")

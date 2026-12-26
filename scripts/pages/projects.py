@@ -127,6 +127,8 @@ def age_words(created: str, today: dt.date) -> str:
 
 CARD_W, CARD_H = 460, 140
 CARD_FONT = "Verdana,Geneva,DejaVu Sans,sans-serif"
+# Figures in mono, as on the pages (DESIGN.md: "this is a fact from the data").
+CARD_MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,DejaVu Sans Mono,monospace"
 # Light by default; dark when the reader's system is dark (GitHub shows README images that way).
 CARD_STYLE = (
     "<style>"
@@ -151,11 +153,22 @@ def fit(text: str, size: float, room: float, bold: bool = False) -> str:
     return text.rstrip(" ./-_") + "…"
 
 
-def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.date) -> str:
+def last_commit(repo: dict[str, Any]) -> tuple[str, dt.date] | None:
+    """('Last commit', day), or ('Last push', day) when Radar only has the push date."""
+    for label, key in (("Last commit", "committed"), ("Last push", "pushed")):
+        when = common.iso(str(repo.get(key) or "")[:10] or None)
+        if when:
+            return label, when
+    return None
+
+
+def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.date, help_wanted: int = 0) -> str:
     """The README card: radar mark, project name, open beginner issues, median merge time and the date.
 
-    A project that left the list (repo is None) keeps its card, which then says it has no open beginner
-    issues on Radar right now. Static SVG, no script, a <title> and role="img", light and dark.
+    With no merged outside pull request to time, the card shows help wanted issues or the last commit
+    instead of a zero (a maintainer won't keep a card that says 0). A project that left the list (repo is
+    None) keeps its card, which then says it has no open beginner issues on Radar right now. Static SVG, no
+    script, a <title> and role="img", light and dark.
     """
     stats = (repo or {}).get("external_prs") or {}
     merged = stats.get("merged_in_window") or 0
@@ -170,10 +183,12 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
         figures.append((num(beginner), "beginner issue" if beginner == 1 else "beginner issues"))
         if hours is not None:
             figures.append((merge_short(hours), "median merge time"))
-        else:
-            figures.append(("0", "outside PRs merged"))
+        elif help_wanted:
+            figures.append((num(help_wanted), "help wanted issue" if help_wanted == 1 else "help wanted issues"))
+        elif repo and (commit := last_commit(repo)):
+            figures.append((common.day(commit[1], year=commit[1].year != checked.year), commit[0].lower()))
         if welcome:
-            figures.append((f"{welcome['score']}/100", "welcoming score"))
+            figures.append((f"{welcome['score']} of 100", "welcoming score"))
         summary = f"{plural(beginner, 'open beginner issue')}, " + (
             f"outside pull requests merged in a median of {merge_short(hours)}"
             if hours is not None
@@ -199,7 +214,10 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
         column = (CARD_W - 40) / len(figures)
         for index, (value, words) in enumerate(figures):
             x = round(20 + index * column)
-            parts.append(f'<text class="fig" x="{x}" y="104" font-size="24" font-weight="bold">{esc(value)}</text>')
+            parts.append(
+                f'<text class="fig" x="{x}" y="104" font-family="{CARD_MONO}" font-size="22" font-weight="bold">'
+                f"{esc(value)}</text>"
+            )
             parts.append(f'<text class="ink2" x="{x}" y="124" font-size="11">{esc(fit(words, 11, column - 8))}</text>')
     else:
         parts.append(
@@ -211,7 +229,12 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
 
 
 def render_cards(
-    site: Any, names: list[str], repositories: dict[str, Any], counts: dict[str, int], checked: dt.date
+    site: Any,
+    names: list[str],
+    repositories: dict[str, Any],
+    counts: dict[str, int],
+    checked: dt.date,
+    help_wanted: dict[str, int] | None = None,
 ) -> int:
     """site/cards/<owner>/<repo>.svg for every listed project and every name that ever had a badge."""
     base = site / CARDS_DIR
@@ -229,7 +252,10 @@ def render_cards(
         repo = repositories.get(real) if real else None
         target = site / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(card_svg(real or wanted[key], repo, counts.get(real or "", 0), checked), encoding="utf-8")
+        svg = card_svg(
+            real or wanted[key], repo, counts.get(real or "", 0), checked, (help_wanted or {}).get(real or "", 0)
+        )
+        target.write_text(svg, encoding="utf-8")
         written += 1
     return written
 
@@ -252,7 +278,9 @@ def _issue_row(issue: dict[str, Any], today: dt.date) -> str:
     return (
         '        <li class="pj-issue">'
         f'<a href="{esc(issue["url"])}" class="pj-issue-title">{esc(title)}</a>'
-        f'<p class="pj-issue-meta">{" · ".join(meta)}{" " + "".join(tags) if tags else ""}</p></li>'
+        # The dot ends the item before it, so a wrapped line never starts with one.
+        f'<p class="pj-issue-meta">{"".join(f"<span>{m}&nbsp;·</span>" for m in meta[:-1])}<span>{meta[-1]}</span>'
+        f"{''.join(tags)}</p></li>"
     )
 
 
@@ -274,28 +302,30 @@ def _facts(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, up:
         rows.append(
             (
                 "Median merge time",
-                merge_short(hours) if hours is not None else "none merged",
+                merge_short(hours) if hours is not None else "None merged yet",
                 f"For pull requests from outside the team: {num(merged)} of {of_opened} opened in 90 days were merged."
                 if hours is not None
                 else f"None of {of_opened} pull requests from outside the team in 90 days was merged.",
             )
         )
     else:
-        rows.append(("Median merge time", "no data", "No pull requests from outside the team in 90 days."))
+        rows.append(("Median merge time", "Not enough pull requests", "None from outside the team in 90 days."))
     welcome = repo.get("welcome")
     if welcome:
         link = f"{up}welcoming/?{urllib.parse.urlencode({'repo': name})}" if ranked else ""
         more = f'<a href="{esc(link)}">How it adds up</a>' if link else "Merge rate, speed, replies, commits, guide."
         rows.append(("Welcoming score", f"{welcome['score']} of 100", more))
-    committed = common.iso(repo.get("committed") or repo.get("pushed"))
-    if committed:
-        rows.append(("Last commit", common.day(committed, year=True), ""))
+    commit = last_commit(repo)
+    if commit:
+        rows.append((commit[0], common.day(commit[1], year=True), ""))
     out = ['      <dl class="pj-facts">']
     for label, value, note in rows:
         note_html = f'<span class="pj-fact-note">{note if "<a " in note else esc(note)}</span>' if note else ""
+        # A figure is a fact from the data, in mono; words in its place ("None merged yet") read as words.
+        empty = " is-empty" if not any(ch.isdigit() for ch in value) else ""
         out.append(
-            f'        <div class="pj-fact"><dt>{esc(label)}</dt><dd><span class="pj-fact-value">{esc(value)}</span>'
-            f"{note_html}</dd></div>"
+            f'        <div class="pj-fact"><dt>{esc(label)}</dt><dd><span class="pj-fact-value{empty}">{esc(value)}'
+            f"</span>{note_html}</dd></div>"
         )
     out.append("      </dl>")
     return out
@@ -382,10 +412,13 @@ def project_page(
         f'      <img class="pj-card-img" src="{up}{card_file(name)}" width="460" height="140" '
         f'alt="The Open Source Radar card for {esc(name)}" loading="lazy" decoding="async">',
         '      <div class="pj-snippets">',
-        f'        <label class="field"><span>Markdown</span><textarea rows="4" readonly spellcheck="false">'
-        f"{html.escape(markdown, quote=False)}</textarea></label>",
-        f'        <label class="field"><span>HTML</span><textarea rows="4" readonly spellcheck="false">'
-        f"{html.escape(html_snippet, quote=False)}</textarea></label>",
+        *(
+            f'        <div class="pj-snippet"><label class="field"><span>{label}</span>'
+            f'<textarea id="pj-{key}" rows="{rows}" readonly spellcheck="false">{html.escape(text, quote=False)}'
+            f'</textarea></label><button type="button" class="btn btn-quiet btn-sm" data-copy-from="pj-{key}">'
+            f"Copy {label}</button></div>"
+            for key, label, text, rows in (("md", "Markdown", markdown, 4), ("html", "HTML", html_snippet, 6))
+        ),
         "      </div>",
         f'      <p class="note">The small one-line badge is on <a href="{up}badge/">For maintainers</a>.</p>',
         "    </section>",
@@ -420,7 +453,11 @@ def index_page(ctx: common.Context, names: list[str], counts: dict[str, int]) ->
     by_language: dict[str, list[str]] = {}
     for name in names:
         by_language.setdefault(ctx.repositories[name].get("language") or "Other", []).append(name)
-    order = sorted(by_language, key=lambda lang: (-sum(counts[n] for n in by_language[lang]), lang.lower()))
+    # Most projects first: the chips show project counts, so their order follows the number shown.
+    order = sorted(
+        by_language,
+        key=lambda lang: (-len(by_language[lang]), -sum(counts[n] for n in by_language[lang]), lang.lower()),
+    )
     total = sum(counts[name] for name in names)
     body = [
         *common.page_head(TITLE, LEDE),
@@ -446,7 +483,8 @@ def index_page(ctx: common.Context, names: list[str], counts: dict[str, int]) ->
             '      <ul class="pj-index" role="list">',
             *(
                 f'        <li><a href="{esc(folder(name) or "")}/">{esc(name)}</a>'
-                f'<span class="meta">{num(counts[name])}</span></li>'
+                f'<span class="meta">{num(counts[name])}<span class="visually-hidden"> free beginner '
+                f"issue{'s' if counts[name] != 1 else ''}</span></span></li>"
                 for name in rows
             ),
             "      </ul>",
@@ -466,7 +504,9 @@ def index_page(ctx: common.Context, names: list[str], counts: dict[str, int]) ->
 
 
 def slugify(text: str) -> str:
-    return "lang-" + (re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "other")
+    """'C++' -> 'lang-cpp', 'C#' -> 'lang-csharp', 'F#' -> 'lang-fsharp': distinct ids for distinct names."""
+    text = text.lower().replace("++", "pp").replace("+", "plus").replace("#", "sharp")
+    return "lang-" + (re.sub(r"[^a-z0-9]+", "-", text).strip("-") or "other")
 
 
 def render(ctx: common.Context) -> list[str]:
@@ -476,7 +516,6 @@ def render(ctx: common.Context) -> list[str]:
         shutil.rmtree(base)
     counts = beginner_counts(ctx.issues, ctx.repositories)
     names = ctx.data("badges", [])
-    render_cards(ctx.site, names if isinstance(names, list) else [], ctx.repositories, counts, ctx.today)
     by_repo: dict[str, list[dict[str, Any]]] = {}
     help_wanted: dict[str, int] = {}
     for issue in ctx.issues:
@@ -484,6 +523,7 @@ def render(ctx: common.Context) -> list[str]:
             by_repo.setdefault(issue["repo"], []).append(issue)
         elif issue.get("repo"):
             help_wanted[issue["repo"]] = help_wanted.get(issue["repo"], 0) + 1
+    render_cards(ctx.site, names if isinstance(names, list) else [], ctx.repositories, counts, ctx.today, help_wanted)
     ranked = ctx.exists("welcoming/index.html")
     pages = sorted((name for name in by_repo if has_page(name, counts)), key=str.lower)
     if not pages:

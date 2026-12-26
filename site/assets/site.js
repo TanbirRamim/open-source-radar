@@ -359,6 +359,26 @@
     });
   }
 
+  // Copy buttons next to a snippet (project pages): <button data-copy-from="field-id">. The badge page
+  // has its own (badge.js, data-copy), so this only looks at data-copy-from.
+  function setupCopy(doc) {
+    doc.addEventListener("click", async (event) => {
+      const button = event.target.closest?.("button[data-copy-from]");
+      const field = button && doc.getElementById(button.dataset.copyFrom);
+      if (!field) return;
+      const label = button.dataset.label || button.textContent;
+      button.dataset.label = label;
+      try {
+        await navigator.clipboard.writeText(field.value ?? field.textContent);
+        button.textContent = "Copied";
+      } catch (e) {
+        field.select?.();
+        button.textContent = "Press Ctrl+C to copy";
+      }
+      setTimeout(() => { button.textContent = label; }, 2000);
+    });
+  }
+
   function fillText(doc, store) {
     try { fillTracking(doc, store); } catch (e) { /* never break the page */ }
     try { fillDates(doc); } catch (e) { /* the rendered dates stay */ }
@@ -366,7 +386,7 @@
 
   function run(doc) {
     const store = storage();
-    for (const step of [fixFragmentLinks, setupTheme, setupMenu, setupBackToTop, setupAnnounce, setupRowMenus]) {
+    for (const step of [fixFragmentLinks, setupTheme, setupMenu, setupBackToTop, setupAnnounce, setupRowMenus, setupCopy]) {
       try { step(doc); } catch (e) { /* one broken part leaves the rest working */ }
     }
     fillText(doc, store);
