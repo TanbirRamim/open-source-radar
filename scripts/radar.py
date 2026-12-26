@@ -49,6 +49,8 @@ import chrome
 import pages
 import scope
 from pages import common as page_common
+from pages import projects as page_projects
+from pages import report as page_report
 from pages import timeline as page_timeline
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1587,6 +1589,155 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
     write_json(ISSUES_PATH, payload, compact=True)
     log(f"collected {len(issues)} issues from {len(repositories)} repositories")
     return payload
+
+
+# --------------------------------------------------------------------------- #
+# Daily snapshot: how long a beginner issue stays free
+# --------------------------------------------------------------------------- #
+
+# Radar sees the free beginner issues twice a day, so it can tell when one turns up and when it leaves
+# the list. data/snapshots/free-beginner-issues.json remembers when each free issue was first seen;
+# data/snapshots/daily/<day>.json counts, per day, the issues that turned up and the ones that left,
+# with how many hours each was free. Both are committed by the refresh. The yearly report reads them.
+SNAPSHOT_DIR = Path("data") / "snapshots"
+FREE_STATE_PATH = SNAPSHOT_DIR / "free-beginner-issues.json"
+DAILY_DIR = SNAPSHOT_DIR / "daily"
+SCAN_STAMP = "%Y-%m-%dT%H:%MZ"
+
+
+def _scan_stamp(value: dt.datetime) -> str:
+    return value.astimezone(dt.UTC).strftime(SCAN_STAMP)
+
+
+def _from_stamp(value: str) -> dt.datetime | None:
+    try:
+        return dt.datetime.strptime(value, SCAN_STAMP).replace(tzinfo=dt.UTC)
+    except (TypeError, ValueError):
+        return None
+
+
+def _empty_day(day: str) -> dict[str, Any]:
+    return {
+        "day": day,
+        "scans": 0,
+        "free": 0,
+        # Free beginner issues in projects Radar already scanned that were not on the list before.
+        "became_free": 0,
+        # Issues that left the list while their project stayed: claimed, given a pull request, assigned,
+        # closed or relabeled. Radar can't tell these apart from one scan.
+        "left": 0,
+        # Hours from the scan that first saw each of those issues free to the scan that saw it gone.
+        "left_hours": [],
+        # Left, but free since before recording started, so how long is unknown.
+        "left_unknown_start": 0,
+        # Not counted as taken: dropped because nobody touched them for issues.updated_within_days.
+        "aged_out": 0,
+        # Not counted at all: the whole project joined or left Radar's list.
+        "project_added": 0,
+        "project_dropped": 0,
+    }
+
+
+def _write_free_state(path: Path, state: dict[str, Any]) -> None:
+    """One issue and one repository per line, so the twice-daily commit stays a small diff."""
+    issues = state["issues"]
+    lines = [
+        "{",
+        f'"scan": {json.dumps(state["scan"])},',
+        f'"started": {json.dumps(state["started"])},',
+        '"repos": [',
+        ",\n".join(json.dumps(name) for name in state["repos"]),
+        "],",
+        '"issues": {',
+        ",\n".join(f"{json.dumps(key)}: {json.dumps(issues[key])}" for key in sorted(issues)),
+        "}",
+        "}",
+        "",
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def record_daily_snapshot(payload: dict[str, Any] | None, config: dict[str, Any], root: Path = ROOT) -> Path | None:
+    """Count the beginner issues that turned up and left since the last scan, into today's daily file.
+
+    Runs after every full fetch (never on a render), and skips a scan it has already counted, so running
+    it twice on the same data changes nothing. Returns the daily file it wrote, or None.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("generated_at"), str):
+        return None
+    scanned = iso_to_datetime(payload["generated_at"])
+    stamp = _scan_stamp(scanned)
+    repositories = payload.get("repositories") or {}
+    free = {
+        f"{issue['repo']}#{issue.get('number') or issue.get('url')}": issue
+        for issue in payload.get("issues") or []
+        if issue.get("level") == "beginner" and issue.get("repo") in repositories
+    }
+    state_path = root / FREE_STATE_PATH
+    state = read_json(state_path, {})
+    state = state if isinstance(state, dict) else {}
+    last = _from_stamp(state.get("scan"))
+    if last is not None and last >= scanned.replace(second=0, microsecond=0):
+        return None
+    starting = last is None
+    known = state.get("issues") if isinstance(state.get("issues"), dict) else {}
+    known_repos = set(state.get("repos") or [])
+    stale_days = int(config.get("issues", {}).get("updated_within_days", 180))
+    day = scanned.date().isoformat()
+    day_path = root / DAILY_DIR / f"{day}.json"
+    record = read_json(day_path, None)
+    record = record if isinstance(record, dict) and record.get("day") == day else _empty_day(day)
+    if starting:
+        record["first_day"] = True
+    else:
+        for key in free:
+            if key in known:
+                continue
+            if key.rsplit("#", 1)[0] in known_repos:
+                record["became_free"] += 1
+            else:
+                record["project_added"] += 1
+        for key, value in sorted(known.items()):
+            if key in free:
+                continue
+            since, updated = [*list(value), None, None][:2] if isinstance(value, list) else (None, None)
+            if key.rsplit("#", 1)[0] not in repositories:
+                record["project_dropped"] += 1
+                continue
+            try:
+                quiet = (scanned.date() - dt.date.fromisoformat(updated)).days if updated else 0
+            except ValueError:
+                quiet = 0
+            if quiet >= stale_days - 1:
+                record["aged_out"] += 1
+                continue
+            record["left"] += 1
+            first = _from_stamp(since)
+            if first is None:
+                record["left_unknown_start"] += 1
+            else:
+                record["left_hours"].append(max(0, round((scanned - first).total_seconds() / 3600)))
+    record["scans"] += 1
+    record["free"] = len(free)
+    record["last_scan"] = stamp
+    issues = {}
+    for key, issue in free.items():
+        old = known.get(key)
+        since = old[0] if isinstance(old, list) and old else (None if starting else stamp)
+        issues[key] = [since, issue.get("updated")]
+    _write_free_state(
+        state_path,
+        {
+            "scan": stamp,
+            "started": state.get("started") if isinstance(state.get("started"), str) else stamp,
+            "repos": sorted(repositories, key=str.lower),
+            "issues": issues,
+        },
+    )
+    day_path.parent.mkdir(parents=True, exist_ok=True)
+    day_path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return day_path
 
 
 # --------------------------------------------------------------------------- #
@@ -3237,6 +3388,14 @@ def render_stats_page(
         "still open today, so they say how long the current ones have waited, not how fast issues get picked up. "
         "Merge numbers cover the last 100 PRs at most, from authors who are not owners, members or collaborators. "
         'The same numbers are in <a href="stats.json">stats.json</a> if you want to chart or quote them.</p>',
+        *(
+            [
+                f'    <p><a href="../{page_report.SLUG}/">{html.escape(page_report.TITLE)}</a>: the yearly edition, '
+                "with charts you can download and the method in full.</p>"
+            ]
+            if page_report.will_render(ROOT, today)
+            else []
+        ),
         chrome.marker("next", "    ", kind="stats"),
         "  </main>",
         chrome.marker("footer"),
@@ -3607,6 +3766,11 @@ def _welcoming_row(rank: int, name: str, repo: dict[str, Any], counts: dict[str,
         f'<a href="{html.escape(radar_view, quote=True)}">'
         f"{_issues_words(counts.get('beginner', 0), counts.get('help-wanted', 0))}</a>"
     )
+    # Its page on Radar, which every project with a free beginner issue gets (scripts/pages/projects.py).
+    project_slug = page_projects.page_slug(name) if counts.get("beginner", 0) else None
+    if project_slug:
+        issues_link += f'<a href="../{html.escape(project_slug, quote=True)}/">Project page and README card</a>'
+
     rules = []
     policy = repo.get("policy") or {}
     ai_names = {"restricted": "AI restricted", "disclose": "Disclose AI use", "policy": "AI policy"}
@@ -5342,6 +5506,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in ("fetch", "all"):
         # A language subset is an explicit test run, so a smaller result is expected.
         fetch(GitHub(token), config, force=args.force or bool(args.languages))
+        if not args.languages:
+            record_daily_snapshot(read_json(ISSUES_PATH, None), config)
     if args.command in ("render", "all"):
         render(config)
     return 0

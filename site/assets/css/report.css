@@ -1,0 +1,56 @@
+/* /report/<year>/ (scripts/pages/report.py): the yearly State of beginner issues. Charts are inline SVG
+   drawn in percent of the width, so their 15px labels stay readable at 375px. One series per chart, in
+   the accent; axes and labels in ink. See DESIGN.md and assets/report.js for the PNG export. */
+
+.rp-head .lede { max-width: 42rem; }
+.rp-head .note { max-width: 42rem; }
+
+/* ---- The short version: the headlines as a numbered list of links -------------------------------- */
+.rp-short { padding-top: var(--space-4); }
+.rp-short .h3 { margin-bottom: var(--space-4); }
+.rp-short-list { margin: 0; padding: 0 0 0 1.5rem; max-width: 46rem; display: grid; gap: var(--space-2); }
+.rp-short-list li { padding-left: var(--space-2); font-size: var(--step-1); line-height: 1.45; }
+.rp-short-list li::marker { font-family: var(--font-code); font-size: var(--step--1); color: var(--ink-3); }
+.rp-short-list a { color: var(--ink); text-decoration-color: var(--line-2); text-underline-offset: 0.2em; }
+.rp-short-list a:hover { color: var(--accent-ink); text-decoration-color: currentColor; }
+
+/* ---- One finding ------------------------------------------------------------------------------ */
+.rp-finding { scroll-margin-top: var(--space-8); }
+.rp-title { max-width: 44rem; text-wrap: balance; }
+.rp-text { max-width: 42rem; margin: var(--space-4) 0 0; color: var(--ink-2); }
+.rp-text b { color: var(--ink); font-weight: 600; }
+.rp-figure { max-width: 46rem; margin: var(--space-8) 0 0; }
+.rp-figure .note { margin-top: var(--space-2); }
+
+.rp-svg { display: block; overflow: visible; font-family: var(--font-body); }
+.rp-axis { stroke: var(--line-2); stroke-width: 1; }
+.rp-hit { fill: transparent; }
+.rp-label { fill: var(--ink-2); font-size: 15px; }
+.rp-bar { fill: var(--accent); transition: fill 140ms var(--ease); }
+.rp-value { fill: var(--ink); font-family: var(--font-code); font-size: 14px; font-variant-numeric: tabular-nums; }
+.rp-bar.is-other { fill: var(--ink-3); }
+.rp-row:hover .rp-bar { fill: var(--accent-hover); }
+.rp-row:hover .rp-bar.is-other { fill: var(--ink-2); }
+.rp-row:hover .rp-label { fill: var(--ink); }
+
+.rp-table { max-width: 46rem; margin-top: var(--space-4); }
+.rp-table summary { width: fit-content; min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--ink-2); font-size: var(--step--1); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 0.2em; }
+.rp-table summary:hover { color: var(--ink); }
+.rp-table summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-s); }
+.rp-table table { margin-top: var(--space-2); }
+
+.rp-months { max-width: 60rem; margin-top: var(--space-6); }
+.rp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
+.rp-actions .btn[hidden] { display: none; }
+.rp-status { margin: 0 0 0 var(--space-2); }
+
+/* ---- Starting now, method, data ------------------------------------------------------------------ */
+.rp-new .note, .rp-method-text, .rp-data > p { max-width: 42rem; }
+.rp-method-text p { margin: var(--space-4) 0 0; color: var(--ink-2); }
+.rp-data > p { margin: var(--space-3) 0 0; }
+
+@media (max-width: 40rem) {
+  .rp-short-list li { font-size: var(--step-0); }
+  .rp-label { font-size: 14px; }
+  .rp-value { font-size: 13px; }
+}
