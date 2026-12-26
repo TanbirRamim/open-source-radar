@@ -112,6 +112,8 @@ DEST: dict[str, Dest] = {
         requires='issues/index.html::value="welcoming"',
     ),
     "feeds": Dest("feeds/", "footer.feeds", "Beginner issue RSS feeds", requires="feeds/index.html"),
+    # scripts/weekly_digest.py posts it to Discussions, Announcements, every Monday (#996).
+    "digest": Dest(f"{REPO}/discussions/categories/announcements", "footer.digest", "Weekly digest", offsite=True),
     "calendar": Dest(
         "feeds/programs.ics",
         "go.calendar",
@@ -384,7 +386,7 @@ FOOTER_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "footer.groupFind",
         "Find issues",
-        ("all", "beginner", "for-you", "first-pr", "my-prs", "learn", "docs", "feeds"),
+        ("all", "beginner", "for-you", "first-pr", "my-prs", "learn", "docs", "feeds", "digest"),
     ),
     (
         "footer.groupAround",

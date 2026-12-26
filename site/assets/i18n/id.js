@@ -262,6 +262,7 @@
   "footer.suggest": "Sarankan proyek atau bantu menyempurnakan panduan",
   "footer.selection": "Cara issue dipilih",
   "footer.feeds": "Feed RSS issue untuk pemula",
+  "footer.digest": "Ringkasan mingguan",
   "footer.llms": "Ringkasan untuk asisten AI (llms.txt)",
   "footer.stats": "Statistik issue untuk pemula",
   "footer.faq": "Pertanyaan umum",

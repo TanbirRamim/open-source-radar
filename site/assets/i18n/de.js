@@ -262,6 +262,7 @@
   "footer.suggest": "Projekt vorschlagen oder Leitfaden verbessern",
   "footer.selection": "So werden Issues ausgewählt",
   "footer.feeds": "RSS-Feeds für Einsteiger-Issues",
+  "footer.digest": "Wöchentliche Übersicht",
   "footer.llms": "Zusammenfassung für KI-Assistenten (llms.txt)",
   "footer.stats": "Statistiken zu Einsteiger-Issues",
   "footer.faq": "Häufige Fragen",

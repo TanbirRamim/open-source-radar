@@ -262,6 +262,7 @@
   "footer.suggest": "Zaproponuj projekt lub ulepsz przewodnik",
   "footer.selection": "Jak wybierane są zgłoszenia",
   "footer.feeds": "Kanały RSS ze zgłoszeniami dla początkujących",
+  "footer.digest": "Cotygodniowe podsumowanie",
   "footer.llms": "Podsumowanie dla asystentów AI (llms.txt)",
   "footer.stats": "Statystyki zgłoszeń dla początkujących",
   "footer.faq": "Częste pytania",

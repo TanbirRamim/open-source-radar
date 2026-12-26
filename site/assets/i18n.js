@@ -434,6 +434,7 @@
       "footer.suggest": "Suggest a project or improve the guide",
       "footer.selection": "How issues are selected",
       "footer.feeds": "Beginner issue RSS feeds",
+      "footer.digest": "Weekly digest",
       "footer.llms": "AI assistant summary (llms.txt)",
       "footer.stats": "Beginner issue statistics",
       "footer.report": "State of beginner issues 2026",

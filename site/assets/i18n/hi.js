@@ -337,6 +337,7 @@
   "footer.suggest": "किसी प्रोजेक्ट का सुझाव दें या गाइड को बेहतर बनाएँ",
   "footer.selection": "Issues का चयन कैसे किया जाता है",
   "footer.feeds": "शुरुआती issues के लिए RSS फ़ीड",
+  "footer.digest": "साप्ताहिक डाइजेस्ट",
   "footer.llms": "AI असिस्टेंट के लिए सारांश (llms.txt)",
   "footer.stats": "शुरुआती issues के आँकड़े",
   "footer.faq": "अक्सर पूछे जाने वाले सवाल",

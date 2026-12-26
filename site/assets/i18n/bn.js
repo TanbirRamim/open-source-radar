@@ -337,6 +337,7 @@
   "footer.suggest": "একটি প্রকল্প প্রস্তাব করুন বা গাইড উন্নত করুন",
   "footer.selection": "কীভাবে issues নির্বাচন করা হয়",
   "footer.feeds": "নতুনদের issues-এর RSS ফিড",
+  "footer.digest": "সাপ্তাহিক ডাইজেস্ট",
   "footer.llms": "AI সহকারীর জন্য সারসংক্ষেপ (llms.txt)",
   "footer.stats": "নতুনদের issues-এর পরিসংখ্যান",
   "footer.faq": "সাধারণ প্রশ্ন",

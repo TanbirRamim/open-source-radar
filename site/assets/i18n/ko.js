@@ -262,6 +262,7 @@
   "footer.suggest": "프로젝트 제안 또는 가이드 개선",
   "footer.selection": "이슈 선정 방식",
   "footer.feeds": "초보자용 이슈 RSS 피드",
+  "footer.digest": "주간 다이제스트",
   "footer.llms": "AI 어시스턴트용 요약 (llms.txt)",
   "footer.stats": "초보자용 이슈 통계",
   "footer.faq": "자주 묻는 질문",

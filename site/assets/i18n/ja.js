@@ -262,6 +262,7 @@
   "footer.suggest": "プロジェクトを提案する・ガイドを改善する",
   "footer.selection": "Issueの選定方法",
   "footer.feeds": "初心者向けIssueのRSSフィード",
+  "footer.digest": "週間ダイジェスト",
   "footer.llms": "AIアシスタント向けの概要 (llms.txt)",
   "footer.stats": "初心者向けIssueの統計",
   "footer.faq": "よくある質問",
