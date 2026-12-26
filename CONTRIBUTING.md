@@ -95,12 +95,12 @@ New programs are welcome if they're free and help people contribute to open sour
 
 ### Your second PR here
 
-Once your first PR lands, Radar issues are grouped into three levels: `good first issue` for small, well-scoped first steps; `intermediate` for changes that span a couple of files or need a bit more context; and `advanced` for larger pipeline, design, or multi-part work.
+Radar's issues come in three levels: `good first issue` for small, well-scoped first steps; `intermediate` for changes that span a couple of files or need a bit more context; and `advanced` for larger pipeline, design, or multi-part work. Once your first PR is merged, the other two are a good next step.
 
 - [Open intermediate issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aopen+is%3Aissue+label%3A%22intermediate%22+no%3Aassignee)
 - [Open advanced issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aopen+is%3Aissue+label%3A%22advanced%22+no%3Aassignee)
 
-If you want to take on something bigger and nothing fits, ask in the [Q&A thread](https://github.com/TanbirRamim/open-source-radar/discussions/956).
+For bigger issues in other projects, type your username into [For you](https://radar.tanbirramim.com/for-you/): once you have merged PRs, it shows a next step in projects you already know. If you want something bigger here and nothing fits, ask in the [Q&A thread](https://github.com/TanbirRamim/open-source-radar/discussions/956).
 
 ## Style
 
