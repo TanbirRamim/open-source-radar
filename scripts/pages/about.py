@@ -68,7 +68,7 @@ STRINGS = {
     "about.star": "If Radar helped you, star the repository so other newcomers can find it. Starring is never "
     "needed for a claim, a review or a merge.",
     "about.contribute": 'Send a pull request. The <a href="{issues}">good first issues</a> are scoped so you can '
-    'finish one in an evening, and every pull request gets a review. Start with <a href="{guide}">CONTRIBUTING.md'
+    'finish one in an evening, and every pull request gets a reply. Start with <a href="{guide}">CONTRIBUTING.md'
     "</a>.",
     "about.share": 'Share a filtered link with a friend, a class or a club, like <a href="../issues/?language='
     'Python&amp;level=beginner">beginner Python issues</a>. If you maintain a project, add the <a href="../badge/">'

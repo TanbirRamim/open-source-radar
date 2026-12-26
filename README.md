@@ -72,7 +72,7 @@ Some ready-made searches (beginner labels): [Python](https://radar.tanbirramim.c
 
 ## Why this exists
 
-Finding a first issue is harder than it should be. Popular "good first issue" lists go stale, half the issues are already taken, and nobody tells you that a project requires a CLA, bans AI-generated code, or auto-closes pull requests from new accounts until after you have done the work.
+Finding a first issue is harder than it should be. Popular "good first issue" lists go stale, many of the issues are already taken, and nobody tells you that a project requires a CLA, bans AI-generated code, or auto-closes pull requests from new accounts until after you have done the work.
 
 Open Source Radar fixes the first part with data and the second part with a guide:
 
@@ -403,7 +403,7 @@ Maintainers are people with limited time. When you use this list:
 
 ## Maintainer
 
-Radar is made by [Tanbir Ramim](https://tanbirramim.com) ([GitHub](https://github.com/TanbirRamim), [LinkedIn](https://www.linkedin.com/in/tanbirramim/)). I started it in September 2026 and I maintain it. I review every pull request. The people who sent them are listed under [Contributors](#contributors) and on the [Community page](https://radar.tanbirramim.com/community/).
+Radar is made by [Tanbir Ramim](https://tanbirramim.com) ([GitHub](https://github.com/TanbirRamim), [LinkedIn](https://www.linkedin.com/in/tanbirramim/)). I started it in September 2026 and I maintain it. Every pull request gets a reply from me. The people who sent them are listed under [Contributors](#contributors) and on the [Community page](https://radar.tanbirramim.com/community/).
 
 Bugs and wrong listings go in [issues](https://github.com/TanbirRamim/open-source-radar/issues/new/choose), questions in [Discussions](https://github.com/TanbirRamim/open-source-radar/discussions/956). For anything else: contact.tanbirramim@gmail.com.
 

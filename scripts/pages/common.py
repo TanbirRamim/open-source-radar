@@ -299,8 +299,8 @@ def maker_block(ctx: Context, community: dict[str, Any], *, slug: str, heading_i
         '        <div class="maker-text">',
         f'          <p class="maker-name"><a href="{MAKER_URL}" rel="me">Tanbir Ramim</a></p>',
         '          <p class="maker-line">I open the black box.</p>',
-        f'          <p class="maker-about">I started Radar in {started} and I maintain it. I review every pull '
-        f"request, and {num(prs)} pull requests from {num(people)} contributors have been merged so far.</p>",
+        f'          <p class="maker-about">I started Radar in {started} and I maintain it. Every pull request '
+        f"gets a reply from me, and {num(prs)} pull requests from {num(people)} contributors have been merged so far.</p>",
         '          <p class="maker-links">'
         f'<a class="arrow-link" href="{MAKER_URL}">My portfolio{ICON_EXTERNAL}</a> '
         f'<a class="arrow-link" href="{FIRST_PR_TO_RADAR}">Make your first pull request to Radar{ICON_EXTERNAL}</a>'
