@@ -203,6 +203,7 @@
   "filters.replied": "メンテナーから返信あり",
   "filters.noClosedPr": "過去にクローズされたPRなし",
   "filters.mergesFast": "外部 PR はたいてい 3 日以内にマージ",
+  "filters.welcomingOnly": "歓迎度の高いプロジェクトのみ",
   "filters.docs": "ドキュメントの issue",
   "filters.small": "小さめのプロジェクト（スター 1,000 未満）",
   "filters.saved": "保存した issue",

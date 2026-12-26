@@ -381,6 +381,7 @@ Thank you to everyone who has made the radar better:
 - [@Lazorisnotgood](https://github.com/Lazorisnotgood): the opt-in "Remember on this device" lookup on the For you page ([#1024](https://github.com/TanbirRamim/open-source-radar/pull/1024))
 - [@jeremyjpj0916](https://github.com/jeremyjpj0916): quick filters for docs issues, quiet threads and small projects on the For you page ([#1036](https://github.com/TanbirRamim/open-source-radar/pull/1036))
 - [@mohaaraa099](https://github.com/mohaaraa099): the Spanish For you page ([#1045](https://github.com/TanbirRamim/open-source-radar/pull/1045)); help wanted issues for languages with few beginner picks ([#1047](https://github.com/TanbirRamim/open-source-radar/pull/1047))
+- [@raghavjangid72309-svg](https://github.com/raghavjangid72309-svg): the "Welcoming projects only" signal filter ([#1044](https://github.com/TanbirRamim/open-source-radar/pull/1044))
 
 Your name goes here with your first merged pull request.
 

@@ -203,6 +203,7 @@
   "filters.replied": "메인테이너 답변 있음",
   "filters.noClosedPr": "이전에 닫힌 PR 없음",
   "filters.mergesFast": "외부 PR은 보통 3일 안에 병합",
+  "filters.welcomingOnly": "기여자를 환영하는 프로젝트만",
   "filters.docs": "문서 issue",
   "filters.small": "작은 프로젝트 (별 1,000개 미만)",
   "filters.saved": "저장한 이슈",

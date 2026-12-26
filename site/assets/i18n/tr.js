@@ -203,6 +203,7 @@
   "filters.replied": "Proje yöneticisi yanıtladı",
   "filters.noClosedPr": "Önceden kapatılmış PR yok",
   "filters.mergesFast": "Dış PR'lar genelde 3 gün içinde birleştiriliyor",
+  "filters.welcomingOnly": "Yalnızca katkıya açık projeler",
   "filters.docs": "Dokümantasyon issue'ları",
   "filters.small": "Daha küçük projeler (1.000 yıldızın altında)",
   "filters.saved": "Kaydedilen issue'lar",

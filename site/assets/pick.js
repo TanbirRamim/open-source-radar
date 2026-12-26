@@ -176,6 +176,12 @@
     return typeof value === "number" && Number.isFinite(value) ? value : null;
   }
 
+  // Projects without a score (not scored yet, or the data predates #987) never count as welcoming.
+  function isWelcoming(repo, threshold = WELCOMING_SCORE) {
+    const score = welcomeScore(repo);
+    return score !== null && score >= threshold;
+  }
+
   function welcomeTone(score) {
     return typeof score === "number" && score >= WELCOMING_SCORE ? "good" : "neutral";
   }
@@ -205,7 +211,7 @@
   }
 
   const api = {
-    mergesFast, smallProject, keepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming,
+    mergesFast, isWelcoming, smallProject, keepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming,
     hasWelcomeScores, welcomeScore, welcomeTone, welcomeParts, WELCOME_WEIGHTS, mergeHealth, demoteStalled,
   };
   if (typeof window !== "undefined") window.RadarPick = api;

@@ -7,7 +7,7 @@ import { i18nSource } from "./i18n_source.mjs";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, isWelcoming, smallProject, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -311,4 +311,36 @@ test("hasWelcomeScores is false until a project has a numeric score", () => {
   assert.equal(hasWelcomeScores({}), false);
   assert.equal(hasWelcomeScores({ "a/one": {}, "a/two": { welcome: null }, "a/three": { welcome: {} } }), false);
   assert.equal(hasWelcomeScores({ "a/one": {}, "a/two": { welcome: { score: 0 } } }), true);
+});
+
+test("welcoming projects require a score of at least 60", () => {
+  assert.equal(isWelcoming({ welcome: { score: 59 } }), false);
+  assert.equal(isWelcoming({ welcome: { score: 60 } }), true);
+  assert.equal(isWelcoming({ welcome: { score: 100 } }), true);
+  assert.equal(isWelcoming({ welcome: null }), false);
+  assert.equal(isWelcoming({}), false);
+  // Junk scores never pass, the same way the welcome chip ignores them.
+  assert.equal(isWelcoming({ welcome: { score: "80" } }), false);
+  assert.equal(isWelcoming({ welcome: { score: Number.NaN } }), false);
+  assert.equal(isWelcoming({ welcome: { score: Number.POSITIVE_INFINITY } }), false);
+  assert.equal(isWelcoming(undefined), false);
+});
+
+test("the welcoming-only option is hidden until a project has a score", () => {
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const guard = app.match(/if \(!hasWelcomeScores\(repos\)\) \{([\s\S]*?)\n {4}\}/);
+  assert.ok(guard, "app.js should guard the welcoming options with hasWelcomeScores");
+  assert.match(guard[1], /option\[value="welcoming"\]'\)\?\.remove\(\)/);
+  assert.match(guard[1], /option\[value="welcoming-only"\]'\)\?\.remove\(\)/);
+  // A shared ?signal=welcoming-only on data without scores falls back to no signal, not a blank select.
+  assert.match(app, /if \(form\.elements\.signal\.selectedIndex < 0\) form\.elements\.signal\.value = "";/);
+});
+
+test("the welcoming signal is wired into the issue filter", () => {
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const i18n = i18nSource();
+  assert.match(html, /<option value="welcoming-only" data-i18n="filters.welcomingOnly">/);
+  assert.match(app, /signal === "welcoming-only"\) return isWelcoming\(repo\)/);
+  assert.match(i18n, /"filters.welcomingOnly": "Welcoming projects only"/);
 });

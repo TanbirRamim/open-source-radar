@@ -204,6 +204,7 @@
   "filters.replied": "मेंटेनर ने उत्तर दिया",
   "filters.noClosedPr": "पहले का कोई बंद PR नहीं",
   "filters.mergesFast": "बाहरी PR आमतौर पर 3 दिन में मर्ज होते हैं",
+  "filters.welcomingOnly": "केवल नए योगदानकर्ताओं का स्वागत करने वाले प्रोजेक्ट",
   "filters.docs": "दस्तावेज़ीकरण वाले issue",
   "filters.small": "छोटे प्रोजेक्ट (1,000 से कम स्टार)",
   "filters.saved": "सहेजे गए issue",

@@ -203,6 +203,7 @@
   "filters.replied": "Odpowiedź opiekuna projektu",
   "filters.noClosedPr": "Brak wcześniej zamkniętego PR",
   "filters.mergesFast": "Zewnętrzne PR zwykle scalane w ciągu 3 dni",
+  "filters.welcomingOnly": "Tylko przyjazne projekty",
   "filters.docs": "Issue dotyczące dokumentacji",
   "filters.small": "Mniejsze projekty (poniżej 1000 gwiazdek)",
   "filters.saved": "Zapisane issues",

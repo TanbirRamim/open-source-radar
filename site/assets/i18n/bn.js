@@ -204,6 +204,7 @@
   "filters.replied": "মেইনটেইনার উত্তর দিয়েছেন",
   "filters.noClosedPr": "কোনো আগের বন্ধ PR নেই",
   "filters.mergesFast": "বাইরের PR সাধারণত ৩ দিনে মার্জ হয়",
+  "filters.welcomingOnly": "শুধু স্বাগতপূর্ণ প্রকল্প",
   "filters.docs": "ডকুমেন্টেশনের issue",
   "filters.small": "ছোট প্রজেক্ট (১,০০০ স্টারের কম)",
   "filters.saved": "সংরক্ষিত issue",
