@@ -1,7 +1,8 @@
 """The Radar scope: every free beginner issue as one blip on a radar, drawn as SVG at render time.
 
-- Rings are age. The middle is today; the rings mark 7 days, 30 days, 90 days and a year, and the outer
-  band holds everything older. A blip's distance from the middle follows the age of its issue.
+- Rings are age. The middle is today; the rings mark 7 days, 30 days, 90 days and a year (each ring
+  includes its last day, see ``opened_in_last``), and the outer band holds everything older. A blip's
+  distance from the middle follows the age of its issue.
 - Sectors are languages: the TOP_LANGUAGES with the most free beginner issues, clockwise from 12 o'clock
   by count, then one "Other" sector for the rest. A sector's angle is its share of the issues.
 - Fill: a larger green blip when a maintainer has replied on the issue, a smaller grey one when not.
@@ -107,21 +108,33 @@ def age_days(created: str, today: dt.date) -> int:
         return OLDEST_DAYS
 
 
+def opened_in_last(age: int, days: int) -> bool:
+    """What "opened in the last 30 days" means everywhere: ``age`` 0 (today) up to and including ``days``.
+
+    The rings, the slice tooltips, /stats/ (which has always counted day 30 as recent), the beginner pages
+    and the feeds all use this one cut, so a ring and a sentence about it never disagree.
+    """
+    return age <= days
+
+
 def ring_of(age: int) -> int:
     for index, (limit, _) in enumerate(RINGS):
-        if limit is not None and age < limit:
+        if limit is not None and opened_in_last(age, limit):
             return index
     return len(RINGS) - 1
 
 
-def radius_for(age: int, jitter: float) -> float:
-    """Distance from the middle (0 to 1) for an issue ``age`` days old, log-scaled inside its ring."""
+def radius_for(age: int, jitter: float, spread: float = 0.24) -> float:
+    """Distance from the middle (0 to 1) for an issue ``age`` days old, log-scaled inside its ring.
+
+    ``spread`` is how far the jitter may move it inside the ring; wider for issues that share a repo and a day.
+    """
     ring = ring_of(age)
     low = RINGS[ring - 1][0] if ring else 0
     high = RINGS[ring][0] or OLDEST_DAYS
     span = math.log1p(high) - math.log1p(low or 0)
     t = (math.log1p(min(age, high)) - math.log1p(low or 0)) / span if span else 0.0
-    t = min(1.0, max(0.0, t + (jitter - 0.5) * 0.24))
+    t = min(1.0, max(0.0, t + (jitter - 0.5) * spread))
     inner = RADII[ring - 1] if ring else 0.05
     outer = RADII[ring]
     # Keep blips off the ring lines so each one reads as inside its ring.
@@ -147,6 +160,11 @@ def build(beginner: Iterable[Mapping[str, Any]], repositories: Mapping[str, Any]
     rest = [issue for lang, items in ranked if lang not in named_set for issue in items]
     groups = [*named, *([(OTHER, rest)] if rest else [])]
     total = len(issues)
+    # A repo that labels a batch of issues on one day would stack them on one spot; spread those wider.
+    batches: dict[tuple[str, str], int] = {}
+    for issue in issues:
+        day = (issue.get("repo", ""), str(issue.get("created", ""))[:10])
+        batches[day] = batches.get(day, 0) + 1
     sectors: list[Sector] = []
     angle = 0.0
     rings = [0] * len(RINGS)
@@ -162,12 +180,13 @@ def build(beginner: Iterable[Mapping[str, Any]], repositories: Mapping[str, Any]
             age = age_days(issue.get("created", ""), today)
             rings[ring_of(age)] += 1
             theta = sector.start + margin + (span - 2 * margin) * _unit(digest, 0)
-            r = radius_for(age, _unit(digest, 4))
+            batch = batches[(issue.get("repo", ""), str(issue.get("created", ""))[:10])]
+            r = radius_for(age, _unit(digest, 4), 0.4 if batch > 1 else 0.24)
             replied = bool(issue.get("maintainer_replied"))
             sector.blips.append((math.sin(theta) * r, -math.cos(theta) * r, replied))
             sector.count += 1
             sector.replied += replied
-            sector.fresh += age <= 30
+            sector.fresh += opened_in_last(age, 30)
         sectors.append(sector)
         angle += span
     return Scope(
@@ -237,6 +256,16 @@ def sector_label(sector: Sector) -> str:
     return sector.language if sector.language != OTHER else f"{sector.languages} more languages"
 
 
+def short_label(sector: Sector) -> str:
+    """The name printed on the dial: the language, or "21 more" for the grouped rest."""
+    return sector.language if sector.language != OTHER else f"{sector.languages} more"
+
+
+def label_width(text: str, size: float) -> float:
+    """Width of ``text`` set in the mono font at ``size`` (every glyph is 0.6 em wide)."""
+    return len(text) * size * 0.6
+
+
 def sector_summary(sector: Sector) -> str:
     """'Rust: 239 free beginner issues, 53 with a maintainer reply, 31 opened in the last 30 days'."""
     return (
@@ -270,8 +299,7 @@ def _inner_labels(scope: Scope, cx: float, cy: float, r: float, size: float = 17
     boxes: list[tuple[float, float, float, float]] = []
     placed: dict[int, tuple[float, float]] = {}
     for sector in sorted(scope.sectors, key=lambda s: -s.count):
-        name = sector.language if sector.language != OTHER else "Other"
-        half_w, half_h = len(name) * size * 0.3 + 4, size * 0.6
+        half_w, half_h = label_width(short_label(sector), size) / 2 + 4, size * 0.6
         for share in (0.84, 0.7, 0.58, 0.46):
             x, y = _point(cx, cy, r * share, sector.mid)
             box = (x - half_w, y - half_h, x + half_w, y + half_h)
@@ -292,6 +320,8 @@ def _instrument(
     link: Callable[[Sector], str] | None,
     labels: bool = True,
     counts: bool = True,
+    focusable: Callable[[Sector], bool] | None = None,
+    ring_label_size: float | None = None,
 ) -> list[str]:
     """The disc: face, rings, sweep, sectors with their blips and labels, ticks and the middle."""
     sweep = math.radians(SWEEP_DEGREES)
@@ -319,7 +349,8 @@ def _instrument(
             parts.append(f'<path class="b-r" d="{heard}"/>')
         if labels:
             x, y, anchor = label_at[id(sector)]
-            name = sector.language if sector.language != OTHER else "Other"
+            # Without counts (the social image, which must not go stale) the rest is just "Other".
+            name = short_label(sector) if counts else sector.language
             count = f' <tspan class="s-count">{sector.count:,}</tspan>' if counts else ""
             parts.append(
                 f'<text class="s-label" x="{_n(x)}" y="{_n(y)}" text-anchor="{anchor}">{escape(name)}{count}</text>'
@@ -331,10 +362,12 @@ def _instrument(
                 f'<text class="s-label-in" x="{_n(ix)}" y="{_n(iy + 6)}" text-anchor="middle">{escape(name)}</text>'
             )
         if link:
-            # aria-label names the link; the <title> is the tooltip a mouse user sees on hover.
+            # The <title> names the link and is the tooltip a mouse user sees on hover. A slice whose
+            # language also has a chip next to the dial stays out of the tab order (the chip is the stop).
             text = escape(sector_summary(sector), quote=True)
+            tab = "" if focusable is None or focusable(sector) else ' tabindex="-1"'
             out.append(
-                f'<a class="sc" href="{escape(link(sector), quote=True)}" aria-label="{text}">'
+                f'<a class="sc" href="{escape(link(sector), quote=True)}"{tab}>'
                 f"<title>{text}</title>{''.join(parts)}</a>"
             )
         else:
@@ -343,26 +376,49 @@ def _instrument(
     # Ring ages along the 12 o'clock line, just left of it, in the order you read outward.
     for radius, (_, text) in zip(RADII[:-1], RINGS, strict=False):
         out.append(
-            f'<text class="s-ring-label" x="{_n(cx - 5)}" y="{_n(cy - r * radius + label_size * 0.95)}" '
+            f'<text class="s-ring-label" x="{_n(cx - 5)}" '
+            f'y="{_n(cy - r * radius + (ring_label_size or label_size) * 0.95)}" '
             f'text-anchor="end">{text}</text>'
         )
     out.append(f'<circle class="s-now" cx="{_n(cx)}" cy="{_n(cy)}" r="{_n(r * 0.022)}"/>')
     return out
 
 
-def summary(scope: Scope, beginner_projects: int) -> str:
-    """One plain paragraph that says what the picture shows, for <desc> and the text next to it."""
+def summary(scope: Scope, beginner_projects: int, *, lead: bool = True) -> str:
+    """One plain paragraph that says what the picture shows, for the caption and the card's <desc>.
+
+    ``lead`` False drops the opening count, for a page (/stats/) that has just printed it.
+    """
     if not scope.total:
         return "No free beginner issues right now. Radar checks again within 12 hours."
     week, older = scope.rings[0], scope.rings[-1]
-    lead = max(scope.sectors, key=lambda s: s.count if s.language != OTHER else -1)
-    return (
+    top = max(scope.sectors, key=lambda s: s.count if s.language != OTHER else -1)
+    opening = (
         f"{plural(scope.total, 'free beginner issue', 'free beginner issues')} in "
-        f"{plural(beginner_projects, 'project', 'projects')}, one dot each. The closer to the middle, the newer "
-        f"the issue: {week:,} opened in the last 7 days and {older:,} more than a year ago. "
-        f"Green dots have a reply from a maintainer ({scope.replied:,} of them). "
-        f"{lead.language} has the most, {lead.count:,}."
+        f"{plural(beginner_projects, 'project', 'projects')}, one dot each."
+        if lead
+        else "One dot for each issue."
     )
+    most = f" {top.language} has the most of any one language, {top.count:,}." if top.language != OTHER else ""
+    return (
+        f"{opening} The closer to the middle, the newer "
+        f"the issue: {week:,} opened in the last 7 days and {older:,} more than a year ago. "
+        f"Green dots have a reply from a maintainer ({scope.replied:,} of them).{most}"
+    )
+
+
+PAGE_LABEL_SIZE = 16  # .s-label in scope.css
+PAGE_RING_LABEL_SIZE = 14  # .s-ring-label in scope.css
+
+
+def _label_span(scope: Scope, cx: float, cy: float, r: float, size: float) -> tuple[float, float]:
+    """Left and right edge of the dial with its outer labels, so the viewBox can end where the ink does."""
+    left, right = cx - r - 8, cx + r + 8
+    for sector, x, _, anchor in _labels(scope, cx, cy, r, size):
+        width = label_width(f"{short_label(sector)} {sector.count:,}", size)
+        start = x - width if anchor == "end" else x - width / 2 if anchor == "middle" else x
+        left, right = min(left, start), max(right, start + width)
+    return math.floor(left - 2), math.ceil(right + 2)
 
 
 def disc(
@@ -371,18 +427,37 @@ def disc(
     beginner_projects: int,
     link: Callable[[Sector], str],
     id_prefix: str = "scope",
+    focusable: Callable[[Sector], bool] | None = None,
 ) -> str:
-    """The instrument as inline SVG for a page. Colors come from scope.css, so it follows the theme."""
-    size, cx, cy, r = 760, 380, 300, 226
+    """The instrument as inline SVG for a page. Colors come from scope.css, so it follows the theme.
+
+    The viewBox is cropped to the outer labels, so the dial starts on the page's left edge. Phones crop
+    the labels off too: --crop-w and --crop-x are the width and left shift (scope.css) that make the
+    disc alone fill the column. ``focusable`` False takes a slice out of the tab order.
+    """
+    cx, cy, r = 380, 300, 226
     title = f"Radar scope: {plural(scope.total, 'free beginner issue', 'free beginner issues')} by language and age"
-    parts = _instrument(scope, cx, cy, r, label_size=14, link=link)
+    parts = _instrument(
+        scope,
+        cx,
+        cy,
+        r,
+        label_size=PAGE_LABEL_SIZE,
+        link=link,
+        focusable=focusable,
+        ring_label_size=PAGE_RING_LABEL_SIZE,
+    )
+    left, right = _label_span(scope, cx, cy, r, PAGE_LABEL_SIZE)
+    width = right - left
+    rim = 2 * (r + 8)  # the disc with its ticks
+    crop_w = 100 * width / rim
+    crop_x = 100 * (cx - r - 8 - left) / rim
     return (
         # The label ring needs about 40 units above and below the ticks, so the box starts at y=28.
-        f'<svg class="scope" viewBox="0 28 {size} 540" role="group" '
-        f'aria-labelledby="{id_prefix}-title {id_prefix}-desc">'
+        f'<svg class="scope" viewBox="{left} 28 {width} 540" '
+        f'style="--crop-w:{crop_w:.2f}%;--crop-x:{crop_x:.2f}%" role="group" '
+        f'aria-labelledby="{id_prefix}-title">'
         f'<title id="{id_prefix}-title">{escape(title)}</title>'
-        f'<desc id="{id_prefix}-desc">{escape(summary(scope, beginner_projects))} Each language slice is a link to '
-        "its issues.</desc>"
         f"{''.join(parts)}</svg>"
     )
 
@@ -392,7 +467,7 @@ def _style(theme: Mapping[str, str]) -> str:
         "<style>"
         f".s-bg{{fill:{theme['bg']}}}"
         f".s-face{{fill:{theme['surface']};stroke:{theme['line2']};stroke-width:1}}"
-        f".s-ring{{fill:none;stroke:{theme['line2']};stroke-width:1}}"
+        f".s-ring{{fill:none;stroke:{theme['ink3']};stroke-width:1;opacity:.35}}"
         f".s-div{{fill:none;stroke:{theme['line']};stroke-width:1}}"
         f".s-tick{{fill:none;stroke:{theme['ink3']};stroke-width:1;opacity:.55}}"
         f".s-wedge{{fill:{theme['accent']};opacity:.07}}"
@@ -403,7 +478,7 @@ def _style(theme: Mapping[str, str]) -> str:
         f".s-label{{font:500 15px {MONO};fill:{theme['ink2']}}}"
         f".s-count{{fill:{theme['ink3']};font-weight:400}}"
         ".s-label-in{display:none}"
-        f".s-ring-label{{font:400 12px {MONO};fill:{theme['ink3']};paint-order:stroke;stroke:{theme['surface']};"
+        f".s-ring-label{{font:400 15px {MONO};fill:{theme['ink3']};paint-order:stroke;stroke:{theme['surface']};"
         "stroke-width:4px;stroke-linejoin:round}"
         f".s-now{{fill:{theme['time']}}}"
         f".c-brand{{font:600 24px {SANS};fill:{theme['ink']}}}"
@@ -490,26 +565,30 @@ def figure(
     id_prefix: str = "scope",
     indent: str = "",
     extra: Iterable[str] = (),
+    lead: bool = True,
+    focusable: Callable[[Sector], bool] | None = None,
 ) -> list[str]:
     """The scope on a page: the dial, then a caption with the same facts in words, a key and the scan time.
 
     English on purpose (``lang="en"``, no i18n keys), like the maker block, so a translated page around it
-    keeps its language. ``extra`` lines go at the end of the caption (the home page adds its language chips).
+    keeps its language. ``extra`` lines go at the end of the caption (the home page adds its language chips;
+    on phones scope.css lifts them to just under the dial). ``lead`` False starts the caption without the
+    total, for a page that has just printed it.
     """
     when = escape(checked_text(scope.generated_at))
-    dial = disc(scope, beginner_projects=beginner_projects, link=link, id_prefix=id_prefix)
+    dial = disc(scope, beginner_projects=beginner_projects, link=link, id_prefix=id_prefix, focusable=focusable)
     return [
         f'{indent}<figure class="scope-figure" lang="en">',
         f'{indent}  <div class="scope-dial">{dial}</div>',
         f'{indent}  <figcaption class="scope-cap">',
-        f'{indent}    <p class="scope-sum">{escape(summary(scope, beginner_projects))}</p>',
+        f'{indent}    <p class="scope-sum">{escape(summary(scope, beginner_projects, lead=lead))}</p>',
         f'{indent}    <ul class="scope-key" role="list">'
         '<li><span class="key-dot key-r" aria-hidden="true"></span>A maintainer replied</li>'
         '<li><span class="key-dot key-q" aria-hidden="true"></span>No reply yet</li>'
         '<li><span class="key-ring" aria-hidden="true"></span>Rings at 7 days, 30 days, 90 days and a year</li></ul>',
         *(f"{indent}    {line}" for line in extra),
         f'{indent}    <p class="scope-when">Checked <time datetime="{escape(scope.generated_at, quote=True)}">'
-        f"{when}</time>. Every language slice is a link to its issues.</p>",
+        f"{when}</time>. Each slice links to its issues.</p>",
         f"{indent}  </figcaption>",
         f"{indent}</figure>",
     ]

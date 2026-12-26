@@ -3770,7 +3770,9 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual(root.findtext("./channel/ttl"), "720")
                 self.assertEqual(ET.parse(feeds / "javascript.xml").getroot().findtext("./channel/ttl"), "720")
                 index = (feeds / "index.html").read_text(encoding="utf-8")
-                self.assertIn('<a href="all.xml">All beginner issues (2)</a>', index)
+                self.assertIn('<a href="all.xml">All beginner issues</a>, every language.', index)
+                # all.xml holds the newest FEED_ITEMS, so the page says so instead of promising every issue.
+                self.assertIn(f"each feed holds the newest {radar.FEED_ITEMS}", index)
                 self.assertIn('href="all.xml"', index.split("</head>")[0])
             finally:
                 radar.ROOT = original_root
@@ -4023,7 +4025,8 @@ class UpdateReadmeStatsTests(unittest.TestCase):
             "<!-- RADAR:STATS:START -->\n"
             "**500** free beginner issues in **21** projects. Counting help wanted too, **3,321** open, unclaimed "
             "issues in **42** projects. Checked 11 Oct 2026, 12:00 UTC.\n\n"
-            "**Open issues by language:** [Python](issues/by-language/python.md) (150) · "
+            "**All open issues by language (beginner and help wanted):** "
+            "[Python](issues/by-language/python.md) (150) · "
             "[all languages](issues/README.md#by-language)\n\n"
             "**By topic:** [Command Line](issues/by-topic/cli.md) (80)\n"
             "<!-- RADAR:STATS:END -->"
@@ -4928,7 +4931,9 @@ class StatsPageTests(unittest.TestCase):
             radar.render_sitemap([], "2026-11-08T10:00:00Z", stats=True)
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("State of beginner issues, November 2026", page)
-        self.assertIn("5 beginner issues are open with nobody assigned, in 3 languages.", page)
+        self.assertIn("5 free beginner issues (open, nobody assigned) in 3 languages.", page)
+        # The dial's caption does not repeat the total the lede just gave.
+        self.assertIn('<p class="scope-sum">One dot for each issue.', page)
         self.assertIn("A maintainer has replied on 20% of them.", page)
         self.assertIn("<tr><td>Go</td><td>3</td><td>9 days</td><td>2</td></tr>", page)
         self.assertLess(page.index(">a/b</a>"), page.index(">e/f</a>"))

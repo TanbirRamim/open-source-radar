@@ -340,6 +340,7 @@ def languages(ctx: common.Context) -> list[str]:
         if issue.get("level") == "beginner" and issue["repo"] in ctx.repositories
     )
     chips = []
+    chipped = {language for language, _ in counts.most_common(LANGUAGE_CHIPS)}
     for language, count in counts.most_common(LANGUAGE_CHIPS):
         slug = ctx.beginner_pages.get(language)
         href = f"beginner/{slug}/" if slug else _issue_link({"language": language, "level": "beginner"})
@@ -371,6 +372,8 @@ def languages(ctx: common.Context) -> list[str]:
             id_prefix="home-scope",
             indent="      ",
             extra=[chip_list],
+            # Keyboard users get the chips; only slices without one (Other, say) stay tab stops.
+            focusable=lambda sector: sector.language not in chipped,
         ),
         "    </section>",
     ]
@@ -788,7 +791,7 @@ def render(ctx: common.Context) -> bool:
             css="home",
             i18n="home",
             early_head=redirect_script(),
-            og_description=f"{common.headline_sentence(numbers, when='day')}. {DESCRIPTION}" if numbers else None,
+            og_description=f"{common.headline_sentence(numbers, when='')}. {DESCRIPTION}" if numbers else None,
             head_extra=[
                 '<link rel="stylesheet" href="assets/css/scope.css">',
                 '<link rel="alternate" type="application/rss+xml" title="All beginner issues | Open Source Radar" '

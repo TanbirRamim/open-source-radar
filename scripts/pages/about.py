@@ -62,9 +62,9 @@ STRINGS = {
     "about.howHand": "Events, programs, resources and stories are added by hand from sources we link, with the "
     "day they were checked.",
     "about.countsTitle": "What the numbers mean",
-    "about.counts": "Radar quotes one set of numbers everywhere: on this site, in the README, in llms.txt, in the "
-    "feeds and in link previews. A free beginner issue is an issue that passed every check above and carries a "
-    "beginner label, like good first issue. Right now there are {beginner} free beginner issues in "
+    "about.counts": "The headline numbers on this site, in the README, in llms.txt, in the feeds and in link "
+    "previews are counted once, in one place. A free beginner issue is an issue that passed every check above "
+    "and carries a beginner label, like good first issue. Right now there are {beginner} free beginner issues in "
     "{beginnerProjects} projects. Counting help wanted issues too, there are {issues} open, unclaimed "
     "issues in {projects} projects. All of them come from the scan that finished {checked}.",
     "about.method": "Read the full method",

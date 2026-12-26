@@ -83,10 +83,22 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes."
           else
-            git commit -m "data: refresh issues $(date -u +'%Y-%m-%d %H:%M UTC')"
+            message="data: refresh issues $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git commit -m "$message"
+            refresh=$(git rev-parse HEAD)
             # GitHub sometimes answers a push with a 500 (it failed the 2026-11-03 run), so retry.
             for attempt in 1 2 3 4; do
-              git pull --rebase --autostash && git push && exit 0
+              if ! git pull --rebase --autostash; then
+                # A merge during the run changed the same generated lines (the README blocks, issues/,
+                # the scope SVGs). Start again from main with this run's data and render them from it.
+                git rebase --abort || true
+                git reset --hard '@{upstream}'
+                git checkout "$refresh" -- data
+                python scripts/radar.py render
+                git add README.md issues projects data site/scope.svg site/scope-dark.svg
+                git diff --cached --quiet || git commit -m "$message"
+              fi
+              git push && exit 0
               echo "Push attempt $attempt failed, retrying in $((attempt * 15))s."
               sleep $((attempt * 15))
             done

@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "scripts/radar.py", "scripts/chrome.py", "scripts/pages/**", "scripts/config.toml", "data/programs.json", "data/events.json", "data/resources.json", "data/stories.json", "data/community.json", "guide/*.md"]
+    paths: ["site/**", "scripts/radar.py", "scripts/scope.py", "scripts/chrome.py", "scripts/pages/**", "scripts/config.toml", "data/programs.json", "data/events.json", "data/resources.json", "data/stories.json", "data/community.json", "guide/*.md"]
   workflow_dispatch:
 
 permissions:

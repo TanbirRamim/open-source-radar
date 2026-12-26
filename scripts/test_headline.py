@@ -164,14 +164,47 @@ class ScopeTests(unittest.TestCase):
     def test_page_dial_is_accessible_and_links_every_slice(self):
         picture = self.build()
         svg = scope.disc(picture, beginner_projects=3, link=lambda s: f"issues/?language={s.language}")
-        self.assertIn('role="group"', svg)
+        self.assertIn('role="group" aria-labelledby="scope-title">', svg)
         self.assertRegex(svg, r'<title id="scope-title">Radar scope: [\d,]+ free beginner issues')
-        self.assertIn('<desc id="scope-desc">', svg)
-        links = re.findall(r'<a class="sc" href="([^"]+)" aria-label="([^"]+)"', svg)
+        # The figcaption says it in words, so no <desc> (a screen reader would hear it twice), and each
+        # slice is named once, by its <title>.
+        self.assertNotIn("<desc", svg)
+        self.assertNotIn("aria-label=", svg)
+        links = re.findall(r'<a class="sc" href="([^"]+)"><title>([^<]+)</title>', svg)
         self.assertEqual(len(links), len(picture.sectors))
         for _, label in links:
             self.assertRegex(label, r": [\d,]+ free beginner issues?, [\d,]+ with a maintainer reply")
         self.assertNotIn("—", svg)
+
+    def test_page_dial_starts_at_its_labels(self):
+        picture = self.build()
+        svg = scope.disc(picture, beginner_projects=3, link=lambda s: "x")
+        left, _, width, _ = map(float, re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+        # The box ends where the labels do, not at a fixed 760-unit margin.
+        self.assertGreater(left, 0)
+        self.assertLess(left + width, 760)
+        self.assertRegex(svg, r'style="--crop-w:[\d.]+%;--crop-x:[\d.]+%"')
+
+    def test_slices_with_a_chip_leave_the_tab_order(self):
+        picture = self.build()
+        first = picture.sectors[0].language
+        svg = scope.disc(picture, beginner_projects=3, link=lambda s: "x", focusable=lambda s: s.language != first)
+        self.assertEqual(svg.count('tabindex="-1"'), 1)
+
+    def test_one_cut_for_recent(self):
+        # Day 30 counts as the last 30 days on /stats/, so the 30d ring holds it too.
+        self.assertTrue(scope.opened_in_last(30, 30))
+        self.assertFalse(scope.opened_in_last(31, 30))
+        self.assertEqual(scope.ring_of(7), 0)
+        self.assertEqual(scope.ring_of(30), 1)
+        self.assertEqual(scope.ring_of(31), 2)
+
+    def test_other_is_labelled_by_how_many_languages_it_holds(self):
+        sector = scope.Sector(language=scope.OTHER, count=460, languages=21)
+        self.assertEqual(scope.short_label(sector), "21 more")
+        picture = self.build()
+        self.assertNotIn("has the most,", scope.summary(picture, 3))
+        self.assertIn("has the most of any one language", scope.summary(picture, 3))
 
     def test_standalone_images(self):
         picture = self.build()

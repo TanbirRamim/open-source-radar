@@ -1793,6 +1793,9 @@ def _xml_text(value: str) -> str:
 FEED_TTL_MINUTES = 12 * 60
 
 
+FEED_ITEMS = 50  # newest issues per RSS feed
+
+
 def _build_rss_tree(
     title: str,
     slug: str,
@@ -1833,7 +1836,7 @@ def _build_rss_tree(
         description or f"Recently created beginner-friendly issues for {title}."
     )
 
-    for issue in items[:50]:
+    for issue in items[:FEED_ITEMS]:
         item = ET.SubElement(channel, "item")
         # Collapse whitespace first so a stray \x0b between words becomes a space, not a glued word.
         ET.SubElement(item, "title").text = _xml_text(_display_title(issue["title"]))
@@ -1952,9 +1955,9 @@ def render_language_feeds(
     feed_count = sum(1 for _, _, items in feeds if items)
     feed_url = f"{SITE_URL}feeds/"
     feed_description = (
-        f"{feed_count} RSS feeds of beginner-friendly open source issues, one per language and topic, covering "
-        f"{headline_sentence(numbers)}. Paste a feed link into any RSS reader to see new good first issues as they "
-        "open."
+        f"{feed_count} RSS feeds of beginner-friendly open source issues, one per language and topic, each with "
+        f"its newest {FEED_ITEMS} issues. Paste a feed link into any RSS reader to see new good first issues as "
+        "they open."
     )
     feed_index = [
         "<!doctype html>",
@@ -1989,8 +1992,8 @@ def render_language_feeds(
         '      <p class="lede">Subscribe to RSS feeds by language or topic to discover new '
         "beginner-friendly open source issues. Copy a feed link into your RSS or feed reader "
         "to subscribe.</p>",
-        f'      <p><a href="all.xml">All beginner issues ({numbers["beginner"]:,})</a>, newest first, every '
-        "language.</p>",
+        f'      <p><a href="all.xml">All beginner issues</a>, every language. Radar lists '
+        f"{headline_sentence(numbers, when='')} right now, and each feed holds the newest {FEED_ITEMS}.</p>",
         "      <h2>Feeds by language</h2>",
         "      <ul>",
     ]
@@ -2657,12 +2660,11 @@ def _write_beginner_page(
     name = html.escape(label)
     issue_word = "issue" if len(items) == 1 else "issues"
     # A live count in the title gives every page a unique, current search result line.
-    title = f"{len(items)} beginner-friendly {name} {issue_word} nobody has claimed yet"
+    title = f"{len(items):,} beginner-friendly {name} {issue_word} nobody has claimed yet"
     project_word = "project" if projects == 1 else "projects"
     # Issues opened in the last week get a "new" tag, so returning visitors spot what changed.
     generated = dt.datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
-    week_ago = (generated - dt.timedelta(days=7)).date().isoformat()
-    fresh = sum(issue["created"] >= week_ago for issue in items)
+    fresh = sum(scope.opened_in_last(scope.age_days(issue["created"], generated.date()), 7) for issue in items)
     # Nobody has replied yet, so these are the least likely to be taken already.
     quiet = sum(not issue.get("comments") for issue in items)
     description = html.escape(
@@ -2944,7 +2946,7 @@ def render_beginner_hub(
         for slug, title in sorted(topics.items(), key=lambda kv: kv[1].lower())
     ]
     url = f"{SITE_URL}beginner/"
-    title = f"{len(beginner)} good first issues by language and topic, unclaimed right now"
+    title = f"{len(beginner):,} good first issues by language and topic, unclaimed right now"
     description = (
         f"Open, unclaimed beginner issues in {len(languages)} languages and {len(topics)} topics, updated twice a day."
     )
@@ -2981,11 +2983,15 @@ def render_beginner_hub(
         "    </section>",
     ]
     # Issues opened in the last 7 days, so returning visitors see what changed.
-    week_ago = (iso_to_datetime(generated_at) - dt.timedelta(days=7)).date().isoformat()
+    today = iso_to_datetime(generated_at).date()
     per_repo: dict[str, int] = {}
     fresh = []
     for i in sorted(
-        (i for i in beginner if i.get("created", "") >= week_ago and i.get("url")),
+        (
+            i
+            for i in beginner
+            if i.get("created") and i.get("url") and scope.opened_in_last(scope.age_days(i["created"], today), 7)
+        ),
         key=lambda i: i["created"],
         reverse=True,
     ):
@@ -3095,7 +3101,7 @@ def render_stats_page(
     welcoming.sort(key=lambda row: (-row[2]["merge_rate"], row[2]["median_time_to_merge_hours"], row[0].lower()))
     welcoming = welcoming[:STATS_TABLE_LIMIT]
     replied = sum(bool(i.get("maintainer_replied")) for i in beginner)
-    fresh = sum(a <= 30 for a in ages)
+    fresh = sum(scope.opened_in_last(a, 30) for a in ages)
     median_age = round(statistics.median(ages)) if ages else 0
 
     def cell(text: Any) -> str:
@@ -3110,7 +3116,7 @@ def render_stats_page(
     month = today.strftime("%B %Y")
     title = f"State of beginner issues, {month}"
     description = (
-        f"{numbers['beginner']:,} open, unclaimed beginner issues across {numbers['beginner_projects']:,} projects: "
+        f"{numbers['beginner']:,} free beginner issues in {numbers['beginner_projects']:,} projects: "
         "which languages have the most, how old they are, and which projects merge outside PRs."
     )
     top = f" Most are in {languages[0][0]}." if languages else ""
@@ -3158,7 +3164,7 @@ def render_stats_page(
         "    </section>",
         section_heading("short-version", "The short version"),
         "    <ul>",
-        f"      <li>{numbers['beginner']:,} beginner issues are open with nobody assigned, "
+        f"      <li>{numbers['beginner']:,} free beginner issues (open, nobody assigned) "
         f"in {len(by_language)} languages.</li>",
         f"      <li>Half of them are older than {median_age} days. {fresh} were opened in the last 30 days.</li>",
         f"      <li>A maintainer has replied on {round(100 * replied / len(beginner))}% of them.</li>",
@@ -3170,6 +3176,7 @@ def render_stats_page(
             link=lambda sector: scope.link(sector, "../"),
             id_prefix="stats-scope",
             indent="    ",
+            lead=False,
         ),
         section_heading("languages", "Languages with the most free beginner issues"),
         '    <div class="table-scroll"><table>',
@@ -3181,7 +3188,7 @@ def render_stats_page(
             + cell(language)
             + cell(len(language_ages))
             + cell(f"{round(statistics.median(language_ages))} days")
-            + cell(sum(a <= 30 for a in language_ages))
+            + cell(sum(scope.opened_in_last(a, 30) for a in language_ages))
             + "</tr>"
         )
     page.append("    </table></div>")
@@ -3272,7 +3279,7 @@ def build_stats_snapshot(
                 "language": language,
                 "issues": len(language_ages),
                 "median_age_days": round(statistics.median(language_ages)),
-                "opened_last_30_days": sum(a <= 30 for a in language_ages),
+                "opened_last_30_days": sum(scope.opened_in_last(a, 30) for a in language_ages),
             }
             for language, language_ages in languages
         ],
@@ -5219,7 +5226,8 @@ def readme_stats_block(
     return (
         "<!-- RADAR:STATS:START -->\n"
         f"{page_common.headline_paragraph(numbers, bold=True)}\n\n"
-        f"**Open issues by language:** {top_languages} · [all languages](issues/README.md#by-language)\n\n"
+        f"**All open issues by language (beginner and help wanted):** {top_languages} · "
+        "[all languages](issues/README.md#by-language)\n\n"
         f"**By topic:** {top_topics}\n"
         "<!-- RADAR:STATS:END -->"
     )

@@ -163,9 +163,11 @@ All in `site/assets/style.css` unless noted.
   reply, the static sweep line and the amber middle come from the icon. Blip places are seeded by the issue
   URL, so the same data always draws the same picture; a blip moves outward as its issue ages and a little
   sideways when its slice grows or shrinks. On a page, `scope.figure()` gives the dial as inline SVG (slices
-  are links you can tab to, with a text label each) and a caption with the same facts in words; it stays
-  English (`lang="en"`, no keys) like the maker block. Below 40rem the label margin is cropped and the slice
-  names move inside the rim. `radar.py render` also writes `site/scope.svg` and `site/scope-dark.svg`
+  are links, each named by its `<title>`; on home only the slices without a language chip are tab stops) and
+  a caption with the same facts in words; it stays English (`lang="en"`, no keys) like the maker block. The
+  viewBox ends at the outer labels, so the dial starts on the page's left edge. The sweep trail is neutral
+  grey, since an accent tint means a hovered slice. Below 40rem the label margin is cropped, the slice names
+  move inside the rim and the language chips move up to just under the dial. `radar.py render` also writes `site/scope.svg` and `site/scope-dark.svg`
   (1200×630, colors written in) for the README and for anyone who embeds it; refresh.yml commits them with
   the data. `site/assets/og-scope.png` is the same picture without counts, the share image of the beginner
   pages and /stats/; it is made by hand with `python3.12 scripts/radar.py og-scope` (headless Chrome), since
