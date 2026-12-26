@@ -481,7 +481,15 @@
   const radarHistory = window.RadarHistory;
   // Like pageT in i18n.js: a locale without this page's strings gets the whole page in English,
   // including the shared card strings, so one translated chip can't sit in an English page.
-  const pageLocale = Object.hasOwn(messages[locale], "forYou.title") ? locale : "en";
+  // The locale file loads async from <head> and can still be on its way when this deferred script
+  // runs, so setPageLocale() runs again once i18n.js says it's in (see RadarI18n.ready below).
+  let pageLocale, numberFormat, compact;
+  function setPageLocale() {
+    pageLocale = Object.hasOwn(messages[locale], "forYou.title") ? locale : "en";
+    numberFormat = new Intl.NumberFormat(pageLocale);
+    compact = new Intl.NumberFormat(pageLocale, { notation: "compact", maximumFractionDigits: 1 });
+  }
+  setPageLocale();
   const englishPlurals = new Intl.PluralRules("en");
   function t(key, values = {}) {
     if (pageLocale === locale) return siteT(key, values);
@@ -489,8 +497,6 @@
     if (typeof template === "object") template = template[englishPlurals.select(values.n)] ?? template.other;
     return template.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? `{${name}}`);
   }
-  const numberFormat = new Intl.NumberFormat(pageLocale);
-  const compact = new Intl.NumberFormat(pageLocale, { notation: "compact", maximumFractionDigits: 1 });
   const month = (iso) => monthLabel(iso, { locale: pageLocale });
 
   const form = document.getElementById("for-you-form");
@@ -1388,6 +1394,16 @@
     const same = Boolean(login) && current?.entry.login.toLowerCase() === login.toLowerCase();
     saveRemembered(storage, login, same ? current.skip : [], true);
     if (same) current.remember = true;
+  });
+
+  // Results drawn before the locale file arrived are redrawn in the reader's language.
+  window.RadarI18n.ready?.then(() => {
+    const before = pageLocale;
+    setPageLocale();
+    if (pageLocale === before || !current || submit.disabled) return;
+    results.replaceChildren();
+    empty.hidden = true;
+    renderAll();
   });
 
   loadData().catch(() => { /* shown when a lookup needs it */ });
