@@ -100,8 +100,9 @@ def gantt_html(
     scale = []
     for index in range(months):
         month = _add_months(start, index)
-        # The year on the first month, and on January when there is room for it (the full timeline).
-        with_year = index == 0 or (month.month == 1 and months > 6)
+        # The year on January, and on the first month unless January follows straight after ("Dec 2026"
+        # next to "Jan 2027" runs together). A short window (the home page) leaves the year out.
+        with_year = months > 6 and (month.month == 1 or (index == 0 and month.month != 12))
         label = MONTHS[month.month - 1] + (f" {month.year}" if with_year else "")
         scale.append(f'<span style="--s:{_pct(month, start, end):.3f}%">{esc(label)}</span>')
     out = [

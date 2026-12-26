@@ -36,7 +36,7 @@ test("old home links with filters go to /issues/ and keep their query and hash",
   assert.deepEqual(runRedirect("?language=Go&level=beginner"), ["issues/?language=Go&level=beginner"]);
   assert.deepEqual(runRedirect("?q=parser&sort=newest", "#results"), ["issues/?q=parser&sort=newest#results"]);
   assert.deepEqual(runRedirect("", "#summary"), ["issues/#summary"]);
-  for (const key of ["q", "language", "topic", "level", "rules", "sort", "activity", "signal", "repo"]) {
+  for (const key of ["q", "language", "topic", "level", "rules", "sort", "activity", "signal", "repo", "comfort"]) {
     assert.equal(runRedirect(`?${key}=x`).length, 1, key);
   }
 });

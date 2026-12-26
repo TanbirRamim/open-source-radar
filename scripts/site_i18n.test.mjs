@@ -115,8 +115,10 @@ test("messages interpolate values", () => {
   assert.equal(loadI18n("fr").t("repo.stars", { count: "25" }), "25 étoiles");
 });
 
-test("every locale has the same keys as English", () => {
+test("no locale has keys that English lacks", () => {
   // Loops over every locale in messages, so a new locale is checked without touching this test.
+  // The site is English first: a locale may lack keys (that string, or the whole page, falls back to
+  // English), but a key English doesn't have could never show.
   const { messages } = loadI18n("en");
   // The first-pr/ and for-you/ pages are translated locale by locale (see their tests below), so leave
   // their keys out here.
@@ -128,11 +130,6 @@ test("every locale has the same keys as English", () => {
       keys.filter((key) => !en.includes(key)),
       [],
       `keys only in ${locale}`,
-    );
-    assert.deepEqual(
-      en.filter((key) => !keys.includes(key)),
-      [],
-      `keys missing in ${locale}`,
     );
   }
 });

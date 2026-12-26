@@ -17,6 +17,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from . import common, timeline
+from . import events as events_page
 from .common import ICON_ARROW, ICON_EXTERNAL, day_range, esc, num
 
 SLUG = ""
@@ -28,7 +29,7 @@ DESCRIPTION = (
 
 # The query parameters the issue list understands (site/issues/index.html form fields, plus u for
 # old shared links). A home URL carrying any of them, or the list's #anchors, goes to /issues/.
-ISSUE_PARAMS = ("q", "language", "topic", "level", "rules", "sort", "activity", "signal", "repo")
+ISSUE_PARAMS = ("q", "language", "topic", "level", "rules", "sort", "activity", "signal", "repo", "comfort")
 ISSUE_HASHES = ("summary", "results", "filters")
 
 # GitHub's linguist colours for the languages Radar lists, so a dot reads the same as on GitHub.
@@ -107,6 +108,14 @@ def _ago(created: str, today: dt.date) -> str:
     if days == 1:
         return "opened yesterday"
     return f"opened {days} days ago"
+
+
+def _date(value: str) -> str:
+    """'2026-12-26' as '26 Dec 2026', the way the other pages write a checked date."""
+    try:
+        return common.day(dt.date.fromisoformat(value[:10]), year=True)
+    except (TypeError, ValueError):
+        return esc(value)
 
 
 def fresh_issues(ctx: common.Context, limit: int = FRESH_ISSUES) -> list[dict[str, Any]]:
@@ -257,7 +266,7 @@ def hero(ctx: common.Context, counts: dict[str, int], community: dict[str, Any])
         '        <figure class="crowd" aria-labelledby="crowd-caption">',
         f'          <ul class="crowd-grid" role="list">{"".join(faces)}</ul>',
         f'          <figcaption class="crowd-cap" id="crowd-caption"><p{caption_attrs}>{caption}</p>'
-        f'<p class="crowd-src meta">GitHub API, {esc(stats.get("as_of", community.get("checked", "")))}</p>'
+        f'<p class="crowd-src meta">GitHub API, {_date(stats.get("as_of", community.get("checked", "")))}</p>'
         f'<a class="arrow-link" href="{common.REPO_URL}/contribute"><span data-i18n="home.crowdLink">Make your '
         f"first pull request to Radar</span>{ICON_ARROW}</a></figcaption>",
         "        </figure>",
@@ -306,7 +315,8 @@ def paths(ctx: common.Context) -> list[str]:
     items = []
     for preferred, fallback, who_key, who, what_key, what in PATHS:
         target = preferred if ctx.exists(f"{preferred.split('?')[0]}index.html") else fallback
-        # /learn/ is a scaffold until its builder ships; until then the first door opens /first-pr/.
+        # The first door's line promises "the five steps" of the home path, which /first-pr/ walks through;
+        # /learn/ has seven, so it stays on /first-pr/ until that line changes.
         if preferred == "learn/":
             target = fallback
         items.append(
@@ -356,7 +366,7 @@ STEPS = (
         "Set up Git and GitHub",
         "home.step1Body",
         "Make an account, install Git and learn the four commands you use every day.",
-        f"{common.REPO_URL}/blob/main/guide/02-setup.md",
+        "learn/setup/",
     ),
     (
         "home.step2",
@@ -423,7 +433,7 @@ def first_pr_path() -> list[str]:
         '      <div class="section-head">',
         '        <h2 class="h2" id="path-title"><span data-i18n="home.pathTitle1">Never contributed before?</span> '
         '<span class="muted" data-i18n="home.pathTitle2">This is the whole way, from setup to merged.</span></h2>',
-        f'        <a class="arrow-link guide-link" href="{common.REPO_URL}/blob/main/guide/README.md">'
+        '        <a class="arrow-link guide-link" href="learn/">'
         f'<span data-i18n="home.pathGuide">Read the full guide</span>{ICON_ARROW}</a>',
         "      </div>",
         '      <div class="path">',
@@ -475,7 +485,7 @@ def whats_on(ctx: common.Context, events: list[dict[str, Any]]) -> list[str]:
     for event in sessions[:3]:
         session_rows.append(
             f'<li class="srow"><a class="srow-name" href="{esc(event["url"])}">{esc(event["name"])}</a>'
-            f'<span class="meta">{esc(event["recurrence"].split(";")[0].split(" (")[0])}</span></li>'
+            f'<span class="meta">{esc(events_page.session_line(event, events_page.scan_time(ctx)))}</span></li>'
         )
     deadlines = timeline.gantt_html(
         ctx.programs,
@@ -486,7 +496,10 @@ def whats_on(ctx: common.Context, events: list[dict[str, Any]]) -> list[str]:
         caption_id="deadlines-title",
         indent="        ",
     )
-    checked = max((e.get("checked", "") for e in events), default="")
+    days = sorted({e.get("checked", "") for e in events if e.get("checked")})
+    checked = (
+        f"on {_date(days[0])}" if len(days) == 1 else f"between {_date(days[0])} and {_date(days[-1])}" if days else ""
+    )
     return [
         '    <section class="wrap section" id="whats-on" aria-labelledby="on-title">',
         '      <div class="section-head">',
@@ -508,7 +521,7 @@ def whats_on(ctx: common.Context, events: list[dict[str, Any]]) -> list[str]:
             if session_rows
             else []
         ),
-        f'          <p class="note">Every event was checked on its official page on {esc(checked)}. Dates marked '
+        f'          <p class="note">Every event was checked on its official page {checked}. Dates marked '
         "expected follow last year and are not announced yet.</p>",
         "        </div>",
         '        <div class="on-programs">',
@@ -612,7 +625,7 @@ def stories_section(stories: dict[str, Any]) -> list[str]:
         f'        <ul class="story-list" role="list">{rows}</ul>',
         "      </div>",
         f'      <p class="note">Quotes are word for word from the linked page and were checked on '
-        f"{esc(stories.get('checked', ''))}. Summaries are ours.</p>",
+        f"{_date(stories.get('checked', ''))}. Summaries are ours.</p>",
         "    </section>",
     ]
 
@@ -643,13 +656,13 @@ def community_section(ctx: common.Context, community: dict[str, Any]) -> list[st
     )
     if len(ordered) > len(shown):
         wall += (
-            f'<li class="wall-more"><a href="{common.REPO_URL}/graphs/contributors">'
+            f'<li class="wall-more"><a href="community/" aria-label="All {num(len(ordered))} contributors">'
             f"+{num(len(ordered) - len(shown))}</a></li>"
         )
     share = stats.get("share_merged_within_24h")
     sentence = (
         f"{num(stats.get('outside_merged_prs', 0))} pull requests from people outside the project were merged "
-        f"since {esc(stats.get('first_merge', ''))}. Half of them within {stats.get('median_merge_minutes')} minutes"
+        f"since {_date(stats.get('first_merge', ''))}. Half of them within {stats.get('median_merge_minutes')} minutes"
         + (f", and {round(share * 100)}% within a day." if share else ".")
     )
     return [
@@ -673,7 +686,7 @@ def community_section(ctx: common.Context, community: dict[str, Any]) -> list[st
         f'            <ol class="bars" role="list">{bars}</ol>',
         "          </figure>",
         f'          <p class="note">Counted from the pull requests merged on GitHub, leaving out the owner and bots, '
-        f"up to {esc(stats.get('as_of', ''))}.</p>",
+        f"up to {_date(stats.get('as_of', ''))}.</p>",
         "        </div>",
         f'        <ul class="wall" role="list" aria-label="{num(len(contributors))} contributors">{wall}</ul>',
         "      </div>",

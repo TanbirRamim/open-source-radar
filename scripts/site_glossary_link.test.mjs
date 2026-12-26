@@ -9,9 +9,11 @@ const i18n = i18nSource();
 test("footer links to the guide glossary", () => {
   const footer = index.slice(index.indexOf("<footer"), index.indexOf("</footer>"));
   // The footer is stamped by scripts/chrome.py: the label is a keyed span inside the link.
-  const match = footer.match(/<a href="[^"]*\/blob\/main\/(guide\/glossary\.md)"><span (?:class="ext-label" )?data-i18n="footer\.glossary">/);
+  // The glossary is rendered on the site as learn/glossary/ from guide/glossary.md.
+  const match = footer.match(/<a href="(?:\.\.\/)*(learn\/glossary\/)"><span data-i18n="footer\.glossary">/);
   assert.ok(match, "footer has the glossary link");
-  assert.ok(existsSync(new URL(`../${match[1]}`, import.meta.url)), "glossary file exists");
+  assert.ok(existsSync(new URL("../guide/glossary.md", import.meta.url)), "glossary source exists");
+  assert.ok(existsSync(new URL(`../site/${match[1]}index.html`, import.meta.url)), "glossary page exists");
 });
 
 test("every locale translates the glossary link", () => {

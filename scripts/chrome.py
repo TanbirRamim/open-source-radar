@@ -187,12 +187,12 @@ DEST: dict[str, Dest] = {
         user=True,
     ),
     "cv": Dest(
-        f"{GH}guide/09-keep-going.md#showing-your-work",
+        "learn/keep-going/#showing-your-work",
         "go.cv",
         "Put your PRs on your CV",
         "go.cvWhy",
         "Link the ones that were merged",
-        offsite=True,
+        requires="learn/keep-going/index.html#showing-your-work",
     ),
     "contributor": Dest(
         "contributor/",
@@ -269,8 +269,10 @@ DEST: dict[str, Dest] = {
         requires="stats/index.html",
     ),
     "guide": Dest(f"{GH}guide/README.md", "nav.guide", "Contribution guide", offsite=True, cls="guide-link"),
-    "faq": Dest(f"{GH}guide/faq.md", "footer.faq", "Newcomer FAQ", offsite=True),
-    "glossary": Dest(f"{GH}guide/glossary.md", "footer.glossary", "Open source glossary", offsite=True),
+    "faq": Dest("learn/faq/", "footer.faq", "Newcomer FAQ", requires="learn/faq/index.html"),
+    "glossary": Dest(
+        "learn/glossary/", "footer.glossary", "Open source glossary", requires="learn/glossary/index.html"
+    ),
     "projects": Dest(f"{GH}projects/README.md", "nav.projects", "Projects directory", offsite=True),
     "quickstarts": Dest(f"{REPO}/tree/main/languages", "nav.quickstarts", "Language quickstarts", offsite=True),
     "translate": Dest(
