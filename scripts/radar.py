@@ -1675,7 +1675,12 @@ def record_daily_snapshot(payload: dict[str, Any] | None, config: dict[str, Any]
         if issue.get("level") == "beginner" and issue.get("repo") in repositories
     }
     state_path = root / FREE_STATE_PATH
-    state = read_json(state_path, {})
+    try:
+        state = read_json(state_path, {})
+    except (OSError, ValueError) as error:
+        # Start the measurement again rather than stop: the issues already free get an unknown start.
+        log(f"starting {FREE_STATE_PATH.name} again, it was unreadable: {error}")
+        state = {}
     state = state if isinstance(state, dict) else {}
     last = _from_stamp(state.get("scan"))
     if last is not None and last >= scanned.replace(second=0, microsecond=0):
@@ -1686,8 +1691,14 @@ def record_daily_snapshot(payload: dict[str, Any] | None, config: dict[str, Any]
     stale_days = int(config.get("issues", {}).get("updated_within_days", 180))
     day = scanned.date().isoformat()
     day_path = root / DAILY_DIR / f"{day}.json"
-    record = read_json(day_path, None)
+    try:
+        record = read_json(day_path, None)
+    except (OSError, ValueError):
+        record = None
     record = record if isinstance(record, dict) and record.get("day") == day else _empty_day(day)
+    for field, empty in _empty_day(day).items():
+        if not isinstance(record.get(field), type(empty)):
+            record[field] = empty
     if starting:
         record["first_day"] = True
     else:
@@ -1724,7 +1735,13 @@ def record_daily_snapshot(payload: dict[str, Any] | None, config: dict[str, Any]
     issues = {}
     for key, issue in free.items():
         old = known.get(key)
-        since = old[0] if isinstance(old, list) and old else (None if starting else stamp)
+        if isinstance(old, list) and old:
+            since = old[0]
+        elif starting or key.rsplit("#", 1)[0] not in known_repos:
+            # Free before Radar first saw it, or in a project that (re)joined the list: start unknown.
+            since = None
+        else:
+            since = stamp
         issues[key] = [since, issue.get("updated")]
     _write_free_state(
         state_path,
@@ -1738,6 +1755,16 @@ def record_daily_snapshot(payload: dict[str, Any] | None, config: dict[str, Any]
     day_path.parent.mkdir(parents=True, exist_ok=True)
     day_path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     return day_path
+
+
+def safe_daily_snapshot(config: dict[str, Any], issues_path: Path = ISSUES_PATH, root: Path = ROOT) -> Path | None:
+    """record_daily_snapshot() for a refresh. A broken snapshot file must not stop the refresh: a failed run
+    commits nothing, so the file would never heal and every later run would fail too (same as load_known())."""
+    try:
+        return record_daily_snapshot(read_json(issues_path, None), config, root)
+    except Exception as error:  # the snapshot is a side measurement, never worth a failed refresh
+        log(f"skipping the daily snapshot: {type(error).__name__}: {error}")
+        return None
 
 
 # --------------------------------------------------------------------------- #
@@ -3769,7 +3796,8 @@ def _welcoming_row(rank: int, name: str, repo: dict[str, Any], counts: dict[str,
     # Its page on Radar, which every project with a free beginner issue gets (scripts/pages/projects.py).
     project_slug = page_projects.page_slug(name) if counts.get("beginner", 0) else None
     if project_slug:
-        issues_link += f'<a href="../{html.escape(project_slug, quote=True)}/">Project page and README card</a>'
+        # The space between flex items doesn't show, but keeps the two links apart in plain text.
+        issues_link += f' <a href="../{html.escape(project_slug, quote=True)}/">Project page and README card</a>'
 
     rules = []
     policy = repo.get("policy") or {}
@@ -3799,7 +3827,8 @@ def _welcoming_row(rank: int, name: str, repo: dict[str, Any], counts: dict[str,
         f'          <p class="board-name">{repo_link(name)}</p>',
         *([f'          <p class="board-desc">{html.escape(description)}</p>'] if description else []),
         '          <div class="board-facts">'
-        + "".join(f"<span>{html.escape(fact)}</span>" for fact in facts)
+        + " ".join(f"<span>{html.escape(fact)}</span>" for fact in facts)
+        + " "
         + issues_link
         + ('<ul class="badges board-rules" aria-label="Project rules">' + "".join(rules) + "</ul>" if rules else "")
         + f'<details class="board-why"><summary>How {welcome["score"]} adds up</summary>'
@@ -5507,7 +5536,7 @@ def main(argv: list[str] | None = None) -> int:
         # A language subset is an explicit test run, so a smaller result is expected.
         fetch(GitHub(token), config, force=args.force or bool(args.languages))
         if not args.languages:
-            record_daily_snapshot(read_json(ISSUES_PATH, None), config)
+            safe_daily_snapshot(config)
     if args.command in ("render", "all"):
         render(config)
     return 0

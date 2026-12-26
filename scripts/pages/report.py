@@ -74,17 +74,39 @@ def monthly_snapshots(ctx: common.Context) -> list[dict[str, Any]]:
     return out
 
 
+def count(value: Any) -> int:
+    """A count from a snapshot file, 0 when it isn't a whole number (a hand-edited or broken file)."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+
 def daily_snapshots(ctx: common.Context) -> list[dict[str, Any]]:
+    """The daily files that read cleanly. A broken one is left out, it never stops the render."""
     folder = ctx.root / "data" / "snapshots" / "daily"
     out = []
     for path in sorted(folder.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json")) if folder.is_dir() else []:
         try:
+            dt.date.fromisoformat(path.stem)
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if isinstance(data, dict) and data.get("day") == path.stem:
             out.append(data)
     return out
+
+
+def number_word(n: int) -> str:
+    """2 -> 'two' up to nine, then figures."""
+    words = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+    return words[n] if 0 <= n < len(words) else num(n)
+
+
+def age_span(days: int) -> str:
+    """547 -> 'about 18 months', 40 -> '40 days', 900 -> 'about 2 years'. For headlines; the text keeps days."""
+    if days < 60:
+        return f"{num(days)} days"
+    if days < 730:
+        return f"about {round(days / 30.4375)} months"
+    return f"about {round(days / 365.25)} years"
 
 
 def compute(ctx: common.Context) -> dict[str, Any] | None:
@@ -118,10 +140,13 @@ def compute(ctx: common.Context) -> dict[str, Any] | None:
         stats = repos[name].get("external_prs") or {}
         hours = stats.get("median_time_to_merge_hours")
         if (stats.get("created_in_window") or 0) >= MIN_OUTSIDE_PRS and hours is not None:
-            busy.append(hours)
+            busy.append((hours, stats.get("merge_rate")))
     merge_rows = [
-        [label, sum(1 for h in busy if h >= low and (high is None or h < high))] for label, low, high in MERGE_BUCKETS
+        [label, sum(1 for h, _ in busy if h >= low and (high is None or h < high))]
+        for label, low, high in MERGE_BUCKETS
     ]
+    # A fast median says nothing about how many get merged: it is over the merged pull requests only.
+    week_low_rate = sum(1 for h, rate in busy if h < 24 * 7 and isinstance(rate, (int, float)) and rate < 0.5)
 
     def share(test: Any) -> list[int]:
         count = sum(1 for name in projects if test(repos[name]))
@@ -153,12 +178,12 @@ def compute(ctx: common.Context) -> dict[str, Any] | None:
     ]
 
     days = [d for d in daily_snapshots(ctx) if str(d.get("day", "")).startswith(f"{YEAR}-")]
-    left_hours = [h for d in days for h in d.get("left_hours") or [] if isinstance(h, int)]
+    left_hours = [h for d in days if isinstance(d.get("left_hours"), list) for h in d["left_hours"] if count(h) == h]
     daily = {
         "days": len(days),
         "first_day": days[0]["day"] if days else None,
-        "became_free": sum(int(d.get("became_free") or 0) for d in days),
-        "left": sum(int(d.get("left") or 0) for d in days),
+        "became_free": sum(count(d.get("became_free")) for d in days),
+        "left": sum(count(d.get("left")) for d in days),
         "measured": len(left_hours),
         "median_hours": statistics.median(left_hours) if left_hours else None,
     }
@@ -181,6 +206,7 @@ def compute(ctx: common.Context) -> dict[str, Any] | None:
         "languages_rest": rest,
         "merge": merge_rows,
         "busy_projects": len(busy),
+        "week_low_merge_rate": week_low_rate,
         "rules": rule_rows,
         "months": months,
         "daily": daily,
@@ -326,10 +352,10 @@ def build(ctx: common.Context, data: dict[str, Any]) -> tuple[list[str], dict[st
     older = pct(data["older_than_year"], issues)
     add(
         "age",
-        f"Half of the free beginner issues are older than {num(data['median_age_days'])} days",
+        f"Half of the free beginner issues are {age_span(data['median_age_days'])} old or more",
         f"Radar found <b>{num(issues)}</b> beginner issues that nobody has taken, in {num(projects)} projects. "
-        f"{older}% of them were opened more than a year ago, and {num(data['opened_last_30_days'])} in the last 30 "
-        "days. "
+        f"The median age is {num(data['median_age_days'])} days. {older}% of them were opened more than a year "
+        f"ago, and {num(data['opened_last_30_days'])} in the last 30 days. "
         "An old issue can still be a good one, but read the comments first: the code may have moved on.",
         [
             (label, count, num(count), f"{label}: {num(count)} issues ({pct(count, issues)}%)")
@@ -372,7 +398,7 @@ def build(ctx: common.Context, data: dict[str, Any]) -> tuple[list[str], dict[st
     high = max(replies, key=lambda r: (r[1], r[0]))
     add(
         "replies",
-        f"A maintainer has replied on {pct(data['replied'], issues)}% of them",
+        f"A maintainer has replied on {pct(data['replied'], issues)}% of free beginner issues",
         f"It changes with age: {low[1]}% of issues {_lower(low[0])} old have a reply from someone on the "
         f"project team, against {high[1]}% of issues {_lower(high[0])} old. An issue with a reply is one "
         "where you know someone is reading.",
@@ -390,14 +416,23 @@ def build(ctx: common.Context, data: dict[str, Any]) -> tuple[list[str], dict[st
     busy = data["busy_projects"]
     if busy:
         within_week = data["merge"][0][1] + data["merge"][1][1]
+        low_rate = data.get("week_low_merge_rate")
+        caveat = (
+            f" A quick median doesn't mean most get merged: in {num(low_rate)} of those {num(within_week)} "
+            "projects, fewer than half of the outside pull requests had been merged when Radar checked."
+            if isinstance(low_rate, int) and low_rate
+            else ""
+        )
         add(
             "merge-speed",
-            f"In {num(within_week)} of {num(busy)} busy projects, half of outside pull requests merge within a week",
+            f"In {num(within_week)} of {num(busy)} busy projects, a merged outside pull request typically lands "
+            "within a week",
             f"These are the projects with free beginner issues that got at least {MIN_OUTSIDE_PRS} pull requests "
-            "from people outside the team in the last 90 days. The chart groups them by their median time to merge "
-            f"those pull requests. {num(data['merge'][0][1])} merge half of them within a day.",
+            "from people outside the team in the last 90 days. The chart groups them by the median time it took "
+            f"to merge the ones that were merged. In {num(data['merge'][0][1])} projects that median is under a "
+            f"day.{caveat}",
             [(label, count, num(count), f"{label}: {num(count)} projects") for label, count in data["merge"]],
-            ["Median time to merge an outside pull request", "Projects"],
+            ["Median time to merge a merged outside pull request", "Projects"],
             [[label, count] for label, count in data["merge"]],
         )
 
@@ -406,8 +441,8 @@ def build(ctx: common.Context, data: dict[str, Any]) -> tuple[list[str], dict[st
     add(
         "rules",
         f"{rules[0][1]}% have a contributing guide, {rules[1][1]}% say something about AI",
-        f"Out of the {num(projects)} projects with free beginner issues. Radar reads each project's contributing "
-        "files for a CLA, a DCO sign-off and an AI policy, so you know before you start. "
+        f"Radar looked at the {num(projects)} projects with free beginner issues. It reads each project's "
+        "contributing files for a CLA, a DCO sign-off and an AI policy, so you know before you start. "
         f"{rules[2][1]}% ask for a CLA and {rules[3][1]}% for a DCO sign-off.",
         [
             (label, share, f"{share}%", f"{label}: {num(count)} of {num(projects)} projects")
@@ -449,14 +484,27 @@ def months_section(data: dict[str, Any]) -> tuple[list[str], str]:
         ]
         for m in months
     ]
+    # The scan this edition is built on, so the table ends on the numbers at the top of the page.
+    scanned = common.iso(str(data.get("generated_at") or "")[:10])
+    if scanned:
+        rows.append(
+            [
+                f"{common.day(scanned, year=True)} (this report)",
+                data["issues"],
+                data["projects"],
+                data["median_age_days"],
+                data["opened_last_30_days"],
+                pct(data["replied"], data["issues"]),
+            ]
+        )
     note = ""
     first_projects = months[0]["projects"] or 0
     if first_projects and data["projects"] > first_projects:
         # The latest scan is not a kept month, but it is the number at the top of this page.
         note = (
-            f" The scan this edition is built on found free beginner issues in {num(data['projects'])} projects, "
-            f"against {num(first_projects)} in {rows[0][0]}. Radar adds projects as it finds them, so a bigger "
-            "count says more about Radar's list than about open source."
+            f" The last row is the scan this edition is built on: {num(data['projects'])} projects against "
+            f"{num(first_projects)} in {rows[0][0]}. Radar adds projects as it finds them, so a bigger count says "
+            "more about Radar's list than about open source."
         )
     head = "".join(f'<th scope="col">{esc(h)}</th>' for h in headers)
     body_rows = "".join(
@@ -470,7 +518,7 @@ def months_section(data: dict[str, Any]) -> tuple[list[str], str]:
         '      <h2 class="h2 rp-title" id="months-title">Month by month</h2>',
         '      <p class="rp-text">Radar keeps the first scan of each month as it was, starting with '
         f"{esc(rows[0][0])}. "
-        f"These are the {len(months)} it kept in {YEAR}.{esc(note)}</p>"
+        f"These are the {number_word(len(months))} it kept in {YEAR}.{esc(note)}</p>"
         if len(months) > 1
         else '      <p class="rp-text">Radar keeps the first scan of each month as it was, starting with '
         f"{esc(rows[0][0])}."
@@ -506,47 +554,34 @@ def span_words(days: int) -> str:
     return "a day" if days == 1 else f"{days} days"
 
 
-def free_time_section(ctx: common.Context, data: dict[str, Any]) -> list[str]:
-    stale = span_words(rule_days(ctx, data, "updated_within_days", "issues", 180))
+def free_time_note(data: dict[str, Any]) -> str:
+    """One paragraph for the method section on the daily measurement of how long an issue stays free."""
+    link = '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/data/snapshots">data/snapshots</a>'
     daily = data["daily"]
-    if daily["days"] and daily["first_day"]:
-        first = common.day(dt.date.fromisoformat(daily["first_day"]), year=True)
-        status = (
-            f"Recording started on {first}. So far Radar has {num(daily['days'])} "
-            f"day{'s' if daily['days'] != 1 else ''} of it, with {num(daily['became_free'])} issues that turned up "
-            f"and {num(daily['left'])} that left the list."
+    if not (daily["days"] and daily["first_day"]):
+        return (
+            "This edition can't say how long a beginner issue stays free, only how old the free ones are. Radar "
+            f"starts writing that down with the next refresh, one small file a day in {link}."
         )
-        if (
-            daily["days"] >= MIN_DAYS_FOR_FREE_TIME
-            and daily["measured"] >= MIN_LEFT_FOR_FREE_TIME
-            and daily["median_hours"] is not None
-        ):
-            hours = daily["median_hours"]
-            words = f"{round(hours)} hours" if hours < 48 else f"{round(hours / 24)} days"
-            status += (
-                f" Of the {num(daily['measured'])} issues seen both arriving and leaving, half were free for "
-                f"less than {words}."
-            )
-        else:
-            status += " That is too little to say how long an issue stays free, so this edition doesn't."
-    else:
-        status = (
-            "Recording starts with the next data refresh. This edition has no numbers for it yet, and it doesn't guess."
+    first = common.day(dt.date.fromisoformat(daily["first_day"]), year=True)
+    days = f"{num(daily['days'])} day{'s' if daily['days'] != 1 else ''}"
+    text = (
+        f"Since {esc(first)}, Radar writes down when each beginner issue turns up on the list and when it leaves "
+        f"it, one small file a day in {link}. Issues that age out and projects that join or leave are counted "
+        "apart. "
+    )
+    if (
+        daily["days"] >= MIN_DAYS_FOR_FREE_TIME
+        and daily["measured"] >= MIN_LEFT_FOR_FREE_TIME
+        and daily["median_hours"] is not None
+    ):
+        hours = daily["median_hours"]
+        words = f"{round(hours)} hours" if hours < 48 else f"{round(hours / 24)} days"
+        return text + (
+            f"Over {days}, of the {num(daily['measured'])} issues seen both arriving and leaving, half were free "
+            f"for less than {words}."
         )
-    return [
-        '    <section class="wrap section rp-new" id="free-time" aria-labelledby="free-time-title">',
-        '      <h2 class="h2 rp-title" id="free-time-title">Starting now: how long a beginner issue stays free</h2>',
-        '      <p class="rp-text">Everything above is a snapshot. It says how old the free issues are, not how fast '
-        "people pick them up. Radar checks twice a day, so it can see when an issue turns up on the list and when it "
-        "leaves it, because someone claimed it, opened a pull request, got assigned, or the issue was closed. "
-        "From this edition on, Radar writes one small file a day with those counts.</p>",
-        f'      <p class="rp-text">{esc(status)}</p>',
-        '      <p class="note">The files are in <a '
-        'href="https://github.com/TanbirRamim/open-source-radar/tree/main/data/snapshots">'
-        f"data/snapshots</a> on GitHub. Issues that drop off because nobody touched them for {stale}, and projects "
-        "that join or leave Radar, are counted apart, so they don't look like issues someone took.</p>",
-        "    </section>",
-    ]
+    return text + f"This edition had {days} of it, too few to say how long an issue stays free, so it doesn't."
 
 
 def method_section(ctx: common.Context, data: dict[str, Any]) -> list[str]:
@@ -563,9 +598,11 @@ def method_section(ctx: common.Context, data: dict[str, Any]) -> list[str]:
         f"{claim} from someone claiming it, and some activity in the last {stale}. It comes from a project "
         f"with a push in the last {pushed}, which Radar scans twice a day.</p>",
         "        <p>Ages count days from when the issue was opened to the day of the scan. A maintainer reply is a "
-        "comment from an owner, member or collaborator of the project. Merge times are the median over the last "
-        "100 pull requests at most, from authors outside the team, opened in the last 90 days. Rules come from "
+        "comment from an owner, member or collaborator of the project. Merge times are the median over the pull "
+        "requests that were merged, out of the last 100 at most from authors outside the team, opened in the last "
+        "90 days. Rules come from "
         f"the project's contributing files and are read again when they are more than {policy} old.</p>",
+        f"        <p>{free_time_note(data)}</p>",
         "        <p>Radar is one scanner with its own list of projects, not a census of GitHub. The numbers say what "
         "a newcomer using Radar would find, which is the question this report is about.</p>",
         "      </div>",
@@ -635,7 +672,6 @@ def render(ctx: common.Context) -> bool:
         "    </nav>",
         *findings,
         *months,
-        *free_time_section(ctx, data),
         *method_section(ctx, data),
         '    <section class="wrap section rp-data" aria-labelledby="rp-data-title">',
         '      <h2 class="h3" id="rp-data-title">Use the data</h2>',

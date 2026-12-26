@@ -40,12 +40,16 @@
 .rp-table table { margin-top: var(--space-2); }
 
 .rp-months { max-width: 60rem; margin-top: var(--space-6); }
+/* Figures in mono and right-aligned, so they line up (Schibsted's tabular commas are too wide). */
+.rp-months :is(td, th):not(:first-child) { text-align: right; }
+.rp-months td:not(:first-child) { font-family: var(--font-code); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.rp-months tbody tr:last-child td { font-weight: 600; }
 .rp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
 .rp-actions .btn[hidden] { display: none; }
 .rp-status { margin: 0 0 0 var(--space-2); }
 
-/* ---- Starting now, method, data ------------------------------------------------------------------ */
-.rp-new .note, .rp-method-text, .rp-data > p { max-width: 42rem; }
+/* ---- Method, data ------------------------------------------------------------------------------- */
+.rp-method-text, .rp-data > p { max-width: 42rem; }
 .rp-method-text p { margin: var(--space-4) 0 0; color: var(--ink-2); }
 .rp-data > p { margin: var(--space-3) 0 0; }
 
