@@ -18,6 +18,8 @@
 
 उपयोगी लगा? एक स्टार दूसरे नए योगदानकर्ताओं को रडार खोजने में मदद करता है।
 
+[**Issue खोजें**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**इवेंट**](https://radar.tanbirramim.com/events/) · [**प्रोग्राम**](https://radar.tanbirramim.com/programs/) · [**मेंटेनर्स के लिए**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 [![Open Source Radar वेबसाइट: सर्च बॉक्स, language, topic और level के फ़िल्टर, तथा CLA या AI नीति जैसे प्रोजेक्ट नियमों के साथ खुले beginner issues की सूची](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)

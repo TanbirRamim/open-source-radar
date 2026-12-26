@@ -18,6 +18,8 @@ Aktif açık kaynak projelerinden, dile ve konuya göre sıralanan, her 12 saatt
 
 Faydalı buldun mu? Bir yıldız, diğer yeni başlayanların radarı bulmasına yardımcı olur.
 
+[**Issue bul**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Etkinlikler**](https://radar.tanbirramim.com/events/) · [**Programlar**](https://radar.tanbirramim.com/programs/) · [**Bakımcılar için**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 Burada yeni misin? [Yeni başlayanlar merkezi](https://radar.tanbirramim.com/beginner/) ile başla. Yeni başlayanlara uygun issue'ların gerçekte kaçının boşta kaldığını merak mı ediyorsun? [İstatistik sayfasına](https://radar.tanbirramim.com/stats/) göz at.

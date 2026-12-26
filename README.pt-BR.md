@@ -18,6 +18,8 @@ Issues abertas, não reivindicadas e amigáveis para iniciantes, de projetos de 
 
 Achou útil? Uma estrela ajuda outros iniciantes a encontrarem o radar.
 
+[**Encontrar issues**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Eventos**](https://radar.tanbirramim.com/events/) · [**Programas**](https://radar.tanbirramim.com/programs/) · [**Para mantenedores**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 [![Site do Open Source Radar: caixa de busca, filtros por linguagem, tópico e nível, e a lista de issues abertas para iniciantes com as regras dos projetos, como CLA ou divulgação do uso de IA](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)

@@ -18,6 +18,8 @@ Issues abiertos, sin asignar y aptos para personas que empiezan, de proyectos ac
 
 ¿Te ha resultado útil? Una estrella ayuda a que otras personas que están empezando encuentren el radar.
 
+[**Buscar issues**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Eventos**](https://radar.tanbirramim.com/events/) · [**Programas**](https://radar.tanbirramim.com/programs/) · [**Para mantenedores**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 [![El sitio web de Open Source Radar: un cuadro de búsqueda, filtros por lenguaje, tema y nivel, y una lista de issues abiertos para principiantes con reglas del proyecto como CLA o divulgación de IA](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)

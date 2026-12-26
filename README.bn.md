@@ -18,6 +18,8 @@
 
 কাজে লেগেছে? একটি স্টার অন্য নতুনদের এই রাডার খুঁজে পেতে সাহায্য করে।
 
+[**Issue খুঁজুন**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**ইভেন্ট**](https://radar.tanbirramim.com/events/) · [**প্রোগ্রাম**](https://radar.tanbirramim.com/programs/) · [**মেইনটেইনারদের জন্য**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 [![Open Source Radar ওয়েবসাইট: একটি সার্চ বক্স, ভাষা, বিষয় ও স্তরের ফিল্টার, এবং CLA বা AI প্রকাশের মতো প্রকল্পের নিয়মসহ খোলা beginner issue-এর তালিকা](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)

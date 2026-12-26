@@ -18,6 +18,8 @@ Issue terbuka yang belum diklaim dan ramah bagi pemula dari proyek open source y
 
 Merasa terbantu? Satu bintang membantu pemula lainnya menemukan Open Source Radar.
 
+[**Cari issue**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Acara**](https://radar.tanbirramim.com/events/) · [**Program**](https://radar.tanbirramim.com/programs/) · [**Untuk maintainer**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 [![Situs web Open Source Radar: kolom pencarian, filter berdasarkan bahasa pemrograman, topik, dan tingkat kesulitan, serta daftar issue terbuka yang cocok untuk pemula beserta persyaratan proyek seperti CLA atau deklarasi penggunaan AI](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)

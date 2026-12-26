@@ -18,6 +18,8 @@
 
 هل وجدته مفيداً؟ نجمة واحدة تساعد القادمين الجدد الآخرين في العثور على الرادار.
 
+[**Find an issue**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Events**](https://radar.tanbirramim.com/events/) · [**Programs**](https://radar.tanbirramim.com/programs/) · [**For maintainers**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 [![موقع Open Source Radar: مربع بحث، ومرشحات للغة والموضوع والمستوى، وقائمة بالمشكلات المفتوحة للمبتدئين مع قواعد المشاريع مثل CLA أو الإفصاح عن استخدام الذكاء الاصطناعي](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)

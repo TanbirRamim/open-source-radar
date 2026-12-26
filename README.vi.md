@@ -18,6 +18,8 @@ Các issue đang mở, chưa có người nhận và thân thiện với ngườ
 
 Thấy hữu ích? Một ngôi sao giúp những người mới khác tìm thấy radar.
 
+[**Tìm vấn đề**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Sự kiện**](https://radar.tanbirramim.com/events/) · [**Chương trình**](https://radar.tanbirramim.com/programs/) · [**Cho maintainer**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 [![Trang web Open Source Radar: ô tìm kiếm, bộ lọc theo ngôn ngữ, chủ đề và cấp độ, cùng danh sách issue đang mở cho người mới kèm quy định của dự án như CLA hay công khai việc dùng AI](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)

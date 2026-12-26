@@ -18,6 +18,8 @@ Otvoreni, nedodeljeni issue-i pogodni za početnike iz aktivnih open source proj
 
 Bilo je korisno? Zvezdica pomaže drugim početnicima da pronađu radar.
 
+[**Find an issue**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Events**](https://radar.tanbirramim.com/events/) · [**Programs**](https://radar.tanbirramim.com/programs/) · [**For maintainers**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 [![Veb-sajt Open Source Radar: polje za pretragu, filteri po jeziku, temi i nivou i lista otvorenih issue-a za početnike sa pravilima projekta kao što su CLA ili navođenje upotrebe AI-ja](docs/img/site-search.jpg)](https://radar.tanbirramim.com/)

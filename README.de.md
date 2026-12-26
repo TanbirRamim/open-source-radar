@@ -18,6 +18,8 @@ Offene, nicht vergebene, einsteigerfreundliche Issues aus aktiven Open-Source-Pr
 
 Hilfreich? Ein Stern hilft anderen Einsteigern, den Radar zu finden.
 
+[**Issues finden**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Events**](https://radar.tanbirramim.com/events/) · [**Programme**](https://radar.tanbirramim.com/programs/) · [**Für Maintainer**](https://radar.tanbirramim.com/badge/)
+
 </div>
 
 Neu hier? Starte mit dem [Einsteigerbereich](https://radar.tanbirramim.com/beginner/). Neugierig, wie viele Einsteiger-Issues tatsächlich frei bleiben? Sieh dir die [Statistikseite](https://radar.tanbirramim.com/stats/) an.

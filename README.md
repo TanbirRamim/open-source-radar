@@ -2,25 +2,21 @@
 
 # Open Source Radar
 
+**Beginner issues you can still pick up, checked twice a day.**
+
+<!-- RADAR:SCOPE:START -->
+<a href="https://radar.tanbirramim.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/scope-dark.svg"><img src="site/scope.svg" width="880" alt="The Radar scope: one dot for each of the 2,018 free beginner issues in 890 projects, grouped by language and placed by age. Checked 25 Dec 2026, 22:54 UTC."></picture></a>
+
+**2,018** free beginner issues in **890** projects · checked 25 Dec 2026, 22:54 UTC
+<!-- RADAR:SCOPE:END -->
+
+[**Find an issue**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Events**](https://radar.tanbirramim.com/events/) · [**Programs**](https://radar.tanbirramim.com/programs/) · [**For maintainers**](https://radar.tanbirramim.com/badge/)
+
 Read this in: [हिंदी](README.hi.md) · [বাংলা](README.bn.md) · [Tiếng Việt](README.vi.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es.md) · [Srpski](README.sr.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md)
-
-**Find your next open source contribution, whether it's your first PR or your fiftieth.**
-
-Open, unclaimed issues from active projects, checked twice a day. Each one shows the project's rules (CLA, AI policy) and how fast it merges outside PRs.
-
-[**Browse issues on the website**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Read the guide**](guide/README.md) &nbsp;|&nbsp; [**Issues by language**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues by topic**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Projects directory**](projects/README.md) &nbsp;|&nbsp; [**Dataset on Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
-
-[![Refresh issue data](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml)
-[![CI](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-0E7C72.svg)](LICENSE)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-C2710C.svg)](CONTRIBUTING.md)
-[![GitHub stars](https://img.shields.io/github/stars/TanbirRamim/open-source-radar?style=social)](https://github.com/TanbirRamim/open-source-radar/stargazers)
-
-If Radar saved you some searching, a star helps the next person find it.
 
 </div>
 
-[![The Open Source Radar home page: the headline, a Start here row with a way in for each kind of visitor, and five picks for a first PR](docs/img/site.jpg)](https://radar.tanbirramim.com/)
+Every issue on Radar is open, has nobody assigned and no linked pull request, and comes from a project with recent commits. Radar also reads each project's rules, like a CLA or an AI policy, so you know before you start. The dial is drawn from the data on every refresh: one dot per free beginner issue, closer to the middle when it is newer, green when a maintainer has replied. You can embed it too: `https://radar.tanbirramim.com/scope.svg`.
 
 ## Start here
 
@@ -49,11 +45,11 @@ If Radar saved you some searching, a star helps the next person find it.
 ## Right now on the radar
 
 <!-- RADAR:STATS:START -->
-**4,940** open issues · **2,018** labeled for beginners · **1,795** active projects · updated 2026-12-25 22:54 UTC
+**2,018** free beginner issues in **890** projects. Counting help wanted too, **4,940** open, unclaimed issues in **1,795** projects. Checked 25 Dec 2026, 22:54 UTC.
 
-**Languages:** [Python](issues/by-language/python.md) (491) · [TypeScript](issues/by-language/typescript.md) (482) · [C++](issues/by-language/cpp.md) (479) · [Rust](issues/by-language/rust.md) (473) · [Java](issues/by-language/java.md) (427) · [Go](issues/by-language/go.md) (411) · [JavaScript](issues/by-language/javascript.md) (343) · [C#](issues/by-language/csharp.md) (330) · [C](issues/by-language/c.md) (320) · [PHP](issues/by-language/php.md) (191) · [Kotlin](issues/by-language/kotlin.md) (185) · [Dart](issues/by-language/dart.md) (107) · [all languages](issues/README.md#by-language)
+**Open issues by language:** [Python](issues/by-language/python.md) (491) · [TypeScript](issues/by-language/typescript.md) (482) · [C++](issues/by-language/cpp.md) (479) · [Rust](issues/by-language/rust.md) (473) · [Java](issues/by-language/java.md) (427) · [Go](issues/by-language/go.md) (411) · [JavaScript](issues/by-language/javascript.md) (343) · [C#](issues/by-language/csharp.md) (330) · [C](issues/by-language/c.md) (320) · [PHP](issues/by-language/php.md) (191) · [Kotlin](issues/by-language/kotlin.md) (185) · [Dart](issues/by-language/dart.md) (107) · [all languages](issues/README.md#by-language)
 
-**Topics:** [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (718) · [Mobile and desktop apps](issues/by-topic/mobile.md) (711) · [AI and machine learning](issues/by-topic/ai-ml.md) (624) · [Developer tools](issues/by-topic/devtools.md) (483) · [Web development](issues/by-topic/web.md) (347) · [Data and databases](issues/by-topic/data.md) (329) · [Security and privacy](issues/by-topic/security.md) (318) · [Games and graphics](issues/by-topic/games-graphics.md) (289) · [Systems and embedded](issues/by-topic/systems.md) (248) · [Science and research](issues/by-topic/science.md) (150) · [Documentation and education](issues/by-topic/docs-education.md) (113) · [Finance and Web3](issues/by-topic/finance-web3.md) (72) · [Robotics](issues/by-topic/robotics.md) (25) · [Accessibility](issues/by-topic/accessibility.md) (21)
+**By topic:** [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (718) · [Mobile and desktop apps](issues/by-topic/mobile.md) (711) · [AI and machine learning](issues/by-topic/ai-ml.md) (624) · [Developer tools](issues/by-topic/devtools.md) (483) · [Web development](issues/by-topic/web.md) (347) · [Data and databases](issues/by-topic/data.md) (329) · [Security and privacy](issues/by-topic/security.md) (318) · [Games and graphics](issues/by-topic/games-graphics.md) (289) · [Systems and embedded](issues/by-topic/systems.md) (248) · [Science and research](issues/by-topic/science.md) (150) · [Documentation and education](issues/by-topic/docs-education.md) (113) · [Finance and Web3](issues/by-topic/finance-web3.md) (72) · [Robotics](issues/by-topic/robotics.md) (25) · [Accessibility](issues/by-topic/accessibility.md) (21)
 <!-- RADAR:STATS:END -->
 
 ## Using the website
@@ -410,3 +406,10 @@ Bugs and wrong listings go in [issues](https://github.com/TanbirRamim/open-sourc
 ## License
 
 [MIT](LICENSE). Issue titles, descriptions and project metadata belong to their respective projects and are shown with links back to GitHub.
+
+[![Refresh issue data](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/refresh.yml)
+[![CI](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/TanbirRamim/open-source-radar/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0E7C72.svg)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-C2710C.svg)](CONTRIBUTING.md)
+
+If Radar helped you find an issue, a star helps the next person find it.
