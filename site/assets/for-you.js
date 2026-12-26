@@ -372,6 +372,21 @@
     return new Intl.DateTimeFormat(locale, { year: "numeric", timeZone: "UTC" }).format(date);
   }
 
+  const FILTER_LABELS = { docs: "forYou.filterDocs", quiet: "forYou.filterQuiet", small: "forYou.filterSmall" };
+  const FILTERS = Object.keys(FILTER_LABELS);
+  function parseOnly(value) {
+    const names = (value || "").split(",");
+    return new Set(FILTERS.filter((name) => names.includes(name)));
+  }
+
+  function filterPicks(picks, only, pick) {
+    if (!only.size) return picks;
+    return picks.filter(({ issue, repo }) =>
+      (!only.has("docs") || pick.isDocsIssue(issue)) &&
+      (!only.has("quiet") || issue.comments === 0) &&
+      (!only.has("small") || pick.smallProject(repo)));
+  }
+
   // One group per project language, in the order of the user's own languages; anything that only
   // matched on topics or a star lands in a last "other" group (language: null).
   function groupPicks(picks, { maxGroups = 6 } = {}) {
@@ -437,7 +452,7 @@
 
   // The link that reopens these picks: the username, any languages switched off, and the view when
   // someone picked one by hand (the automatic choice needs no parameter).
-  function shareUrl(base, login, skip = [], mode = null) {
+  function shareUrl(base, login, skip = [], mode = null, only = new Set()) {
     const url = new URL(base);
     url.search = "";
     url.hash = "";
@@ -445,11 +460,12 @@
     const languages = [...skip].sort();
     if (languages.length) url.searchParams.set("skip", languages.join(","));
     if (parseMode(mode)) url.searchParams.set("mode", mode);
+    if (only.size) url.searchParams.set("only", FILTERS.filter((name) => only.has(name)).join(","));
     return url.toString();
   }
 
   const api = {
-    parseUsername, slimRepo, buildProfile, matchIssue, rankIssues, rankKnown, groupPicks, whyParts, apiError, shareUrl,
+    parseUsername, slimRepo, buildProfile, matchIssue, rankIssues, rankKnown, filterPicks, parseOnly, groupPicks, whyParts, apiError, shareUrl,
     decideMode, parseMode, modeSettings, monthLabel, sinceLabel, isGenericTopic, isMetaIssue, RELATED, MIN_SHARE,
     BEGINNER_BONUS, BIG_AFTER, loadRemembered, saveRemembered, forgetRemembered, initialLookup,
   };
@@ -925,13 +941,13 @@
 
   // The automatic view needs no parameter, a view picked by hand travels as ?mode=.
   const currentLink = () => shareUrl(location.href, current.entry.login, current.skip,
-    current.mode && current.mode !== current.auto ? current.mode : null);
+    current.mode && current.mode !== current.auto ? current.mode : null, current.only);
 
   function writeUrl() {
     window.history.replaceState(null, "", currentLink());
   }
 
-  async function run(login, { skip = [], mode = null, focusResults = false, rememberResult = false } = {}) {
+  async function run(login, { skip = [], mode = null, only = new Set(), focusResults = false, rememberResult = false } = {}) {
     clearResults();
     setBusy(true);
     showMessage(t("forYou.loading", { login }));
@@ -952,7 +968,7 @@
       entry, profile, history, historyError, summary, stars,
       known: summary ? radarHistory.byRepo(history) : new Map(),
       auto: decideMode(history, { isOrg: entry.isOrg }),
-      mode: parseMode(mode),
+      mode: parseMode(mode), only,
       skip: new Set(skip.filter((name) => profile.languages.some((l) => l.name === name))),
       remember: rememberResult,
     };
@@ -980,16 +996,18 @@
   }
 
   function renderAll() {
-    const { entry, profile, skip, summary, known } = current;
+    const { entry, profile, skip, summary, known, only } = current;
     const mode = viewMode();
     const settings = modeSettings(mode, summary?.total || 0);
     const hidden = readSet(HIDDEN_KEY);
     const showKnown = settings.known && Boolean(summary);
-    const knownPicks = showKnown ? rankKnown(data, known, profile, { skip, hidden, pick }).slice(0, MAX_PER_GROUP) : [];
+    const familiar = showKnown ? rankKnown(data, known, profile, { skip, hidden, pick }) : [];
+    const knownPicks = filterPicks(familiar, only, pick).slice(0, MAX_PER_GROUP);
     const exclude = new Set(knownPicks.map((match) => match.issue.repo.toLowerCase()));
-    const groups = groupPicks(rankIssues(data, profile, {
+    const ranked = rankIssues(data, profile, {
       skip, hidden, pick, levels: settings.levels, levelBoost: settings.levelBoost, exclude,
-    }));
+    });
+    const groups = groupPicks(filterPicks(ranked, only, pick));
     const listed = groups.reduce((sum, group) => sum + Math.min(group.picks.length, MAX_PER_GROUP), 0);
     // Why the language lists are empty: the empty box when nothing matched at all, or a quiet line
     // under the projects you already know.
@@ -1007,7 +1025,18 @@
     if (!total) showMessage("");
     else if (mode === "first") showMessage(t("forYou.found", values));
     else showMessage(t(knownPicks.length ? "forYou.foundKnown" : "forYou.foundNext", values));
-    if (showKnown) {
+    if (!total && only.size && (familiar.length || ranked.length)) {
+      renderEmpty(t("forYou.filteredEmpty"), profile);
+      const clear = el("button", "link-button", t("forYou.clearFilters"));
+      clear.type = "button";
+      clear.addEventListener("click", () => {
+        current.only.clear();
+        updateFilters("docs");
+      });
+      empty.querySelector(".for-you-empty-text").append(" ", clear);
+      return;
+    }
+    if (showKnown && (knownPicks.length || !only.size)) {
       // None shown: the language choices or hidden projects may be what keeps them off the page.
       const unfiltered = knownPicks.length ? [] : rankKnown(data, known, profile, { pick });
       const skippedOnly = unfiltered.length ? rankKnown(data, known, profile, { hidden, pick }) : [];
@@ -1107,6 +1136,32 @@
     return fieldset;
   }
 
+  function updateFilters(name) {
+    writeUrl();
+    renderAll();
+    document.getElementById(`for-you-filter-${name}`)?.focus();
+  }
+
+  function renderFilters() {
+    const fieldset = el("fieldset", "for-you-languages");
+    fieldset.append(el("legend", null, t("forYou.filters")));
+    for (const name of FILTERS) {
+      const label = el("label");
+      const box = el("input");
+      box.type = "checkbox";
+      box.id = `for-you-filter-${name}`;
+      box.checked = current.only.has(name);
+      box.addEventListener("change", () => {
+        if (box.checked) current.only.add(name);
+        else current.only.delete(name);
+        updateFilters(name);
+      });
+      label.append(box, t(FILTER_LABELS[name]));
+      fieldset.append(label);
+    }
+    return fieldset;
+  }
+
   function renderProfile(entry, profile, skip, hasPicks = true) {
     profileBox.replaceChildren();
     profileBox.hidden = false;
@@ -1169,6 +1224,7 @@
     }
     if (entry.isOrg) profileBox.append(el("p", "for-you-note", t("forYou.orgNote", { login: entry.login })));
 
+    profileBox.append(renderFilters());
     const share = el("p", "for-you-share");
     const button = el("button", "link-button", t("forYou.copyLink"));
     button.type = "button";
@@ -1336,6 +1392,6 @@
     input.value = initial.login;
     // A shared ?u= link for someone else never replaces the saved lookup; the same name keeps it in sync.
     const own = Boolean(remembered) && initial.login.toLowerCase() === remembered.login.toLowerCase();
-    run(initial.login, { skip: initial.skip, mode: params.get("mode"), rememberResult: own });
+    run(initial.login, { skip: initial.skip, mode: params.get("mode"), only: parseOnly(params.get("only")), rememberResult: own });
   }
 })();

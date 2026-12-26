@@ -10,7 +10,7 @@ vm.runInNewContext(read("../site/assets/pick.js"), context);
 vm.runInNewContext(read("../site/assets/history.js"), context);
 vm.runInNewContext(read("../site/assets/for-you.js"), context);
 const {
-  parseUsername, slimRepo, buildProfile, rankIssues, rankKnown, groupPicks, whyParts, apiError, shareUrl, isGenericTopic,
+  parseUsername, slimRepo, buildProfile, rankIssues, rankKnown, filterPicks, parseOnly, groupPicks, whyParts, apiError, shareUrl, isGenericTopic,
   isMetaIssue, decideMode, parseMode, modeSettings, monthLabel, sinceLabel,
 } = context.window.RadarForYou;
 const history = context.window.RadarHistory;
@@ -192,6 +192,33 @@ test("tracker, umbrella and roadmap issues are not picks, but a task that mentio
   const picks = rankIssues(radarData, profile, { now: NOW, pick });
   assert.deepEqual(plain(picks.map((match) => [match.issue.repo, match.issue.number])), [["x/one", 2]],
     "the tracker is skipped, the real task in the same project is picked, and a tracker-only project drops out");
+});
+
+test("quick filters intersect across languages without changing rank or the input", () => {
+  const picks = [
+    { issue: { labels: ["kind/documentation"], comments: 0 }, repo: { language: "Go", stars: 999 } },
+    { issue: { labels: ["docs"], comments: 1 }, repo: { language: "Python", stars: 2 } },
+    { issue: { labels: ["bug"], comments: 0 }, repo: { language: "Go", stars: 1000 } },
+    { issue: { labels: ["docs"] }, repo: { language: "Python" } },
+  ];
+  const apply = (...keys) => filterPicks(picks, new Set(keys), pick);
+  assert.deepEqual(apply("docs"), [picks[0], picks[1], picks[3]]);
+  assert.deepEqual(apply("quiet"), [picks[0], picks[2]]);
+  assert.deepEqual(apply("small"), [picks[0], picks[1]]);
+  assert.deepEqual(apply("docs", "quiet", "small"), [picks[0]]);
+  assert.deepEqual(apply(), picks);
+  assert.equal(picks.length, 4);
+});
+
+test("a share link restores only recognized quick filters alongside languages and mode", () => {
+  const base = "https://example.com/for-you/?only=small";
+  const only = parseOnly("quiet,unknown,docs,quiet");
+  const params = new URL(shareUrl(base, "octocat", ["Go"], "next", only)).searchParams;
+  assert.equal(params.get("only"), "docs,quiet");
+  assert.deepEqual([...parseOnly(params.get("only"))], ["docs", "quiet"]);
+  assert.equal(params.get("skip"), "Go");
+  assert.equal(params.get("mode"), "next");
+  assert.equal(new URL(shareUrl(base, "octocat", [], null, parseOnly(null))).searchParams.has("only"), false);
 });
 
 test("groups follow the user's languages, with topic-only matches last", () => {
