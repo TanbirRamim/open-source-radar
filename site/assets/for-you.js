@@ -697,7 +697,19 @@
     repoLink.href = repo.url;
     repoLink.textContent = issue.repo;
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
-    node.querySelector(".lang").textContent = repo.language || "";
+    const owner = node.querySelector(".issue-owner");
+    owner.src = `https://avatars.githubusercontent.com/${encodeURIComponent(issue.repo.split("/")[0])}?s=64`;
+    const lang = node.querySelector(".lang");
+    lang.textContent = repo.language || "";
+    if (repo.language) {
+      const dot = el("span", "lang-dot");
+      dot.dataset.lang = repo.language;
+      dot.setAttribute("aria-hidden", "true");
+      lang.prepend(dot);
+    }
+    const more = node.querySelector(".row-more summary");
+    more.textContent = t("issue.more");
+    more.title = t("issue.moreTitle", { name: issue.repo });
     node.querySelector(".license").textContent = repo.license && repo.license !== "NOASSERTION" ? repo.license : "";
     setAgo(node.querySelector(".updated"), issue.updated, daysAgo(issue.updated));
     node.querySelector(".repo-desc").textContent = repo.description || "";
@@ -800,6 +812,7 @@
         trackedIssues = tracker.track(tracker.load(storage), { url: issue.url, repo: issue.repo, title: issueTitle }, tracker.today());
         tracker.save(storage, trackedIssues);
         renderTrack();
+        trackButton.closest("details")?.removeAttribute("open");
         (trackNext.hidden ? trackStop : trackNext).focus();
       });
       trackNext.addEventListener("click", () => {

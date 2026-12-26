@@ -10,16 +10,14 @@ function rule(block, selector) {
 }
 const rem = (value) => Number.parseFloat(value);
 
-test("issue cards get a smaller title and tighter meta on phones", () => {
+test("issue rows keep body-size titles and get tighter meta on phones", () => {
   const blocks = [...css.matchAll(/@media \(max-width: 40rem\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]);
   const phone = blocks.find((b) => /\.issue \{/.test(b));
   assert.ok(phone, "a 40rem media block styles .issue");
 
-  const desktopTitle = rule(css, ".issue-title").match(/font-size: var\(--step-1\)/);
-  assert.ok(desktopTitle, "desktop title uses --step-1 (1.25rem)");
-  const phoneTitle = rule(phone, ".issue-title").match(/font-size: ([\d.]+)rem/);
-  assert.ok(phoneTitle, "phone block sets the title size");
-  assert.ok(rem(phoneTitle[1]) < 1.25 && rem(phoneTitle[1]) >= 1, "phone title smaller but not below body text");
+  // Same size as the home page rows: body text on every screen, so long titles stay short walls.
+  assert.match(rule(css, ".issue-title"), /font-size: var\(--step-0\)/, "desktop title uses --step-0");
+  assert.match(rule(phone, ".issue-title"), /font-size: var\(--step-0\)/, "phone title stays at body size");
 
   const phoneGap = rule(phone, ".issue-meta").match(/gap: ([\d.]+)rem ([\d.]+)rem/);
   assert.ok(phoneGap, "phone block sets the meta gap");

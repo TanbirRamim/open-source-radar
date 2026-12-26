@@ -290,7 +290,8 @@
 
   // Exact day for the tooltip on relative dates ("3 days ago" -> "Nov 29, 2026").
   function exactDate(isoDate) {
-    return new Date(isoDate + "T00:00:00Z").toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
+    const loc = /^en\b/i.test(locale) ? "en-GB" : locale;
+    return new Date(isoDate + "T00:00:00Z").toLocaleDateString(loc, { dateStyle: "medium", timeZone: "UTC" });
   }
 
   function setAgo(element, isoDate, text) {
@@ -923,6 +924,26 @@
     startEmpty.hidden = picks.length > 0;
   }
 
+  // The parts of a row that look the same on /for-you/: owner avatar, language dot, the More menu.
+  function rowChrome(node, issue, repo) {
+    const owner = node.querySelector(".issue-owner");
+    if (owner) owner.src = `https://avatars.githubusercontent.com/${encodeURIComponent(issue.repo.split("/")[0])}?s=64`;
+    const lang = node.querySelector(".lang");
+    lang.textContent = repo.language || "";
+    if (repo.language) {
+      const dot = document.createElement("span");
+      dot.className = "lang-dot";
+      dot.dataset.lang = repo.language;
+      dot.setAttribute("aria-hidden", "true");
+      lang.prepend(dot);
+    }
+    const more = node.querySelector(".row-more summary");
+    if (more) {
+      more.textContent = t("issue.more");
+      more.title = t("issue.moreTitle", { name: issue.repo });
+    }
+  }
+
   function renderIssue(issue) {
     const repo = data.repositories[issue.repo];
     const node = template.content.firstElementChild.cloneNode(true);
@@ -939,6 +960,7 @@
     const repoLink = node.querySelector(".repo");
     repoLink.href = repo.url;
     repoLink.textContent = issue.repo;
+    rowChrome(node, issue, repo);
     const onlyRepo = node.querySelector(".only-repo");
     onlyRepo.textContent = t("issue.onlyProject");
     // Keep the visible text as the accessible name (WCAG 2.5.3); the repo goes in the tooltip.
@@ -1033,6 +1055,7 @@
       trackButton.addEventListener("click", () => {
         trackedIssues = tracker.update(siteStorage(), (fresh) => tracker.track(fresh, { url: issue.url, repo: issue.repo, title: issueTitle }, tracker.today()), trackedIssues);
         renderTrack();
+        trackButton.closest("details")?.removeAttribute("open");
         (trackNext.hidden ? trackStop : trackNext).focus();
       });
       trackNext.addEventListener("click", () => {
@@ -1054,7 +1077,6 @@
       });
     }
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
-    node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
     setAgo(node.querySelector(".updated"), issue.updated, daysAgo(issue.updated));
     setAgo(node.querySelector(".opened"), issue.created,
@@ -1184,6 +1206,10 @@
       loadFailed.hidden = false;
       return;
     }
+    // A locale file that is still loading would rewrite [data-i18n] text after the list is drawn
+    // (back to "Loading issues..."), so wait for it first. Never more than a few seconds.
+    const i18nReady = window.RadarI18n?.ready;
+    if (i18nReady) await Promise.race([i18nReady, new Promise((resolve) => setTimeout(resolve, 4000))]);
 
     const repos = data.repositories;
     const languageCounts = new Map();

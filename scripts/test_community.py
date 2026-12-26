@@ -184,9 +184,11 @@ def context(root: Path) -> common.Context:
 
 class StoriesPageTest(unittest.TestCase):
     def test_regions_and_paths_come_from_the_story(self) -> None:
-        story = {"region": "Latin America / Europe", "tags": ["gsoc-mentor", "first-bug", "rust"]}
+        story = {"region": "Latin America / Europe", "tags": ["gsoc", "first-bug", "rust"]}
         self.assertEqual(stories_page.regions_of(story), ["Latin America", "Europe"])
         self.assertEqual(stories_page.paths_of(story), ["gsoc", "first-pr"])
+        # Mentoring in GSoC is not how someone got in, so a mentor isn't under the GSoC filter.
+        self.assertEqual(stories_page.paths_of({"tags": ["gsoc-mentor"]}), [])
         self.assertEqual(stories_page.regions_of({"region": None}), [])
 
     def test_long_or_unattributed_quotes_are_not_shown(self) -> None:

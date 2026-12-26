@@ -185,6 +185,12 @@ def translations(guide: Path) -> list[dict[str, str]]:
     ]
 
 
+def is_complete(done: str) -> bool:
+    """'12 of 12 pages (100%)' is complete, '9 of 12 pages (75%)' is not."""
+    match = re.match(r"\s*(\d+)\s+of\s+(\d+)", done)
+    return bool(match) and match.group(1) == match.group(2)
+
+
 def progress(done: str) -> str:
     """'12 of 12 pages (100%)' -> '12 of 12 pages'."""
     return re.sub(r"\s*\(\d+%\)", "", done)
@@ -321,8 +327,11 @@ def overview(ctx: common.Context, chapters: list[Chapter], guide: Path) -> list[
     short = short_version(guide)
 
     facts = [f"{len(numbered)} chapters", "an FAQ and a glossary", f"about {minutes} minutes of reading"]
-    if langs:
-        facts.append(f"translated into {len(langs)} languages")
+    complete = [lang for lang in langs if is_complete(lang["done"])]
+    if complete:
+        facts.append(f"translated in full into {len(complete)} languages")
+    if len(langs) > len(complete):
+        facts.append(f"{len(langs) - len(complete)} more in progress")
     body = [
         '    <header class="page-head wrap learn-head">',
         f'      <h1 class="page-title" data-i18n="learn.title">{common.esc(TITLE)}</h1>',
@@ -359,10 +368,11 @@ def overview(ctx: common.Context, chapters: list[Chapter], guide: Path) -> list[
         inline = markdown.Renderer(link_for({c.file: c.slug for c in chapters}, "", up)).inline
         body += [
             '        <aside class="lp-short" aria-labelledby="short-title">',
-            '          <h3 class="h4" id="short-title" data-i18n="learn.shortTitle">The short version</h3>',
-            '          <ol class="lp-short-list">',
+            '          <h3 class="h4" id="short-title" data-i18n="learn.shortTitle">Check before every pull '
+            "request</h3>",
+            '          <ul class="lp-short-list">',
             *(f"            <li>{inline(item)}</li>" for item in short),
-            "          </ol>",
+            "          </ul>",
             "        </aside>",
         ]
     body += ["      </div>", "    </section>"]

@@ -57,6 +57,10 @@ jobs:
       # committed data/community.json if the API can't be reached, so it never blocks the refresh.
       - name: Refresh the community page data
         if: ${{ !inputs.languages }}
+        # The API client waits out rate limits, and the issue scan just used most of the budget. Cap it,
+        # and keep going with the committed data/community.json if it runs out of time.
+        timeout-minutes: 10
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
         run: python scripts/community.py

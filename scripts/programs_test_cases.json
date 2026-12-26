@@ -7,14 +7,14 @@
       {"today": "2027-03-01", "state": "before", "countdown": "Opens in 14 days", "tone": "", "sentence": "Contributor applications open in 14 days"},
       {"today": "2027-03-14", "state": "before", "countdown": "Opens tomorrow", "tone": "", "sentence": "Contributor applications open tomorrow"},
       {"today": "2027-03-15", "state": "open", "countdown": "Closes in 15 days", "tone": "good", "sentence": "Contributor applications close in 15 days"},
-      {"today": "2027-03-22", "state": "open", "countdown": "Closes in 8 days", "tone": "good", "sentence": "Contributor applications close in 8 days"},
+      {"today": "2027-03-22", "state": "open", "countdown": "Closes in 8 days", "tone": "warn", "sentence": "Contributor applications close in 8 days"},
       {"today": "2027-03-23", "state": "open", "countdown": "Closes in 7 days", "tone": "warn", "sentence": "Contributor applications close in 7 days"},
       {"today": "2027-03-29", "state": "open", "countdown": "Closes tomorrow", "tone": "warn", "sentence": "Contributor applications close tomorrow"},
       {"today": "2027-03-30", "state": "open", "countdown": "Closes today", "tone": "warn", "sentence": "Contributor applications close today"},
       {"today": "2027-03-31", "state": "after", "countdown": "Closed", "tone": "", "sentence": "Contributor applications closed"}
     ]},
     {"entry": {"label": "Call deadline", "type": "apply", "start": "2027-02-01", "status": "confirmed"}, "cases": [
-      {"today": "2027-01-20", "state": "open", "countdown": "Due in 12 days", "tone": "good", "sentence": "Call deadline in 12 days"},
+      {"today": "2027-01-20", "state": "open", "countdown": "Due in 12 days", "tone": "warn", "sentence": "Call deadline in 12 days"},
       {"today": "2027-01-28", "state": "open", "countdown": "Due in 4 days", "tone": "warn", "sentence": "Call deadline in 4 days"},
       {"today": "2027-02-01", "state": "open", "countdown": "Due today", "tone": "warn", "sentence": "Call deadline today"},
       {"today": "2027-02-02", "state": "after", "countdown": "Closed", "tone": "", "sentence": "Call deadline: passed"}

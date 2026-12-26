@@ -282,7 +282,7 @@ PATHS = (
         "home.pathNewWho",
         "I have never contributed",
         "home.pathNewWhat",
-        "Start with the five steps, then pick an issue labelled for beginners.",
+        "Read how it works, step by step, then pick an issue labelled for beginners.",
     ),
     (
         "for-you/?mode=next",
@@ -315,10 +315,6 @@ def paths(ctx: common.Context) -> list[str]:
     items = []
     for preferred, fallback, who_key, who, what_key, what in PATHS:
         target = preferred if ctx.exists(f"{preferred.split('?')[0]}index.html") else fallback
-        # The first door's line promises "the five steps" of the home path, which /first-pr/ walks through;
-        # /learn/ has seven, so it stays on /first-pr/ until that line changes.
-        if preferred == "learn/":
-            target = fallback
         items.append(
             f'<li><a href="{target}"><span class="path-who" data-i18n="{who_key}">{esc(who)}</span>'
             f'<span class="path-what" data-i18n="{what_key}">{esc(what)}</span>{ICON_ARROW}</a></li>'
@@ -432,7 +428,8 @@ def first_pr_path() -> list[str]:
         '    <section class="wrap section" aria-labelledby="path-title">',
         '      <div class="section-head">',
         '        <h2 class="h2" id="path-title"><span data-i18n="home.pathTitle1">Never contributed before?</span> '
-        '<span class="muted" data-i18n="home.pathTitle2">This is the whole way, from setup to merged.</span></h2>',
+        '<span class="muted" data-i18n="home.pathTitle2">The short version, from setup to merged. Learn has the '
+        "full seven steps.</span></h2>",
         '        <a class="arrow-link guide-link" href="learn/">'
         f'<span data-i18n="home.pathGuide">Read the full guide</span>{ICON_ARROW}</a>',
         "      </div>",
@@ -445,11 +442,7 @@ def first_pr_path() -> list[str]:
 
 
 def _event_place(event: dict[str, Any]) -> str:
-    if event.get("online"):
-        return "Online"
-    parts = [event.get("city"), event.get("country")]
-    place = ", ".join(p for p in parts if p)
-    return place + (" and online" if event.get("hybrid") else "") if place else (event.get("region") or "")
+    return events_page.place(event)
 
 
 def whats_on(ctx: common.Context, events: list[dict[str, Any]]) -> list[str]:
@@ -465,7 +458,7 @@ def whats_on(ctx: common.Context, events: list[dict[str, Any]]) -> list[str]:
     for start, end, event in dated[:4]:
         tag = "tag-online" if event.get("online") else ""
         kind = event.get("kind", "").replace("-", " ")
-        expected = ' <span class="tag tag-expected">expected</span>' if event.get("status") == "expected" else ""
+        expected = ' <span class="tag tag-expected">Expected</span>' if event.get("status") == "expected" else ""
         rows.append(
             f'<li class="drow" data-until="{(end or start).isoformat()}">'
             f'<p class="drow-date"><time datetime="{start.isoformat()}">{esc(day_range(start, end))}</time>'
@@ -530,8 +523,8 @@ def whats_on(ctx: common.Context, events: list[dict[str, Any]]) -> list[str]:
         f"{keyed('home.deadlinesAll', n=len(ctx.programs))}>All {len(ctx.programs)} "
         f"programs</span>{ICON_ARROW}</a></div>",
         *deadlines,
-        '          <p class="note">From each program\'s official page. Dashed bars are expected dates, based on '
-        "last year.</p>",
+        '          <p class="note">From each program\'s official page. <span class="on-wide">Dashed bars are expected '
+        'dates, based on last year.</span><span class="on-narrow">Dates marked expected follow last year.</span></p>',
         "        </div>",
         "      </div>",
         "    </section>",
@@ -608,7 +601,8 @@ def stories_section(stories: dict[str, Any]) -> list[str]:
         '      <div class="section-head">',
         '        <h2 class="h2" id="stories-title"><span data-i18n="home.storiesTitle1">Everyone started somewhere.'
         f'</span> <span class="muted"{keyed("home.storiesTitle2", n=num(len(stories.get("stories", []))))}>'
-        f"{num(len(stories.get('stories', [])))} people on how they got in, in their own words.</span></h2>",
+        f"{num(len(stories.get('stories', [])))} people on how they got started, from their posts, talks and "
+        "interviews.</span></h2>",
         '        <a class="arrow-link" href="stories/"><span data-i18n="home.storiesAll">All '
         f"stories</span>{ICON_ARROW}</a>",
         "      </div>",
@@ -698,6 +692,7 @@ def resources_section(resources: dict[str, Any]) -> list[str]:
     items = resources.get("resources", [])
     if not items:
         return []
+    free = sum(1 for r in items if r.get("free", True))
     start = [r for r in items if r.get("category") == "start-here"][:4] or items[:4]
     rows = "".join(
         f'<li class="res"><a class="res-title" href="{esc(r["url"])}">{esc(r["title"])}</a>'
@@ -714,8 +709,8 @@ def resources_section(resources: dict[str, Any]) -> list[str]:
         '    <section class="wrap section" aria-labelledby="res-title">',
         '      <div class="section-head">',
         '        <h2 class="h2" id="res-title"><span data-i18n="home.resTitle1">Start here, then keep learning.</span> '
-        f'<span class="muted"{keyed("home.resTitle2", n=num(len(items)))}>{num(len(items))} free resources we '
-        "checked, from Git basics to running your own project.</span></h2>",
+        f'<span class="muted">{num(len(items))} resources we checked, {num(free)} of them free, from Git basics to '
+        "running your own project.</span></h2>",
         '        <a class="arrow-link" href="resources/"><span data-i18n="home.resAll">Browse the '
         f"library</span>{ICON_ARROW}</a>",
         "      </div>",

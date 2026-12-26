@@ -1,4 +1,4 @@
-"""/stories/: how other people got into open source, in their own words.
+"""/stories/: how other people got into open source, from their posts, talks and interviews.
 
 Data: data/stories.json, researched by hand. Summaries are ours; ``quote`` is under 15 words, checked
 word for word against ``story_url``; ``quote_attribution`` names who said it. Some stories have no quote
@@ -24,7 +24,7 @@ SHARE_URL = f"{common.REPO_URL}/issues/new?template=share-your-story.yml"
 
 # Ways in, read from each story's tags. A story can sit on more than one path.
 PATHS: tuple[tuple[str, str, frozenset[str]], ...] = (
-    ("gsoc", "Google Summer of Code", frozenset({"gsoc", "gsoc-mentor"})),
+    ("gsoc", "Google Summer of Code", frozenset({"gsoc"})),
     ("outreachy", "Outreachy", frozenset({"outreachy"})),
     ("first-pr", "A first pull request", frozenset({"first-pr", "first-bug", "good-first-issue"})),
     (
@@ -158,7 +158,7 @@ def filters(stories: list[dict[str, Any]]) -> list[str]:
         f'          <ul class="chips" role="list">{region_chips}</ul>',
         "        </div>",
         '        <div class="st-filter" role="group" aria-labelledby="st-path-label">',
-        '          <p class="st-filter-label" id="st-path-label" data-i18n="stories.path">How they got in</p>',
+        '          <p class="st-filter-label" id="st-path-label" data-i18n="stories.path">Their path</p>',
         f'          <ul class="chips" role="list">{path_chips}</ul>',
         "        </div>",
         "      </div>",
@@ -181,7 +181,7 @@ def render(ctx: common.Context) -> bool:
     checked = common.day(checked_iso, year=True) if checked_iso else data.get("checked", "")
     lede = (
         f"{num(total)} people from {num(countries)} countries on how they got into open source and what came "
-        "next. Each one links to their own words, so find someone who started where you are."
+        "next, from their posts, talks and interviews. Find someone who started where you are."
     )
     items = "".join(story_item(story) for story in stories)
 
@@ -203,7 +203,7 @@ def render(ctx: common.Context) -> bool:
         f'      <ol class="st-list" role="list">{items}</ol>',
         '      <div class="empty-state" id="st-empty" hidden>',
         '        <p class="h3" data-i18n="stories.emptyTitle">No story matches both filters yet</p>',
-        '        <p data-i18n="stories.emptyBody">Try another region or way in. Or share your own, so the next '
+        '        <p data-i18n="stories.emptyBody">Try another region or path. Or share your own, so the next '
         "person finds one here.</p>",
         "      </div>",
         f'      <p class="st-more" hidden><button type="button" class="btn btn-quiet" id="st-more" '
@@ -236,7 +236,7 @@ def render(ctx: common.Context) -> bool:
             slug=SLUG,
             title="Stories: how people got into open source",
             description=f"{num(total)} people on how they started in open source, from Google Summer of Code and "
-            "Outreachy to a first pull request, with links to their own words.",
+            "Outreachy to a first pull request, from their posts, talks and interviews.",
             body=body,
             section="stories",
             next_kind="stories",

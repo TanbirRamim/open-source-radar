@@ -325,7 +325,8 @@ class StampTests(unittest.TestCase):
         self.assertEqual(chrome.format_stars(83), "83")
         self.assertEqual(chrome.format_stars(1234), "1.2K")
         self.assertEqual(chrome.format_stars(12_400), "12K")
-        index = (SITE / "index.html").read_text(encoding="utf-8")
+        # The home page is rendered (and not committed); the static issue list is, so check that one.
+        index = (SITE / "issues" / "index.html").read_text(encoding="utf-8")
         self.assertIn('<span class="repo-stars" id="repo-stars"></span>', index)
 
 

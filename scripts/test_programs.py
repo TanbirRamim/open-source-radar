@@ -316,10 +316,10 @@ class ProgramsScheduleTests(unittest.TestCase):
         def rng(start, end=None):
             return radar.program_date_range({"start": start, **({"end": end} if end else {})})
 
-        self.assertEqual(rng("2027-02-18"), "Feb 18, 2027")
-        self.assertEqual(rng("2027-03-15", "2027-03-30"), "Mar 15 to 30, 2027")
-        self.assertEqual(rng("2027-01-18", "2027-02-02"), "Jan 18 to Feb 2, 2027")
-        self.assertEqual(rng("2026-12-01", "2027-01-10"), "Dec 1, 2026 to Jan 10, 2027")
+        self.assertEqual(rng("2027-02-18"), "18 Feb 2027")
+        self.assertEqual(rng("2027-03-15", "2027-03-30"), "15 to 30 Mar 2027")
+        self.assertEqual(rng("2027-01-18", "2027-02-02"), "18 Jan to 2 Feb 2027")
+        self.assertEqual(rng("2026-12-01", "2027-01-10"), "1 Dec 2026 to 10 Jan 2027")
 
 
 class ProgramsPageTests(unittest.TestCase):
@@ -401,7 +401,7 @@ class ProgramsPageTests(unittest.TestCase):
         )
         self.assertIn("<dt>Who can apply</dt><dd>Students and people new to open source, 18 or older.</dd>", card)
         self.assertIn("<dt>Pay</dt><dd>USD 750 to 6,600, by project size and country.</dd>", card)
-        self.assertIn('<time datetime="2027-03-15">Mar 15</time> to <time datetime="2027-03-30">30, 2027</time>', card)
+        self.assertIn('<time datetime="2027-03-15">15</time> to <time datetime="2027-03-30">30 Mar 2027</time>', card)
         self.assertIn('<span class="date-countdown warn">Closes in 7 days</span>', card)
         self.assertIn(
             '<a href="https://developers.google.com/open-source/gsoc/timeline">Where these dates come from</a>', card
@@ -410,7 +410,7 @@ class ProgramsPageTests(unittest.TestCase):
         self.assertIn('data-paid="true" data-open-to="students" data-region="global"', card)
         self.assertIn('<p class="program-stale" hidden>', card)
 
-    def test_only_the_next_date_gets_a_dot_or_a_diamond(self):
+    def test_only_the_next_date_gets_a_tone(self):
         entry = program(
             dates=[
                 {"label": "January call deadline", "type": "apply", "start": "2027-01-03", "status": "confirmed"},
@@ -419,7 +419,8 @@ class ProgramsPageTests(unittest.TestCase):
         )
         _, page = self.render([entry], "2026-12-25T13:00:00Z")
         card = self.card(page, "gsoc")
-        self.assertIn('<span class="date-countdown good">Due in 9 days</span>', card)
+        # Two weeks or less: the amber "warn" tone, like the timeline's countdowns.
+        self.assertIn('<span class="date-countdown warn">Due in 9 days</span>', card)
         self.assertIn('<span class="date-countdown">Due in 9 weeks</span>', card)
 
     def test_rolling_programs_lead_with_apply_any_time(self):
@@ -471,7 +472,7 @@ class ProgramsPageTests(unittest.TestCase):
         # It says when the program dates were checked (the oldest check), not when issue data was refreshed,
         # so there is no "Updated ... (4 hours ago)" stamp or age hint.
         checked = 'Every program was checked on its official site on or after <time datetime="2026-06-01">'
-        self.assertIn(checked + "Jun 1, 2026</time>.", page)
+        self.assertIn(checked + "1 Jun 2026</time>.", page)
         self.assertNotIn('id="age-hint"', page)
         self.assertNotIn("Updated", page)
         self.assertIn('"dateModified": "2026-12-25"', page)

@@ -939,7 +939,7 @@
   "status": "confirmed",
   "beginner_friendly": true,
   "beginner_reason": "Debian offers bursaries and DebCamp is a full week of hacking before the conference.",
-  "contributor_angle": "DebCamp 29 Aug - 4 Sep (hacking week), DebConf 5-11 Sep; CFP opening soon.",
+  "contributor_angle": "DebCamp 29 Aug – 4 Sep (hacking week), DebConf 5-11 Sep; CFP opening soon.",
   "key_dates": {
    "debcamp": "2027-08-29/2027-09-04",
    "debconf": "2027-09-05/2027-09-11"
@@ -1138,7 +1138,8 @@
   "beginner_friendly": true,
   "beginner_reason": "Free installfest held the same day in many Latin American cities; aimed at all audiences.",
   "contributor_angle": "Volunteer as a local organiser or installer; talks on free software.",
-  "checked": "2026-12-26"
+  "checked": "2026-12-26",
+  "multi_city": true
  },
  {
   "id": "pycon-colombia-2027",
@@ -1297,7 +1298,7 @@
   "status": "confirmed",
   "beginner_friendly": true,
   "beginner_reason": "KDE's mentorship program for newcomers to KDE.",
-  "contributor_angle": "Mentored project work, 23 Jan - 20 Mar 2027.",
+  "contributor_angle": "Mentored project work, 23 Jan – 20 Mar 2027.",
   "key_dates": {
    "application_deadline": "2027-01-14",
    "projects_announced": "2027-01-21",
@@ -1316,11 +1317,12 @@
   "hybrid": false,
   "url": "https://www.drupal.org/community/events",
   "status": "expected",
-  "expected_basis": "Held on the last weekend of January (2026: 31 Jan - 1 Feb, e.g. Hamburg). A Munich event on 30 Jan 2027 is reported by The DropTimes.",
+  "expected_basis": "Held on the last weekend of January (2026: 31 Jan – 1 Feb, e.g. Hamburg). A Munich event on 30 Jan 2027 is reported by The DropTimes.",
   "beginner_friendly": true,
   "beginner_reason": "Local and online events where newcomers make their first Drupal contribution with help.",
   "contributor_angle": "Local contribution events in many cities on the same weekend.",
-  "checked": "2026-12-26"
+  "checked": "2026-12-26",
+  "multi_city": true
  },
  {
   "id": "cncf-lfx-mentee-info-2027",
@@ -1371,7 +1373,7 @@
   "status": "confirmed",
   "beginner_friendly": true,
   "beginner_reason": "Paid, mentored three-month projects in CNCF projects; open to applicants 18+.",
-  "contributor_angle": "Mentee applications 3-16 Feb; term 8 Mar - 28 May 2027.",
+  "contributor_angle": "Mentee applications 3-16 Feb; term 8 Mar – 28 May 2027.",
   "key_dates": {
    "mentee_applications": "2027-02-03/2027-02-16",
    "selection": "2027-03-03/2027-03-05",
@@ -1409,7 +1411,7 @@
   "kind": "month-long",
   "region": "Global",
   "month": "2027-02",
-  "online": false,
+  "online": true,
   "hybrid": false,
   "url": "https://www.outreachy.org/",
   "status": "expected",
@@ -1425,6 +1427,7 @@
   "kind": "month-long",
   "region": "Global",
   "start": "2027-03-22",
+  "end": "2027-05-16",
   "month": "2027-03",
   "online": true,
   "hybrid": false,
@@ -1445,7 +1448,7 @@
   "kind": "month-long",
   "region": "Global",
   "month": "2027-05",
-  "online": false,
+  "online": true,
   "hybrid": false,
   "url": "https://maintainermonth.github.com/",
   "status": "expected",
@@ -1461,7 +1464,7 @@
   "kind": "month-long",
   "region": "Global",
   "month": "2027-08",
-  "online": false,
+  "online": true,
   "hybrid": false,
   "url": "https://www.outreachy.org/",
   "status": "expected",
@@ -1486,7 +1489,8 @@
   "beginner_friendly": true,
   "beginner_reason": "Local volunteer-run events worldwide, open to everyone.",
   "contributor_angle": "Organise or join a local event.",
-  "checked": "2026-12-26"
+  "checked": "2026-12-26",
+  "multi_city": true
  },
  {
   "id": "hacktoberfest-2027",
@@ -1502,7 +1506,8 @@
   "beginner_friendly": true,
   "beginner_reason": "Month-long global event with 500+ in-person Fests in 70+ countries in 2026.",
   "contributor_angle": "In 2026 the focus moved from counting pull requests to building with open-weight models and open source AI; check the 2027 rules.",
-  "checked": "2026-12-26"
+  "checked": "2026-12-26",
+  "multi_city": true
  },
  {
   "id": "24-pull-requests-2027",
@@ -1527,7 +1532,7 @@
   "name": "Kubernetes New Contributor Orientation (NCO)",
   "kind": "online-session",
   "region": "Global",
-  "recurrence": "Monthly, third Tuesday, two sessions: 08:30 UTC (EMEA/APAC) and 08:30 America/Los_Angeles (AMER)",
+  "recurrence": "Monthly, third Tuesday, two sessions: 10:30 Europe/Berlin (EMEA/APAC) and 08:30 America/Los_Angeles (AMER)",
   "schedule": [
    {
     "label": "EMEA and APAC",
@@ -1535,8 +1540,8 @@
      "nth": 3,
      "weekday": "tue"
     },
-    "time": "08:30",
-    "tz": "UTC"
+    "time": "10:30",
+    "tz": "Europe/Berlin"
    },
    {
     "label": "Americas",
@@ -1548,7 +1553,7 @@
     "tz": "America/Los_Angeles"
    }
   ],
-  "timezone": "UTC / America/Los_Angeles",
+  "timezone": "Europe/Berlin / America/Los_Angeles",
   "online": true,
   "hybrid": false,
   "url": "https://www.kubernetes.dev/docs/orientation/",
@@ -1556,7 +1561,7 @@
   "beginner_friendly": true,
   "beginner_reason": "Made for people who have not contributed to Kubernetes yet.",
   "contributor_angle": "Orientation for prospective contributors run by the SIG ContribEx mentoring subproject; timings are posted monthly in #kubernetes-new-contributors on Kubernetes Slack.",
-  "note": "Times depend on volunteer leads; an Aug 2026 calendar update moved the AMER session to 09:30 PT. Check k8s.dev/calendar.",
+  "note": "The official page says EMEA sessions follow CET and AMER sessions follow PT, and that times depend on volunteer leads. Check k8s.dev/calendar for the month.",
   "checked": "2026-12-26"
  },
  {

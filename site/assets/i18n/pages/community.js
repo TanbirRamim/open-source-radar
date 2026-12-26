@@ -30,7 +30,7 @@
     "community.step2Title": "Fork, branch, make the change",
     "community.step2Body": "The contributing guide shows how to run the tests. Ask on the issue if you get stuck; that is what it is for.",
     "community.step3Title": "Open a pull request",
-    "community.step3Body": "Reviews are friendly, and {share}% of outside pull requests so far were merged within a day.",
+    "community.step3Body": "Reviews are friendly, and {share}% of the outside pull requests we merged went in within a day.",
     "community.step3BodyPlain": "Reviews are friendly, and you can ask questions on the way.",
     "community.issuesTitle": "Good first issues in Radar, {n} free",
     "community.issuesTitlePlain": "Good first issues in Radar",

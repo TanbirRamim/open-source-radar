@@ -308,7 +308,7 @@ DEST: dict[str, Dest] = {
         "nav.resources",
         "Resources",
         "go.resourcesWhy",
-        "Free guides, courses and tools we checked",
+        "Guides, courses and tools we checked",
         requires="resources/index.html",
     ),
     "stories": Dest(

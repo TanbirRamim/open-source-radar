@@ -413,7 +413,13 @@ def city_name(event: dict[str, Any]) -> str:
 def place(event: dict[str, Any]) -> str:
     where = ", ".join(p for p in (city_name(event), event.get("country")) if p)
     if not where:
-        return "Online" if event.get("online") else "Many cities"
+        if event.get("online"):
+            return "Online"
+        # "Many cities" only for events that really happen in many places (multi_city in the data);
+        # a single venue that isn't announced yet says so.
+        if event.get("multi_city"):
+            return "Many cities and online" if event.get("hybrid") else "Many cities"
+        return "Online, venue not announced yet" if event.get("hybrid") else "Place not announced yet"
     return f"{where} and online" if event.get("hybrid") else where
 
 
@@ -708,8 +714,9 @@ def map_pins(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for cluster in clusters:
         cluster["events"].sort(key=lambda e: (first_day_key(e), e["name"]))
         cluster["expected"] = all(e.get("status") == "expected" for e in cluster["events"])
-        ends = [d for d in (last_day(e) for e in cluster["events"]) if d]
-        cluster["until"] = max(ends).isoformat() if ends else ""
+        # The pin goes when its last event ends; an undated event keeps it (no data-until at all).
+        ends = [last_day(e) for e in cluster["events"]]
+        cluster["until"] = max(ends).isoformat() if ends and all(ends) else ""
     return clusters
 
 
@@ -756,9 +763,10 @@ def world_map(events: list[dict[str, Any]], today: dt.date) -> list[str]:
             continue
         placed.append(box)
         start_side = box[0] > x
+        until_attr = f' data-until="{cluster["until"]}"' if cluster.get("until") else ""
         labels.append(
             f'<text class="pin-label" x="{box[0] if start_side else box[2]:.2f}" y="{y + 0.62:.2f}" '
-            f'text-anchor="{"start" if start_side else "end"}" data-until="{cluster["until"]}">{esc(text)}</text>'
+            f'text-anchor="{"start" if start_side else "end"}"{until_attr}>{esc(text)}</text>'
         )
     pins = []
     for cluster in clusters:
@@ -767,6 +775,7 @@ def world_map(events: list[dict[str, Any]], today: dt.date) -> list[str]:
         cities = ", ".join(CITY_NAME.get(c, c) for c in cluster["cities"])
         names = "; ".join(f"{e['name']}, {when_text(e)}" for e in evs)
         size = 1.0 if len(evs) == 1 else 1.3 if len(evs) < 4 else 1.6
+        until_attr = f' data-until="{cluster["until"]}"' if cluster.get("until") else ""
         count = f'<text class="pin-count" y="0.5">{len(evs)}</text>' if len(evs) > 1 else ""
         tip = json.dumps(
             {"title": cities, "rows": [[e["name"], when_text(e), e.get("status", ""), e["id"]] for e in evs]},
@@ -774,7 +783,7 @@ def world_map(events: list[dict[str, Any]], today: dt.date) -> list[str]:
         )
         pins.append(
             f'<a class="pin{" is-expected" if cluster["expected"] else ""}" href="#ev-{esc(evs[0]["id"])}" '
-            f'aria-label="{esc(cities)}: {esc(names)}" data-tip="{esc(tip)}" data-until="{cluster["until"]}" '
+            f'aria-label="{esc(cities)}: {esc(names)}" data-tip="{esc(tip)}"{until_attr} '
             f'transform="translate({x:.2f} {y:.2f})">'
             f'<circle class="pin-hit" r="2.6"/><circle class="pin-dot" r="{size}"/>{count}</a>'
         )

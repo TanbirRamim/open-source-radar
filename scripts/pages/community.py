@@ -254,7 +254,8 @@ def join_section(community: dict[str, Any]) -> list[str]:
     if share:
         step3_key = "community.step3Body"
         step3 = (
-            f"Reviews are friendly, and {round(share * 100)}% of outside pull requests so far were merged within a day."
+            f"Reviews are friendly, and {round(share * 100)}% of the outside pull requests we merged went in "
+            "within a day."
         )
     else:
         step3_key, step3 = "community.step3BodyPlain", "Reviews are friendly, and you can ask questions on the way."

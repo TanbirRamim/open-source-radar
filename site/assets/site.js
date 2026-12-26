@@ -146,15 +146,22 @@
       header.classList.toggle("menu-open", open);
       toggle.setAttribute("aria-expanded", String(open));
     };
+    // The menu comes before the toggle in the page, so opening it moves focus to its first link;
+    // Escape brings focus back to the toggle.
+    const toggleMenu = () => {
+      const open = !header.classList.contains("menu-open");
+      setOpen(open);
+      if (open) header.querySelector?.(".site-nav a")?.focus?.();
+    };
     toggle.addEventListener("click", (event) => {
       event.preventDefault();
-      setOpen(!header.classList.contains("menu-open"));
+      toggleMenu();
     });
     // A role=button must answer Space too; Enter already follows the link.
     toggle.addEventListener("keydown", (event) => {
       if (event.key === " ") {
         event.preventDefault();
-        setOpen(!header.classList.contains("menu-open"));
+        toggleMenu();
       }
     });
     doc.addEventListener("keydown", (event) => {
@@ -250,7 +257,9 @@
   function shortDate(iso, locale = localeOf()) {
     try {
       const [y, m, d] = iso.split("-").map(Number);
-      return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+      // English reads "31 Dec", the way the pages write dates.
+      const loc = /^en\b/i.test(locale) ? "en-GB" : locale;
+      return new Intl.DateTimeFormat(loc, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
     } catch (e) { return iso; }
   }
 
@@ -260,14 +269,18 @@
   function fillDates(doc, now = new Date()) {
     const today = todayIso(now);
     doc.querySelectorAll("[data-until]").forEach((node) => {
-      if (node.getAttribute("data-until") < today) node.hidden = true;
+      const until = node.getAttribute("data-until");
+      if (until && until < today) node.hidden = true;
     });
     doc.querySelectorAll("time[data-countdown]").forEach((node) => {
       const iso = (node.getAttribute("datetime") || "").slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
       const days = daysUntil(iso, now);
       node.textContent = relativeDays(days);
-      node.parentElement?.classList.toggle("is-soon", days >= 0 && days <= 14);
+      // Amber only for something running out: a window that closes (data-countdown="closes"), not one
+      // that opens or starts. A bare data-countdown counts as closing.
+      const kind = node.getAttribute("data-countdown") || "closes";
+      node.parentElement?.classList.toggle("is-soon", kind === "closes" && days >= 0 && days <= 14);
     });
     doc.querySelectorAll("[data-ago]").forEach((node) => {
       const at = Date.parse(node.getAttribute("data-ago"));
@@ -324,6 +337,28 @@
       .catch(() => null);
   }
 
+  // Row "More" menus (details.row-more on /issues/ and /for-you/): one open at a time, closed by a
+  // click elsewhere or Escape, which hands focus back to the summary.
+  function setupRowMenus(doc) {
+    doc.addEventListener("toggle", (event) => {
+      const opened = event.target;
+      if (!opened.matches?.("details.row-more") || !opened.open) return;
+      for (const other of doc.querySelectorAll("details.row-more[open]")) if (other !== opened) other.open = false;
+    }, true);
+    doc.addEventListener("click", (event) => {
+      for (const menu of doc.querySelectorAll("details.row-more[open]")) {
+        if (!menu.contains(event.target)) menu.open = false;
+      }
+    });
+    doc.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const menu = event.target.closest?.("details.row-more[open]");
+      if (!menu) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    });
+  }
+
   function fillText(doc, store) {
     try { fillTracking(doc, store); } catch (e) { /* never break the page */ }
     try { fillDates(doc); } catch (e) { /* the rendered dates stay */ }
@@ -331,7 +366,7 @@
 
   function run(doc) {
     const store = storage();
-    for (const step of [fixFragmentLinks, setupTheme, setupMenu, setupBackToTop, setupAnnounce]) {
+    for (const step of [fixFragmentLinks, setupTheme, setupMenu, setupBackToTop, setupAnnounce, setupRowMenus]) {
       try { step(doc); } catch (e) { /* one broken part leaves the rest working */ }
     }
     fillText(doc, store);

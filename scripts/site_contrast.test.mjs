@@ -61,8 +61,10 @@ test("both stale notes use the styled class name", () => {
   }
 });
 
-test("the beginner badge uses the text-safe amber", () => {
-  assert.match(css, /\.level\.beginner \{[^}]*color: var\(--amber-ink\);/);
+// Amber means time is running out, so the level label is a quiet grey tag like the home rows.
+test("the level label is a quiet grey tag, not amber", () => {
+  assert.match(css, /\.level \{[^}]*background: var\(--raised\);[^}]*color: var\(--ink-2\);/);
+  assert.doesNotMatch(css, /\.level\.beginner \{[^}]*amber/);
 });
 
 test("issue links you already opened fade to the soft ink, and hover still wins", () => {
@@ -73,8 +75,8 @@ test("issue links you already opened fade to the soft ink, and hover still wins"
 });
 
 test("beginner pages fade visited issue titles, and hover still wins", () => {
-  const visited = css.search(/\.issue-links > li > a:first-child:visited \{ color: var\(--ink-soft\); \}/);
+  const visited = css.search(/\.irow-title a:visited \{ color: var\(--ink-soft\); \}/);
   assert.ok(visited > -1, "no :visited rule for beginner issue links");
-  const hover = css.search(/\.issue-links > li > a:first-child:hover \{ color: var\(--teal-strong\); \}/);
+  const hover = css.lastIndexOf(".irow-title a:hover {");
   assert.ok(hover > visited, "the hover rule must come after :visited to win");
 });

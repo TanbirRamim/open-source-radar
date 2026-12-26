@@ -235,36 +235,42 @@
 
   <template id="issue-template">
     <li class="issue">
+      <img class="issue-owner" alt="" width="32" height="32" loading="lazy" decoding="async">
       <div class="issue-main">
         <a class="issue-title" target="_blank" rel="noopener"></a>
         <p class="why"></p>
         <p class="issue-meta">
           <a class="repo" target="_blank" rel="noopener"></a>
-          <span class="stars"></span>
           <span class="lang"></span>
+          <span class="stars"></span>
           <span class="license"></span>
           <time class="updated"></time>
         </p>
         <p class="repo-desc"></p>
         <ul class="signals"></ul>
         <ul class="labels for-you-labels"></ul>
-        <p class="issue-actions">
-          <button type="button" class="link-button claim-copy">Copy claim comment</button>
-          <a class="fork-repo" target="_blank" rel="noopener">Fork</a>
-          <button type="button" class="link-button track-issue" aria-pressed="false">Track this</button>
-          <span class="track-controls" hidden>
-            <span class="track-status"></span>
-            <button type="button" class="link-button track-next"></button>
-            <button type="button" class="link-button track-stop">Stop tracking</button>
-          </span>
-          <button type="button" class="link-button save-issue" aria-pressed="false">Save</button>
-          <a class="only-repo">Only this project</a>
-        </p>
       </div>
       <div class="issue-side">
         <span class="level"></span>
         <span class="comments"></span>
         <ul class="badges"></ul>
+      </div>
+      <div class="issue-actions">
+        <button type="button" class="link-button claim-copy">Copy claim comment</button>
+        <span class="track-controls" hidden>
+          <span class="track-status"></span>
+          <button type="button" class="link-button track-next"></button>
+          <button type="button" class="link-button track-stop">Stop tracking</button>
+        </span>
+        <details class="row-more">
+          <summary data-i18n="issue.more">More</summary>
+          <div class="row-menu">
+            <a class="fork-repo" target="_blank" rel="noopener">Fork</a>
+            <button type="button" class="link-button track-issue" aria-pressed="false">Track this</button>
+            <button type="button" class="link-button save-issue" aria-pressed="false">Save</button>
+            <a class="only-repo">Only this project</a>
+          </div>
+        </details>
       </div>
     </li>
   </template>

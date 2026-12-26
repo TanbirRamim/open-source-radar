@@ -137,7 +137,7 @@ def gantt_html(
                 f'<span class="{cls}" style="--s:{left:.3f}%;--e:{right:.3f}%" title="{esc(text)}">'
                 f'<span class="visually-hidden">{esc(text)}</span></span>'
             )
-        status_tag = ' <span class="tag tag-expected">expected</span>' if status == "expected" else ""
+        status_tag = ' <span class="tag tag-expected">Expected</span>' if status == "expected" else ""
         out += [
             f'    <li class="gantt-row" data-until="{when.isoformat()}">',
             f'      <a class="gantt-name" href="{esc(href_prefix)}{esc(program["id"])}">{esc(name)}'
@@ -145,7 +145,7 @@ def gantt_html(
             + "</a>",
             f'      <div class="gantt-track">{"".join(bars)}</div>',
             f'      <p class="gantt-next{soon}"><span class="gantt-what">{esc(what)} {esc(day(when))}</span>'
-            f'{status_tag} <time class="countdown" datetime="{when.isoformat()}" data-countdown>'
+            f'{status_tag} <time class="countdown" datetime="{when.isoformat()}" data-countdown="{esc(what)}">'
             f"{esc(_in_days(days))}</time></p>",
             "    </li>",
         ]

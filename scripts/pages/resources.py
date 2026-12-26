@@ -21,7 +21,7 @@ from . import common
 
 SLUG = "resources"
 TITLE = "Resources"
-LEDE = "Free guides, courses and tools for every stage, from your first pull request to running a project."
+LEDE = "Guides, courses and tools for every stage, from your first pull request to running a project."
 
 LEVELS = (
     ("first-timer", "resources.levelFirst", "First-timer"),

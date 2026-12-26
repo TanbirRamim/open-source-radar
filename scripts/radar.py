@@ -1687,9 +1687,25 @@ def _quickstart_file(slug: str) -> str | None:
     return f"{name}.md" if (ROOT / "languages" / f"{name}.md").exists() else None
 
 
+MONTH_ABBR = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def human_day(value: dt.date, year: bool = True) -> str:
+    """One date format everywhere: "31 Dec" or "31 Dec 2026"."""
+    return f"{value.day} {MONTH_ABBR[value.month - 1]}" + (f" {value.year}" if year else "")
+
+
+def human_time(stamp: str) -> str:
+    """'2026-12-26T22:54:10Z' as '26 Dec 2026, 22:54 UTC'."""
+    try:
+        return f"{human_day(dt.date.fromisoformat(stamp[:10]))}, {stamp[11:16]} UTC"
+    except ValueError:
+        return f"{stamp[:16].replace('T', ' ')} UTC"
+
+
 def updated_time(generated_at: str) -> str:
-    """The build time as a <time> element: full ISO value for machines, "YYYY-MM-DD HH:MM UTC" for people."""
-    return f'<time datetime="{html.escape(generated_at, quote=True)}">{generated_at[:16].replace("T", " ")} UTC</time>'
+    """The build time as a <time> element: full ISO value for machines, "26 Dec 2026, 22:54 UTC" for people."""
+    return f'<time datetime="{html.escape(generated_at, quote=True)}">{human_time(generated_at)}</time>'
 
 
 def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *, legend: bool = True) -> str:
@@ -2501,24 +2517,49 @@ def _write_beginner_page(
         "Updated twice a day.",
         quote=True,
     )
-    rows = [
-        f'      <li><a href="{html.escape(issue["url"], quote=True)}"'
-        + (
-            f' title="{html.escape(_display_title(issue["title"]), quote=True)}"'
-            if _short_title(issue["title"]) != _display_title(issue["title"])
-            else ""
+
+    def title_link(issue: dict[str, Any]) -> str:
+        full = _display_title(issue["title"])
+        short = _short_title(issue["title"])
+        tip = f' title="{html.escape(full, quote=True)}"' if short != full else ""
+        return f'<a href="{html.escape(issue["url"], quote=True)}"{tip}>{_title_html(short)}</a>'
+
+    def facts(issue: dict[str, Any], with_repo: bool) -> str:
+        bits = [repo_link(issue["repo"])] if with_repo else []
+        if with_repo and stars and issue["repo"] in stars:
+            bits.append(f"{format_stars(stars[issue['repo']])} stars")
+        bits.append("opened " + _opened_time(issue["created"], generated.date()))
+        bits.append(_comment_words(issue.get("comments", 0)))
+        return "".join(f"<span>{bit}</span>" for bit in bits)
+
+    # One row per project, newest first; a project's other issues fold under its row, so one busy
+    # project doesn't fill the page.
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for issue in items[:LANGUAGE_PAGE_LIMIT]:
+        groups.setdefault(issue["repo"], []).append(issue)
+    rows = []
+    for repo, group in groups.items():
+        lead, others = group[0], group[1:]
+        owner = html.escape(urllib.parse.quote(repo.split("/", 1)[0]), quote=True)
+        rows.append(
+            f'      <li class="irow"><img class="irow-owner" src="https://avatars.githubusercontent.com/{owner}?s=64" '
+            'alt="" width="32" height="32" loading="lazy" decoding="async">'
+            f'<div class="irow-main"><p class="irow-title">{title_link(lead)}</p>'
+            f'<p class="meta irow-meta">{facts(lead, True)}</p>'
+            + (
+                f'<details class="irow-fold"><summary>+{len(others)} more from this project</summary>'
+                '<ul class="irow-sub" role="list">'
+                if others
+                else "</div></li>"
+            )
         )
-        + f">{_title_html(_short_title(issue['title']))}</a> "
-        f'<span class="muted">{repo_link(issue["repo"])}, '
-        + (f"{format_stars(stars[issue['repo']])} stars, " if stars and issue["repo"] in stars else "")
-        + "opened "
-        + _opened_time(issue["created"], generated.date())
-        + ", "
-        f"{_comment_words(issue.get('comments', 0))}</span>"
-        + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")
-        + "</li>"
-        for issue in items[:LANGUAGE_PAGE_LIMIT]
-    ]
+        if others:
+            rows += [
+                f'      <li><p class="irow-title">{title_link(issue)}</p>'
+                f'<p class="meta irow-meta">{facts(issue, False)}</p></li>'
+                for issue in others
+            ]
+            rows.append("      </ul></details></div></li>")
     structured = {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
@@ -2630,9 +2671,9 @@ def _write_beginner_page(
         )
         + "</p>",
         "    </section>",
-        '    <ul class="issue-links">',
+        '    <ol class="irows issue-links" role="list">',
         *rows,
-        "    </ul>",
+        "    </ol>",
         # Pages cap at 50 rows; say so, or readers think the lede count is wrong.
         *(
             [
@@ -3825,7 +3866,7 @@ PROGRAM_STALE_DAYS = 120
 # "Coming up" is an application window or event that opens within this many days.
 PROGRAM_SOON_DAYS = 60
 # An open window that closes within this many days gets the warning diamond.
-PROGRAM_CLOSING_DAYS = 7
+PROGRAM_CLOSING_DAYS = 14
 PROGRAMS_PAGE_URL = f"{SITE_URL}programs/"
 PROGRAMS_CALENDAR_URL = f"{SITE_URL}feeds/programs.ics"
 # Prefilled "re-check these dates" issue for stale entries.
@@ -4162,19 +4203,18 @@ def program_dates_passed(program: dict[str, Any], today: dt.date) -> bool:
 
 
 def _program_day(value: str, *, year: bool = True) -> str:
-    day = dt.date.fromisoformat(value)
-    return f"{day:%b} {day.day}, {day.year}" if year else f"{day:%b} {day.day}"
+    return human_day(dt.date.fromisoformat(value), year=year)
 
 
 def program_date_range(entry: dict[str, Any]) -> str:
-    """ "Feb 18, 2027", "Mar 15 to 30, 2027", "Jan 19 to Feb 3, 2027" or across a new year."""
+    """ "18 Feb 2027", "15 to 30 Mar 2027", "19 Jan to 3 Feb 2027" or across a new year."""
     start, end = date_bounds(entry)
     if start == end:
         return _program_day(entry["start"])
     if start.year != end.year:
         return f"{_program_day(entry['start'])} to {_program_day(entry['end'])}"
     if start.month == end.month:
-        return f"{start:%b} {start.day} to {end.day}, {end.year}"
+        return f"{start.day} to {_program_day(entry['end'])}"
     return f"{_program_day(entry['start'], year=False)} to {_program_day(entry['end'])}"
 
 
@@ -4316,8 +4356,10 @@ def _programs_timeline(programs: list[dict[str, Any]], today: dt.date) -> list[s
     return [
         '    <section class="programs-timeline" aria-labelledby="timeline-title">',
         '      <h2 class="h3" id="timeline-title">The next twelve months</h2>',
-        '      <p class="muted">Solid bars are announced dates. Dashed ones are expected from last year\'s timeline. '
-        "The line is today. Each name jumps to its card below.</p>",
+        '      <p class="muted"><span class="on-wide">Solid bars are announced dates. Dashed ones are expected from '
+        "last year's timeline. The line is today. Each name jumps to its card below.</span>"
+        '<span class="on-narrow">The next date for each program. Dates marked expected follow last year. '
+        "Each name jumps to its card below.</span></p>",
         *lines,
         '      <ul class="gantt-legend" aria-hidden="true">',
         "        <li><i></i>Applications open</li>",

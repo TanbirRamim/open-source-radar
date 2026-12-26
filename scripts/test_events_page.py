@@ -106,6 +106,20 @@ class EventsDataRulesTest(unittest.TestCase):
                 self.assertIn(event["city"], page.CITY, event["id"])
 
 
+class PlaceTest(unittest.TestCase):
+    def test_a_missing_city_is_said_plainly(self) -> None:
+        self.assertEqual(page.place({"online": True}), "Online")
+        self.assertEqual(page.place({"multi_city": True}), "Many cities")
+        self.assertEqual(page.place({}), "Place not announced yet")
+        self.assertEqual(page.place({"hybrid": True}), "Online, venue not announced yet")
+        self.assertEqual(page.place({"city": "Brussels", "country": "Belgium"}), "Brussels, Belgium")
+
+    def test_dated_events_that_run_for_weeks_have_an_end(self) -> None:
+        events = json.loads((Path(__file__).resolve().parent.parent / "data" / "events.json").read_text("utf-8"))
+        djangonaut = next(e for e in events if e["id"] == "djangonaut-space-session-8")
+        self.assertEqual(djangonaut.get("end"), "2027-05-16")
+
+
 class TimeZoneTest(unittest.TestCase):
     def test_daylight_saving_rules_match_zoneinfo(self) -> None:
         try:
@@ -139,8 +153,9 @@ class ScheduleTest(unittest.TestCase):
         return page.occurrences(self.events[event_id], self.start, days)[0]
 
     def test_monthly_rules(self) -> None:
+        # EMEA follows CET (10:30 in Berlin is 09:30 UTC in January), AMER follows PT.
         nco = page.occurrences(self.events["k8s-nco"], self.start, 40)
-        self.assertEqual([page.utc_iso(o["at"]) for o in nco], ["2027-01-19T08:30Z", "2027-01-19T16:30Z"])
+        self.assertEqual([page.utc_iso(o["at"]) for o in nco], ["2027-01-19T09:30Z", "2027-01-19T16:30Z"])
         self.assertEqual(page.utc_iso(self.first("pandas-new-contributor")["at"]), "2027-01-20T18:00Z")
         # First Tuesday of every other month, counted from October 2026 for the Americas session.
         self.assertEqual(page.utc_iso(self.first("matplotlib-new-contributors")["at"]), "2027-02-02T17:00Z")

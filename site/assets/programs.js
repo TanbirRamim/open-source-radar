@@ -7,7 +7,7 @@
 
   const DAY_MS = 86400000;
   const SOON_DAYS = 60;
-  const CLOSING_DAYS = 7;
+  const CLOSING_DAYS = 14;
   const STALE_DAYS = 120;
   // The home banner shows a window that is open, or one that opens within this many days.
   const BANNER_DAYS = 21;

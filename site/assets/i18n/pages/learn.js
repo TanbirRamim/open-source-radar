@@ -31,7 +31,7 @@
     "learn.step7Body": "Go deeper in the same project rather than wider. Take a slightly bigger issue, review other people's work, and look at programs that mentor or pay contributors.",
     "learn.step7Do": "Find your next step",
     "learn.step7Do2": "Programs and deadlines",
-    "learn.shortTitle": "The short version",
+    "learn.shortTitle": "Check before every pull request",
     "learn.chaptersTitle1": "The whole guide.",
     "learn.chaptersTitle2": "Read it in order the first time, then come back to the checklists.",
     "learn.langsTitle1": "Read it in your language.",
