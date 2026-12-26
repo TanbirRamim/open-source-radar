@@ -4,7 +4,7 @@ This is the single reference for how Radar looks and how a page is built. The si
 HTML, one shared stylesheet, vanilla JavaScript, no framework, no build step and no tracking. Pages
 are either hand-written and committed (issues, for-you, first-pr, badge, contributor, 404) or rendered
 from data by `scripts/radar.py render` (home, programs, welcoming, stats, beginner, events, learn,
-resources, stories, community).
+resources, stories, community, the project pages under /p/ and the yearly report under /report/).
 
 The feel we are after is a community noticeboard that is well kept: calm paper, dark ink, one green for
 "go", one warm amber for "time is running", real names and faces, and dates you can trust. It should
@@ -179,6 +179,17 @@ All in `site/assets/style.css` unless noted.
 - **Home only** (`site/assets/css/home.css`): hero with the contributor crowd and the "your seat" tile,
   the GitHub match form, the four doors, the Radar scope with the language chips, what's on (events and the
   compact timeline), the five-step path, fresh issues, stories, community bars and wall, and the resource chips.
+
+- **Project pages** (`scripts/pages/projects.py`, `site/assets/css/projects.css`): /p/<owner>/<repo>/ for
+  every project with a free beginner issue, plus the /p/ list. English only, no page script. Facts sit on
+  hairlines with mono figures; the README card is `site/cards/<owner>/<repo>.svg`, built like the badges
+  (static SVG, its own light and dark colors, a card for every name in `data/badges.json` so an embedded
+  card never breaks). Keep these pages lean: there are hundreds of them.
+- **Yearly report** (`scripts/pages/report.py`, `site/assets/css/report.css`, `site/assets/report.js`):
+  /report/<year>/, linked from the footer and /stats/, not the main nav. One series per chart in the
+  accent, "other" in ink-3, every chart with a table, a CSV and a PNG drawn again from the numbers.
+- **Merge card** (`site/assets/merge-card.js`): on /first-pr/ and /contributor/. The browser asks the
+  GitHub API; the card only says "first" when GitHub shows no earlier merged pull request.
 
 ## Adding or building a page
 

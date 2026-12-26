@@ -260,6 +260,22 @@ DEST: dict[str, Dest] = {
         "Wrong details, or a project that should not be here",
         offsite=True,
     ),
+    "project-pages": Dest(
+        "p/",
+        "footer.projectPages",
+        "Project pages and README cards",
+        "go.projectPagesWhy",
+        "Every project with a free beginner issue",
+        requires="p/index.html",
+    ),
+    "report": Dest(
+        "report/2026/",
+        "footer.report",
+        "State of beginner issues 2026",
+        "go.reportWhy",
+        "The year in charts, from Radar's own data",
+        requires="report/2026/index.html",
+    ),
     "stats": Dest(
         "stats/",
         "footer.stats",
@@ -372,9 +388,9 @@ FOOTER_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "footer.groupAround",
         "Around you",
-        ("events", "programs", "stories", "resources", "community", "welcoming", "stats", "contributor"),
+        ("events", "programs", "stories", "resources", "community", "welcoming", "stats", "report", "contributor"),
     ),
-    ("footer.groupMaintain", "Maintainers", ("maintainers", "score", "how-picked", "leave-out")),
+    ("footer.groupMaintain", "Maintainers", ("maintainers", "project-pages", "score", "how-picked", "leave-out")),
     (
         "footer.groupAbout",
         "About Radar",
@@ -514,6 +530,18 @@ NEXT: dict[str, object] = {
         _first_pr(),
         PROGRAMS_OR_GSOC,
         Row("welcoming", fallback=(Row("docs"),)),
+    ],
+    "report": [
+        Row("stats"),
+        Row("issues"),
+        Row("welcoming", fallback=(Row("beginner"),)),
+        Row("maintainers"),
+    ],
+    "project": [
+        _first_pr(WHY_TAKE),
+        Row("for-you"),
+        Row("welcoming", fallback=(Row("docs"),)),
+        Row("maintainers", ("go.maintainersWhyBadge", "Get your project's badge")),
     ],
     "beginner-hub": [_first_pr(WHY_TAKE), Row("start"), Row("for-you"), Row("programs", fallback=(Row("docs"),))],
     "beginner-language": _beginner_language,

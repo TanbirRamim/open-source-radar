@@ -17,10 +17,10 @@ Generated pages are not committed (see .gitignore); the deploy renders them from
 
 from __future__ import annotations
 
-from . import about, common, community, events, home, learn, resources, stories
+from . import about, common, community, events, home, learn, projects, report, resources, stories
 
 # Render order. Home goes last so it can link the sections that exist.
-MODULES = (events, learn, resources, stories, community, about, home)
+MODULES = (events, learn, resources, stories, community, about, projects, report, home)
 
 
 def render_all(ctx: common.Context) -> list[str]:
