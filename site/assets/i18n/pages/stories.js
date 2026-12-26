@@ -1,8 +1,29 @@
-// Strings for /stories/ (scripts/pages/stories.py), in all 17 locales. The page builder adds its keys here.
+// Strings for /stories/ (scripts/pages/stories.py), English first: a locale that lacks any key of the page shows the whole page in English.
 (globalThis.RadarI18nPages = globalThis.RadarI18nPages || []).push({
   en: {
     "stories.title": "Stories",
     "stories.lede": "How other people made their first contribution, and what they did next.",
+    "stories.ledeCount": "{n} people from {countries} countries on how they got into open source and what came next. Each one links to their own words, so find someone who started where you are.",
+    "stories.listTitle": "All stories",
+    "stories.region": "Where they are",
+    "stories.path": "How they got in",
+    "stories.everywhere": "Everywhere",
+    "stories.anyPath": "Any way in",
+    "stories.path.gsoc": "Google Summer of Code",
+    "stories.path.outreachy": "Outreachy",
+    "stories.path.first-pr": "A first pull request",
+    "stories.path.maintainer": "Became a maintainer",
+    "stories.count": "{total} stories",
+    "stories.showing": "{shown} of {total} stories",
+    "stories.emptyTitle": "No story matches both filters yet",
+    "stories.emptyBody": "Try another region or way in. Or share your own, so the next person finds one here.",
+    "stories.showAll": "Show all {n} stories",
+    "stories.method": "Quotes are word for word from the linked page, and we checked each one on {day}. The summaries are in our own words. A place is only shown when the source or the person's own profile gives it.",
+    "stories.shareTitle1": "Your story could be the one someone needs.",
+    "stories.shareTitle2": "Even if it only started last week.",
+    "stories.shareBody": "Merged a first pull request, got into a program, or got turned down and tried again? Tell us how it went in a short form on GitHub. We read every one, and with your OK we add it here in our own words, with a link back to you.",
+    "stories.shareCta": "Share your story",
+    "stories.firstPr": "Not started yet? Your first PR, step by step",
   },
   bn: {
     "stories.title": "গল্প",

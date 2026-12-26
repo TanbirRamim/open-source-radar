@@ -53,6 +53,14 @@ jobs:
             python scripts/radar.py all $FORCE
           fi
 
+      # Radar's own contributors, merged pull requests and good first issues for /community/. Keeps the
+      # committed data/community.json if the API can't be reached, so it never blocks the refresh.
+      - name: Refresh the community page data
+        if: ${{ !inputs.languages }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
+        run: python scripts/community.py
+
       - name: Summary
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
