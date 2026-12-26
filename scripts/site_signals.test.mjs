@@ -65,9 +65,9 @@ test("empty or unknown signal returns true", () => {
 });
 
 test("every option in the Signals select has a branch in matchesSignal", () => {
-  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const select = html.match(/<select name="signal">([\s\S]*?)<\/select>/);
-  assert.ok(select, "expected the signal select in site/index.html");
+  assert.ok(select, "expected the signal select in site/issues/index.html");
   const values = [...select[1].matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(values.length >= 7);
   const source = extractFunction(appSource, "matchesSignal");

@@ -15,7 +15,7 @@ import radar
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
-STATIC_PAGES = ("index.html", "first-pr/index.html", "for-you/index.html", "badge/index.html", "404.html")
+STATIC_PAGES = ("issues/index.html", "first-pr/index.html", "for-you/index.html", "badge/index.html", "404.html")
 
 
 def english_messages() -> dict[str, str]:
@@ -37,8 +37,15 @@ def write(root: Path, rel: str, text: str = "<!doctype html><html><body><main></
 
 
 def minimal_site(root: Path, *extra: str) -> chrome.Site:
-    """The hand-written pages only (what a checkout has before render), plus any ``extra`` files."""
-    write(root, "index.html", '<main id="main"><div id="start"></div><p id="summary"></p><option value="welcoming">')
+    """The hand-written pages only (what a checkout has before render), plus any ``extra`` files.
+
+    The full issue list lives at issues/; the home page (index.html) is written by render.
+    """
+    write(
+        root,
+        "issues/index.html",
+        '<main id="main"><div id="start"></div><p id="summary"></p><option value="welcoming">',
+    )
     for rel in ("first-pr/index.html", "for-you/index.html", "badge/index.html"):
         write(root, rel)
     for rel in extra:
@@ -84,8 +91,8 @@ class HrefTests(unittest.TestCase):
             for up, page in (("", ""), ("../", "first-pr/"), ("../../", "beginner/go/"), ("../../../", "a/b/c/")):
                 with self.subTest(page=page):
                     header = "\n".join(chrome.header_html(up, page, "issues", site))
-                    self.assertIn(f'href="{up or "./"}" data-dest="issues"', header)
-                    self.assertIn(f'href="{up}for-you/" data-dest="for-you"', header)
+                    self.assertIn(f'class="brand" href="{up or "./"}"', header)
+                    self.assertIn(f'href="{up}issues/" data-dest="issues"', header)
                     self.assertIn(f'href="{up}badge/" data-dest="maintainers"', header)
 
     def test_the_404_page_links_relative_to_its_base(self):
@@ -171,7 +178,8 @@ class SiteTests(unittest.TestCase):
             footer = "\n".join(chrome.footer_html("", "", site))
             self.assertIn('data-dest="programs"', header)
             self.assertIn('href="contributor/"', footer)
-            self.assertIn('data-tracking-href="first-pr/#my-prs"', header)
+            # The quiet "Tracked" link in the header tools (shown by CSS while the tracker has issues).
+            self.assertIn('class="tracked-link" href="first-pr/#my-prs"', header)
 
     def test_the_contributor_form_alone_does_not_turn_on_its_links(self):
         # /contributor/ is a username form for now; the links wait for the page that shows merged PRs.
@@ -250,7 +258,7 @@ class NextTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             site = minimal_site(Path(tmp), "welcoming/index.html")
             block = "\n".join(chrome.next_html("beginner-language", "../../", "beginner/cpp/", site, {"lang": "C++"}))
-        self.assertIn('href="../../?language=C%2B%2B&amp;level=beginner&amp;sort=best"', block)
+        self.assertIn('href="../../issues/?language=C%2B%2B&amp;level=beginner&amp;sort=best"', block)
         self.assertIn('href="../../welcoming/?language=C%2B%2B"', block)
         self.assertIn('href="../../first-pr/"', block)
 
@@ -410,17 +418,23 @@ class RenderTests(unittest.TestCase):
             for rel in pages:
                 text = (root / "site" / rel).read_text(encoding="utf-8")
                 with self.subTest(page=rel):
-                    for name in ("head", "header", "next", "footer"):
+                    # The home page is the hub: its own sections are the next steps, so it has no "What next".
+                    for name in (
+                        ("head", "header", "footer") if rel == "index.html" else ("head", "header", "next", "footer")
+                    ):
                         self.assertRegex(text, rf"(?s)<!-- chrome:{name}\b[^>]*-->\n.+?<!-- /chrome:{name} -->")
                         self.assertNotRegex(text, rf"<!-- chrome:{name}\b[^>]*--><!-- /chrome:{name} -->")
                     header = text.split("<!-- chrome:header", 1)[1].split("<!-- /chrome:header -->", 1)[0]
                     # A nav entry is the current page only on its own page; section pages get "true".
                     own = rel in (
-                        "index.html",
-                        "first-pr/index.html",
-                        "for-you/index.html",
+                        "issues/index.html",
                         "badge/index.html",
                         "programs/index.html",
+                        "learn/index.html",
+                        "events/index.html",
+                        "resources/index.html",
+                        "stories/index.html",
+                        "community/index.html",
                     )
                     self.assertEqual(header.count('aria-current="page"'), 1 if own else 0)
                     self.assertNotIn("Back to Open Source Radar", text)
@@ -434,7 +448,7 @@ class RenderTests(unittest.TestCase):
                             self.assertIn(key, english)
             python = (root / "site/beginner/python/index.html").read_text(encoding="utf-8")
             self.assertIn('How to take one: <a href="../../first-pr/">Your first PR, step by step</a>', python)
-            self.assertIn('href="../../?language=Python&amp;level=beginner&amp;sort=best"', python)
+            self.assertIn('href="../../issues/?language=Python&amp;level=beginner&amp;sort=best"', python)
             month = (root / "site/stats/2026-11/index.html").read_text(encoding="utf-8")
             self.assertIn('href="../../stats/2026-10/"', month)
 

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="meta.title">Open Source Radar: find an open source issue you can start today</title>
+  <meta name="description" data-i18n-content="meta.description"
+    content="Open, unclaimed, beginner-friendly issues from active open source projects, sorted by language and topic and refreshed automatically. Plus a complete guide to your first contribution.">
+  <meta property="og:title" content="Open Source Radar">
+  <meta property="og:description" data-i18n-content="meta.ogDescription"
+    content="Find an open source issue you can start today: unclaimed, beginner-friendly issues from active projects, refreshed automatically.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://radar.tanbirramim.com/issues/">
+  <meta property="og:image" content="https://radar.tanbirramim.com/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="meta.imageAlt"
+    content="Open Source Radar: find your next open source contribution.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='none' stroke='%230E7C72' stroke-width='6'/><circle cx='32' cy='32' r='14' fill='none' stroke='%230E7C72' stroke-width='6'/><circle cx='32' cy='32' r='5' fill='%23C2710C'/></svg>">
+  <link rel="stylesheet" href="../assets/style.css">
+  <!-- chrome:head -->
+  <link rel="preload" href="../assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <script>
+    // Theme, tracker state and interface language before first paint, so nothing jumps when site.js runs.
+    (function () {
+      var d = document.documentElement; d.classList.add("js");
+      try {
+        var t = localStorage.getItem("radar-theme"); if (t) d.dataset.theme = t;
+        var s = JSON.parse(localStorage.getItem("radar-tracked-issues") || "{}"), n = 0, m = 0;
+        if (s && typeof s === "object") for (var k in s) {
+          var e = s[k]; if (e && ["claimed", "forked", "pr", "merged"].indexOf(e.status) > -1) { n++; if (e.status === "merged") m++; }
+        }
+        if (n) d.dataset.tracking = n; if (m) d.dataset.merged = m;
+      } catch (e) { }
+      // Same choice as i18n.js: a saved pick, else the first browser language we speak. Other than
+      // English (built into i18n.js), the strings come from assets/i18n/<code>.js, started here.
+      var L = ["en", "it", "de", "es", "hi", "pt", "fr", "ja", "bn", "ko", "zh", "tr", "th", "id", "pl", "uk", "vi"], r = null;
+      try { r = localStorage.getItem("radar-locale"); } catch (e) { }
+      if (!r) {
+        var b = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+        for (var i = 0; i < b.length; i++) { var c = String(b[i]).split("-")[0].toLowerCase(); if (L.indexOf(c) > -1) { r = c; break; } }
+      }
+      if (r && r !== "en" && L.indexOf(r) > -1) {
+        var x = document.createElement("script");
+        x.src = "../assets/i18n/" + r + ".js"; x.async = false;
+        window.RadarLocaleScript = x; document.head.appendChild(x);
+      }
+    })();
+  </script>
+  <script src="../assets/site.js" defer></script>
+  <script src="../assets/i18n.js" defer></script>
+  <!-- /chrome:head -->
+  <link rel="alternate" type="application/rss+xml" title="All beginner issues | Open Source Radar" href="../feeds/all.xml">
+  <link rel="canonical" href="https://radar.tanbirramim.com/issues/">
+  <meta name="author" content="Tanbir Hossain Ramim">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Open Source Radar","url":"https://radar.tanbirramim.com/",
+   "description":"Open, unclaimed, beginner-friendly issues from active open source projects, refreshed automatically.",
+   "author":{"@type":"Person","name":"Tanbir Hossain Ramim","url":"https://www.tanbirramim.com",
+     "sameAs":["https://github.com/TanbirRamim","https://www.linkedin.com/in/tanbirramim/"]}}
+  </script>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Open Source Radar?", "acceptedAnswer": {"@type": "Answer", "text": "A free list of open, unclaimed issues from active open source projects on GitHub, searchable by language, topic and level. It also has a step-by-step guide to a first pull request, issue picks matched to your GitHub profile, and dates for programs like GSoC and Outreachy."}}, {"@type": "Question", "name": "How do you decide an issue is unclaimed?", "acceptedAnswer": {"@type": "Answer", "text": "An issue is listed only if nobody is assigned, no open or merged pull request is linked to it, nobody asked to take it in a comment in the last 21 days, and it is not locked."}}, {"@type": "Question", "name": "How often is the list updated?", "acceptedAnswer": {"@type": "Answer", "text": "Twice a day. Each run searches GitHub again and drops issues that were claimed or closed in the meantime."}}, {"@type": "Question", "name": "How do I claim an issue?", "acceptedAnswer": {"@type": "Answer", "text": "Open the issue on GitHub, read the project's contributing guide and leave a short comment asking to work on it. Start once a maintainer agrees, or right away if the project says no assignment is needed."}}, {"@type": "Question", "name": "Can I use the data?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The full dataset is public at data/issues.json, refreshed twice a day. See docs/data.md for how to use it, and please link back to this project when you publish something built on it."}}]}
+  </script>
+</head>
+
+<body>
+  <a class="skip" href="#results" data-i18n="skip">Skip to issues</a>
+
+  <!-- chrome:header section=issues -->
+  <!-- Generated by scripts/chrome.py. Edit that file, not this block. -->
+  <div class="announce" id="announce" data-chrome data-src="../data/deadlines.json" hidden>
+    <div class="wrap announce-inner">
+      <p class="announce-text" id="announce-text"></p>
+      <a class="announce-more" href="../programs/"><span data-i18n="announce.all">All deadlines</span><svg class="arrow-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+    </div>
+  </div>
+  <header class="site-header" id="top" data-chrome>
+    <div class="wrap header-inner">
+      <a class="brand" href="../" aria-label="Open Source Radar home" data-i18n-aria-label="brandHome"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="14" /><circle class="dot" cx="32" cy="32" r="5" /></svg><span>Open Source Radar</span></a>
+      <nav class="site-nav" id="site-nav" aria-label="Main" data-i18n-aria-label="mainNav">
+       <ul class="nav-list" role="list">
+        <li><a href="../issues/" data-dest="issues" aria-current="page"><span data-i18n="nav.issues">Find issues</span></a></li>
+        <li><a href="../learn/" data-dest="learn"><span data-i18n="nav.learn">Learn</span></a></li>
+        <li><a href="../events/" data-dest="events"><span data-i18n="nav.events">Events</span></a></li>
+        <li><a href="../programs/" data-dest="programs"><span data-i18n="nav.programs">Programs</span></a></li>
+        <li><a href="../resources/" data-dest="resources"><span data-i18n="nav.resources">Resources</span></a></li>
+        <li><a href="../stories/" data-dest="stories"><span data-i18n="nav.stories">Stories</span></a></li>
+        <li><a href="../community/" data-dest="community"><span data-i18n="nav.community">Community</span></a></li>
+        <li><a href="../badge/" data-dest="maintainers"><span data-i18n="nav.maintainers">For maintainers</span></a></li>
+       </ul>
+      </nav>
+      <div class="nav-tools" id="nav-tools">
+      <a class="tracked-link" href="../first-pr/#my-prs" data-dest="my-prs"><svg class="track-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="4" cy="4" r="1.75"/><circle cx="4" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><path d="M4 5.75v4.5M12 10.25V8a3 3 0 0 0-3-3H6.5"/></svg><span aria-hidden="true"><span data-i18n="nav.tracked">Tracked</span> <span class="nav-count" data-tracked-count></span></span><span class="visually-hidden" data-tracked-label></span></a>
+      <a href="https://github.com/TanbirRamim/open-source-radar" class="icon-button repo-link star-cta" title="Star Open Source Radar on GitHub" data-i18n-title="nav.starLabel"><svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="visually-hidden" data-i18n="nav.star">Star</span><span class="repo-stars" id="repo-stars"></span></a>
+      <button class="icon-button theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme"
+        data-i18n-aria-label="theme" data-i18n-title="theme"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2m0 15v2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4M2.5 12h2m15 0h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <a class="icon-button menu-toggle" href="#site-map" aria-label="Menu" data-i18n-aria-label="nav.menu"><svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h16M4 16h16"/></svg><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+      </div>
+    </div>
+    <p class="untranslated wrap" data-i18n-html="chrome.untranslated" hidden>This page is in English for now. <a href="https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation">Help translate it</a>.</p>
+  </header>
+  <!-- /chrome:header -->
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <h1 id="hero-title" data-i18n="hero.title">Find an open source issue you can start today</h1>
+      <p class="lede" data-i18n="hero.lede">Open issues with no assignee and no linked pull request, from projects
+        active in the last two months. Checked again twice a day.</p>
+      <p class="hero-for-you"><a class="strong-link" href="../for-you/" data-i18n="hero.forYou">Find issues that match your GitHub</a></p>
+
+      <section class="start" id="start" aria-labelledby="start-title">
+        <h2 id="start-title" data-i18n="start.title">New here? Start with these</h2>
+        <p class="start-lede" data-i18n="start.lede">Pick a language you know a little. These five have beginner labels,
+          quiet threads and maintainers who merge outside pull requests.</p>
+        <form class="start-form" id="start-form">
+          <label class="field">
+            <span data-i18n="start.language">Language I know</span>
+            <select name="language">
+              <option value="" data-i18n="start.anyLanguage">Any language</option>
+            </select>
+          </label>
+          <fieldset class="start-comfort">
+            <legend data-i18n="start.comfort">How much have you done?</legend>
+            <label><input type="radio" name="comfort" value="new" checked> <span data-i18n="start.new">This is my
+                first PR</span></label>
+            <label><input type="radio" name="comfort" value="some"> <span data-i18n="start.some">I've done one or
+                two</span></label>
+          </fieldset>
+        </form>
+        <div class="start-picks" aria-live="polite">
+          <ol class="start-list" id="start-list"></ol>
+          <p class="start-empty" id="start-empty" data-i18n="start.empty" hidden>Nothing great here right now. Try another
+          language, or switch to "I've done one or two".</p>
+        </div>
+        <details class="start-before">
+          <summary><span id="before-title" data-i18n="before.title">Before you pick an issue</span></summary>
+          <ol class="steps" aria-labelledby="before-title">
+            <li data-i18n-html="before.free"><strong>Check it is still free.</strong> Open the issue and look for new
+              comments, assignees or linked pull requests. This page refreshes every 12 hours.</li>
+            <li data-i18n-html="before.rules"><strong>Read the project's rules.</strong> Look at its contributing guide,
+              pull request template and any AI policy. Badges here are detected automatically and can be wrong.</li>
+            <li data-i18n-html="before.reproduce"><strong>Reproduce before you fix.</strong> Confirm the problem on your
+              machine, then write a test that fails before your change.</li>
+            <li data-i18n-html="before.small"><strong>Keep it small.</strong> Change only what the issue needs, run the
+              project's checks, and explain what you changed in plain words.</li>
+          </ol>
+          <p><a class="strong-link guide-link"
+              href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md"
+              data-i18n="before.readGuide">Read the full contribution guide</a></p>
+        </details>
+        <p><a class="strong-link" href="../first-pr/" data-i18n="start.after">Picked one? Here's what to do next</a></p>
+        <p class="start-how"><a href="https://github.com/TanbirRamim/open-source-radar#how-issues-are-selected"
+            data-i18n="start.how">How does Radar pick these issues?</a></p>
+      </section>
+
+      <div class="query" role="group" aria-label="Equivalent GitHub search" data-i18n-aria-label="query.label">
+        <code id="query-text">is:issue is:open no:assignee -linked:pr</code>
+        <button class="query-copy" id="query-copy" type="button" data-i18n="query.copy">Copy</button>
+        <span class="visually-hidden" aria-live="polite" id="copy-status"></span>
+        <a id="query-link" href="https://github.com/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr"
+          target="_blank" rel="noopener" data-i18n="query.run">Run this search on GitHub</a>
+      </div>
+      <p class="summary" id="summary" aria-live="polite" data-i18n="summary.loading">Loading issues…</p>
+      <span class="visually-hidden" aria-live="polite" aria-atomic="true" id="hide-status"></span>
+      <div class="hidden-repos" id="hidden-repos" hidden><span id="hidden-repos-text"></span>
+        <button type="button" class="link-button" id="hidden-repos-show" data-i18n="hidden.show">Show them again</button>
+        <ul id="hidden-repos-list" class="hidden-repos-list" role="list" aria-labelledby="hidden-repos-text"></ul></div>
+      <p class="hidden-repos star-nudge" id="star-nudge" hidden><span data-i18n-html="starNudge.engaged">Finding Radar useful? A
+          <a href="https://github.com/TanbirRamim/open-source-radar">star on GitHub</a> helps other beginners find it.</span>
+        <button type="button" class="link-button" id="star-nudge-dismiss" data-i18n="starNudge.dismiss">Dismiss</button></p>
+      <p class="hidden-repos" id="saved-unlisted" hidden><span id="saved-unlisted-text"></span>
+        <button type="button" class="link-button" id="saved-unlisted-forget" data-i18n="saved.forget">Forget them</button></p>
+      <p class="share-view" id="saved-copy" hidden><button type="button" class="link-button" id="saved-copy-button"
+          data-i18n="saved.copy">Copy as a Markdown checklist</button><span class="visually-hidden" aria-live="polite"
+          id="saved-copy-status"></span></p>
+      <p class="share-view" id="share-view" hidden><button type="button" class="link-button" id="share-link"
+          data-i18n="share.copy">Copy link to these filters</button><span class="visually-hidden" aria-live="polite"
+          id="share-status"></span></p>
+      <p class="load-failed" id="load-failed" hidden><button type="button" class="link-button" id="load-retry"
+          data-i18n="load.retry">Try again</button> · <a
+          href="https://github.com/TanbirRamim/open-source-radar/blob/main/issues/README.md"
+          data-i18n="load.browse">Browse the lists on GitHub</a></p>
+      <p class="language-feed" id="language-feed" hidden>
+        <a id="language-feed-link" href=""></a>
+        <span id="language-quickstart" hidden>
+          <span id="language-quickstart-separator" aria-hidden="true"> · </span>
+          <a id="language-quickstart-link" href="" target="_blank" rel="noopener noreferrer"></a></span></p>
+      <p class="topic-feed" id="topic-feed" hidden><a id="topic-feed-link" href=""></a></p>
+      <div class="repo-card" id="repo-card" hidden></div>
+    </section>
+
+    <section class="filters-shell" aria-label="Filter issues" data-i18n-aria-label="filters.label">
+      <form class="filters wrap" id="filters" role="search">
+        <label class="field field-search">
+          <span data-i18n="filters.search">Search</span>
+          <input type="search" name="q" placeholder="Title, repository, label or license (press /, Esc to clear)"
+            data-i18n-placeholder="filters.searchPlaceholder" autocomplete="off">
+        </label>
+        <label class="field">
+          <span data-i18n="filters.language">Language</span>
+          <select name="language">
+            <option value="" data-i18n="filters.allLanguages">All languages</option>
+          </select>
+        </label>
+        <label class="field field-advanced">
+          <span data-i18n="filters.topic">Topic</span>
+          <select name="topic">
+            <option value="" data-i18n="filters.allTopics">All topics</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="filters.level">Level</span>
+          <select name="level">
+            <option value="" data-i18n="filters.anyLabel">Any label</option>
+            <option value="beginner" data-i18n="filters.beginner">Beginner labels</option>
+            <option value="help-wanted" data-i18n="filters.helpWanted">Help wanted</option>
+          </select>
+        </label>
+        <label class="field field-advanced">
+          <span data-i18n="filters.rules">Project rules</span>
+          <select name="rules">
+            <option value="" data-i18n="filters.any">Any</option>
+            <option value="no-ai-restriction" data-i18n="filters.noAi">No AI restriction detected</option>
+            <option value="no-cla" data-i18n="filters.noCla">No CLA detected</option>
+            <option value="no-dco" data-i18n="filters.noDco">No DCO detected</option>
+            <option value="simple" data-i18n="filters.simple">No AI rules, CLA or DCO detected</option>
+            <option value="contributing" data-i18n="filters.hasGuide">Has a contributing guide</option>
+          </select>
+        </label>
+        <label class="field field-advanced">
+          <span data-i18n="filters.sort">Sort</span>
+          <select name="sort">
+            <option value="updated" data-i18n="filters.recent">Recently updated</option>
+            <option value="new" data-i18n="filters.newest">Newest issues</option>
+            <option value="stars" data-i18n="filters.stars">Most starred project</option>
+            <option value="quiet" data-i18n="filters.quiet">Fewest comments</option>
+            <option value="open" data-i18n="filters.open">Most open issues</option>
+            <option value="merges" data-i18n="filters.merges">Fastest to merge outside PRs</option>
+            <option value="welcoming" data-i18n="filters.welcoming">Most welcoming project</option>
+            <option value="best" data-i18n="filters.best">Best match for a first PR</option>
+          </select>
+        </label>
+        <label class="field field-advanced">
+          <span data-i18n="filters.activity">Last activity</span>
+          <select name="activity">
+            <option value="" data-i18n="filters.anyTime">Any time</option>
+            <option value="7" data-i18n="filters.days7">Past 7 days</option>
+            <option value="30" data-i18n="filters.days30">Past 30 days</option>
+            <option value="90" data-i18n="filters.days90">Past 90 days</option>
+          </select>
+        </label>
+        <label class="field field-advanced">
+          <span data-i18n="filters.signals">Signals</span>
+          <select name="signal">
+            <option value="" data-i18n="filters.any">Any</option>
+            <option value="no-comments" data-i18n="filters.noComments">No comments yet</option>
+            <option value="maintainer-replied" data-i18n="filters.replied">Maintainer replied</option>
+            <option value="no-closed-pr" data-i18n="filters.noClosedPr">No earlier closed PR</option>
+            <option value="merges-fast" data-i18n="filters.mergesFast">Outside PRs usually merged within 3 days</option>
+            <option value="small" data-i18n="filters.small">Smaller projects (under 1,000 stars)</option>
+            <option value="docs" data-i18n="filters.docs">Documentation issues</option>
+            <option value="saved" data-i18n="filters.saved">Saved issues</option>
+          </select>
+        </label>
+        <button class="more-filters" type="button" id="more-filters" aria-expanded="false" aria-controls="filters"
+          data-i18n="filters.more">More filters</button>
+        <input type="hidden" name="repo" value="">
+        <button class="reset" type="reset" data-i18n="filters.clear">Clear filters</button>
+      </form>
+    </section>
+
+    <section class="results wrap" id="results" aria-label="Issues" data-i18n-aria-label="results.label" tabindex="-1">
+      <ol class="issue-list" id="issue-list"></ol>
+      <noscript>
+        <p class="noscript-note">The issue search needs JavaScript. Without it you can still browse the
+          <a href="../beginner/">beginner issues by language</a> or the
+          <a href="https://github.com/TanbirRamim/open-source-radar/tree/main/issues">issue lists on GitHub</a>.</p>
+      </noscript>
+      <div class="empty" id="empty" hidden>
+        <p data-i18n="results.empty">No issues match these filters.</p>
+        <div class="empty-hints" id="empty-hints" hidden>
+          <p data-i18n="empty.try">Or drop just one filter:</p>
+          <ul id="empty-hints-list"></ul>
+        </div>
+        <button type="button" class="link-button" id="empty-reset" data-i18n="filters.clear">Clear filters</button>
+      </div>
+      <div class="more" id="more" hidden>
+        <button type="button" id="more-button" data-i18n="more.initial">Show more issues</button>
+      </div>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title" data-i18n="faq.title">Questions people ask</h2>
+      <dl>
+        <dt data-i18n="faq.whatQ">What is Open Source Radar?</dt>
+        <dd data-i18n="faq.whatA">A free list of open, unclaimed issues from active open source projects on GitHub, searchable by language, topic and level. It also has a step-by-step guide to a first pull request, issue picks matched to your GitHub profile, and dates for programs like GSoC and Outreachy.</dd>
+        <dt data-i18n="faq.unclaimedQ">How do you decide an issue is unclaimed?</dt>
+        <dd data-i18n="faq.unclaimedA">An issue is listed only if nobody is assigned, no open or merged pull request is linked to it, nobody asked to take it in a comment in the last 21 days, and it is not locked.</dd>
+        <dt data-i18n="faq.refreshQ">How often is the list updated?</dt>
+        <dd data-i18n="faq.refreshA">Twice a day. Each run searches GitHub again and drops issues that were claimed or closed in the meantime.</dd>
+        <dt data-i18n="faq.claimQ">How do I claim an issue?</dt>
+        <dd data-i18n="faq.claimA">Open the issue on GitHub, read the project's contributing guide and leave a short comment asking to work on it. Start once a maintainer agrees, or right away if the project says no assignment is needed.</dd>
+        <dt data-i18n="faq.dataQ">Can I use the data?</dt>
+        <dd data-i18n-html="faq.dataA">Yes. The full dataset is public at <a href="../data/issues.json">data/issues.json</a>, refreshed twice a day. See <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/docs/data.md">docs/data.md</a> for how to use it, and please link back to this project when you publish something built on it.</dd>
+      </dl>
+    </section>
+
+    <!-- chrome:next kind=home -->
+    <nav class="next" aria-labelledby="next-title" data-chrome>
+      <h2 id="next-title" data-i18n="next.title">What next</h2>
+      <ul class="next-list" role="list">
+        <li class="next-lead" data-dest="next-step" data-when="merged"><a href="../for-you/?mode=next" data-user><span class="next-name"><span data-i18n="go.nextStep">Your next step</span></span><span class="next-why" data-i18n="go.nextStepWhy">Bigger issues in projects you know</span></a></li>
+        <li class="next-lead" data-dest="my-prs" data-when="tracking" data-unless="merged"><a href="../first-pr/#my-prs"><span class="next-name"><span data-i18n="nav.myPrs">Tracked issues</span></span><span class="next-why" data-next-step data-i18n="go.myPrsWhy">Where each one stands and what to do next</span></a></li>
+        <li class="next-lead" data-dest="first-pr" data-unless="merged tracking"><a href="../first-pr/"><span class="next-name"><span data-i18n="go.firstPr">Your first PR, step by step</span></span><span class="next-why" data-i18n="go.firstPrWhy">Claim it, fork, open the PR, handle review</span></a></li>
+        <li data-dest="for-you"><a href="../for-you/" data-user><span class="next-name"><span data-i18n="nav.forYou">Match my GitHub</span></span><span class="next-why" data-i18n="go.forYouWhy">Issues in your languages, or bigger ones in projects you know</span></a></li>
+        <li data-dest="programs"><a href="../programs/"><span class="next-name"><span data-i18n="go.programs">Programs and deadlines</span></span><span class="next-why" data-i18n="go.programsWhy">GSoC, Outreachy, LFX and more</span></a></li>
+        <li data-dest="events"><a href="../events/"><span class="next-name"><span data-i18n="nav.events">Events</span></span><span class="next-why" data-i18n="go.eventsWhy">Conferences, sprints and online sessions</span></a></li>
+      </ul>
+    </nav>
+    <!-- /chrome:next -->
+  </main>
+  <!-- chrome:footer home -->
+  <a class="back-to-top" id="back-to-top" href="#top" data-i18n="backToTop" hidden>Back to top</a>
+  <footer class="site-footer" id="site-map" data-chrome>
+    <div class="wrap footer-inner">
+      <div class="footer-about">
+        <a class="brand" href="../"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="14" /><circle class="dot" cx="32" cy="32" r="5" /></svg><span>Open Source Radar</span></a>
+        <p data-i18n="footer.about">A free map of open source for people starting out: issues you can take today, programs that mentor or pay you, events, and the people who did it first. No accounts, no tracking.</p>
+        <p id="updated" data-i18n="footer.loading">Data is collected from the GitHub API by an open source workflow.</p>
+      </div>
+      <nav class="footer-map" aria-label="Site map" data-i18n-aria-label="footer.mapLabel">
+        <div class="footer-group">
+         <h2 data-i18n="footer.groupFind">Find issues</h2>
+         <ul role="list">
+          <li><a href="../issues/"><span data-i18n="footer.allIssues">All issues</span></a></li>
+          <li><a href="../beginner/"><span data-i18n="footer.browse">Beginner issues by language and topic</span></a></li>
+          <li><a href="../for-you/" data-user><span data-i18n="nav.forYou">Match my GitHub</span></a></li>
+          <li><a href="../first-pr/"><span data-i18n="go.firstPr">Your first PR, step by step</span></a></li>
+          <li><a href="../first-pr/#my-prs"><span data-i18n="go.myPrsFooter">Tracked issues</span></a></li>
+          <li><a href="../learn/"><span data-i18n="nav.learn">Learn</span></a></li>
+          <li><a href="../issues/?level=beginner&amp;signal=docs#summary"><span data-i18n="filters.docs">Documentation issues</span></a></li>
+          <li><a href="../feeds/"><span data-i18n="footer.feeds">Beginner issue RSS feeds</span></a></li>
+         </ul>
+        </div>
+        <div class="footer-group">
+         <h2 data-i18n="footer.groupAround">Around you</h2>
+         <ul role="list">
+          <li><a href="../events/"><span data-i18n="nav.events">Events</span></a></li>
+          <li><a href="../programs/"><span data-i18n="go.programs">Programs and deadlines</span></a></li>
+          <li><a href="../stories/"><span data-i18n="nav.stories">Stories</span></a></li>
+          <li><a href="../resources/"><span data-i18n="nav.resources">Resources</span></a></li>
+          <li><a href="../community/"><span data-i18n="nav.community">Community</span></a></li>
+          <li><a href="../welcoming/"><span data-i18n="go.welcoming">Projects that welcome new contributors</span></a></li>
+          <li><a href="../stats/"><span data-i18n="footer.stats">Beginner issue statistics</span></a></li>
+         </ul>
+        </div>
+        <div class="footer-group">
+         <h2 data-i18n="footer.groupMaintain">Maintainers</h2>
+         <ul role="list">
+          <li><a href="../badge/"><span data-i18n="nav.maintainers">For maintainers</span></a></li>
+          <li><a href="../welcoming/"><span data-i18n="go.score">Your welcoming score</span></a></li>
+          <li><a href="https://github.com/TanbirRamim/open-source-radar#how-issues-are-selected"><span class="ext-label" data-i18n="footer.selection">How issues are selected</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+          <li><a href="https://github.com/TanbirRamim/open-source-radar/issues/new?template=wrong-listing.yml"><span class="ext-label" data-i18n="go.leaveOut">Fix or remove a listing</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+         </ul>
+        </div>
+        <div class="footer-group">
+         <h2 data-i18n="footer.groupAbout">About Radar</h2>
+         <ul role="list">
+          <li><a href="https://github.com/TanbirRamim/open-source-radar"><span class="ext-label" data-i18n="footer.source">Source code on GitHub</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+          <li><a href="https://github.com/TanbirRamim/open-source-radar/releases/latest"><span class="ext-label" data-i18n="footer.releases">What's new: release notes and contributor thanks</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+          <li><a href="https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation"><span class="ext-label" data-i18n="footer.translateRadar">Help translate Radar</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+          <li><a class="guide-link" href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md"><span class="ext-label" data-i18n="nav.guide">Contribution guide</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+          <li><a href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/glossary.md"><span class="ext-label" data-i18n="footer.glossary">Open source glossary</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+          <li><a href="https://github.com/TanbirRamim/open-source-radar/blob/main/projects/README.md"><span class="ext-label" data-i18n="nav.projects">Projects directory</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+          <li><a href="https://github.com/TanbirRamim/open-source-radar/tree/main/languages"><span class="ext-label" data-i18n="nav.quickstarts">Language quickstarts</span><svg class="offsite-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg><span class="visually-hidden" data-i18n="chrome.offsite">(on GitHub)</span></a></li>
+          <li><a href="../llms.txt"><span data-i18n="footer.llms">AI assistant summary (llms.txt)</span></a></li>
+          <li><button type="button" class="link-button" id="shortcuts-open" data-i18n="shortcuts.title">Keyboard shortcuts</button></li>
+         </ul>
+        </div>
+      </nav>
+    </div>
+    <div class="wrap footer-base">
+      <p><span data-i18n-html="footer.built">Built by <a href="https://www.tanbirramim.com">Tanbir Hossain Ramim</a> (<a href="https://github.com/TanbirRamim">GitHub</a>)</span> <span aria-hidden="true">·</span> <span data-i18n="footer.license">MIT licensed</span> <span aria-hidden="true">·</span> <span data-i18n-html="footer.star"><a href="https://github.com/TanbirRamim/open-source-radar">Star it on GitHub</a> if it helped you</span></p>
+      <label class="locale-picker">
+        <span class="locale-label" data-i18n="locale.label">Interface language</span>
+        <select id="locale-select" class="select" aria-label="Interface language" data-i18n-aria-label="locale.label">
+          <option value="en" lang="en">English</option>
+          <option value="it" lang="it">Italiano</option>
+          <option value="de" lang="de">Deutsch</option>
+          <option value="es" lang="es">Español</option>
+          <option value="hi" lang="hi">हिन्दी</option>
+          <option value="pt" lang="pt">Português</option>
+          <option value="fr" lang="fr">Français</option>
+          <option value="ja" lang="ja">日本語</option>
+          <option value="bn" lang="bn">বাংলা</option>
+          <option value="ko" lang="ko">한국어</option>
+          <option value="zh" lang="zh-Hans">简体中文</option>
+          <option value="tr" lang="tr">Türkçe</option>
+          <option value="th" lang="th">ไทย</option>
+          <option value="id" lang="id">Bahasa Indonesia</option>
+          <option value="pl" lang="pl">Polski</option>
+          <option value="uk" lang="uk">Українська</option>
+          <option value="vi" lang="vi">Tiếng Việt</option>
+        </select>
+      </label>
+    </div>
+  </footer>
+  <!-- /chrome:footer -->
+
+  <dialog class="shortcuts" id="shortcuts" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title" data-i18n="shortcuts.title">Keyboard shortcuts</h2>
+    <dl>
+      <dt><kbd>/</kbd></dt><dd data-i18n="shortcuts.search">Jump to the search box</dd>
+      <dt><kbd>Esc</kbd></dt><dd data-i18n="shortcuts.clear">Clear the search, press again to leave it</dd>
+      <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd data-i18n="shortcuts.next">Next / previous issue</dd>
+      <dt><kbd>h</kbd></dt><dd data-i18n="shortcuts.hide">Hide the focused issue's project</dd>
+      <dt><kbd>p</kbd></dt><dd data-i18n="shortcuts.project">Show only the focused issue's project</dd>
+      <dt><kbd>s</kbd></dt><dd data-i18n="shortcuts.save">Save or unsave the focused issue</dd>
+      <dt><kbd>r</kbd></dt><dd data-i18n="shortcuts.reset">Reset all filters</dd>
+      <dt><kbd>?</kbd></dt><dd data-i18n="shortcuts.help">Show this list</dd>
+    </dl>
+    <p><label><input type="checkbox" id="shortcuts-enabled" checked> <span data-i18n="shortcuts.enabled">Enable single-character shortcuts</span></label></p>
+    <form method="dialog"><button class="link-button" data-i18n="shortcuts.close">Close</button></form>
+  </dialog>
+
+  <template id="issue-template">
+    <li class="issue">
+      <div class="issue-main">
+        <a class="issue-title" target="_blank" rel="noopener"></a>
+        <p class="issue-meta">
+          <a class="repo" target="_blank" rel="noopener"></a>
+          <span class="stars"></span>
+          <span class="lang"></span>
+          <span class="license"></span>
+          <time class="updated"></time>
+          <time class="opened"></time>
+        </p>
+        <p class="repo-desc"></p>
+        <ul class="signals"></ul>
+        <ul class="labels" aria-label="Issue labels" data-i18n-aria-label="issue.labels"></ul>
+        <p class="issue-actions">
+          <button type="button" class="link-button claim-copy" data-i18n="issue.claimCopy">Copy claim comment</button>
+          <a class="fork-repo" target="_blank" rel="noopener" data-i18n="issue.fork">Fork</a>
+          <button type="button" class="link-button track-issue" aria-pressed="false">Track this</button>
+          <span class="track-controls" hidden>
+            <span class="track-status"></span>
+            <button type="button" class="link-button track-next"></button>
+            <button type="button" class="link-button track-stop">Stop tracking</button>
+          </span>
+          <button type="button" class="link-button save-issue" aria-pressed="false" data-i18n="issue.save">Save</button>
+          <button type="button" class="link-button only-repo" data-i18n="issue.onlyProject">Only this project</button>
+          <button type="button" class="link-button hide-repo" data-i18n="issue.hideProject">Hide project</button>
+        </p>
+      </div>
+      <div class="issue-side">
+        <span class="level"></span>
+        <span class="comments"></span>
+        <ul class="badges" aria-label="Project rules" data-i18n-aria-label="issue.rules"></ul>
+      </div>
+    </li>
+  </template>
+
+  <script src="../assets/pick.js" defer></script>
+  <script src="../assets/programs.js" defer></script>
+  <script src="../assets/tracker.js" defer></script>
+  <script src="../assets/app.js" defer></script>
+</body>
+
+</html>

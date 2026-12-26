@@ -44,137 +44,23 @@ jobs:
           ruff check scripts
           ruff format --check scripts
       - name: Website script syntax
-        run: node --check site/assets/app.js && node --check site/assets/i18n.js && node --check site/assets/pick.js && node --check site/assets/first-pr.js && node --check site/assets/badge.js && node --check site/assets/tracker.js && node --check site/assets/for-you.js && node --check site/assets/history.js && node --check site/assets/programs.js && node --check site/assets/welcoming.js && node --check site/assets/contributor.js && node --check site/assets/site.js
-      - name: Website pick tests
-        run: node --test scripts/site_pick.test.mjs
-      - name: For you matching tests
-        run: node --test scripts/site_for_you.test.mjs
-      - name: Merged PR history tests
-        run: node --test scripts/site_history.test.mjs
-      - name: Claim tracker tests
-        run: node --test scripts/site_tracker.test.mjs
-      - name: Tracker PR check tests
-        run: node --test scripts/site_tracker_sync.test.mjs
-      - name: Track this card tests
-        run: node --test scripts/site_track_card.test.mjs
-      - name: Website localization tests
-        run: node --test scripts/site_i18n.test.mjs
-      - name: Website FAQ structured data test
-        run: node --test scripts/site_faq.test.mjs
-      - name: Website load error test
-        run: node --test scripts/site_load_error.test.mjs
-      - name: New since last visit test
-        run: node --test scripts/site_new_since.test.mjs
-      - name: Share link test
-        run: node --test scripts/site_share.test.mjs
-      - name: Website filters and URL tests
-        run: node --test scripts/site_filters_url.test.mjs
-      - name: Website signals filter tests
-        run: node --test scripts/site_signals.test.mjs
-      - name: Website rules and license tests
-        run: node --test scripts/site_rules.test.mjs
-      - name: Saved issues checklist test
-        run: node --test scripts/site_saved_copy.test.mjs
-      - name: Saved issues count test
-        run: node --test scripts/site_saved_count.test.mjs
-      - name: Shortcuts dialog test
-        run: node --test scripts/site_shortcuts.test.mjs
-      - name: First PR checklist test
-        run: node --test scripts/site_first_pr.test.mjs
-      - name: Mobile issue cards test
-        run: node --test scripts/site_mobile_cards.test.mjs
-      - name: Copy claim comment test
-        run: node --test scripts/site_claim_copy.test.mjs
-      - name: Empty state hints test
-        run: node --test scripts/site_empty_hints.test.mjs
-      - name: Start box how-picks link test
-        run: node --test scripts/site_start_how.test.mjs
-      - name: Start here strip test
-        run: node --test scripts/site_start_paths.test.mjs
-      - name: Long title clamp tests
-        run: node --test scripts/site_long_titles.test.mjs
-      - name: Issue date tooltip tests
-        run: node --test scripts/site_issue_dates.test.mjs
-      - name: Glossary footer link test
-        run: node --test scripts/site_glossary_link.test.mjs
-      - name: Badge contrast test
-        run: node --test scripts/site_contrast.test.mjs
-      - name: 404 page test
-        run: node --test scripts/site_404.test.mjs
-      - name: No-JS fallback test
-        run: node --test scripts/site_noscript.test.mjs
-      - name: Web app manifest test
-        run: node --test scripts/site_manifest.test.mjs
-      - name: Print styles test
-        run: node --test scripts/site_print.test.mjs
-      - name: Filtered page title test
-        run: node --test scripts/site_filter_title.test.mjs
-      - name: Display title test
-        run: node --test scripts/site_display_title.test.mjs
-      - name: Footer collected-on date test
-        run: node --test scripts/site_footer_time.test.mjs
-      - name: Stale data warning test
-        run: node --test scripts/site_stale_data.test.mjs
-      - name: Footer data age test
-        run: node --test scripts/site_data_age.test.mjs
-      - name: First PR and badge footer test
-        run: node --test scripts/site_page_footer.test.mjs
-      - name: Site star link
-        run: node --test scripts/site_star.test.mjs
-      - name: Saved issues
-        run: node --test scripts/site_saved_issues.test.mjs
-      - name: Star nudge
-        run: node --test scripts/site_star_nudge.test.mjs
-      - name: Releases link
-        run: node --test scripts/site_releases_link.test.mjs
-      - name: Maintainer badge page
-        run: node --test scripts/site_badge.test.mjs
-      - name: Welcomeness chip tests
-        run: node --test scripts/site_welcome_chip.test.mjs
-      - name: Welcoming projects page tests
-        run: node --test scripts/site_welcoming.test.mjs
-      - name: Claim command tests
-        run: node --test scripts/claims_command.test.mjs
-      - name: Programs page and season banner tests
-        run: node --test scripts/site_programs.test.mjs
-      - name: Relative date formatting test
-        run: node --test scripts/site_days_ago.test.mjs
-      - name: Topic title fallback test
-        run: node --test scripts/site_topic_title.test.mjs
-      - name: Filter label stripping test
-        run: node --test scripts/site_filter_label.test.mjs
-      - name: Back to top link tests
-        run: node --test scripts/site_back_to_top.test.mjs
-      - name: Site fork link test
-        run: node --test scripts/site_fork_link.test.mjs
-      - name: Hidden projects test
-        run: node --test scripts/site_hide_repo.test.mjs
-      - name: LLMs link test
-        run: node --test scripts/site_llms_link.test.mjs
-      - name: Contributor page tests
-        run: node --test scripts/site_contributor.test.mjs
-      - name: Chrome behaviour test
-        run: node --test scripts/site_chrome.test.mjs
-      - name: Check Node test enrollment
-        # Every scripts/*.test.mjs must appear on some `node --test` line above, or CI silently skips it.
+        # Every script the site ships, including the per-locale and per-page string files.
         run: |
-          missing=0
-          for test_file in scripts/*.test.mjs; do
-            if ! grep -Eq "node --test( [^ ]+)* $test_file( |$)" .github/workflows/ci.yml; then
-              echo "::error file=.github/workflows/ci.yml::CI is missing a Node test step for $test_file"
-              missing=1
-            fi
+          for file in site/assets/*.js site/assets/i18n/*.js site/assets/i18n/pages/*.js; do
+            node --check "$file" || exit 1
           done
-          exit $missing
-      - name: Render smoke test
+      - name: Render
+        # Builds the generated pages (home, programs, events, ...) that the Node tests read.
         run: python scripts/radar.py render
       - name: Site journey
         # The header, "What next" and footer are stamped by scripts/chrome.py. A render of the committed
-        # data must leave the committed pages as they are, and every built page must pass the link checks.
+        # data must leave the committed pages as they are.
         run: |
           python scripts/radar.py chrome --check
           git diff --exit-code -- site/
-          node --test scripts/site_chrome.test.mjs scripts/site_links.test.mjs
+      - name: Node tests
+        # Every scripts/*.test.mjs runs here by glob, so a new test file needs no workflow change.
+        run: node --test scripts/*.test.mjs
 
   links:
     name: Markdown links

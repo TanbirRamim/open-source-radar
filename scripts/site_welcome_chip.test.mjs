@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const app = read("../site/assets/app.js");
@@ -18,7 +19,7 @@ function pick() {
 function i18n() {
   const window = {};
   const document = { querySelectorAll: () => [], getElementById: () => null, documentElement: {} };
-  vm.runInNewContext(read("../site/assets/i18n.js"), {
+  vm.runInNewContext(i18nSource(), {
     window, document, navigator: { languages: ["en"] }, localStorage: { getItem: () => null }, Intl,
   });
   return window.RadarI18n;
@@ -79,6 +80,7 @@ function renderWelcomeHarness(weights) {
     welcomeTone,
     welcomeParts,
     welcomePanels: 0,
+    fromRoot: (href) => href,
   };
   vm.runInNewContext(`${appFunction("welcomeLink")}\n${appFunction("renderWelcome")}`, context);
   return (repo, name = "Owner/Repo") => {

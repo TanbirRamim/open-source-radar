@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
 const read = (path) => readFileSync(new URL(path, SITE), "utf8");
@@ -25,7 +26,7 @@ function messages() {
     location: { reload() {} },
     document: { documentElement: {}, getElementById: () => null, querySelectorAll: () => [] },
   };
-  vm.runInNewContext(read("assets/i18n.js").replace("const messages = {", "const messages = globalThis.__m = {"), context);
+  vm.runInNewContext(i18nSource().replace("const messages = {", "const messages = globalThis.__m = {"), context);
   return context.__m;
 }
 const MESSAGES = messages();
@@ -61,36 +62,42 @@ function region(html, name) {
 
 // Expected current nav entry per page: "page" on its own page, "true" for pages in its section.
 function expectedCurrent(rel) {
-  if (rel === "404.html") return null;
-  const own = { "index.html": "issues", "for-you/index.html": "for-you", "first-pr/index.html": "first-pr", "badge/index.html": "maintainers", "programs/index.html": "programs" };
+  // The home page and the 404 page sit outside the sections, so no entry is current there.
+  if (rel === "404.html" || rel === "index.html") return null;
+  const own = {
+    "issues/index.html": "issues", "badge/index.html": "maintainers", "programs/index.html": "programs",
+    "learn/index.html": "learn", "events/index.html": "events", "resources/index.html": "resources",
+    "stories/index.html": "stories", "community/index.html": "community",
+  };
   if (own[rel]) return [own[rel], "page"];
   if (rel.startsWith("programs/")) return ["programs", "true"];
-  if (rel.startsWith("contributor/")) return ["for-you", "true"];
-  if (/^(beginner|stats|feeds|welcoming)\//.test(rel)) return ["issues", "true"];
+  if (rel.startsWith("first-pr/")) return ["learn", "true"];
+  if (/^(contributor|stats)\//.test(rel)) return ["community", "true"];
+  if (/^(beginner|feeds|welcoming|for-you)\//.test(rel)) return ["issues", "true"];
   return undefined;
 }
 
 test("the site has the committed pages to check", () => {
-  for (const rel of ["index.html", "first-pr/index.html", "for-you/index.html", "badge/index.html", "404.html"]) {
+  for (const rel of ["issues/index.html", "first-pr/index.html", "for-you/index.html", "badge/index.html", "404.html"]) {
     assert.ok(PAGES.some((page) => page.rel === rel), rel);
   }
 });
 
-test("every page has one header with the task row in order and the right current entry", () => {
-  const order = ["issues", "for-you", "first-pr", "programs", "maintainers"];
+test("every page has one header with the nav in order and the right current entry", () => {
+  const order = ["issues", "learn", "events", "programs", "resources", "stories", "community", "maintainers"];
   for (const { rel, html } of PAGES) {
-    assert.equal((html.match(/<header class="site-header wrap" id="top" data-chrome>/g) || []).length, 1, rel);
+    assert.equal((html.match(/<header class="site-header" id="top" data-chrome>/g) || []).length, 1, rel);
     const header = region(html, "header");
     assert.ok(header, `${rel} has the header markers`);
     assert.match(header, /<nav class="site-nav" id="site-nav" aria-label="Main"/, rel);
     const dests = [...header.matchAll(/<li[^>]*><a [^>]*data-dest="([\w-]+)"/g)].map((m) => m[1]);
     assert.deepEqual(dests, order.filter((id) => dests.includes(id)), `${rel} nav order`);
-    for (const id of ["issues", "for-you", "first-pr", "maintainers"]) assert.ok(dests.includes(id), `${rel} links ${id}`);
+    for (const id of ["issues", "maintainers"]) assert.ok(dests.includes(id), `${rel} links ${id}`);
     const current = [...header.matchAll(/data-dest="([\w-]+)"[^>]*aria-current="(page|true)"/g)].map((m) => [m[1], m[2]]);
     assert.ok(current.length <= 1, rel);
     const expected = expectedCurrent(rel);
     if (expected !== undefined) assert.deepEqual(current[0] ?? null, expected, `${rel} current entry`);
-    assert.match(header, /<a class="menu-toggle" href="#site-map">/, rel);
+    assert.match(header, /<a class="icon-button menu-toggle" href="#site-map"/, rel);
   }
 });
 
@@ -98,11 +105,11 @@ test("every page has one footer site map with four groups and the meta line", ()
   for (const { rel, html } of PAGES) {
     const footer = region(html, "footer");
     assert.ok(footer, `${rel} has the footer markers`);
-    assert.equal((html.match(/<footer class="site-footer wrap" id="site-map" data-chrome>/g) || []).length, 1, rel);
+    assert.equal((html.match(/<footer class="site-footer" id="site-map" data-chrome>/g) || []).length, 1, rel);
     assert.match(footer, /<nav class="footer-map" aria-label="Site map"/, rel);
     const groups = [...footer.matchAll(/<h2 data-i18n="(footer\.group\w+)">/g)].map((m) => m[1]);
-    assert.deepEqual(groups, ["footer.groupFind", "footer.groupPr", "footer.groupMaintain", "footer.groupAbout"], rel);
-    assert.match(footer, /<div class="footer-meta">/, rel);
+    assert.deepEqual(groups, ["footer.groupFind", "footer.groupAround", "footer.groupMaintain", "footer.groupAbout"], rel);
+    assert.match(footer, /<div class="wrap footer-base">/, rel);
     assert.doesNotMatch(footer, /orchez/i, rel);
   }
 });
@@ -125,7 +132,8 @@ const visible = (rows, states) => rows.filter((row) => (!row.when || states.has(
 const STATES = [[], ["tracking"], ["history"], ["tracking", "merged"], ["tracking", "history"], ["tracking", "merged", "history"]];
 
 test("What next is the last thing in main, with 2 to 4 rows in every state", () => {
-  for (const { rel, html } of PAGES) {
+  // The home page is the hub: its sections are the next steps, so it carries no What next block.
+  for (const { rel, html } of PAGES.filter((page) => page.rel !== "index.html")) {
     const { main, next } = nextBlock(html);
     assert.ok(main && next, `${rel} has What next inside main`);
     const tail = main.replace(/<script\b[\s\S]*?<\/script>|<template\b[\s\S]*?<\/template>/g, "").trimEnd();
@@ -203,14 +211,15 @@ test("site.js and i18n.js load in head, site.js first, with a working skip link 
 });
 
 const CSS = read("assets/style.css");
-const CHROME_CSS = CSS.slice(CSS.indexOf("/* ---- Site chrome"));
+const CHROME_CSS = CSS.slice(CSS.indexOf("/* ---- Site chrome"), CSS.indexOf("/* ---- Programs timeline"));
 const media = (css, query) => [...css.matchAll(new RegExp(`@media \\(${query}\\) \\{([\\s\\S]*?)\\n\\}`, "g"))].map((m) => m[1]).join("\n");
 
 test("CSS: a phone gets the Menu bar, big tap targets, and the chrome has no gradients", () => {
-  const phone = media(CHROME_CSS, "max-width: 48rem");
-  assert.match(phone, /\.site-nav, \.nav-tools \{ display: none; \}/);
-  assert.match(phone, /\.menu-toggle \{[^}]*display: inline-flex;/);
-  assert.match(phone, /\.nav-tasks a \{[^}]*min-height: 3rem;/);
+  // Below 980px the eight links fold behind the Menu button.
+  const phone = media(CHROME_CSS, "max-width: 61.25rem");
+  assert.match(phone, /\.site-nav \{ display: none;/);
+  assert.match(phone, /\.menu-toggle \{ display: inline-flex; \}/);
+  assert.match(phone, /\.nav-list a \{[^}]*min-height: 3rem;/);
   assert.match(CHROME_CSS, /\.footer-map a \{[^}]*min-height: 24px;/);
   assert.doesNotMatch(CHROME_CSS, /(?:linear|radial)-gradient/);
   assert.doesNotMatch(CHROME_CSS, /border-radius: (?:999|50%|9999)/, "no pills");
@@ -260,7 +269,7 @@ test("Menu toggles aria-expanded, closes on Escape with focus back, and closes w
   const { api, doc, media } = loadSite({ elements: { ".site-header": [header] } });
   api.setupMenu(doc);
   assert.equal(toggle.getAttribute("role"), "button");
-  assert.equal(toggle.getAttribute("aria-controls"), "site-nav nav-tools");
+  assert.equal(toggle.getAttribute("aria-controls"), "site-nav");
   assert.equal(toggle.getAttribute("aria-expanded"), "false");
   toggle.fire("click");
   assert.equal(toggle.getAttribute("aria-expanded"), "true");
@@ -402,7 +411,7 @@ function runI18n(saved, page) {
       },
     },
   };
-  vm.runInNewContext(read("assets/i18n.js"), context);
+  vm.runInNewContext(i18nSource(), context);
   return context.window.RadarI18n;
 }
 

@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { i18nSource } from "./i18n_source.mjs";
 
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+const i18n = i18nSource();
 
 // A tiny stand-in for the DOM: just enough to see which nodes setUpdated builds.
 function fakeDocument() {
@@ -151,7 +152,7 @@ test("the tooltip uses the current locale for both date and relative age", () =>
 });
 
 test("the main footer links to the stats archive", () => {
-  const page = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const footer = page.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1];
-  assert.match(footer, /<a href="stats\/"><span data-i18n="footer\.stats">/);
+  assert.match(footer, /<a href="\.\.\/stats\/"><span data-i18n="footer\.stats">/);
 });

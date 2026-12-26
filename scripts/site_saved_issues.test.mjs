@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
-const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
-const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+const i18n = i18nSource();
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
 
 function loadHelpers() {
@@ -98,7 +99,7 @@ test("Forget them keeps focus on the results and announces the count", () => {
 });
 
 test("every locale translates the notice, the button and the announcement", () => {
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.ok(locales >= 17);
   for (const key of ["unlisted", "forget", "forgotten"]) {
     assert.equal([...i18n.matchAll(new RegExp(`"saved\\.${key}": `, "g"))].length, locales, key);

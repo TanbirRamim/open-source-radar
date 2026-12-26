@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
-const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+const i18n = i18nSource();
 
 function loadKeydown(issueCount = 3, storage = new Map()) {
   const block = app.match(/    const shortcuts = document\.getElementById\("shortcuts"\);[\s\S]*?document\.addEventListener\("keydown",[\s\S]*?\n    \}\);\n/)?.[0];
@@ -112,7 +113,7 @@ test("single-key shortcuts do nothing inside a contenteditable", () => {
 });
 
 test("every locale translates the dialog", () => {
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.ok(locales >= 17);
   for (const key of ["title", "search", "clear", "next", "hide", "project", "save", "reset", "help", "close", "enabled"]) {
     assert.equal([...i18n.matchAll(new RegExp(`"shortcuts\\.${key}": "`, "g"))].length, locales, key);
@@ -258,7 +259,7 @@ test("s announces the new saved state", () => {
 });
 
 test("every locale announces save and unsave", () => {
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   for (const key of ["announceOn", "announceOff"]) {
     const values = [...i18n.matchAll(new RegExp(`"saved\\.${key}": "([^"]+)"`, "g"))];
     assert.equal(values.length, locales, key);

@@ -3507,7 +3507,11 @@ class RenderSmokeTests(unittest.TestCase):
                 with self.subTest(page=page.relative_to(root).as_posix()):
                     match = re.search(r"<title>(.*?)</title>", page.read_text(encoding="utf-8"))
                     self.assertIsNotNone(match)
-                    self.assertTrue(match.group(1).endswith(" | Open Source Radar"), match.group(1))
+                    # The home page leads with the name; every other page ends with it.
+                    title = match.group(1)
+                    self.assertTrue(
+                        title.endswith(" | Open Source Radar") or title.startswith("Open Source Radar: "), title
+                    )
             self.assertTrue((root / "issues" / "by-topic" / "ai.md").exists())
             site_data = json.loads(site_data_path.read_text(encoding="utf-8"))
             self.assertEqual(site_data["repositories"]["owner/repo"]["contributing"], ".github/CONTRIBUTING.md")
@@ -3768,9 +3772,10 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertIn('href="all.xml"', index.split("</head>")[0])
             finally:
                 radar.ROOT = original_root
-        home = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('type="application/rss+xml"', home.split("</head>")[0])
-        self.assertIn('href="feeds/all.xml"', home)
+        # The issue list (committed, so this holds before a render) links the feed from its <head>.
+        issues = (Path(__file__).resolve().parent.parent / "site" / "issues" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('type="application/rss+xml"', issues.split("</head>")[0])
+        self.assertIn('href="../feeds/all.xml"', issues)
 
     def test_render_topic_feeds_in_index(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -4358,6 +4363,9 @@ class SiteStylesheetTests(unittest.TestCase):
         css = (Path(__file__).resolve().parent.parent / "site" / "assets" / "style.css").read_text(encoding="utf-8")
         used = set(re.findall(r"var\((--[\w-]+)", css))
         defined = set(re.findall(r"(--[\w-]+)\s*:", css))
+        # Set per element in style="" by the page renderers: the timeline's bar start/end and today
+        # line (scripts/pages/timeline.py) and a language's colour dot (scripts/pages/home.py).
+        defined |= {"--s", "--e", "--t", "--today", "--dot"}
         self.assertEqual(sorted(used - defined), [])
 
 
@@ -4365,7 +4373,7 @@ class StartHereLiveRegionTests(unittest.TestCase):
     """The start-here empty message sits inside the live region, so screen readers hear it."""
 
     def test_start_empty_is_announced(self):
-        html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+        html = (Path(__file__).resolve().parent.parent / "site" / "issues" / "index.html").read_text(encoding="utf-8")
         block = re.search(r'<div class="start-picks"([^>]*)>(.*?)</div>', html, re.S)
         self.assertIsNotNone(block)
         self.assertIn('aria-live="polite"', block.group(1))
@@ -4649,15 +4657,25 @@ class SitemapTests(unittest.TestCase):
             locs,
             [
                 radar.SITE_URL,
+                radar.SITE_URL + "issues/",
                 radar.SITE_URL + "first-pr/",
                 radar.SITE_URL + "for-you/",
                 radar.SITE_URL + "badge/",
                 radar.SITE_URL + "feeds/",
-                radar.SITE_URL + "?language=C%2B%2B&level=beginner",
-                radar.SITE_URL + "?language=Python&level=beginner",
+                radar.SITE_URL + "issues/?language=C%2B%2B&level=beginner",
+                radar.SITE_URL + "issues/?language=Python&level=beginner",
             ],
         )
         self.assertEqual({el.text for el in root.findall("s:url/s:lastmod", ns)}, {"2026-11-06"})
+
+    def test_lists_the_hub_pages_that_were_built(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_sitemap(["Go"], "2026-11-06T10:00:00Z", hub_pages=["events", "stories"])
+            root = ET.parse(Path(tmp) / "site" / "sitemap.xml").getroot()
+        locs = [el.text for el in root.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+        self.assertIn(radar.SITE_URL + "events/", locs)
+        self.assertIn(radar.SITE_URL + "stories/", locs)
+        self.assertNotIn(radar.SITE_URL + "learn/", locs)
 
     def test_writes_llms_txt_with_pages_and_data_url(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
@@ -4692,7 +4710,7 @@ class SitemapTests(unittest.TestCase):
         self.assertRegex(page, r"<title[^>]*>[^<]+ \| Open Source Radar</title>")
         self.assertIn('<link rel="canonical" href="https://radar.tanbirramim.com/for-you/">', page)
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', page)
-        self.assertIn(radar.FONTS_URL, page)
+        self.assertNotIn("fonts.googleapis.com", page)  # fonts are self-hosted
 
     def test_beginner_page_counts_skip_help_wanted_and_unknown_repos(self):
         repositories = {"a/b": {"language": "Go", "buckets": ["web"]}, "c/d": {"language": "Rust", "buckets": []}}
@@ -5101,7 +5119,8 @@ class SectionHeadingTests(unittest.TestCase):
     def test_quotes_in_the_text_cannot_break_out_of_the_aria_label(self):
         heading = radar.section_heading("quotes", 'Say "hi"')
         self.assertIn('aria-label="Link to the Say &quot;hi&quot; section"', heading)
-        self.assertEqual(heading.count('"'), 8)
+        self.assertNotIn('"hi"', heading)
+        self.assertEqual(heading.count("&quot;"), 4)  # twice in the label, twice in the visible text
 
 
 class BeginnerAgeHintTests(unittest.TestCase):
@@ -5672,8 +5691,8 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">', page)
-        self.assertIn('<meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">', page)
+        self.assertIn('<meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">', page)
+        self.assertIn('<meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">', page)
         # The manifest link comes with the shared head block (scripts/chrome.py head_html).
         self.assertIn("<!-- chrome:head --><!-- /chrome:head -->", page)
         self.assertIn('<link rel="manifest" href="../../manifest.webmanifest">', "\n".join(chrome.head_html("../../")))
@@ -5689,7 +5708,7 @@ class LanguagePageTests(unittest.TestCase):
         # The declared size has to be the real size of assets/og.png, on these pages and the home page.
         header = (radar.ROOT / "site" / "assets" / "og.png").read_bytes()[16:24]
         width, height = int.from_bytes(header[:4], "big"), int.from_bytes(header[4:], "big")
-        home = (radar.ROOT / "site" / "index.html").read_text(encoding="utf-8")
+        home = (radar.ROOT / "site" / "issues" / "index.html").read_text(encoding="utf-8")
         for html in (page, home):
             self.assertIn(f'<meta property="og:image:width" content="{width}">', html)
             self.assertIn(f'<meta property="og:image:height" content="{height}">', html)
@@ -6085,6 +6104,8 @@ class ReadmeFactsTests(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         i18n = (root / "site" / "assets" / "i18n.js").read_text(encoding="utf-8")
         locales = set(re.findall(r"^    ([a-z]{2}(?:-[A-Z]{2})?): \{", i18n, re.MULTILINE))
+        # Every other locale is its own file, site/assets/i18n/<code>.js, loaded only for its readers.
+        locales |= {path.stem for path in (root / "site" / "assets" / "i18n").glob("*.js")}
         self.assertIn("en", locales)
         for lang in ("de", "tr"):
             self.assertTrue((root / f"README.{lang}.md").exists(), f"README.{lang}.md is missing")
@@ -6163,7 +6184,7 @@ class RadarStarLinkTests(unittest.TestCase):
             ):
                 text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
                 self.assertNotIn('class="star-link"', text, page)
-                self.assertIn("<!-- chrome:header section=issues --><!-- /chrome:header -->", text, page)
+                self.assertRegex(text, r"<!-- chrome:header section=(issues|stats) --><!-- /chrome:header -->", page)
             chrome.stamp_site(Path(tmp) / "site", stars=1234)
             text = (Path(tmp) / "site" / "stats" / "index.html").read_text(encoding="utf-8")
             self.assertIn('<span class="repo-stars" id="repo-stars">1.2K</span>', text)

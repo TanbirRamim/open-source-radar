@@ -356,7 +356,7 @@ class WelcomingPageTests(unittest.TestCase):
         self.assertRegex(page, r"<title>[^<]+ \| Open Source Radar</title>")
         self.assertIn(f'<link rel="canonical" href="{radar.SITE_URL}welcoming/">', page)
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', page)
-        self.assertIn(radar.FONTS_URL, page)
+        self.assertNotIn("fonts.googleapis.com", page)  # fonts are self-hosted
         self.assertIn('<script src="../assets/welcoming.js" defer></script>', page)
         # Only the two scored projects are ranked; the capped and the small one are not. The top list comes
         # first, then one section per language (most scored projects first, ties by name: Go before Python).

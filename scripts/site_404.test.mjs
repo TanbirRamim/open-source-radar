@@ -74,7 +74,7 @@ test("404 page links resolve to real site files at the root and under a folder",
 });
 
 test("404 page offers the star link in the shared header and footer", () => {
-  assert.match(page, /<a href="https:\/\/github\.com\/TanbirRamim\/open-source-radar" class="repo-link star-cta"/);
+  assert.match(page, /<a href="https:\/\/github\.com\/TanbirRamim\/open-source-radar" class="icon-button repo-link star-cta"/);
   assert.match(page, /<span data-i18n-html="footer\.star"><a href="https:\/\/github\.com\/TanbirRamim\/open-source-radar">Star it on GitHub<\/a>/);
 });
 

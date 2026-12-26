@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const appSource = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-const indexHtml = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
-const i18nSource = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+const indexHtml = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+const i18nText = i18nSource();
 
 function extractFunction(source, name) {
   const match = source.match(new RegExp(`  function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}`));
@@ -27,7 +28,7 @@ function loadI18n(locale) {
       querySelectorAll: () => [],
     },
   };
-  vm.runInNewContext(i18nSource, context);
+  vm.runInNewContext(i18nText, context);
   return context.window.RadarI18n;
 }
 

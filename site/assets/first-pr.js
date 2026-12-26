@@ -34,7 +34,7 @@
     const link = document.createElement("a");
     link.className = "step-link";
     link.href = `#${step.id}`;
-    link.textContent = "#";
+    // A link icon drawn by CSS (.step-link), not a "#" character, so copied step text stays clean.
     link.setAttribute("aria-label", `${t("firstPr.stepLink")}: ${title}`);
     step.append(link);
     box.addEventListener("change", () => {

@@ -422,7 +422,7 @@ class SiteUrlTests(unittest.TestCase):
 
     def test_no_file_points_at_the_old_address(self):
         files = scanned_files()
-        expected_files = ("README.md", "docs/data.md", "site/index.html", "site/404.html", "scripts/radar.py")
+        expected_files = ("README.md", "docs/data.md", "site/issues/index.html", "site/404.html", "scripts/radar.py")
         for expected in (*expected_files, "data/stats/2026-11.json"):
             self.assertIn(expected, files)
         problems = []

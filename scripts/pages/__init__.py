@@ -1,0 +1,31 @@
+"""Page renderers for the hub sections of the site.
+
+Each module here renders one section of the site from the committed data, during ``radar.py render``:
+
+    scripts/pages/<slug>.py   ->   site/<slug>/index.html (and, if it wants, site/data/<slug>.json)
+
+A module defines ``SLUG``, ``TITLE`` and ``render(ctx: Context) -> bool``, returning True when it wrote
+its page (the sitemap and the header only link pages that exist). It reads data with ``ctx.data()``,
+writes data for the browser with ``ctx.write_site_data()`` and builds its page with ``common.document()``,
+which adds the chrome markers, canonical URL and meta tags. The page's own CSS goes in
+site/assets/css/<slug>.css and its interface strings in site/assets/i18n/pages/<slug>.js; ``document()``
+links both when asked (``css=``/``i18n=``). See DESIGN.md, "Adding a page".
+
+Generated pages are not committed (see .gitignore); the deploy renders them from the data.
+"""
+
+from __future__ import annotations
+
+from . import common, community, events, home, learn, resources, stories
+
+# Render order. Home goes last so it can link the sections that exist.
+MODULES = (events, learn, resources, stories, community, home)
+
+
+def render_all(ctx: common.Context) -> list[str]:
+    """Render every hub page; returns the slugs that were written (home is "")."""
+    written = []
+    for module in MODULES:
+        if module.render(ctx):
+            written.append(module.SLUG)
+    return written

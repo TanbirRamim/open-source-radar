@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const appSource = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-const indexHtml = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const indexHtml = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 
 function extractFunction(source, name) {
   const match = source.match(new RegExp(`  function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}`));
@@ -34,7 +35,7 @@ vm.runInNewContext(
   ].join("\n"),
   forYouContext,
 );
-const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+const i18n = i18nSource();
 const en = (key) => JSON.parse(i18n.match(new RegExp(`^      "${key.replace(".", "\\.")}": (".*"),$`, "m"))[1]);
 
 // guide/07-communication.md ("Claiming an issue") says to show a plan and not to just ask for the

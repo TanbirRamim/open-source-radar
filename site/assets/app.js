@@ -3,6 +3,10 @@
   "use strict";
 
   const { locale, t } = window.RadarI18n;
+  // The list lives at /issues/, one folder down; <html data-root="../"> says how far the site root is,
+  // so data files and links to other pages resolve the same from any folder.
+  const ROOT = (typeof document !== "undefined" && document.documentElement?.dataset?.root) || "";
+  const fromRoot = (href) => (/^(?:[a-z]+:|\/|\?|#)/i.test(href) ? href : ROOT + href);
   // Glossary in the visitor's language when the guide has one, else English.
   const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pl: "pl", pt: "pt-BR" };
   const GLOSSARY_URL = "https://github.com/TanbirRamim/open-source-radar/blob/main/guide/" +
@@ -250,7 +254,7 @@
     if (!banner || !programs) return;
     let list;
     try {
-      const response = await fetch("data/programs.json", { cache: "no-cache" });
+      const response = await fetch(fromRoot("data/programs.json"), { cache: "no-cache" });
       if (!response.ok) return;
       list = await response.json();
     } catch (error) {
@@ -261,9 +265,9 @@
     const message = programs.seasonMessage(pick, locale);
     // The program name becomes a link to its card, wherever the translation puts {name}.
     const [before, ...after] = t(message.key, { ...message.values, name: NAME_MARK }).split(NAME_MARK);
-    const parts = [before, seasonLink(message.href, message.name), after.join(message.name), " "];
-    if (message.prepare) parts.push(seasonLink(message.prepare.href, t(message.prepare.key)), " · ");
-    parts.push(seasonLink("programs/", t("season.all")));
+    const parts = [before, seasonLink(fromRoot(message.href), message.name), after.join(message.name), " "];
+    if (message.prepare) parts.push(seasonLink(fromRoot(message.prepare.href), t(message.prepare.key)), " · ");
+    parts.push(seasonLink(fromRoot("programs/"), t("season.all")));
     banner.replaceChildren(...parts);
     banner.hidden = false;
   }
@@ -611,7 +615,7 @@
     languageFeed.hidden = !languageSlug && !quickstartSlug;
     languageFeedLink.hidden = !languageSlug;
     if (languageSlug) {
-      languageFeedLink.href = `feeds/${languageSlug}.xml`;
+      languageFeedLink.href = fromRoot(`feeds/${languageSlug}.xml`);
       languageFeedLink.textContent = t("feed.language", { name: values.language });
     }
     languageQuickstart.hidden = !quickstartSlug;
@@ -626,7 +630,7 @@
     topicFeed.hidden = !hasTopicFeed;
 
     if (hasTopicFeed) {
-      topicFeedLink.href = `feeds/topics/${values.topic}.xml`;
+      topicFeedLink.href = fromRoot(`feeds/topics/${values.topic}.xml`);
       topicFeedLink.textContent = t("feed.topic", { name: topicTitle(values.topic) });
     }
     // Only count hidden projects that still have issues in this data, so the note never says "3" for nothing.
@@ -781,7 +785,7 @@
   let welcomePanels = 0;
 
   function welcomeLink(name) {
-    return `welcoming/?repo=${encodeURIComponent(name)}`;
+    return fromRoot(`welcoming/?repo=${encodeURIComponent(name)}`);
   }
 
   function renderWelcome(listElement, issue, repo) {
@@ -823,7 +827,7 @@
     }
     // "How the score works" opens the explanation; the repo fact link opens this project's own breakdown.
     const how = document.createElement("a");
-    how.href = "welcoming/#how";
+    how.href = fromRoot("welcoming/#how");
     how.textContent = t("welcome.how");
     panel.append(lead, list, how);
     listElement.after(panel);
@@ -1169,7 +1173,7 @@
 
   async function boot() {
     try {
-      const response = await fetch("data/issues.json", { cache: "no-cache" });
+      const response = await fetch(fromRoot("data/issues.json"), { cache: "no-cache" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
       showRepoStars(data.radar_stars);

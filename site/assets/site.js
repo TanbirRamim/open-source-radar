@@ -1,5 +1,7 @@
 // Open Source Radar: the shared header, "What next" and footer on every page (see scripts/chrome.py).
-// No network calls. Every step is wrapped so a broken one never stops the others or the page.
+// One network call, same origin: data/deadlines.json for the announcement bar. Dates written into the
+// page at render time are re-checked against this browser's clock (data-until, data-countdown).
+// Every step is wrapped so a broken one never stops the others or the page.
 (() => {
   "use strict";
 
@@ -15,6 +17,10 @@
     "go.stepPr": "open your pull request",
     "go.stepReview": "answer review comments",
     "go.myPrsWhy": "Where each one stands and what to do next",
+    "announce.closes": "{program}: applications close {date}",
+    "announce.opens": "{program}: applications open {date}",
+    "announce.starts": "{program} starts {date}",
+    "home.scanned": "scanned {ago}",
   };
   const STEP_KEYS = { claimed: "go.stepClaim", forked: "go.stepPr", pr: "go.stepReview" };
 
@@ -134,7 +140,7 @@
     const toggle = header?.querySelector(".menu-toggle");
     if (!toggle) return null;
     toggle.setAttribute("role", "button");
-    toggle.setAttribute("aria-controls", "site-nav nav-tools");
+    toggle.setAttribute("aria-controls", "site-nav");
     toggle.setAttribute("aria-expanded", "false");
     const setOpen = (open) => {
       header.classList.toggle("menu-open", open);
@@ -158,7 +164,7 @@
       }
     });
     header.querySelectorAll(".site-nav a").forEach((link) => link.addEventListener("click", () => setOpen(false)));
-    const wide = window.matchMedia?.("(min-width: 48.0625rem)");
+    const wide = window.matchMedia?.("(min-width: 61.3125rem)");
     wide?.addEventListener?.("change", (event) => { if (event.matches) setOpen(false); });
     return { setOpen };
   }
@@ -215,13 +221,117 @@
     doc.querySelectorAll('a[href^="#"]').forEach((link) => link.setAttribute("href", here + link.getAttribute("href")));
   }
 
+
+  // ---- Dates: the page is rendered once or twice a day, the reader's clock decides what is past --
+
+  const DAY = 86400000;
+  function localeOf() {
+    return (typeof window !== "undefined" && window.RadarI18n?.locale) || "en";
+  }
+  // Today as YYYY-MM-DD in the reader's own time zone.
+  function todayIso(now = new Date()) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+  function daysUntil(iso, now = new Date()) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const [ty, tm, td] = todayIso(now).split("-").map(Number);
+    return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / DAY);
+  }
+  // "today", "in 5 days", "in 3 weeks", "in 4 months", in the reader's language.
+  function relativeDays(days, locale = localeOf()) {
+    let value = days;
+    let unit = "day";
+    if (Math.abs(days) >= 60) { value = Math.round(days / 30); unit = "month"; }
+    else if (Math.abs(days) >= 21) { value = Math.round(days / 7); unit = "week"; }
+    try { return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(value, unit); }
+    catch (e) { return days === 0 ? "today" : `in ${days} days`; }
+  }
+  function shortDate(iso, locale = localeOf()) {
+    try {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+    } catch (e) { return iso; }
+  }
+
+  // data-until="YYYY-MM-DD": the row is about something that ends that day, so hide it after.
+  // data-countdown on a <time datetime>: "in 5 days", and .is-soon on its row within two weeks.
+  // data-ago="<ISO timestamp>": "scanned 3 hours ago".
+  function fillDates(doc, now = new Date()) {
+    const today = todayIso(now);
+    doc.querySelectorAll("[data-until]").forEach((node) => {
+      if (node.getAttribute("data-until") < today) node.hidden = true;
+    });
+    doc.querySelectorAll("time[data-countdown]").forEach((node) => {
+      const iso = (node.getAttribute("datetime") || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+      const days = daysUntil(iso, now);
+      node.textContent = relativeDays(days);
+      node.parentElement?.classList.toggle("is-soon", days >= 0 && days <= 14);
+    });
+    doc.querySelectorAll("[data-ago]").forEach((node) => {
+      const at = Date.parse(node.getAttribute("data-ago"));
+      if (Number.isNaN(at)) return;
+      const minutes = Math.max(0, Math.round((now.getTime() - at) / 60000));
+      let ago;
+      try {
+        const rtf = new Intl.RelativeTimeFormat(localeOf(), { numeric: "auto" });
+        ago = minutes < 60 ? rtf.format(-minutes, "minute") : minutes < 2880 ? rtf.format(-Math.round(minutes / 60), "hour") : rtf.format(-Math.round(minutes / 1440), "day");
+      } catch (e) { return; }
+      node.textContent = t("home.scanned", { ago });
+    });
+  }
+
+  // The next confirmed application deadline, else the next confirmed date of any kind.
+  function pickDeadline(milestones, now = new Date()) {
+    const today = todayIso(now);
+    const ahead = (milestones || []).filter((m) => m && typeof m.at === "string" && m.at >= today && m.status !== "expected");
+    return ahead.find((m) => m.what === "closes") || ahead[0] || null;
+  }
+
+  // The announcement bar: one line about the next real deadline, from data/deadlines.json.
+  function setupAnnounce(doc, now = new Date()) {
+    const bar = doc.getElementById("announce");
+    const text = doc.getElementById("announce-text");
+    const src = bar?.getAttribute("data-src");
+    if (!bar || !text || !src || typeof fetch !== "function") return null;
+    return fetch(src, { credentials: "same-origin" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const next = pickDeadline(data?.milestones, now);
+        if (!next) return null;
+        const render = () => {
+          const key = { closes: "announce.closes", opens: "announce.opens", starts: "announce.starts" }[next.what] || "announce.closes";
+          const more = bar.querySelector(".announce-more");
+          const link = doc.createElement("a");
+          link.href = `${more?.getAttribute("href") || "programs/"}#${encodeURIComponent(next.id)}`;
+          link.textContent = t(key, { program: next.program, date: shortDate(next.at) });
+          text.replaceChildren(link);
+          let when = bar.querySelector(".announce-when");
+          if (!when) {
+            when = doc.createElement("time");
+            when.className = "announce-when";
+            text.after(when);
+          }
+          when.setAttribute("datetime", next.at);
+          when.textContent = relativeDays(daysUntil(next.at, now));
+          bar.hidden = false;
+        };
+        render();
+        doc.addEventListener("radar:i18n-ready", render);
+        return next;
+      })
+      .catch(() => null);
+  }
+
   function fillText(doc, store) {
     try { fillTracking(doc, store); } catch (e) { /* never break the page */ }
+    try { fillDates(doc); } catch (e) { /* the rendered dates stay */ }
   }
 
   function run(doc) {
     const store = storage();
-    for (const step of [fixFragmentLinks, setupTheme, setupMenu, setupBackToTop]) {
+    for (const step of [fixFragmentLinks, setupTheme, setupMenu, setupBackToTop, setupAnnounce]) {
       try { step(doc); } catch (e) { /* one broken part leaves the rest working */ }
     }
     fillText(doc, store);
@@ -242,7 +352,7 @@
     });
   }
 
-  const api = { TRACKER_KEY, STATUSES, tracked, nextStepKey, storedLogin, withLogin, setFlags, fillTracking, fillLogin, setupMenu, fixFragmentLinks, run };
+  const api = { TRACKER_KEY, STATUSES, tracked, nextStepKey, storedLogin, withLogin, setFlags, fillTracking, fillLogin, setupMenu, fixFragmentLinks, todayIso, daysUntil, relativeDays, fillDates, pickDeadline, setupAnnounce, run };
   if (typeof window !== "undefined") window.RadarChrome = api;
   if (typeof document !== "undefined" && !(typeof window !== "undefined" && window.__radarChromeNoRun)) run(document);
 })();

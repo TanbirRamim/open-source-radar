@@ -61,15 +61,23 @@ class Dest:
 
 
 DEST: dict[str, Dest] = {
-    "issues": Dest("", "nav.issues", "Find issues", "go.issuesWhy", "Unclaimed issues you can start today"),
-    "all": Dest("", "footer.allIssues", "All issues"),
+    "home": Dest("", "nav.home", "Home"),
+    "issues": Dest(
+        "issues/",
+        "nav.issues",
+        "Find issues",
+        "go.issuesWhy",
+        "Unclaimed issues you can start today",
+        requires="issues/index.html",
+    ),
+    "all": Dest("issues/", "footer.allIssues", "All issues", requires="issues/index.html"),
     "start": Dest(
-        "#start",
+        "issues/#start",
         "go.start",
         "Five picks for a first PR",
         "go.startWhy",
         "Pick a language you know a little",
-        requires="index.html#start",
+        requires="issues/index.html#start",
     ),
     "beginner": Dest(
         "beginner/",
@@ -80,12 +88,12 @@ DEST: dict[str, Dest] = {
         requires="beginner/index.html",
     ),
     "docs": Dest(
-        "?level=beginner&signal=docs#summary",
+        "issues/?level=beginner&signal=docs#summary",
         "filters.docs",
         "Documentation issues",
         "go.docsWhy",
         "Writing work, often fixable in the browser",
-        requires="index.html#summary",
+        requires="issues/index.html#summary",
     ),
     "welcoming": Dest(
         "welcoming/",
@@ -96,12 +104,12 @@ DEST: dict[str, Dest] = {
         requires="welcoming/index.html",
     ),
     "welcoming-issues": Dest(
-        "?level=beginner&sort=welcoming",
+        "issues/?level=beginner&sort=welcoming",
         "go.welcomingIssues",
         "Beginner issues, most welcoming first",
         "go.welcomingIssuesWhy",
         "Issues from these projects",
-        requires='index.html::value="welcoming"',
+        requires='issues/index.html::value="welcoming"',
     ),
     "feeds": Dest("feeds/", "footer.feeds", "Beginner issue RSS feeds", requires="feeds/index.html"),
     "calendar": Dest(
@@ -222,7 +230,11 @@ DEST: dict[str, Dest] = {
         requires="badge/index.html",
     ),
     "preview": Dest(
-        "", "go.preview", "Preview what newcomers see", "go.previewWhy", "Your project's issues as a newcomer sees them"
+        "issues/",
+        "go.preview",
+        "Preview what newcomers see",
+        "go.previewWhy",
+        "Your project's issues as a newcomer sees them",
     ),
     "how-picked": Dest(
         f"{REPO}#how-issues-are-selected",
@@ -271,37 +283,100 @@ DEST: dict[str, Dest] = {
         f"{REPO}/releases/latest", "footer.releases", "What's new: release notes and contributor thanks", offsite=True
     ),
     "llms": Dest("llms.txt", "footer.llms", "AI assistant summary (llms.txt)", requires="llms.txt"),
+    "repo": Dest(REPO, "footer.source", "Source code on GitHub", offsite=True),
+    # The hub sections. Each is a folder with an index.html; a page builder owns everything inside it.
+    "learn": Dest(
+        "learn/",
+        "nav.learn",
+        "Learn",
+        "go.learnWhy",
+        "How contributing works, step by step",
+        requires="learn/index.html",
+    ),
+    "events": Dest(
+        "events/",
+        "nav.events",
+        "Events",
+        "go.eventsWhy",
+        "Conferences, sprints and online sessions",
+        requires="events/index.html",
+    ),
+    "resources": Dest(
+        "resources/",
+        "nav.resources",
+        "Resources",
+        "go.resourcesWhy",
+        "Free guides, courses and tools we checked",
+        requires="resources/index.html",
+    ),
+    "stories": Dest(
+        "stories/",
+        "nav.stories",
+        "Stories",
+        "go.storiesWhy",
+        "How other people made their first contribution",
+        requires="stories/index.html",
+    ),
+    "community": Dest(
+        "community/",
+        "nav.community",
+        "Community",
+        "go.communityWhy",
+        "The people who build Radar, and how to join them",
+        requires="community/index.html",
+    ),
 }
 
-# Header task row, in order. A missing entry (Programs before /programs/ exists) is left out.
-NAV = ("issues", "for-you", "first-pr", "programs", "maintainers")
+# The header row, in order. A missing entry (a section that hasn't been built) is left out.
+NAV = ("issues", "learn", "events", "programs", "resources", "stories", "community", "maintainers")
 # The header's short labels; the footer and "What next" use the entries' longer names.
 NAV_LABELS = {
     "issues": ("nav.issues", "Find issues"),
-    "for-you": ("nav.forYou", "Match my GitHub"),
-    "first-pr": ("nav.firstPr", "Your first PR"),
+    "learn": ("nav.learn", "Learn"),
+    "events": ("nav.events", "Events"),
     "programs": ("nav.programs", "Programs"),
+    "resources": ("nav.resources", "Resources"),
+    "stories": ("nav.stories", "Stories"),
+    "community": ("nav.community", "Community"),
     "maintainers": ("nav.maintainers", "For maintainers"),
 }
-# Which nav item a page's section belongs to. "none" (404) marks nothing.
+# Which nav item a page's section belongs to (<!-- chrome:header section=... -->). "home" and
+# "none" (404) mark nothing. A section named after a nav entry marks that entry.
 SECTIONS = {
     "issues": "issues",
-    "for-you": "for-you",
-    "first-pr": "first-pr",
+    "for-you": "issues",
+    "welcoming": "issues",
+    "first-pr": "learn",
+    "learn": "learn",
+    "events": "events",
     "programs": "programs",
+    "resources": "resources",
+    "stories": "stories",
+    "community": "community",
+    "stats": "community",
+    "contributor": "community",
     "maintainers": "maintainers",
+    "home": None,
     "none": None,
 }
 
 FOOTER_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
-    ("footer.groupFind", "Find issues", ("all", "start", "beginner", "docs", "welcoming", "programs", "feeds")),
     (
-        "footer.groupPr",
-        "Your PRs",
-        ("first-pr", "my-prs", "for-you", "next-step", "contributor", "teach", "guide", "faq", "glossary"),
+        "footer.groupFind",
+        "Find issues",
+        ("all", "beginner", "for-you", "first-pr", "my-prs", "learn", "docs", "feeds"),
     ),
-    ("footer.groupMaintain", "Maintainers", ("maintainers", "how-picked", "leave-out", "stats")),
-    ("footer.groupAbout", "About Radar", ("releases", "translate", "projects", "quickstarts", "llms")),
+    (
+        "footer.groupAround",
+        "Around you",
+        ("events", "programs", "stories", "resources", "community", "welcoming", "stats", "contributor"),
+    ),
+    ("footer.groupMaintain", "Maintainers", ("maintainers", "score", "how-picked", "leave-out")),
+    (
+        "footer.groupAbout",
+        "About Radar",
+        ("repo", "releases", "translate", "guide", "glossary", "projects", "quickstarts", "llms"),
+    ),
 )
 # The footer names a few entries differently from the rest of the site.
 FOOTER_NAMES = {"my-prs": ("go.myPrsFooter", "Tracked issues")}
@@ -338,11 +413,11 @@ def _beginner_language(ctx: dict[str, str]) -> list[Row]:
     query = _query({"language": lang, "level": "beginner"})
     return [
         _first_pr(WHY_TAKE),
-        Row("filter-these", href=f"?{query}&sort=best"),
+        Row("filter-these", href=f"issues/?{query}&sort=best"),
         Row(
             "welcoming",
             href=f"welcoming/?{_query({'language': lang})}",
-            fallback=(Row("docs", href=f"?{query}&signal=docs#summary"),),
+            fallback=(Row("docs", href=f"issues/?{query}&signal=docs#summary"),),
         ),
         Row("for-you"),
     ]
@@ -351,11 +426,11 @@ def _beginner_language(ctx: dict[str, str]) -> list[Row]:
 def _beginner_topic(ctx: dict[str, str]) -> list[Row]:
     query = _query({"topic": ctx.get("slug", ""), "level": "beginner"})
     third = (
-        Row("docs", href=f"?{query}&signal=docs#summary")
+        Row("docs", href=f"issues/?{query}&signal=docs#summary")
         if ctx.get("docs") == "yes"
         else Row("welcoming", fallback=(Row("beginner"),))
     )
-    return [_first_pr(WHY_TAKE), Row("filter-these", href=f"?{query}&sort=best"), third, Row("for-you")]
+    return [_first_pr(WHY_TAKE), Row("filter-these", href=f"issues/?{query}&sort=best"), third, Row("for-you")]
 
 
 def _stats_month(ctx: dict[str, str]) -> list[Row]:
@@ -379,8 +454,20 @@ NEXT: dict[str, object] = {
         _first_pr(None, ("merged", Row("next-step"))),
         Row("for-you"),
         PROGRAMS_OR_GSOC,
+        Row("events", fallback=(Row("docs"),)),
+    ],
+    "issues": [
+        _first_pr(None, ("merged", Row("next-step"))),
+        Row("for-you"),
+        PROGRAMS_OR_GSOC,
         Row("docs"),
     ],
+    # The hub sections. A page builder may change its own row list; keep 2 to 4 rows.
+    "learn": [Row("start"), _first_pr(), Row("resources", fallback=(Row("practice"),)), Row("events")],
+    "events": [Row("programs"), Row("calendar"), Row("start"), Row("community", fallback=(Row("for-you"),))],
+    "resources": [Row("learn", fallback=(Row("first-pr"),)), Row("start"), Row("stories"), Row("programs")],
+    "stories": [Row("start"), Row("learn", fallback=(Row("first-pr"),)), Row("programs"), Row("community")],
+    "community": [Row("start"), Row("stories"), Row("events"), Row("maintainers")],
     "for-you": [
         Row(
             "start",
@@ -455,7 +542,7 @@ NEXT: dict[str, object] = {
 DEST.update(
     {
         "filter-these": Dest(
-            "",
+            "issues/",
             "go.filterThese",
             "Filter these on the issue list",
             "go.filterTheseWhy",
@@ -643,32 +730,63 @@ BRAND_MARK = (
     '<circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="14" /><circle class="dot" cx="32" cy="32" r="5" />'
     "</svg>"
 )
-STAR_ICON = (
-    '<svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true">'
-    '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>'
+GITHUB_ICON = (
+    '<svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 '
+    "3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82"
+    "-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64"
+    "-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36"
+    ".09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29"
+    ".25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+    '"/></svg>'
+)
+TRACK_ICON = (
+    '<svg class="track-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">'
+    '<circle cx="4" cy="4" r="1.75"/><circle cx="4" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/>'
+    '<path d="M4 5.75v4.5M12 10.25V8a3 3 0 0 0-3-3H6.5"/></svg>'
 )
 MENU_ICONS = (
     '<svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
-    '<path d="M4 7h16M4 12h16M4 17h16"/>'
+    '<path d="M4 8h16M4 16h16"/>'
     "</svg>"
     '<svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/>'
     "</svg>"
 )
 THEME_ICONS = (
-    '<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" />'
-    '<path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3l1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3'
-    'l1.42-1.42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>'
-    '<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" />'
+    '<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" />'
+    '<path d="M12 2.5v2m0 15v2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4M2.5 12h2m15 0h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'
+    "</svg>"
+    '<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+    '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+)
+ARROW = (
+    '<svg class="arrow-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/>'
     "</svg>"
 )
 
+# The self-hosted faces (site/assets/fonts, SIL OFL). Latin is preloaded on every page; latin-ext and
+# Vietnamese load only when a page uses those letters (unicode-range in style.css).
+FONT_PRELOADS = ("schibsted-grotesk-latin.woff2", "jetbrains-mono-latin.woff2")
+# A page's own CSS and strings: <!-- chrome:head css=events i18n=events --> adds
+# assets/css/events.css and assets/i18n/pages/events.js (before i18n.js, so its keys are ready).
+PAGE_ASSET = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
-def head_html(up: str) -> list[str]:
+
+def head_html(up: str, css: str | None = None, i18n: str | None = None) -> list[str]:
     statuses = ", ".join(f'"{status}"' for status in TRACKER_STATUSES)
-    return [
+    locales = ", ".join(f'"{code}"' for code, _, _ in LOCALES)
+    lines = [
+        *(
+            f'<link rel="preload" href="{up}assets/fonts/{name}" as="font" type="font/woff2" crossorigin>'
+            for name in FONT_PRELOADS
+        ),
+    ]
+    for name in (css or "").split():
+        if PAGE_ASSET.fullmatch(name):
+            lines.append(f'<link rel="stylesheet" href="{up}assets/css/{name}.css">')
+    lines += [
         f'<link rel="manifest" href="{up}manifest.webmanifest">',
         "<script>",
-        "  // Theme and tracker state before first paint, so nothing jumps when site.js runs.",
+        "  // Theme, tracker state and interface language before first paint, so nothing jumps when site.js runs.",
         "  (function () {",
         '    var d = document.documentElement; d.classList.add("js");',
         "    try {",
@@ -680,50 +798,63 @@ def head_html(up: str) -> list[str]:
         "      }",
         "      if (n) d.dataset.tracking = n; if (m) d.dataset.merged = m;",
         "    } catch (e) { }",
+        "    // Same choice as i18n.js: a saved pick, else the first browser language we speak. Other than",
+        "    // English (built into i18n.js), the strings come from assets/i18n/<code>.js, started here.",
+        f"    var L = [{locales}], r = null;",
+        '    try { r = localStorage.getItem("radar-locale"); } catch (e) { }',
+        "    if (!r) {",
+        "      var b = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language "
+        '|| "en"];',
+        '      for (var i = 0; i < b.length; i++) { var c = String(b[i]).split("-")[0].toLowerCase(); '
+        "if (L.indexOf(c) > -1) { r = c; break; } }",
+        "    }",
+        '    if (r && r !== "en" && L.indexOf(r) > -1) {',
+        '      var x = document.createElement("script");',
+        f'      x.src = "{up}assets/i18n/" + r + ".js"; x.async = false;',
+        "      window.RadarLocaleScript = x; document.head.appendChild(x);",
+        "    }",
         "  })();",
         "</script>",
         f'<script src="{up}assets/site.js" defer></script>',
-        f'<script src="{up}assets/i18n.js" defer></script>',
     ]
+    for name in (i18n or "").split():
+        if PAGE_ASSET.fullmatch(name):
+            lines.append(f'<script src="{up}assets/i18n/pages/{name}.js" defer></script>')
+    lines.append(f'<script src="{up}assets/i18n.js" defer></script>')
+    return lines
 
 
-def _nav_item(dest_id: str, up: str, page: str | None, current: str | None, site: Site) -> list[str]:
+def _nav_item(dest_id: str, up: str, page: str | None, current: str | None) -> list[str]:
     dest = DEST[dest_id]
     attrs = [f'href="{esc(rel_href(dest.href, up, page))}"', f'data-dest="{dest_id}"']
     if dest.user:
         attrs.append("data-user")
-    if dest_id == "for-you" and site.has("next-step"):
-        attrs.append("data-mode-next")
-    tracking = dest_id == "first-pr" and site.has("my-prs")
-    if tracking:
-        attrs.append(f'data-tracking-href="{esc(rel_href(DEST["my-prs"].href, up, page))}"')
     if current:
         attrs.append(f'aria-current="{current}"')
-    why = f'<span class="nav-what" data-i18n="{dest.why_key}">{esc(dest.why_en or "")}</span>'
     key, en = NAV_LABELS[dest_id]
-    label = f'<span class="nav-label" data-i18n="{key}">{esc(en)}</span>'
-    if tracking:
-        label = (
-            '<span class="nav-label">'
-            '<span class="label-default" data-i18n="nav.firstPr">Your first PR</span>'
-            # Screen readers get the one full label ("Tracked issues: 2"), not the short one and the number.
-            '<span class="label-tracking"><span aria-hidden="true"><span data-i18n="nav.myPrs">Tracked issues</span> '
-            '<span class="nav-count" data-tracked-count></span></span>'
-            '<span class="visually-hidden" data-tracked-label></span></span></span>'
-        )
-        why = (
-            f'<span class="nav-what"><span class="label-default" data-i18n="go.firstPrWhy">{esc(dest.why_en or "")}'
-            '</span><span class="label-tracking" data-next-step data-i18n="go.myPrsWhy">'
-            "Where each one stands and what to do next</span></span>"
-        )
-    cls = {"first-pr": ' class="nav-prs"', "maintainers": ' class="nav-maint"'}.get(dest_id, "")
-    return [f"<li{cls}><a {' '.join(attrs)}>{label}{why}</a></li>"]
+    return [f'<li><a {" ".join(attrs)}><span data-i18n="{key}">{esc(en)}</span></a></li>']
 
 
 def _current(dest_id: str, page: str | None, section: str | None) -> str | None:
-    if page is None or SECTIONS.get(section or "none") != dest_id:
+    if page is None or SECTIONS.get(section or "none", section) != dest_id:
         return None
     return "page" if target_file(DEST[dest_id].href) == f"{page}index.html" else "true"
+
+
+def announce_html(up: str, page: str | None, site: Site) -> list[str]:
+    """The one-line bar above the header. site.js fills it in from data/deadlines.json (written by
+    radar.py render) with the next real deadline, so the stamped pages never go out of date."""
+    if not site.exists("programs/index.html"):
+        return []
+    href = esc(rel_href(DEST["programs"].href, up, page))
+    return [
+        f'<div class="announce" id="announce" data-chrome data-src="{up}data/deadlines.json" hidden>',
+        '  <div class="wrap announce-inner">',
+        '    <p class="announce-text" id="announce-text"></p>',
+        f'    <a class="announce-more" href="{href}"><span data-i18n="announce.all">All deadlines</span>{ARROW}</a>',
+        "  </div>",
+        "</div>",
+    ]
 
 
 def header_html(up: str, page: str | None, section: str | None, site: Site) -> list[str]:
@@ -731,35 +862,40 @@ def header_html(up: str, page: str | None, section: str | None, site: Site) -> l
     nav: list[str] = []
     for dest_id in NAV:
         if site.has(dest_id):
-            nav += [f"    {line}" for line in _nav_item(dest_id, up, page, _current(dest_id, page, section), site)]
-    options = [f'      <option value="{code}" lang="{lang}">{esc(name)}</option>' for code, lang, name in LOCALES]
+            nav += [f"      {line}" for line in _nav_item(dest_id, up, page, _current(dest_id, page, section))]
+    tracked = ""
+    if site.has("my-prs"):
+        tracked = (
+            f'    <a class="tracked-link" href="{esc(rel_href(DEST["my-prs"].href, up, page))}" data-dest="my-prs">'
+            f'{TRACK_ICON}<span aria-hidden="true"><span data-i18n="nav.tracked">Tracked</span> '
+            '<span class="nav-count" data-tracked-count></span></span>'
+            '<span class="visually-hidden" data-tracked-label></span></a>'
+        )
     return [
         GENERATED_NOTE,
-        '<header class="site-header wrap" id="top" data-chrome>',
-        f'  <a class="brand" href="{home}" aria-label="Open Source Radar home" data-i18n-aria-label="brandHome">'
+        *announce_html(up, page, site),
+        '<header class="site-header" id="top" data-chrome>',
+        '  <div class="wrap header-inner">',
+        f'    <a class="brand" href="{home}" aria-label="Open Source Radar home" data-i18n-aria-label="brandHome">'
         f"{BRAND_MARK}<span>Open Source Radar</span></a>",
-        f'  <a class="menu-toggle" href="#site-map">{MENU_ICONS}'
-        '<span class="menu-label" data-i18n="nav.menu">Menu</span></a>',
-        '  <nav class="site-nav" id="site-nav" aria-label="Main" data-i18n-aria-label="mainNav">',
-        '   <ul class="nav-tasks" role="list">',
+        '    <nav class="site-nav" id="site-nav" aria-label="Main" data-i18n-aria-label="mainNav">',
+        '     <ul class="nav-list" role="list">',
         *nav,
-        "   </ul>",
-        "  </nav>",
-        '  <div class="nav-tools" id="nav-tools">',
-        f'    <a href="{REPO}" class="repo-link star-cta" title="Star Open Source Radar on GitHub" '
-        f'data-i18n-title="nav.starLabel">{STAR_ICON}<span data-i18n="nav.star">Star</span>'
+        "     </ul>",
+        "    </nav>",
+        '    <div class="nav-tools" id="nav-tools">',
+        *([tracked] if tracked else []),
+        f'    <a href="{REPO}" class="icon-button repo-link star-cta" title="Star Open Source Radar on GitHub" '
+        f'data-i18n-title="nav.starLabel">{GITHUB_ICON}<span class="visually-hidden" data-i18n="nav.star">Star</span>'
         '<span class="repo-stars" id="repo-stars"></span></a>',
-        '    <label class="locale-picker">',
-        '     <span class="locale-label" data-i18n="locale.label">Interface language</span>',
-        '     <select id="locale-select" aria-label="Interface language" data-i18n-aria-label="locale.label">',
-        *options,
-        "     </select>",
-        "    </label>",
-        '    <button class="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme"',
-        f'      data-i18n-aria-label="theme" data-i18n-title="theme">{THEME_ICONS}'
-        '<span class="theme-label" data-i18n="theme">Switch color theme</span></button>',
+        '    <button class="icon-button theme-toggle" type="button" aria-label="Switch color theme" '
+        'title="Switch color theme"',
+        f'      data-i18n-aria-label="theme" data-i18n-title="theme">{THEME_ICONS}</button>',
+        f'    <a class="icon-button menu-toggle" href="#site-map" aria-label="Menu" data-i18n-aria-label="nav.menu">'
+        f"{MENU_ICONS}</a>",
+        "    </div>",
         "  </div>",
-        f'  <p class="untranslated" data-i18n-html="chrome.untranslated" hidden>This page is in English for now. '
+        f'  <p class="untranslated wrap" data-i18n-html="chrome.untranslated" hidden>This page is in English for now. '
         f'<a href="{DEST["translate"].href}">Help translate it</a>.</p>',
         "</header>",
     ]
@@ -783,39 +919,57 @@ def footer_html(up: str, page: str | None, site: Site, home: bool = False) -> li
             name_key, name_en = FOOTER_NAMES.get(dest_id, (dest.key, dest.en))
             extra = " data-user" if dest.user else ""
             inner = f'<span data-i18n="{name_key}">{esc(name_en)}</span>'
-            items.append(f"      <li>{_link(dest, rel_href(dest.href, up, page), inner, extra)}</li>")
+            items.append(f"        <li>{_link(dest, rel_href(dest.href, up, page), inner, extra)}</li>")
         if home and key == "footer.groupAbout":
             items.append(
-                '      <li><button type="button" class="link-button" id="shortcuts-open" '
+                '        <li><button type="button" class="link-button" id="shortcuts-open" '
                 'data-i18n="shortcuts.title">Keyboard shortcuts</button></li>'
             )
+        if not items:
+            continue
         groups += [
-            '    <div class="footer-group">',
-            f'     <h2 data-i18n="{key}">{esc(en)}</h2>',
-            '     <ul role="list">',
+            '      <div class="footer-group">',
+            f'       <h2 data-i18n="{key}">{esc(en)}</h2>',
+            '       <ul role="list">',
             *items,
-            "     </ul>",
-            "    </div>",
+            "       </ul>",
+            "      </div>",
         ]
+    options = [f'        <option value="{code}" lang="{lang}">{esc(name)}</option>' for code, lang, name in LOCALES]
     return [
         '<a class="back-to-top" id="back-to-top" href="#top" data-i18n="backToTop" hidden>Back to top</a>',
-        '<footer class="site-footer wrap" id="site-map" data-chrome>',
-        '  <nav class="footer-map" aria-label="Site map" data-i18n-aria-label="footer.mapLabel">',
-        *groups,
-        "  </nav>",
-        '  <div class="footer-meta">',
+        '<footer class="site-footer" id="site-map" data-chrome>',
+        '  <div class="wrap footer-inner">',
+        '    <div class="footer-about">',
+        f'      <a class="brand" href="{rel_href("", up, page)}">{BRAND_MARK}<span>Open Source Radar</span></a>',
+        '      <p data-i18n="footer.about">A free map of open source for people starting out: issues you can take '
+        "today, programs that mentor or pay you, events, and the people who did it first. No accounts, no "
+        "tracking.</p>",
         *(
             [
-                '    <p id="updated" data-i18n="footer.loading">Data is collected from the GitHub API by an open '
+                '      <p id="updated" data-i18n="footer.loading">Data is collected from the GitHub API by an open '
                 "source workflow.</p>"
             ]
             if home
             else []
         ),
+        "    </div>",
+        '    <nav class="footer-map" aria-label="Site map" data-i18n-aria-label="footer.mapLabel">',
+        *groups,
+        "    </nav>",
+        "  </div>",
+        '  <div class="wrap footer-base">',
         '    <p><span data-i18n-html="footer.built">Built by <a href="https://www.tanbirramim.com">Tanbir Hossain '
         'Ramim</a> (<a href="https://github.com/TanbirRamim">GitHub</a>)</span> <span aria-hidden="true">·</span> '
         '<span data-i18n="footer.license">MIT licensed</span> <span aria-hidden="true">·</span> '
         f'<span data-i18n-html="footer.star"><a href="{REPO}">Star it on GitHub</a> if it helped you</span></p>',
+        '    <label class="locale-picker">',
+        '      <span class="locale-label" data-i18n="locale.label">Interface language</span>',
+        '      <select id="locale-select" class="select" aria-label="Interface language" '
+        'data-i18n-aria-label="locale.label">',
+        *options,
+        "      </select>",
+        "    </label>",
         "  </div>",
         "</footer>",
     ]
@@ -952,7 +1106,7 @@ def stamp_page(text: str, rel: str, site: Site, stars: str | None = None) -> str
         indent, name = match.group("indent"), match.group("name")
         attrs = parse_attrs(match.group("attrs").strip())
         if name == "head":
-            lines = head_html(up)
+            lines = head_html(up, attrs.get("css"), attrs.get("i18n"))
         elif name == "header":
             lines = header_html(up, page, attrs.get("section"), site)
         elif name == "next":

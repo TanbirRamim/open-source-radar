@@ -100,7 +100,7 @@ jobs:
         if: ${{ !inputs.languages }}
         run: |
           v=$(git rev-parse HEAD | cut -c1-8)
-          find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9-]+\.(js|css))\"#\1?v=$v\"#g" {} +
+          find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9/-]+\.(js|css))\"#\1?v=$v\"#g" {} +
 
       - uses: actions/configure-pages@v6
         if: ${{ !inputs.languages }}

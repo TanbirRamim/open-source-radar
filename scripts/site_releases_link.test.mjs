@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const index = read("../site/index.html");
-const i18n = read("../site/assets/i18n.js");
+const index = read("../site/issues/index.html");
+const i18n = i18nSource();
 
 test("the footer links to the latest release notes", () => {
   const footer = index.slice(index.indexOf("<footer"), index.indexOf("</footer>"));

@@ -213,10 +213,10 @@ test("staleness, past dates and day numbers", () => {
 });
 
 test("the home page loads programs.js before app.js and app.js has no hard-coded season", () => {
-  const index = read("../site/index.html");
+  const index = read("../site/issues/index.html");
   assert.ok(index.indexOf("assets/programs.js") < index.indexOf("assets/app.js"));
   const app = read("../site/assets/app.js");
-  assert.match(app, /fetch\("data\/programs\.json"/);
+  assert.match(app, /fetch\(fromRoot\("data\/programs\.json"\)/);
   assert.doesNotMatch(app, /month === 1[01]/);
   assert.doesNotMatch(app, /24pullrequests/);
 });

@@ -14,3 +14,10 @@ site/stats/
 site/programs/
 site/welcoming/
 site/badges/
+# The hub pages are rendered by scripts/pages/ (radar.py render); the issue list lives in site/issues/.
+/site/index.html
+site/events/
+site/learn/
+site/resources/
+site/stories/
+site/community/

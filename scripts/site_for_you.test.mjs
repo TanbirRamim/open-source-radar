@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const context = { window: {}, URL, Intl };
@@ -333,7 +334,7 @@ const i18nContext = {
   window: {}, navigator: { language: "en" }, localStorage: { getItem: () => "en", setItem() { } }, location: { reload() { } },
   document: { documentElement: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [] },
 };
-vm.runInNewContext(read("../site/assets/i18n.js"), i18nContext);
+vm.runInNewContext(i18nSource(), i18nContext);
 const { t } = i18nContext.window.RadarI18n;
 const say = (parts) => parts.map((part) => t(part.key, part.values)).join(" · ");
 

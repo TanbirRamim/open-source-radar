@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const index = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const index = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 
 test("start box links to the README section on how issues are picked", () => {

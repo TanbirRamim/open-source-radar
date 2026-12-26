@@ -462,7 +462,7 @@ class ProgramsPageTests(unittest.TestCase):
         self.assertRegex(page, r"<title>[^<]+ \| Open Source Radar</title>")
         self.assertIn(f'<link rel="canonical" href="{radar.SITE_URL}programs/">', page)
         self.assertIn('<html lang="en" data-i18n-fragments>', page)
-        self.assertIn(radar.FONTS_URL, page)
+        self.assertNotIn("fonts.googleapis.com", page)  # fonts are self-hosted
         self.assertIn('<script src="../assets/programs.js" defer></script>', page)
         # The release notes link, star and way back now come from the shared chrome (scripts/chrome.py).
         self.assertIn("<!-- chrome:header section=programs --><!-- /chrome:header -->", page)

@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const index = read("../site/index.html");
-const i18n = read("../site/assets/i18n.js");
+const index = read("../site/issues/index.html");
+const i18n = i18nSource();
 
 test("footer links to llms.txt", () => {
   const footer = index.slice(index.indexOf("<footer"), index.indexOf("</footer>"));
-  assert.match(footer, /<a href="llms\.txt"><span data-i18n="footer\.llms">/);
+  assert.match(footer, /<a href="\.\.\/llms\.txt"><span data-i18n="footer\.llms">/);
 });
 
 test("every locale translates the llms.txt label and keeps the file name", () => {

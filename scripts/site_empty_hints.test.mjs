@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
 
 test("empty results list one-filter removals", () => {

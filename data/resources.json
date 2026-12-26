@@ -1,0 +1,1968 @@
+{
+ "version": 1,
+ "generated": "2026-12-26",
+ "description": "Curated, link-checked resources for open source contributors, from first-timer to maintainer. Every URL was opened on last_checked; facts in 'why' come from the linked page.",
+ "fields": {
+  "kind": [
+   "guide",
+   "course",
+   "video",
+   "book",
+   "tool",
+   "community",
+   "program"
+  ],
+  "level": [
+   "first-timer",
+   "intermediate",
+   "maintainer"
+  ],
+  "languages": "BCP 47 codes the resource is available in; 'translations' counts community translations where codes are not standard",
+  "pays_contributors": "true when the program pays participants a stipend (stated on its own site)"
+ },
+ "categories": [
+  {
+   "id": "start-here",
+   "label": "Start here",
+   "count": 6
+  },
+  {
+   "id": "git-github",
+   "label": "Git and GitHub skills",
+   "count": 10
+  },
+  {
+   "id": "finding-issues",
+   "label": "Finding issues",
+   "count": 6
+  },
+  {
+   "id": "communication",
+   "label": "Communication and etiquette",
+   "count": 5
+  },
+  {
+   "id": "code-review",
+   "label": "Code review",
+   "count": 7
+  },
+  {
+   "id": "non-code",
+   "label": "Docs, design, translation and triage",
+   "count": 9
+  },
+  {
+   "id": "mentorship",
+   "label": "Mentorship programs",
+   "count": 10
+  },
+  {
+   "id": "paid-funding",
+   "label": "Paid programs and funding",
+   "count": 9
+  },
+  {
+   "id": "communities",
+   "label": "Communities and chat",
+   "count": 7
+  },
+  {
+   "id": "talks-videos",
+   "label": "Talks, videos and podcasts",
+   "count": 6
+  },
+  {
+   "id": "books",
+   "label": "Books",
+   "count": 8
+  },
+  {
+   "id": "tools",
+   "label": "Tools",
+   "count": 8
+  },
+  {
+   "id": "maintainer",
+   "label": "Becoming a maintainer",
+   "count": 10
+  },
+  {
+   "id": "accessibility",
+   "label": "Accessibility in open source",
+   "count": 8
+  },
+  {
+   "id": "security",
+   "label": "Security for contributors",
+   "count": 10
+  }
+ ],
+ "count": 119,
+ "resources": [
+  {
+   "category": "start-here",
+   "title": "How to Contribute to Open Source (Open Source Guides)",
+   "url": "https://opensource.guide/how-to-contribute/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en",
+    "ar",
+    "be",
+    "bg",
+    "bn",
+    "de",
+    "el",
+    "es",
+    "fa",
+    "fr",
+    "hi",
+    "hu",
+    "id",
+    "it",
+    "ja",
+    "ko",
+    "ms",
+    "nl",
+    "pcm",
+    "pl",
+    "pt",
+    "ro",
+    "ru",
+    "sa",
+    "sw",
+    "ta",
+    "tr",
+    "zh-Hans",
+    "zh-Hant"
+   ],
+   "why": "A community-written guide from GitHub on finding a project, reading its docs and opening your first issue or pull request.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "start-here",
+   "title": "First Contributions",
+   "url": "https://github.com/firstcontributions/first-contributions",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A practice repository where you fork, edit and open a real pull request, so the whole flow is familiar before you try it on a project you care about.",
+   "last_checked": "2026-12-26",
+   "translations": 107
+  },
+  {
+   "category": "start-here",
+   "title": "Contributing to open source (GitHub Docs)",
+   "url": "https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-open-source",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "GitHub's official walkthrough of the fork, branch, commit and pull request cycle.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "start-here",
+   "title": "Beginner's Guide to Open Source Software Development (LFD102)",
+   "url": "https://training.linuxfoundation.org/training/beginners-guide-open-source-software-development/",
+   "kind": "course",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A free, self-paced Linux Foundation course on how open source projects work, how they are licensed and how to take part.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "start-here",
+   "title": "How to Contribute to Open Source Projects – A Beginner's Guide (freeCodeCamp)",
+   "url": "https://www.freecodecamp.org/news/how-to-contribute-to-open-source-projects-beginners-guide/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A plain-language article that explains the vocabulary (fork, upstream, PR) and the etiquette newcomers usually trip over.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "start-here",
+   "title": "First Timers Only",
+   "url": "https://www.firsttimersonly.com/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Explains why projects reserve some issues for people who have never contributed, and how to find and claim one.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "Pro Git (book)",
+   "url": "https://git-scm.com/book/en/v2",
+   "kind": "book",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en",
+    "az",
+    "bg",
+    "de",
+    "es",
+    "fa",
+    "fr",
+    "el",
+    "hu",
+    "ja",
+    "ko",
+    "nl",
+    "pt-BR",
+    "ru",
+    "sl",
+    "sr",
+    "sv",
+    "tl",
+    "tr",
+    "uk",
+    "zh-Hans"
+   ],
+   "why": "The official Git book, free online, from your first commit to branching, rebasing and Git internals.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "GitHub Skills",
+   "url": "https://learn.github.com/skills",
+   "kind": "course",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Free interactive courses that run inside real repositories, with a bot that checks each step you take.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "Learn Git Branching",
+   "url": "https://learngitbranching.js.org/",
+   "kind": "course",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en",
+    "ja",
+    "ko",
+    "zh-Hans",
+    "zh-Hant",
+    "es",
+    "pt",
+    "fr",
+    "de",
+    "ro",
+    "bg",
+    "ru",
+    "uk",
+    "vi",
+    "tr",
+    "gl",
+    "sl",
+    "pl",
+    "ta",
+    "te",
+    "hi",
+    "it",
+    "fa",
+    "ar",
+    "hu",
+    "az",
+    "bn",
+    "id"
+   ],
+   "why": "An in-browser sandbox that draws the commit graph as you type, so branching, merging and rebasing finally make sense.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "Oh Shit, Git!?!",
+   "url": "https://ohshitgit.com/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en",
+    "af",
+    "bn",
+    "cs",
+    "de",
+    "es",
+    "fa",
+    "fi",
+    "fr",
+    "el",
+    "he",
+    "hi",
+    "id",
+    "it",
+    "ja",
+    "kk",
+    "ko",
+    "ne",
+    "nl",
+    "pl",
+    "pt-BR",
+    "ro",
+    "ru",
+    "sr",
+    "sv",
+    "th",
+    "tr",
+    "uk",
+    "zh"
+   ],
+   "why": "Short recipes for undoing the most common Git mistakes. A version without swearing lives at dangitgit.com.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "Version Control (Git), The Missing Semester (MIT)",
+   "url": "https://missing.csail.mit.edu/2020/version-control/",
+   "kind": "video",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "An MIT lecture with notes that explains Git's data model first, so the commands stop feeling like magic.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "Creating a pull request from a fork (GitHub Docs)",
+   "url": "https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The exact steps for the fork-based pull request that most open source projects expect.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "Syncing a fork (GitHub Docs)",
+   "url": "https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How to keep your fork up to date with upstream, the step many first pull requests get stuck on.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "How to Write a Git Commit Message",
+   "url": "https://cbea.ms/git-commit/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Chris Beams' seven rules for commit messages that reviewers and future maintainers can actually use.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "Conventional Commits",
+   "url": "https://www.conventionalcommits.org/en/v1.0.0/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A commit message convention many projects require. The spec is short enough to read in one sitting.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "git-github",
+   "title": "Git Cheat Sheet (GitHub Education)",
+   "url": "https://education.github.com/git-cheat-sheet-education.pdf",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A printable reference of the Git commands you will use every day.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "finding-issues",
+   "title": "Good First Issue",
+   "url": "https://goodfirstissue.dev/",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Beginner-labelled issues from popular projects, filterable by programming language.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "finding-issues",
+   "title": "Up For Grabs",
+   "url": "https://up-for-grabs.net/",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A community-maintained list of projects that keep curated tasks for new contributors.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "finding-issues",
+   "title": "CodeTriage",
+   "url": "https://www.codetriage.com/",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Emails you a different open issue every day from repositories you pick, a gentle way to start helping.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "finding-issues",
+   "title": "Finding ways to contribute to open source on GitHub (GitHub Docs)",
+   "url": "https://docs.github.com/en/get-started/exploring-projects-on-github/finding-ways-to-contribute-to-open-source-on-github",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "GitHub's own tips for finding projects through topics, labels and the tools you already use.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "finding-issues",
+   "title": "GitHub search: open good first issues",
+   "url": "https://github.com/search?q=label%3A%22good+first+issue%22+state%3Aopen&type=issues",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A ready-made GitHub search for every open issue labelled good first issue. Add a language filter to narrow it down.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "finding-issues",
+   "title": "awesome-for-beginners",
+   "url": "https://github.com/MunGell/awesome-for-beginners",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Beginner-friendly projects grouped by language, each linked to the label it uses for newcomer issues.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communication",
+   "title": "How do I ask a good question? (Stack Overflow)",
+   "url": "https://stackoverflow.com/help/how-to-ask",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A short checklist for questions that get useful answers. It applies just as well to issues and project chat.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communication",
+   "title": "How to Report Bugs Effectively",
+   "url": "https://www.chiark.greenend.org.uk/~sgtatham/bugs.html",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en",
+    "pt",
+    "zh-Hans",
+    "cs",
+    "da",
+    "de",
+    "es",
+    "fr",
+    "hu",
+    "it",
+    "ja",
+    "nl",
+    "pl",
+    "ru",
+    "zh-Hant"
+   ],
+   "why": "Simon Tatham's essay on writing bug reports a maintainer can reproduce and fix, translated into many languages.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communication",
+   "title": "Don't ask to ask, just ask",
+   "url": "https://dontasktoask.com/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "One page on why project chat rooms prefer a full question over 'can anyone help?'.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communication",
+   "title": "The XY Problem",
+   "url": "https://xyproblem.info/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Explains the common trap of asking about your attempted fix instead of the problem you actually have.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communication",
+   "title": "Contributor Covenant",
+   "url": "https://www.contributor-covenant.org/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The most widely adopted open source code of conduct. Read it once and you know what most communities expect.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "code-review",
+   "title": "Google Engineering Practices: How to do a code review",
+   "url": "https://google.github.io/eng-practices/review/reviewer/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Google's public reviewer guide: what to look for, how fast to respond and how to write comments people can act on.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "code-review",
+   "title": "Google Engineering Practices: The CL author's guide",
+   "url": "https://google.github.io/eng-practices/review/developer/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The author's side of review: how to write small, well-described changes that get approved quickly.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "code-review",
+   "title": "Conventional Comments",
+   "url": "https://conventionalcomments.org/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en",
+    "es"
+   ],
+   "why": "A labelling format for review comments (suggestion, question, nitpick) that makes intent clear and keeps reviews calm.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "code-review",
+   "title": "Respectful Code Reviews (Chromium)",
+   "url": "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/cr_respect.md",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Chromium's short guidelines for code reviews that stay respectful across time zones and cultures.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "code-review",
+   "title": "How to Make Your Code Reviewer Fall in Love with You",
+   "url": "https://mtlynch.io/code-review-love/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Advice for authors from Michael Lynch: review your own diff first, keep changes small, answer every comment.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "code-review",
+   "title": "How to Do Code Reviews Like a Human",
+   "url": "https://mtlynch.io/human-code-reviews-1/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Concrete phrasing tips for giving review feedback that people want to act on.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "code-review",
+   "title": "About pull request reviews (GitHub Docs)",
+   "url": "https://docs.github.com/en/pull-requests/reference/pull-request-reviews",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How comments, suggested changes, approvals and change requests work on GitHub pull requests.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "Write the Docs",
+   "url": "https://www.writethedocs.org/",
+   "kind": "community",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A global community of people who write documentation, with a documentation guide, a Slack, meetups and conferences.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "Diátaxis",
+   "url": "https://diataxis.fr/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A framework that sorts docs into tutorials, how-to guides, reference and explanation, so you know what a page is for before you write it.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "The Good Docs Project",
+   "url": "https://www.thegooddocsproject.dev/",
+   "kind": "community",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Open source documentation templates, and a community where writers can contribute without touching code.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "Google developer documentation style guide",
+   "url": "https://developers.google.com/style",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Google's free developer documentation style guide, a common reference when you contribute docs.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "Open Source Design",
+   "url": "https://opensourcedesign.net/",
+   "kind": "community",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A community and job board that connects designers with open source projects that need UX and visual design help.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "Pontoon (Mozilla localization)",
+   "url": "https://pontoon.mozilla.org/",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Where volunteers translate Firefox and other Mozilla products into their own languages.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "Issue triage guidelines (Kubernetes)",
+   "url": "https://www.kubernetes.dev/docs/guide/issue-triage/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Kubernetes' triage guidelines: labelling, reproducing and routing issues. A clear picture of what triage work involves.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "Contributing to MDN Web Docs",
+   "url": "https://developer.mozilla.org/en-US/docs/MDN/Community",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How to get involved with MDN Web Docs, from fixing a typo to writing new reference pages.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "non-code",
+   "title": "Translating using Weblate (Weblate docs)",
+   "url": "https://docs.weblate.org/en/latest/user/translating.html",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How to suggest, review and fix translations in Weblate, the libre platform many open source projects use for localization.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "mentorship",
+   "title": "Google Summer of Code",
+   "url": "https://summerofcode.withgoogle.com/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Google's yearly online program: you spend 12+ weeks on a mentored open source project and receive a stipend.",
+   "last_checked": "2026-12-26",
+   "pays_contributors": true
+  },
+  {
+   "category": "mentorship",
+   "title": "Outreachy",
+   "url": "https://www.outreachy.org/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Remote, three-month open source internships with a $7,000 stipend, for people facing underrepresentation or systemic bias in tech where they live.",
+   "last_checked": "2026-12-26",
+   "pays_contributors": true
+  },
+  {
+   "category": "mentorship",
+   "title": "LFX Mentorship",
+   "url": "https://mentorship.linuxfoundation.org/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Linux Foundation mentorships on real, scoped work with a named mentor. Many terms carry a stipend.",
+   "last_checked": "2026-12-26",
+   "pays_contributors": true
+  },
+  {
+   "category": "mentorship",
+   "title": "MLH Fellowship",
+   "url": "https://fellowship.mlh.com/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Major League Hacking's remote 12-week program where you contribute to real open source projects with mentors and earn a stipend.",
+   "last_checked": "2026-12-26",
+   "pays_contributors": true
+  },
+  {
+   "category": "mentorship",
+   "title": "Season of KDE",
+   "url": "https://mentorship.kde.org/sok/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "KDE's yearly mentorship program, running since 2013, for code and non-code work on KDE software.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "mentorship",
+   "title": "Djangonaut Space",
+   "url": "https://djangonaut.space/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A free 8-week group mentoring program for people who want to contribute to Django and its ecosystem.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "mentorship",
+   "title": "Apache Mentoring Programme",
+   "url": "https://community.apache.org/mentoring/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How the Apache Software Foundation mentors new contributors into its projects.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "mentorship",
+   "title": "CNCF Mentoring",
+   "url": "https://github.com/cncf/mentoring",
+   "kind": "program",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The hub for CNCF mentoring across cloud native projects, including its GSoC, LFX and Outreachy terms.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "mentorship",
+   "title": "GirlScript Summer of Code",
+   "url": "https://gssoc.girlscript.org/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "GirlScript Summer of Code, a large beginner-focused open source program with project admins and mentors.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "mentorship",
+   "title": "Summer of Bitcoin",
+   "url": "https://www.summerofbitcoin.org/",
+   "kind": "program",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A global online summer internship that introduces university students to bitcoin open source development and design.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "GitHub Sponsors",
+   "url": "https://github.com/open-source/sponsors",
+   "kind": "program",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Lets people and companies fund your open source work straight from your GitHub profile.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "Open Collective",
+   "url": "https://opencollective.com/",
+   "kind": "tool",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Collect and spend money for an open source community in public, so every donor can see where it went.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "NLnet grants",
+   "url": "https://nlnet.nl/funding.html",
+   "kind": "program",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Grants from the Dutch NLnet foundation, including NGI Zero, for open source work on the open internet, with regular open calls.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "Sovereign Tech Agency",
+   "url": "https://www.sovereign.tech/",
+   "kind": "program",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "de"
+   ],
+   "why": "Germany's public agency that invests in open source digital infrastructure and runs a fellowship for maintainers.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "Prototype Fund",
+   "url": "https://www.prototypefund.de/",
+   "kind": "program",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "de",
+    "en"
+   ],
+   "why": "Public funding for independent developers in Germany building open source software for the public good.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "thanks.dev",
+   "url": "https://thanks.dev/",
+   "kind": "tool",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Lets companies and developers sponsor the open source projects they depend on.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "FLOSS/fund",
+   "url": "https://floss.fund/",
+   "kind": "program",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Started in 2024 at Zerodha, it gives up to $1 million a year to free and open source projects worldwide.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "GitHub Secure Open Source Fund",
+   "url": "https://github.com/open-source/github-secure-open-source-fund",
+   "kind": "program",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "$10,000 per project plus security training and expert access for maintainers of widely used open source projects.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "paid-funding",
+   "title": "Getting Paid for Open Source Work (Open Source Guides)",
+   "url": "https://opensource.guide/getting-paid/",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "ar",
+    "be",
+    "bg",
+    "bn",
+    "de",
+    "el",
+    "es",
+    "fa",
+    "fr",
+    "hi",
+    "hu",
+    "id",
+    "it",
+    "ja",
+    "ko",
+    "ms",
+    "nl",
+    "pcm",
+    "pl",
+    "pt",
+    "ro",
+    "ru",
+    "sa",
+    "sw",
+    "ta",
+    "tr",
+    "zh-Hans",
+    "zh-Hant"
+   ],
+   "why": "An overview of the realistic ways people get paid for open source, from jobs to grants to sponsorship.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communities",
+   "title": "DEV Community #opensource",
+   "url": "https://dev.to/t/opensource",
+   "kind": "community",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "First-person posts from contributors and maintainers about real contributions, wins and mistakes.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communities",
+   "title": "CHAOSS",
+   "url": "https://www.chaoss.community/",
+   "kind": "community",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A Linux Foundation project that defines metrics for open source community health, with open calls anyone can join.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communities",
+   "title": "Open Source Initiative",
+   "url": "https://opensource.org/",
+   "kind": "community",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The steward of the Open Source Definition and the list of approved open source licenses.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communities",
+   "title": "Apache Community Development",
+   "url": "https://community.apache.org/",
+   "kind": "community",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The Apache Software Foundation's starting point for newcomers, explaining how Apache projects work and how to join one.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communities",
+   "title": "Libera.Chat",
+   "url": "https://libera.chat/",
+   "kind": "community",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The IRC network many free and open source projects use for real-time help and development chat.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communities",
+   "title": "Python Discord",
+   "url": "https://www.pythondiscord.com/",
+   "kind": "community",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A large Python community that also runs its own open source projects, some started specifically for first-time contributors.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "communities",
+   "title": "Sustain",
+   "url": "https://sustainoss.org/",
+   "kind": "community",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A community for people working on keeping open source sustainable, with events, working groups and a forum.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "talks-videos",
+   "title": "FOSDEM video archive",
+   "url": "https://video.fosdem.org/",
+   "kind": "video",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Free recordings from FOSDEM, the yearly free software conference in Brussels, with archives going back to 2003.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "talks-videos",
+   "title": "The ReadME Project (GitHub)",
+   "url": "https://github.com/readme",
+   "kind": "video",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Stories, guides and a podcast from GitHub about the people behind open source projects.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "talks-videos",
+   "title": "Git and GitHub for Beginners – Crash Course (freeCodeCamp)",
+   "url": "https://www.youtube.com/watch?v=RGOj5yH7evk",
+   "kind": "video",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A freeCodeCamp crash course that goes from installing Git to opening your first pull request.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "talks-videos",
+   "title": "Sustain Podcast",
+   "url": "https://podcast.sustainoss.org/",
+   "kind": "video",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Conversations with maintainers, funders and foundation staff about the people and money behind open source.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "talks-videos",
+   "title": "The Changelog podcast",
+   "url": "https://changelog.com/podcast",
+   "kind": "video",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Long-running interviews with the people who build open source software, plus a weekly news brief.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "talks-videos",
+   "title": "All Things Open on YouTube",
+   "url": "https://www.youtube.com/@AllThingsOpen",
+   "kind": "video",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Recorded talks from the All Things Open conference, many aimed at people getting started in open source.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "books",
+   "title": "Producing Open Source Software (Karl Fogel)",
+   "url": "https://producingoss.com/",
+   "kind": "book",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Karl Fogel's free book on how successful open source projects are run day to day, from communication to governance.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "books",
+   "title": "Working in Public (Nadia Eghbal)",
+   "url": "https://stripe.press/book/working-in-public",
+   "kind": "book",
+   "level": "maintainer",
+   "free": false,
+   "languages": [
+    "en"
+   ],
+   "why": "Nadia Eghbal's study of how open source is actually made and maintained today, and why maintainers burn out.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "books",
+   "title": "Forge Your Future with Open Source (VM Brasseur)",
+   "url": "https://pragprog.com/titles/vbopens/forge-your-future-with-open-source/",
+   "kind": "book",
+   "level": "first-timer",
+   "free": false,
+   "languages": [
+    "en"
+   ],
+   "why": "VM Brasseur's practical book for newcomers on choosing a project and making first contributions, code or not.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "books",
+   "title": "Roads and Bridges (Nadia Eghbal, Ford Foundation)",
+   "url": "https://www.fordfoundation.org/learning/library/research-reports/roads-and-bridges-the-unseen-labor-behind-our-digital-infrastructure/",
+   "kind": "book",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Nadia Eghbal's 2016 report, free to download, on why so much critical infrastructure rests on unpaid open source work.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "books",
+   "title": "The Architecture of Open Source Applications",
+   "url": "https://aosabook.org/en/",
+   "kind": "book",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Free books in which the authors of well-known projects explain how their code is structured. Good practice for reading big codebases.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "books",
+   "title": "Docs for Developers",
+   "url": "https://docsfordevelopers.com/",
+   "kind": "book",
+   "level": "intermediate",
+   "free": false,
+   "languages": [
+    "en"
+   ],
+   "why": "A practical book on planning, writing and maintaining technical documentation.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "books",
+   "title": "The Cathedral and the Bazaar (Eric S. Raymond)",
+   "url": "http://www.catb.org/~esr/writings/cathedral-bazaar/",
+   "kind": "book",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Eric S. Raymond's classic essay on why open, many-eyed development works, free to read online.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "books",
+   "title": "The Open Source Way",
+   "url": "https://www.theopensourceway.org/",
+   "kind": "book",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A free, community-written guidebook on starting, growing and maintaining an open source community.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "tools",
+   "title": "Development Containers",
+   "url": "https://containers.dev/",
+   "kind": "tool",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The open spec behind devcontainer.json, which lets a project describe its whole dev environment in one file.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "tools",
+   "title": "Developing inside a Container (VS Code)",
+   "url": "https://code.visualstudio.com/docs/devcontainers/containers",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How to open a project with a devcontainer.json in VS Code and get a working setup without installing its toolchain yourself.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "tools",
+   "title": "GitHub Codespaces",
+   "url": "https://docs.github.com/en/codespaces",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Cloud dev environments that open any repository in a browser, so you can contribute without setting up your machine.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "tools",
+   "title": "GitHub CLI",
+   "url": "https://cli.github.com/",
+   "kind": "tool",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Free, open source command-line tool to check out pull requests and create issues and PRs from your terminal.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "tools",
+   "title": "GitHub Desktop",
+   "url": "https://github.com/apps/desktop",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A free app for committing, branching and opening pull requests without the command line.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "tools",
+   "title": "pre-commit",
+   "url": "https://pre-commit.com/",
+   "kind": "tool",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Runs a project's linters and formatters before each commit, so your pull request passes CI the first time.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "tools",
+   "title": "EditorConfig",
+   "url": "https://editorconfig.org/",
+   "kind": "tool",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Makes your editor follow each project's indentation and line-ending rules automatically.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "tools",
+   "title": "act",
+   "url": "https://github.com/nektos/act",
+   "kind": "tool",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Runs a repository's GitHub Actions workflows on your machine, so you can check CI before you push.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "Starting an Open Source Project (Open Source Guides)",
+   "url": "https://opensource.guide/starting-a-project/",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "ar",
+    "be",
+    "bg",
+    "bn",
+    "de",
+    "el",
+    "es",
+    "fa",
+    "fr",
+    "hi",
+    "hu",
+    "id",
+    "it",
+    "ja",
+    "ko",
+    "ms",
+    "nl",
+    "pcm",
+    "pl",
+    "pt",
+    "ro",
+    "ru",
+    "sa",
+    "sw",
+    "ta",
+    "tr",
+    "zh-Hans",
+    "zh-Hant"
+   ],
+   "why": "What to put in place before you publish a project: license, README, contributing guide and code of conduct.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "Best Practices for Maintainers (Open Source Guides)",
+   "url": "https://opensource.guide/best-practices/",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "ar",
+    "be",
+    "bg",
+    "bn",
+    "de",
+    "el",
+    "es",
+    "fa",
+    "fr",
+    "hi",
+    "hu",
+    "id",
+    "it",
+    "ja",
+    "ko",
+    "ms",
+    "nl",
+    "pcm",
+    "pl",
+    "pt",
+    "ro",
+    "ru",
+    "sa",
+    "sw",
+    "ta",
+    "tr",
+    "zh-Hans",
+    "zh-Hant"
+   ],
+   "why": "How to set expectations, say no, automate chores and avoid burning out as a maintainer.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "Building Welcoming Communities (Open Source Guides)",
+   "url": "https://opensource.guide/building-community/",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "ar",
+    "be",
+    "bg",
+    "bn",
+    "de",
+    "el",
+    "es",
+    "fa",
+    "fr",
+    "hi",
+    "hu",
+    "id",
+    "it",
+    "ja",
+    "ko",
+    "ms",
+    "nl",
+    "pcm",
+    "pl",
+    "pt",
+    "ro",
+    "ru",
+    "sa",
+    "sw",
+    "ta",
+    "tr",
+    "zh-Hans",
+    "zh-Hant"
+   ],
+   "why": "How to make newcomers stay: clear docs, quick responses and credit for their work.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "Leadership and Governance (Open Source Guides)",
+   "url": "https://opensource.guide/leadership-and-governance/",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "ar",
+    "be",
+    "bg",
+    "bn",
+    "de",
+    "el",
+    "es",
+    "fa",
+    "fr",
+    "hi",
+    "hu",
+    "id",
+    "it",
+    "ja",
+    "ko",
+    "ms",
+    "nl",
+    "pcm",
+    "pl",
+    "pt",
+    "ro",
+    "ru",
+    "sa",
+    "sw",
+    "ta",
+    "tr",
+    "zh-Hans",
+    "zh-Hant"
+   ],
+   "why": "Common governance models and how to bring in new maintainers as a project grows.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "Choose a License",
+   "url": "https://choosealicense.com/",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "ja",
+    "ko",
+    "pt",
+    "zh"
+   ],
+   "why": "The main open source licenses in plain language, so you can pick one with confidence.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "Setting up your project for healthy contributions (GitHub Docs)",
+   "url": "https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How to add CONTRIBUTING, issue templates, a code of conduct and other community health files to a repository.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "All Contributors",
+   "url": "https://allcontributors.org/en/",
+   "kind": "tool",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A spec and bot for crediting every kind of contribution, not just code, in your README.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "Semantic Versioning",
+   "url": "https://semver.org/",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "ar",
+    "bg",
+    "bn",
+    "ca",
+    "cs",
+    "da",
+    "de",
+    "el",
+    "es",
+    "fa",
+    "fr",
+    "he",
+    "hi",
+    "hr",
+    "hu",
+    "hy",
+    "id",
+    "it",
+    "ja",
+    "ka",
+    "kab",
+    "ko",
+    "nl",
+    "pl",
+    "pt-BR",
+    "ru",
+    "sk",
+    "sl",
+    "sr-Cyrl",
+    "sr-Latn",
+    "sv",
+    "ta",
+    "tr",
+    "uk",
+    "vi",
+    "zh-CN",
+    "zh-TW"
+   ],
+   "why": "The versioning scheme most package ecosystems expect, in a short spec.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "Keep a Changelog",
+   "url": "https://keepachangelog.com/",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A simple, widely used format for changelogs that people can actually read.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "maintainer",
+   "title": "REUSE",
+   "url": "https://reuse.software/",
+   "kind": "tool",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Started by the Free Software Foundation Europe, it makes license and copyright information clear for every file in a repository.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "accessibility",
+   "title": "W3C Web Accessibility Initiative (WAI)",
+   "url": "https://www.w3.org/WAI/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "The home of the web accessibility standards, including WCAG, with tutorials and evaluation resources.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "accessibility",
+   "title": "How to Meet WCAG (Quick Reference)",
+   "url": "https://www.w3.org/WAI/WCAG22/quickref/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A filterable view of every WCAG success criterion with techniques for meeting it.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "accessibility",
+   "title": "The A11Y Project",
+   "url": "https://www.a11yproject.com/",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A community-driven site with a practical WCAG-based checklist and plain explanations of accessibility.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "accessibility",
+   "title": "MDN: Accessibility",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "MDN's accessibility guides and references, a solid starting point before you fix a11y issues in a project.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "accessibility",
+   "title": "WebAIM",
+   "url": "https://webaim.org/",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Articles, a WCAG checklist, a color contrast checker and the WAVE evaluation tool, from Utah State University.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "accessibility",
+   "title": "axe-core",
+   "url": "https://github.com/dequelabs/axe-core",
+   "kind": "tool",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "An open source accessibility testing engine you can run in tests or the browser to catch issues automatically.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "accessibility",
+   "title": "Accessibility Insights",
+   "url": "https://accessibilityinsights.io/",
+   "kind": "tool",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Microsoft's open source tools for finding and fixing accessibility issues in web pages and Windows apps.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "accessibility",
+   "title": "Digital Accessibility Foundations (W3C WAI)",
+   "url": "https://www.w3.org/WAI/courses/foundations-course/",
+   "kind": "course",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "W3C's free online course on accessibility basics, from how people with disabilities use the web to the WCAG standards.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "Developing Secure Software (LFD121)",
+   "url": "https://training.linuxfoundation.org/training/developing-secure-software-lfd121/",
+   "kind": "course",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A free OpenSSF course from the Linux Foundation on writing and reviewing code with security in mind.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "Concise Guide for Developing More Secure Software (OpenSSF)",
+   "url": "https://best.openssf.org/Concise-Guide-for-Developing-More-Secure-Software",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "A short OpenSSF checklist covering accounts, dependencies, CI and releases.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "OpenSSF Scorecard",
+   "url": "https://scorecard.dev/",
+   "kind": "tool",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Runs automated checks on a repository's security practices and tells you what to fix.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "OpenSSF Best Practices Badge",
+   "url": "https://www.bestpractices.dev/en",
+   "kind": "tool",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en",
+    "de",
+    "es",
+    "fr",
+    "ja",
+    "pt-BR",
+    "ru",
+    "sw",
+    "zh-CN"
+   ],
+   "why": "A free OpenSSF self-assessment and badge that shows a project follows security and quality best practices.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "Guide to coordinated vulnerability disclosure for OSS (OpenSSF)",
+   "url": "https://github.com/ossf/oss-vulnerability-guide",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "OpenSSF's guide and templates for handling a vulnerability report in an open source project.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "Adding a security policy to your repository (GitHub Docs)",
+   "url": "https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/add-security-policy",
+   "kind": "guide",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How to add a SECURITY.md so people know how to report vulnerabilities privately.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "Signing commits (GitHub Docs)",
+   "url": "https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits",
+   "kind": "guide",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "How to sign your commits with GPG, SSH or S/MIME so they show as verified.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "About two-factor authentication (GitHub Docs)",
+   "url": "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/about-two-factor-authentication",
+   "kind": "guide",
+   "level": "first-timer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Turn on 2FA to protect your account and every project you can push to.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "OSV",
+   "url": "https://osv.dev/",
+   "kind": "tool",
+   "level": "intermediate",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "An open, distributed vulnerability database and scanner for open source packages.",
+   "last_checked": "2026-12-26"
+  },
+  {
+   "category": "security",
+   "title": "Sigstore",
+   "url": "https://www.sigstore.dev/",
+   "kind": "tool",
+   "level": "maintainer",
+   "free": true,
+   "languages": [
+    "en"
+   ],
+   "why": "Free tools to sign software releases and verify that what you install is what the project published.",
+   "last_checked": "2026-12-26"
+  }
+ ]
+}

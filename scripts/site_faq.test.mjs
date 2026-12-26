@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { i18nSource } from "./i18n_source.mjs";
 
-const index = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const index = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 
 test("home page FAQ matches its FAQPage structured data", () => {
   const block = [...index.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
@@ -22,7 +23,7 @@ test("home page FAQ matches its FAQPage structured data", () => {
 });
 
 test("the data answer links the data file and its docs in every locale", () => {
-  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const i18n = i18nSource();
   const answers = [...i18n.matchAll(/"faq\.dataA": "(.*)",$/gm)].map((match) => match[1]);
   assert.equal(answers.length, 17);
   for (const answer of answers) {

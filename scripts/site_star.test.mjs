@@ -2,11 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const i18n = read("../site/assets/i18n.js");
+const i18n = i18nSource();
 const app = read("../site/assets/app.js");
-const index = read("../site/index.html");
+const index = read("../site/issues/index.html");
 const firstPr = read("../site/first-pr/index.html");
 
 function messagesOf(source) {
@@ -20,7 +21,7 @@ function messagesOf(source) {
 }
 
 test("the header star link is labelled and has no third-party script", () => {
-  assert.match(index, /class="repo-link star-cta"[^>]*data-i18n-title="nav.starLabel"/);
+  assert.match(index, /class="icon-button repo-link star-cta"[^>]*data-i18n-title="nav.starLabel"/);
   assert.doesNotMatch(app, /api\.github\.com/);
   assert.match(app, /showRepoStars\(data\.radar_stars\)/);
 });

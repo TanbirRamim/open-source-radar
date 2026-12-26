@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const index = read("../site/index.html");
+const index = read("../site/issues/index.html");
 const app = read("../site/assets/app.js");
 const css = read("../site/assets/style.css");
 const trackerSource = read("../site/assets/tracker.js");
@@ -62,7 +62,7 @@ test("issue card template includes Track this controls and index loads tracker.j
   assert.match(index, /<span class="track-status"><\/span>/);
   assert.match(index, /<button type="button" class="link-button track-next"><\/button>/);
   assert.match(index, /<button type="button" class="link-button track-stop">Stop tracking<\/button>/);
-  assert.match(index, /<script src="assets\/tracker\.js" defer><\/script>\n\s*<script src="assets\/app\.js" defer><\/script>/);
+  assert.match(index, /<script src="\.\.\/assets\/tracker\.js" defer><\/script>\n\s*<script src="\.\.\/assets\/app\.js" defer><\/script>/);
 });
 
 test("app.js wires accessible controls, persistence, forkUrl on forked, and focus management", () => {

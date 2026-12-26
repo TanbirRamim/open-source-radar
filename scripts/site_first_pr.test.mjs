@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const html = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
 const script = readFileSync(new URL("../site/assets/first-pr.js", import.meta.url), "utf8");
-const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+const i18n = i18nSource();
 
 // Tiny DOM stand-in: enough for first-pr.js (querySelector, prepend, classList, events).
 function el(id, tag = "li") {
@@ -143,7 +144,7 @@ test("each step gets a # link to its own anchor so it can be shared", () => {
 });
 
 test("theme-color tags match the home page so the bar color can't drift", () => {
-  const home = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const themeColors = (page) => [...page.matchAll(/<meta name="theme-color"[^>]*>/g)].map((m) => m[0]);
   const expected = themeColors(home);
   assert.equal(expected.length, 2, "home page should have a light and a dark theme-color");
@@ -154,7 +155,7 @@ test("theme-color tags match the home page so the bar color can't drift", () => 
 
 test("first PR page offers user-initiated share links", () => {
   const page = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
-  const i18nSrc = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const i18nSrc = i18nSource();
   const share = page.match(/<p class="first-pr-share"[\s\S]*?<\/p>/);
   assert.ok(share, "share row exists");
   for (const host of ["bsky.app/intent/compose?text=", "mastodonshare.com/?text=", "x.com/intent/post?text=", "linkedin.com/sharing/share-offsite/?url="]) {

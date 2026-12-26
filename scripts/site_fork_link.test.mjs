@@ -2,12 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const index = read("../site/index.html");
+const index = read("../site/issues/index.html");
 const app = read("../site/assets/app.js");
 const css = read("../site/assets/style.css");
-const i18n = read("../site/assets/i18n.js");
+const i18n = i18nSource();
 
 test("issue cards have a fork link next to the claim button", () => {
   assert.match(index, /claim-copy[^\n]*\n\s*<a class="fork-repo" target="_blank" rel="noopener" data-i18n="issue\.fork">Fork<\/a>/);

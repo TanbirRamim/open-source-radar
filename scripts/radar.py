@@ -44,6 +44,9 @@ from pathlib import Path
 from typing import Any
 
 import chrome
+import pages
+from pages import common as page_common
+from pages import timeline as page_timeline
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "scripts" / "config.toml"
@@ -1587,15 +1590,9 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
 # Rendering
 # --------------------------------------------------------------------------- #
 
-# Every generated page loads the same two web fonts as the home page, without blocking render:
-# the stylesheet swaps in when it arrives, and style.css has metric-matched fallbacks until then.
-FONTS_URL = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap"
-FONT_LINKS = [
-    '  <link rel="preconnect" href="https://fonts.googleapis.com">',
-    '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-    f'  <link rel="stylesheet" href="{FONTS_URL}" media="print" onload="this.media=\'all\'">',
-    f'  <noscript><link rel="stylesheet" href="{FONTS_URL}"></noscript>',
-]
+# Fonts are self-hosted (site/assets/fonts) and preloaded by the chrome head block, so generated
+# pages add nothing of their own. Kept as an empty list for callers that splice it into <head>.
+FONT_LINKS: list[str] = []
 
 
 LEVEL_BADGE = {"beginner": "🟢 beginner", "help-wanted": "🟡 help wanted"}
@@ -1891,9 +1888,8 @@ def render_language_feeds(
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
         "  <title>Beginner issue RSS feeds | Open Source Radar</title>",
         f'  <meta name="description" content="{feed_description}">',
@@ -2169,6 +2165,19 @@ def render(config: dict[str, Any]) -> None:
     stats_months = render_stats_archive() if stats else {}
     ranked = render_welcoming_page(repositories, issues, generated_at, languages)
     badge_count = render_badges(badge_names(repositories, generated_at, config))
+    # The hub: home, events, learn, resources, stories, community (scripts/pages/). After the pages
+    # they link to, so each can check what exists.
+    hub_pages = pages.render_all(
+        page_common.Context(
+            root=ROOT,
+            generated_at=generated_at,
+            repositories=repositories,
+            issues=issues,
+            programs=load_programs(ROOT / "data" / "programs.json", latest_check_day(generated_at)),
+            config=config,
+            beginner_pages=language_pages_by_name(language_pages),
+        )
+    )
     render_sitemap(
         query_only_languages(feed_languages, languages, page_slugs),
         generated_at,
@@ -2179,6 +2188,7 @@ def render(config: dict[str, Any]) -> None:
         stats_months=stats_months,
         programs=programs,
         welcoming=ranked > 0,
+        hub_pages=[slug for slug in hub_pages if slug],
     )
     language_counts, topic_counts = beginner_page_counts(language_pages, topic_pages, repositories, issues)
     render_llms_txt(
@@ -2199,6 +2209,11 @@ def render(config: dict[str, Any]) -> None:
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
     scored = sum(1 for repo in repositories.values() if repo.get("welcome"))
     log(f"welcomeness: {scored} of {len(repositories)} projects scored, {badge_count} badges")
+
+
+def language_pages_by_name(language_pages: dict[str, str]) -> dict[str, str]:
+    """{language: slug} for the beginner pages that were written (language_pages is {slug: language})."""
+    return {language: slug for slug, language in language_pages.items()}
 
 
 # Where the website lives. Every absolute link to it (canonical, Open Graph, JSON-LD, sitemap,
@@ -2555,9 +2570,8 @@ def _write_beginner_page(
             else []
         ),
         f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
         f'  <script type="application/ld+json">{json_ld}</script>',
         chrome.marker("head"),
@@ -2667,7 +2681,13 @@ NEW_THIS_WEEK_PER_REPO = 2
 def section_heading(anchor: str, text: str) -> str:
     """An h2 with a stable id and a hover # link, named for screen readers by its section."""
     label = html.escape(f"Link to the {text} section", quote=True)
-    link = f'<a class="anchor" href="#{anchor}" aria-label="{label}">#</a>'
+    # An icon, not a "#" character, so the heading's text (copied, read aloud, indexed) is just its words.
+    link = (
+        f'<a class="anchor" href="#{anchor}" aria-label="{label}"><svg viewBox="0 0 16 16" aria-hidden="true" '
+        'focusable="false"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 '
+        '9l1-1"/>'
+        "</svg></a>"
+    )
     return f'    <h2 id="{anchor}">{html.escape(text)} {link}</h2>'
 
 
@@ -2744,9 +2764,8 @@ def render_beginner_hub(
         *OG_IMAGE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
         chrome.marker("head"),
         "</head>",
@@ -2912,15 +2931,14 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         *OG_IMAGE_META,
         '  <link rel="alternate" type="application/json" href="stats.json">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
         chrome.marker("head"),
         "</head>",
         "<body>",
         '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
-        chrome.marker("header", section="issues"),
+        chrome.marker("header", section="stats"),
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         f"      <h1>{html.escape(title)}</h1>",
@@ -3468,9 +3486,8 @@ def render_welcoming_page(
         *([] if ranking else ['  <meta name="robots" content="noindex">']),
         '  <link rel="alternate" type="application/json" href="projects.json">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
         # Theme, site.js and i18n.js (before welcoming.js), shared with every page (scripts/chrome.py).
         chrome.marker("head"),
@@ -3478,7 +3495,7 @@ def render_welcoming_page(
         "</head>",
         "<body>",
         '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
-        chrome.marker("header", section="issues"),
+        chrome.marker("header", section="welcoming"),
         '  <main class="wrap welcoming" id="main">',
         '    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Open Source Radar</a> '
         '<span aria-hidden="true">›</span> <span aria-current="page">Welcoming projects</span></nav>',
@@ -3668,15 +3685,14 @@ def render_stats_archive() -> dict[str, str]:
             *OG_IMAGE_META,
             '  <meta name="twitter:card" content="summary_large_image">',
             '  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">',
-            '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-            '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-            *FONT_LINKS,
+            '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+            '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
             '  <link rel="stylesheet" href="../../assets/style.css">',
             chrome.marker("head"),
             "</head>",
             "<body>",
             '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
-            chrome.marker("header", section="issues"),
+            chrome.marker("header", section="stats"),
             '  <main class="wrap" id="main">',
             '    <section class="hero">',
             f"      <h1>{html.escape(title)}</h1>",
@@ -4290,6 +4306,29 @@ def _programs_for_page(programs: list[dict[str, Any]]) -> str:
     return json.dumps(slim, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
+def _programs_timeline(programs: list[dict[str, Any]], today: dt.date) -> list[str]:
+    """The next twelve months as one timeline (scripts/pages/timeline.py), above the program cards."""
+    lines = page_timeline.gantt_html(
+        programs, today, months=12, href_prefix="#", caption_id="timeline-title", indent="      "
+    )
+    if not lines:
+        return []
+    return [
+        '    <section class="programs-timeline" aria-labelledby="timeline-title">',
+        '      <h2 class="h3" id="timeline-title">The next twelve months</h2>',
+        '      <p class="muted">Solid bars are announced dates. Dashed ones are expected from last year\'s timeline. '
+        "The line is today. Each name jumps to its card below.</p>",
+        *lines,
+        '      <ul class="gantt-legend" aria-hidden="true">',
+        "        <li><i></i>Applications open</li>",
+        '        <li><i class="is-expected"></i>Expected</li>',
+        '        <li><i class="is-event"></i>The program runs</li>',
+        '        <li><i class="is-today"></i>Today</li>',
+        "      </ul>",
+        "    </section>",
+    ]
+
+
 def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> bool:
     """Write site/programs/index.html: every program, grouped by what you can do now.
 
@@ -4364,9 +4403,8 @@ def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> b
         '  <link rel="alternate" type="text/calendar" title="Open source program deadlines" '
         f'href="{up}feeds/programs.ics">',
         f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
         # Theme, site.js and i18n.js (before programs.js), shared with every page (scripts/chrome.py).
         chrome.marker("head"),
@@ -4392,6 +4430,7 @@ def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> b
         "<span class=\"date-expected\">expected</span> aren't announced yet and follow last year's timeline. "
         "Always check the official page before you apply.</p>",
         "    </section>",
+        *_programs_timeline(programs, today),
         '    <form class="programs-filters" id="programs-filters" aria-label="Filter programs" hidden>',
         '      <fieldset class="programs-toggles">',
         '        <legend class="visually-hidden">Show only programs that are</legend>',
@@ -4639,6 +4678,7 @@ def render_sitemap(
     stats_months: dict[str, str] | None = None,
     programs: bool = False,
     welcoming: bool = False,
+    hub_pages: Iterable[str] = (),
 ) -> None:
     """Write site/sitemap.xml: the home page, the feed index and one beginner search per language.
 
@@ -4647,8 +4687,16 @@ def render_sitemap(
     stats months (stats_months maps month to snapshot date), which never change after they are taken.
     """
     lastmod = generated_at[:10]
-    pages = (SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}for-you/", f"{SITE_URL}badge/", f"{SITE_URL}feeds/")
+    pages = (
+        SITE_URL,
+        f"{SITE_URL}issues/",
+        f"{SITE_URL}first-pr/",
+        f"{SITE_URL}for-you/",
+        f"{SITE_URL}badge/",
+        f"{SITE_URL}feeds/",
+    )
     urls = [(loc, lastmod) for loc in pages]
+    urls += [(f"{SITE_URL}{slug}/", lastmod) for slug in hub_pages]
     if page_slugs or topic_slugs or gsoc:
         urls.append((f"{SITE_URL}beginner/", lastmod))
     urls += [(f"{SITE_URL}beginner/{slug}/", lastmod) for slug in page_slugs]
@@ -4664,7 +4712,8 @@ def render_sitemap(
     if welcoming:
         urls.append((f"{SITE_URL}welcoming/", lastmod))
     urls += [
-        (f"{SITE_URL}?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}", lastmod) for name in languages
+        (f"{SITE_URL}issues/?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}", lastmod)
+        for name in languages
     ]
     urlset = ET.Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
     for loc, url_lastmod in urls:

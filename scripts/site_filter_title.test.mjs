@@ -14,8 +14,8 @@ test("filtered page title uses pipe separators instead of middle dots", () => {
 });
 
 test("the home page's feed link title uses the same separator", () => {
-  const index = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const index = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const feed = index.match(/<link rel="alternate" type="application\/rss\+xml" title="([^"]*)"/);
-  assert.ok(feed, "expected the RSS autodiscovery link in site/index.html");
+  assert.ok(feed, "expected the RSS autodiscovery link in site/issues/index.html");
   assert.equal(feed[1], "All beginner issues | Open Source Radar");
 });

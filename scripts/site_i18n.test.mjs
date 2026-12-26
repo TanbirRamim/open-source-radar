@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource, localeSources, pageDictionarySources } from "./i18n_source.mjs";
 
-const i18nSource = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
-const indexSource = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const i18nText = i18nSource();
+const indexSource = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 
 function loadI18n(
   requestedLocale,
@@ -33,7 +34,7 @@ function loadI18n(
         (selector.includes("[data-i18n-html]") && element.dataset.i18nHtml)),
     },
   };
-  vm.runInNewContext(i18nSource, context);
+  vm.runInNewContext(i18nText, context);
   return context.window.RadarI18n;
 }
 
@@ -238,52 +239,47 @@ test("every plural message has an other form", () => {
 });
 
 test("i18n.js keeps one locale table per line and no trailing spaces", () => {
-  i18nSource.split("\n").forEach((line, index) => {
+  i18nText.split("\n").forEach((line, index) => {
     assert.doesNotMatch(line, /\s+$/, `trailing whitespace on line ${index + 1}`);
     assert.doesNotMatch(line, /\},\s*[a-z]{2}(-[A-Za-z]+)?: \{/, `locale table shares line ${index + 1}`);
   });
 });
 
 test("no locale table defines the same key twice", () => {
-  let inMessages = false;
-  let locale = null;
   const seenLocales = [];
-  let seenKeys = null;
   const duplicates = [];
   const keysByLocale = {};
-
-  i18nSource.split("\n").forEach((line, index) => {
-    if (!inMessages) {
-      if (/^\s*const messages = \{$/.test(line)) inMessages = true;
-      return;
-    }
-    if (/^  \};$/.test(line)) {
-      inMessages = false;
-      locale = null;
-      return;
-    }
-    const localeStart = line.match(/^    (?:"([^"]+)"|([a-z]{2}(?:-[A-Za-z]+)?)): \{$/);
-    if (localeStart) {
-      locale = localeStart[1] ?? localeStart[2];
-      seenLocales.push(locale);
-      seenKeys = new Map();
-      keysByLocale[locale] = seenKeys;
-      return;
-    }
-    if (/^    \},?$/.test(line)) {
-      locale = null;
-      return;
-    }
-    if (!locale) return;
-    const keyMatch = line.match(/^      (?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_$-]+)):/);
-    if (!keyMatch) return;
-    const key = keyMatch[1] ?? keyMatch[2] ?? keyMatch[3];
-    if (seenKeys.has(key)) {
-      duplicates.push(`${locale} defines "${key}" twice (lines ${seenKeys.get(key)} and ${index + 1})`);
-    } else {
-      seenKeys.set(key, index + 1);
-    }
-  });
+  // English sits in i18n.js (indented 6); every other locale is its own file in assets/i18n/ (indented 2).
+  const tables = [];
+  const runtime = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const en = runtime.match(/\n    en: \{\n([\s\S]*?)\n    \},?\n/);
+  assert.ok(en, "i18n.js has the English table");
+  tables.push(["en", en[1], "      "]);
+  for (const source of localeSources()) {
+    const match = source.match(/\.RadarLocales \|\| \{\}\)\.([a-z]{2}(?:-[A-Za-z]+)?) = \{\n([\s\S]*?)\n\};/);
+    assert.ok(match, "each locale file assigns one table");
+    tables.push([match[1], match[2], "  "]);
+  }
+  // Page dictionaries (assets/i18n/pages/<page>.js) hold one table per locale, indented 4; their keys
+  // count towards the same locale, so a page key can't shadow a core one either.
+  const pageTables = [];
+  for (const source of pageDictionarySources()) {
+    for (const match of source.matchAll(/\n  ([a-z]{2}(?:-[A-Za-z]+)?): \{\n([\s\S]*?)\n  \},/g)) pageTables.push([match[1], match[2], "    "]);
+  }
+  for (const [locale, body, indent] of [...tables, ...pageTables]) {
+    const page = pageTables.some((entry) => entry[1] === body);
+    if (!page) seenLocales.push(locale);
+    const seenKeys = keysByLocale[locale] ?? new Map();
+    keysByLocale[locale] = seenKeys;
+    body.split("\n").forEach((line, index) => {
+      if (!line.startsWith(indent) || line.startsWith(`${indent} `)) return;
+      const keyMatch = line.slice(indent.length).match(/^(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_$-]+)):/);
+      if (!keyMatch) return;
+      const key = keyMatch[1] ?? keyMatch[2] ?? keyMatch[3];
+      if (seenKeys.has(key)) duplicates.push(`${locale} defines "${key}" twice (lines ${seenKeys.get(key)} and ${index + 1})`);
+      else seenKeys.set(key, index + 1);
+    });
+  }
 
   const { messages } = loadI18n("en");
   assert.deepEqual(seenLocales.sort(), Object.keys(messages).sort(), "checked every locale table");
@@ -315,8 +311,9 @@ test("the season banner sentences keep the program name and the date in every lo
   }
 });
 
-test("the home page banner has no hard-coded season left", () => {
-  assert.match(indexSource, /<p class="season-banner" id="season-banner" hidden><\/p>/);
+test("the issue list has no hard-coded season left", () => {
+  // The next deadline now sits in the announcement bar every page shares (scripts/chrome.py, site.js).
+  assert.doesNotMatch(indexSource, /season-banner/);
   assert.doesNotMatch(indexSource, /24pullrequests\.com/);
   assert.ok(!Object.hasOwn(loadI18n("en").messages.en, "season.24pr"));
 });
@@ -449,9 +446,9 @@ test("the for-you HTML matches the English messages", () => {
   }
 });
 
-test("the home page links to for-you in the nav and the hero, in every locale", () => {
-  assert.match(indexSource, /<a href="for-you\/" data-dest="for-you"[^>]*><span class="nav-label" data-i18n="nav.forYou">/);
-  assert.match(indexSource, /<a class="strong-link" href="for-you\/" data-i18n="hero.forYou">/);
+test("the issue list links to for-you in the site map and the hero, in every locale", () => {
+  assert.match(indexSource, /<li><a href="\.\.\/for-you\/" data-user><span data-i18n="nav.forYou">/);
+  assert.match(indexSource, /<a class="strong-link" href="\.\.\/for-you\/" data-i18n="hero.forYou">/);
   for (const locale of Object.keys(loadI18n("en").messages)) {
     const i18n = loadI18n(locale);
     for (const key of ["nav.forYou", "hero.forYou"]) assert.ok(Object.hasOwn(i18n.messages[locale], key), `${locale} is missing ${key}`);
