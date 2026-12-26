@@ -4,6 +4,7 @@
 /* ---- /learn/: head ---------------------------------------------------------------------------- */
 .learn-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
 .learn-facts { margin: var(--space-5) 0 0; }
+.learn-answer { max-width: 40rem; margin: var(--space-4) 0 0; color: var(--ink-2); }
 
 /* ---- The path: seven steps on a git graph (1-2 on main, 3-6 on your branch, 7 the merge) -------- */
 .lp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--space-16); align-items: start; }

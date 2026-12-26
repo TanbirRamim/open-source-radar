@@ -190,3 +190,10 @@ owners = [
   "OpenRefine", "openfoodfacts", "organicmaps", "rizinorg", "stdlib-js",
   "trixi-framework",
 ]
+
+# IndexNow (https://www.indexnow.org/documentation): after each deploy, scripts/indexnow.py tells Bing,
+# Yandex, Seznam, Naver and the other participating engines which pages changed. The key is public by
+# design: the engines check it against site/<key>.txt, so the two must stay the same.
+[indexnow]
+key = "a19a44cee511883c3213bac541cb0150"
+endpoint = "https://api.indexnow.org/indexnow"

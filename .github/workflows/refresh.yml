@@ -128,6 +128,12 @@ jobs:
         run: |
           v=$(git rev-parse HEAD | cut -c1-8)
           find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9/-]+\.(js|css))\"#\1?v=$v\"#g" {} +
+      # Same as pages.yml: which pages changed since the live build, and real lastmod dates in the sitemap.
+      - name: IndexNow, find changed pages
+        if: ${{ !inputs.languages }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python scripts/indexnow.py prepare "$RUNNER_TEMP/indexnow.txt"
 
       - uses: actions/configure-pages@v6
         if: ${{ !inputs.languages }}
@@ -137,3 +143,13 @@ jobs:
           path: site
       - uses: actions/deploy-pages@v5
         if: ${{ !inputs.languages }}
+      # Tell Bing and the other IndexNow engines which pages changed. The Pages CDN caches for up to 10
+      # minutes, but IndexNow only queues the URLs; the crawl comes later. Never fails the run.
+      - name: IndexNow, submit changed pages
+        if: ${{ success() && !inputs.languages }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          [ -f "$RUNNER_TEMP/indexnow.txt" ] || exit 0
+          sleep 60
+          python scripts/indexnow.py submit "$RUNNER_TEMP/indexnow.txt"

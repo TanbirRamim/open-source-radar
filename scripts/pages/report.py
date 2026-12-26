@@ -27,6 +27,9 @@ from .common import ICON_ARROW, esc, num
 YEAR = 2026
 SLUG = f"report/{YEAR}"
 TITLE = f"State of beginner issues {YEAR}"
+# The day the first edition went live (#1035, merged 2026-12-26 04:35 UTC). The page re-renders twice a day
+# while the year lasts, so datePublished stays fixed and dateModified follows the scan.
+PUBLISHED = dt.date(2026, 12, 26)
 # Projects need at least this many outside pull requests in 90 days to count in the merge-speed chart.
 # Same as STATS_MIN_EXTERNAL_PRS in radar.py.
 MIN_OUTSIDE_PRS = 10
@@ -638,6 +641,83 @@ def will_render(root: Any, today: dt.date) -> bool:
     return today.year == YEAR or (today.year > YEAR and (root / "data" / "reports" / f"{YEAR}.json").is_file())
 
 
+def summary_lines(data: dict[str, Any]) -> list[str]:
+    """The report's main findings as plain sentences (llms-full.txt), from the edition's own numbers.
+
+    Worded so it never reads as the live headline ("N free beginner issues in M projects"): once the year
+    is over the edition is frozen while the headline moves on.
+    """
+    issues = data.get("issues") or 0
+    if not issues:
+        return []
+    checked = common.iso(str(data.get("generated_at", ""))[:10])
+    when = f" on {common.day(checked, year=True)}" if checked else ""
+    older = pct(data.get("older_than_year") or 0, issues)
+    lines = [
+        f"- {num(issues)} free beginner issues counted in {num(data.get('projects') or 0)} projects{when}. The "
+        f"median one was {num(data.get('median_age_days') or 0)} days old; {older}% "
+        f"were opened more than a year before, {num(data.get('opened_last_30_days') or 0)} in the last 30 days.",
+        f"- A maintainer had replied on {pct(data.get('replied') or 0, issues)}% of them.",
+    ]
+    top = data.get("languages_top") or []
+    if len(top) >= 3:
+        lines.append("- The most were in " + ", ".join(f"{name} ({num(count)})" for name, count in top[:3]) + ".")
+    merge = dict((label, count) for label, count in data.get("merge") or [])
+    busy = data.get("busy_projects") or 0
+    if busy and merge:
+        week = merge.get("Under a day", 0) + merge.get("1 to 7 days", 0)
+        lines.append(
+            f"- In {num(week)} of {num(busy)} busy projects (at least {MIN_OUTSIDE_PRS} outside pull requests in 90 "
+            "days), the median merged pull request from someone outside the team was merged within a week, in "
+            f"{num(merge.get('Under a day', 0))} of them within a day."
+        )
+    rules = [(label, share) for label, share, _ in data.get("rules") or []]
+    if rules:
+        lines.append("- Project rules: " + "; ".join(f"{label}: {share}%" for label, share in rules) + ".")
+    return lines
+
+
+def report_extra(data: dict[str, Any]) -> dict[str, Any]:
+    """The Report node's own fields: headline, dates, image and the data it is built on."""
+    page_url = f"{common.SITE_URL}{SLUG}/"
+    return {
+        "headline": TITLE,
+        "datePublished": PUBLISHED.isoformat(),
+        "dateModified": data["generated_at"],
+        "image": f"{common.SITE_URL}assets/og.png",
+        "isBasedOn": {"@id": f"{page_url}#data"},
+        "about": "Good first issues and beginner issues in open source projects on GitHub",
+    }
+
+
+def report_dataset(data: dict[str, Any], files: list[str]) -> dict[str, Any]:
+    """The report's numbers as a Dataset, with each chart's CSV as a download. Only files written this run."""
+    page_url = f"{common.SITE_URL}{SLUG}/"
+    first = data["months"][0]["month"] if data.get("months") else data["generated_at"][:7]
+    return {
+        "@type": "Dataset",
+        "@id": f"{page_url}#data",
+        "name": f"{TITLE}: data",
+        "description": (
+            f"The numbers behind {TITLE}: free beginner issues on Open Source Radar by age, language, maintainer "
+            "replies, merge speed of outside pull requests and project rules, from Radar's own scans of public "
+            "GitHub data."
+        ),
+        "url": page_url,
+        "license": common.WEBSITE["license"],
+        "isAccessibleForFree": True,
+        "creator": {"@id": common.MAKER["@id"]},
+        "publisher": {"@id": common.MAKER["@id"]},
+        "datePublished": PUBLISHED.isoformat(),
+        "dateModified": data["generated_at"],
+        "temporalCoverage": f"{first}/{data['generated_at'][:10]}",
+        "keywords": ["good first issue", "open source", "GitHub issues", "new contributors"],
+        "distribution": [
+            {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": f"{page_url}{name}"} for name in files
+        ],
+    }
+
+
 def render(ctx: common.Context) -> bool:
     data = edition_data(ctx)
     if not data:
@@ -667,6 +747,8 @@ def render(ctx: common.Context) -> bool:
         f'      <p class="note">From the scan of <time datetime="{esc(data["generated_at"])}">'
         f"{common.day(checked, year=True)}</time>{kept}. This is the first yearly edition. "
         '<a href="#method">How this was counted</a>.</p>',
+        f'      <p class="note rp-byline">By <a href="{common.MAKER_URL}" rel="author">Tanbir Ramim</a>, who makes '
+        f'Radar. Published <time datetime="{PUBLISHED.isoformat()}">{common.day(PUBLISHED, year=True)}</time>.</p>',
         "    </header>",
         '    <nav class="wrap rp-short" aria-labelledby="rp-short-title">',
         '      <h2 class="h3" id="rp-short-title">The short version</h2>',
@@ -706,6 +788,15 @@ def render(ctx: common.Context) -> bool:
             css="report",
             scripts=("report.js",),
             html_attrs="data-i18n-fragments",
+            page_type="Report",
+            authored=True,
+            breadcrumbs=[
+                ("Open Source Radar", common.SITE_URL),
+                ("Stats", f"{common.SITE_URL}stats/"),
+                (TITLE, f"{common.SITE_URL}{SLUG}/"),
+            ],
+            page_extra=report_extra(data),
+            ld_nodes=[report_dataset(data, sorted(files))],
         ),
     )
     for name, text in files.items():

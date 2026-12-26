@@ -7,6 +7,7 @@
 /* Break after the slash first; inside the name only when one part is wider than the screen. */
 .pj-title { overflow-wrap: break-word; }
 .pj-head .lede { max-width: 40rem; }
+.pj-answer { max-width: 44rem; margin: 0 0 var(--space-5); }
 .pj-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); margin: var(--space-6) 0 0; }
 
 /* ---- At a glance: facts on hairlines, figures in mono ------------------------------------------- */

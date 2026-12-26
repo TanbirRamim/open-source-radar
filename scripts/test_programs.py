@@ -475,7 +475,7 @@ class ProgramsPageTests(unittest.TestCase):
         self.assertIn(checked + "1 Jun 2026</time>.", page)
         self.assertNotIn('id="age-hint"', page)
         self.assertNotIn("Updated", page)
-        self.assertIn('"dateModified": "2026-12-25"', page)
+        self.assertIn('"dateModified":"2026-12-25"', page)
         # Filter changes are read out from a live region that is always there.
         self.assertIn(
             '<p class="visually-hidden" id="programs-status" aria-live="polite" aria-atomic="true"></p>', page

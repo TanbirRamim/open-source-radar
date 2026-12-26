@@ -26,7 +26,7 @@ It is a 0–100 summary built from five signals over a 90-day window: the share 
 
 ### Can I contribute without writing code?
 
-Yes. Documentation, translation, design, accessibility, testing and triage all count. Radar has a [documentation issues filter](https://radar.tanbirramim.com/?signal=docs), and its own guide and site are translated by contributors. See [chapter 1](01-why-contribute.md#contributions-that-are-not-code) for more.
+Yes. Documentation, translation, design, accessibility, testing and triage all count. Radar has a [documentation issues filter](https://radar.tanbirramim.com/issues/?signal=docs), and its own guide and site are translated by contributors. See [chapter 1](01-why-contribute.md#contributions-that-are-not-code) for more.
 
 ### Where can I find GSoC, Outreachy and LFX deadlines?
 

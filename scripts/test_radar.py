@@ -1475,7 +1475,7 @@ class DisplayTitleTests(unittest.TestCase):
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         match = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)
         self.assertIsNotNone(match)
-        data = json.loads(match.group(1))
+        data = json.loads(match.group(1))["@graph"][0]
         names = [item["name"] for item in data["mainEntity"]["itemListElement"]]
         self.assertEqual(names, ["Fix docs", "Escape </script> in titles"])
         # A title with "</script>" must not close the JSON-LD block early.
@@ -4802,7 +4802,7 @@ class SitemapTests(unittest.TestCase):
             "Teachers and clubs",
         ):
             self.assertIn(f"- {audience}: ", who)
-        for page in ("first-pr/", "for-you/", "programs/", "welcoming/", "badge/", "?signal=docs"):
+        for page in ("first-pr/", "for-you/", "programs/", "welcoming/", "badge/", "issues/?signal=docs"):
             self.assertIn(f"]({radar.SITE_URL}{page})", text)
         questions = text[text.index("## Questions people ask") : text.index("## Main pages")]
         self.assertIn("GSoC and Outreachy deadlines?", questions)
@@ -4895,12 +4895,14 @@ class TopicPageTests(unittest.TestCase):
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(slugs, ["web"])
         self.assertIn("<h1>Beginner Web issues</h1>", page)
-        self.assertIn("<title>1 beginner-friendly Web issue nobody has claimed yet | Open Source Radar</title>", page)
+        self.assertIn("<title>Web good first issues: 1 unclaimed | Open Source Radar</title>", page)
         self.assertIn('href="https://radar.tanbirramim.com/beginner/topic/web/"', page)
         self.assertIn('href="../../../feeds/topics/web.xml"', page)
         self.assertIn('href="../../../assets/style.css"', page)
         # Relative, so the link works on the custom domain and under a github.io project folder.
-        self.assertIn('<a href="../../../?topic=web&amp;level=beginner">Filter these on the issue list</a>', page)
+        self.assertIn(
+            '<a href="../../../issues/?topic=web&amp;level=beginner">Filter these on the issue list</a>', page
+        )
         self.assertNotIn("Hard one", page)
         self.assertIn("<loc>https://radar.tanbirramim.com/beginner/topic/web/</loc>", sitemap)
 
@@ -5215,7 +5217,7 @@ class BeginnerAgeHintTests(unittest.TestCase):
             page = (Path(tmp) / "site" / "beginner" / "python" / "index.html").read_text(encoding="utf-8")
 
         self.assertIn("1 documentation issue</a>", page)
-        self.assertIn('<a href="../../?language=python&amp;signal=docs">1 documentation issue</a>', page)
+        self.assertIn('<a href="../../issues/?language=python&amp;signal=docs">1 documentation issue</a>', page)
 
     def test_docs_label_matching_follows_pick_js(self):
         for label in ("documentation", "docs", "Docs", "kind/documentation", "type: docs", "area/doc"):
@@ -5313,7 +5315,10 @@ class BeginnerHubTests(unittest.TestCase):
             radar.render_sitemap([], "2026-11-08T10:00:00Z", ["go"], ["web"])
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn('<a href="go/">Go <span class="muted">2 issues</span></a>', hub)
-        self.assertIn("<title>3 good first issues by language and topic, unclaimed right now |", hub)
+        self.assertIn("<title>Good first issues by language: 3 unclaimed | Open Source Radar</title>", hub)
+        # The answer comes first: the headline figures, then the languages with the most.
+        self.assertIn('<p class="lede" id="answer">3 free beginner issues in 2 projects, checked ', hub)
+        self.assertIn("The most are in Go (2) and C++ (1).", hub)
         self.assertIn('<a href="cpp/">C++ <span class="muted">1 issue</span></a>', hub)
         self.assertIn('<a href="topic/web/">Web development <span class="muted">2 issues</span></a>', hub)
         self.assertLess(hub.index('href="cpp/"'), hub.index('href="go/"'))
@@ -5400,7 +5405,8 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertNotIn(":sparkles:", hub)
         # The hub's stamp is a <time> like the language and topic pages it links to.
         self.assertIn('Updated <time datetime="2026-11-08T10:00:00Z">8 Nov 2026, 10:00 UTC</time>.</p>', hub)
-        self.assertIn('<a href="https://github.com/a/b">a/b</a>, opened', hub)
+        # The project's own page on Radar, so every project page is linked from the beginner pages.
+        self.assertIn('<a href="../p/a/b/">a/b</a>, opened', hub)
 
     def test_new_this_week_repo_link_is_escaped(self):
         repo = 'a/"b<x>'
@@ -5659,7 +5665,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn("</time></span><span>1 comment</span>", rows["Single"])
         self.assertIn("</time></span><span>7 comments</span>", rows["Busy"])
         self.assertIn(
-            '<p class="meta irow-meta"><span><a href="https://github.com/a/b">a/b</a></span><span>opened', rows["Quiet"]
+            '<p class="meta irow-meta"><span><a href="../../p/a/b/">a/b</a></span><span>opened', rows["Quiet"]
         )
 
     def test_rows_show_repo_stars(self):
@@ -5704,7 +5710,7 @@ class LanguagePageTests(unittest.TestCase):
 
         page = render(radar.LANGUAGE_PAGE_LIMIT + 13)
         self.assertIn(f"Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {radar.LANGUAGE_PAGE_LIMIT + 13}.", page)
-        live = '<a href="../../?language=Rust&amp;level=beginner">'
+        live = '<a href="../../issues/?language=Rust&amp;level=beginner">'
         self.assertIn(f"{live}See all {radar.LANGUAGE_PAGE_LIMIT + 13} on the issue list</a>", page)
         self.assertLess(page.index("</ul>"), page.index("Showing the newest"))
         self.assertNotIn("Showing the newest", render(3))
@@ -5767,7 +5773,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn('<a href="../../">Open Source Radar</a>', crumbs)
         self.assertIn('<a href="../../beginner/">Beginner issues</a>', crumbs)
         self.assertIn('<span aria-current="page">Rust</span>', crumbs)
-        self.assertIn('"position": 2, "name": "Beginner issues"', page)
+        self.assertIn('"position":2,"name":"Beginner issues"', page)
 
     def test_beginner_row_time_has_title_with_created_date(self):
         import tempfile
@@ -5828,7 +5834,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertLessEqual(len(radar.html.unescape(shown)), radar.BEGINNER_TITLE_MAX)
         self.assertIn(f'title="{radar.html.escape(" ".join(long.split()), quote=True)}"', long_row)
         self.assertNotIn("title=", short_row.split("</a>", 1)[0])
-        self.assertIn('"name": "Support <custom> renderers and more', page)
+        self.assertIn('"name":"Support <custom> renderers and more', page)
 
     def test_age_words_reads_plainly(self):
         today = radar.dt.date(2026, 11, 30)
@@ -5875,7 +5881,7 @@ class LanguagePageTests(unittest.TestCase):
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(slugs, ["cpp"])
         self.assertIn('<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">', page)
-        self.assertIn("<title>1 beginner-friendly C++ issue nobody has claimed yet | Open Source Radar</title>", page)
+        self.assertIn("<title>C++ good first issues: 1 unclaimed | Open Source Radar</title>", page)
         # Link previews carry the live count and the day it was checked.
         self.assertIn('<meta property="og:title" content="1 free beginner issue in C++, checked 6 Nov">', page)
         self.assertIn('<link rel="canonical" href="https://radar.tanbirramim.com/beginner/cpp/">', page)
@@ -5886,8 +5892,12 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn("newcomers in 1 active C++ project, 1 with no comments yet, 1 opened in the last 7 days.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
         self.assertNotIn("Hard one", page)
-        data = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])
+        graph = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])["@graph"]
+        data = graph[0]
         self.assertEqual(data["@type"], "CollectionPage")
+        # Joined to the same site and maker nodes as every other page.
+        self.assertEqual(data["isPartOf"], {"@id": radar.SITE_URL + "#website"})
+        self.assertEqual({node["@type"] for node in graph[1:]}, {"WebSite", "Person"})
         self.assertEqual(data["mainEntity"]["numberOfItems"], 1)
         self.assertEqual(data["mainEntity"]["itemListElement"][0]["url"], "https://github.com/a/b/issues/1")
         self.assertEqual(data["mainEntity"]["itemListElement"][0]["name"], "Fix <docs>")
@@ -5973,10 +5983,7 @@ class GsocPageTests(unittest.TestCase):
         self.assertNotIn('?level=beginner"', page)
         self.assertNotIn("Filter these on the live site", page)
         self.assertIn(f'<p class="muted">Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {total}.</p>', page)
-        self.assertIn(
-            '<p><a class="guide-link" href="https://github.com/TanbirRamim/open-source-radar/blob/main/guide/README.md">',
-            page,
-        )
+        self.assertIn('<p><a class="guide-link" href="../../learn/">', page)
         self.assertIn("<!-- chrome:next kind=beginner-gsoc --><!-- /chrome:next -->", page)
 
     def test_no_gsoc_page_without_matches(self):

@@ -21,6 +21,7 @@
 .ev-subscribe .icon { color: var(--ink-3); margin-right: var(--space-1); }
 .ev-subscribe a { color: var(--accent-ink); text-underline-offset: 0.2em; }
 .ev-checked { margin-top: var(--space-4); }
+.ev-answer { max-width: 40rem; margin: var(--space-3) 0 0; color: var(--ink-2); }
 
 /* ---- This week ------------------------------------------------------------------------------- */
 .ev-tz { margin: calc(-1 * var(--space-6)) 0 var(--space-4); font-family: var(--font-body); font-variant-numeric: normal; font-size: 0.9375rem; color: var(--ink-2); }

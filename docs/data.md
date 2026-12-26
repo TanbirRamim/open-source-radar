@@ -167,6 +167,14 @@ Every language and topic has an RSS feed of beginner issues, so you can follow n
 
 [llms.txt](https://radar.tanbirramim.com/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
 
+[llms-full.txt](https://radar.tanbirramim.com/llms-full.txt) is the same summary plus how the data is checked, the findings of the yearly report, the next program deadlines and the next events. Both files are built from the data on every refresh; neither has a number typed in by hand.
+
+## Search engines
+
+- `sitemap.xml` lists every page. Each `lastmod` is the day that page's content last changed, not the day of the build: `scripts/indexnow.py prepare` hashes each page (without the dates and asset stamps that change on every build) and compares it with `indexnow.json`, which the live site serves next to the sitemap.
+- After a deploy, `scripts/indexnow.py submit` sends the changed URLs to [IndexNow](https://www.indexnow.org/) (Bing and the other engines that take part). The key is public by design and served at the site root. Both steps print what happened and never fail a workflow.
+- Every page carries one schema.org JSON-LD graph: the page, the site (`#website`, with a search action to `/issues/?q=`) and its maker (`https://tanbirramim.com/#person`). The events page adds an `Event` for each confirmed, dated event; the stats page and the yearly report add a `Dataset`. `scripts/site_structured_data.test.mjs` checks them after render.
+
 ## Python example
 
 Standard library only. It downloads `issues.json`, looks up each issue's repository language and prints the five newest beginner issues for one language.

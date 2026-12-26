@@ -26,9 +26,9 @@ Every issue on Radar is open, has nobody assigned and no linked pull request, an
 | Looking for issues in your languages | [Match my GitHub](https://radar.tanbirramim.com/for-you/) reads your public repos and picks issues that fit |
 | A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages |
 | Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://radar.tanbirramim.com/programs/), with dates and a calendar feed |
-| More into docs, translation or design | [Documentation issues](https://radar.tanbirramim.com/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
+| More into docs, translation or design | [Documentation issues](https://radar.tanbirramim.com/issues/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
 | A maintainer | [Get your project's badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected) |
-| A teacher or club organiser | [The guide](guide/README.md) to teach from and [your first PR](https://radar.tanbirramim.com/first-pr/) as the checklist. Share a filtered link like [Python, beginner labels](https://radar.tanbirramim.com/?language=Python&level=beginner) |
+| A teacher or club organiser | [The guide](guide/README.md) to teach from and [your first PR](https://radar.tanbirramim.com/first-pr/) as the checklist. Share a filtered link like [Python, beginner labels](https://radar.tanbirramim.com/issues/?language=Python&level=beginner) |
 
 ## What's on Radar
 
@@ -64,7 +64,7 @@ The [website](https://radar.tanbirramim.com/) lists every issue with its project
 
 The URL keeps your filters, so you can bookmark or share a search. Press `?` on the site for the keyboard shortcuts.
 
-Some ready-made searches (beginner labels): [Python](https://radar.tanbirramim.com/?language=Python&level=beginner), [JavaScript](https://radar.tanbirramim.com/?language=JavaScript&level=beginner), [TypeScript](https://radar.tanbirramim.com/?language=TypeScript&level=beginner), [Rust](https://radar.tanbirramim.com/?language=Rust&level=beginner), [Go](https://radar.tanbirramim.com/?language=Go&level=beginner), [Java](https://radar.tanbirramim.com/?language=Java&level=beginner), [C++](https://radar.tanbirramim.com/?language=C%2B%2B&level=beginner), [no comments yet, past 7 days](https://radar.tanbirramim.com/?level=beginner&signal=no-comments&activity=7).
+Some ready-made searches (beginner labels): [Python](https://radar.tanbirramim.com/issues/?language=Python&level=beginner), [JavaScript](https://radar.tanbirramim.com/issues/?language=JavaScript&level=beginner), [TypeScript](https://radar.tanbirramim.com/issues/?language=TypeScript&level=beginner), [Rust](https://radar.tanbirramim.com/issues/?language=Rust&level=beginner), [Go](https://radar.tanbirramim.com/issues/?language=Go&level=beginner), [Java](https://radar.tanbirramim.com/issues/?language=Java&level=beginner), [C++](https://radar.tanbirramim.com/issues/?language=C%2B%2B&level=beginner), [no comments yet, past 7 days](https://radar.tanbirramim.com/issues/?level=beginner&signal=no-comments&activity=7).
 
 ## Why this exists
 
@@ -402,6 +402,8 @@ Maintainers are people with limited time. When you use this list:
 ## Maintainer
 
 Radar is made by [Tanbir Ramim](https://tanbirramim.com) ([GitHub](https://github.com/TanbirRamim), [LinkedIn](https://www.linkedin.com/in/tanbirramim/)). I started it in September 2026 and I maintain it. Every pull request gets a reply from me. The people who sent them are listed under [Contributors](#contributors) and on the [Community page](https://radar.tanbirramim.com/community/).
+
+I also write the yearly [State of beginner issues](https://radar.tanbirramim.com/report/2026/) report from Radar's own data.
 
 Bugs and wrong listings go in [issues](https://github.com/TanbirRamim/open-source-radar/issues/new/choose), questions in [Discussions](https://github.com/TanbirRamim/open-source-radar/discussions/956). For anything else: contact.tanbirramim@gmail.com.
 
