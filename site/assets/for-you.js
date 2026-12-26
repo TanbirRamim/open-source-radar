@@ -1026,7 +1026,7 @@
     else if (mode === "first") showMessage(t("forYou.found", values));
     else showMessage(t(knownPicks.length ? "forYou.foundKnown" : "forYou.foundNext", values));
     if (!total && only.size && (familiar.length || ranked.length)) {
-      renderEmpty(t("forYou.filteredEmpty"), profile);
+      renderEmpty(t("forYou.filteredEmpty"), profile, { browse: false });
       const clear = el("button", "link-button", t("forYou.clearFilters"));
       clear.type = "button";
       clear.addEventListener("click", () => {
@@ -1332,11 +1332,16 @@
     return section;
   }
 
-  function renderEmpty(message, profile) {
+  function renderEmpty(message, profile, { browse = true } = {}) {
     empty.hidden = false;
     empty.querySelector(".for-you-empty-text").textContent = message;
     const list = empty.querySelector(".for-you-empty-links");
     list.replaceChildren();
+    // When only the quick filters emptied the page, clearing them is the way back, so the
+    // "browse every beginner issue" links would just be noise.
+    list.hidden = !browse;
+    list.previousElementSibling.hidden = !browse;
+    if (!browse) return;
     // No repos to match on yet: the home page picker gives five first-PR picks for any language.
     const picks = el("li");
     picks.append(link("../#start", t("go.start")));

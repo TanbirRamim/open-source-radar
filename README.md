@@ -379,6 +379,7 @@ Thank you to everyone who has made the radar better:
 - [@vveunchae](https://github.com/vveunchae): the Simplified Chinese guide, starting with chapter 1 ([#1003](https://github.com/TanbirRamim/open-source-radar/pull/1003))
 - [@medissaoui711](https://github.com/medissaoui711): the shared footer on the first PR and badge pages ([#1010](https://github.com/TanbirRamim/open-source-radar/pull/1010))
 - [@Lazorisnotgood](https://github.com/Lazorisnotgood): the opt-in "Remember on this device" lookup on the For you page ([#1024](https://github.com/TanbirRamim/open-source-radar/pull/1024))
+- [@jeremyjpj0916](https://github.com/jeremyjpj0916): quick filters for docs issues, quiet threads and small projects on the For you page ([#1036](https://github.com/TanbirRamim/open-source-radar/pull/1036))
 
 Your name goes here with your first merged pull request.
 
