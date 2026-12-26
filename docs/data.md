@@ -130,6 +130,16 @@ The copy published for the website (`site/data/issues.json`, built as `site_payl
 - `topic_feed_slugs`: sorted list of topic slugs that have a generated RSS feed in the current run; absent from `data/issues.json`, and empty if no topic has beginner issues.
 - `topic_titles`: object mapping every configured topic slug to its display title from [`scripts/config.toml`](../scripts/config.toml) (for example `"web": "Web development"`); absent from `data/issues.json`.
 - `welcome_weights`: the most points each welcomeness part can earn (`WELCOME_WEIGHTS`), so the site can show "17/20"; absent from `data/issues.json`.
+- `headline`: the figures Radar quotes everywhere, from `headline_numbers` in [`scripts/radar.py`](../scripts/radar.py): `beginner` (free beginner issues), `beginner_projects` (projects with at least one), `issues` (every listed issue, help wanted included), `projects` (projects with at least one listed issue) and `checked` (the scan time). The README, the website, `llms.txt`, the feeds and link previews print these and nothing else; absent from `data/issues.json`.
+
+The render also draws the Radar scope, one dot per free beginner issue, as [`scope.svg`](https://radar.tanbirramim.com/scope.svg) and [`scope-dark.svg`](https://radar.tanbirramim.com/scope-dark.svg) (1200×630, committed in `site/` with each data refresh). Rings are the issue's age (7 days, 30 days, 90 days, a year, older), slices are the ten languages with the most free beginner issues plus one for the rest, and larger green dots have a maintainer reply. A dot's place comes from a hash of the issue URL and its age, so it stays put between refreshes. You can embed either file:
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://radar.tanbirramim.com/scope-dark.svg">
+  <img src="https://radar.tanbirramim.com/scope.svg" width="600" alt="Free beginner issues on Open Source Radar">
+</picture>
+```
 
 The deploy also writes [`welcoming/projects.json`](https://radar.tanbirramim.com/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, why it has no score (`reason`: `few`, `capped`, `none_merged`, `pending` or `no_data`), its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`; empty while `pending`), its open `beginner` and `help_wanted` counts and its rules. The `/welcoming/` and `/badge/` pages read it.
 

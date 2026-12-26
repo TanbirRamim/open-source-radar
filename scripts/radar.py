@@ -24,7 +24,9 @@ import os
 import re
 import shutil
 import statistics
+import subprocess
 import sys
+import tempfile
 import time
 
 if sys.version_info < (3, 11):  # noqa: UP036
@@ -45,6 +47,7 @@ from typing import Any
 
 import chrome
 import pages
+import scope
 from pages import common as page_common
 from pages import timeline as page_timeline
 
@@ -1708,6 +1711,54 @@ def updated_time(generated_at: str) -> str:
     return f'<time datetime="{html.escape(generated_at, quote=True)}">{human_time(generated_at)}</time>'
 
 
+# --------------------------------------------------------------------------- #
+# Headline numbers: the one place the figures Radar quotes are defined
+# --------------------------------------------------------------------------- #
+
+
+def free_beginner_issues(repositories: Mapping[str, Any], issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The issues Radar calls "free beginner issues": listed, beginner label, project in the scan."""
+    return [issue for issue in issues if issue.get("level") == "beginner" and issue.get("repo") in repositories]
+
+
+def headline_numbers(
+    repositories: Mapping[str, Any], issues: list[dict[str, Any]], generated_at: str
+) -> dict[str, Any]:
+    """The figures every surface prints (README, home, stats, about, llms.txt, feeds, link previews).
+
+    Every listed issue already passed the checks in "How issues are selected": open, nobody assigned,
+    no open or merged pull request linked, no recent claim comment, updated in the last 180 days, from an
+    active project. On top of that:
+
+    - ``beginner``: listed issues with a beginner label ("free beginner issues"), the headline number;
+    - ``beginner_projects``: projects with at least one of them;
+    - ``issues``: listed issues of any level (beginner plus help wanted);
+    - ``projects``: projects with at least one listed issue;
+    - ``checked``: when the scan behind them finished (``generated_at``), and ``checked_text`` /
+      ``checked_day`` for people ("25 Dec 2026, 22:54 UTC", "25 Dec").
+
+    Pages, the README and the feeds read these instead of counting for themselves, and
+    scripts/test_headline.py fails if two surfaces print different figures.
+    """
+    listed = [issue for issue in issues if issue.get("repo") in repositories]
+    beginner = free_beginner_issues(repositories, listed)
+    day = dt.date.fromisoformat(generated_at[:10])
+    return {
+        "beginner": len(beginner),
+        "beginner_projects": len({issue["repo"] for issue in beginner}),
+        "help_wanted": sum(1 for issue in listed if issue.get("level") == "help-wanted"),
+        "issues": len(listed),
+        "projects": len({issue["repo"] for issue in listed}),
+        "checked": generated_at,
+        "checked_text": human_time(generated_at),
+        "checked_day": human_day(day, year=False),
+    }
+
+
+# The sentences that print the numbers live with the page helpers so the hub pages can use them too.
+headline_sentence = page_common.headline_sentence
+
+
 def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *, legend: bool = True) -> str:
     return (
         f"# {title}\n\n"
@@ -1751,6 +1802,7 @@ def _build_rss_tree(
     feed_url_prefix: str,
     page_url_segment: str,
     channel_link: str | None = None,
+    description: str | None = None,
 ) -> ET.ElementTree:
     """Build an RSS tree for one feed (shared by language and topic feeds).
 
@@ -1777,7 +1829,9 @@ def _build_rss_tree(
         channel_link
         or f"https://github.com/TanbirRamim/open-source-radar/blob/main/issues/{page_url_segment}/{slug}.md"
     )
-    ET.SubElement(channel, "description").text = f"Recently created beginner-friendly issues for {title}."
+    ET.SubElement(channel, "description").text = (
+        description or f"Recently created beginner-friendly issues for {title}."
+    )
 
     for issue in items[:50]:
         item = ET.SubElement(channel, "item")
@@ -1861,7 +1915,11 @@ def render_language_feeds(
     issues: list[dict[str, Any]],
     generated_at: str,
     config: dict[str, Any],
+    numbers: Mapping[str, Any] | None = None,
 ) -> None:
+    """Write the RSS feeds and their index page. ``numbers`` is headline_numbers() (worked out here if not given)."""
+    if numbers is None:
+        numbers = headline_numbers(repositories, issues, generated_at)
     ET.register_namespace("atom", ATOM_NAMESPACE)
     feeds_dir = ROOT / "site" / "feeds"
     feeds_dir.mkdir(parents=True, exist_ok=True)
@@ -1894,8 +1952,9 @@ def render_language_feeds(
     feed_count = sum(1 for _, _, items in feeds if items)
     feed_url = f"{SITE_URL}feeds/"
     feed_description = (
-        f"{feed_count} RSS feeds of beginner-friendly open source issues, one per language and topic. "
-        "Paste a feed link into any RSS reader to see new good first issues as they open."
+        f"{feed_count} RSS feeds of beginner-friendly open source issues, one per language and topic, covering "
+        f"{headline_sentence(numbers)}. Paste a feed link into any RSS reader to see new good first issues as they "
+        "open."
     )
     feed_index = [
         "<!doctype html>",
@@ -1930,7 +1989,8 @@ def render_language_feeds(
         '      <p class="lede">Subscribe to RSS feeds by language or topic to discover new '
         "beginner-friendly open source issues. Copy a feed link into your RSS or feed reader "
         "to subscribe.</p>",
-        f'      <p><a href="all.xml">All beginner issues ({len(beginner)})</a>, newest first, every language.</p>',
+        f'      <p><a href="all.xml">All beginner issues ({numbers["beginner"]:,})</a>, newest first, every '
+        "language.</p>",
         "      <h2>Feeds by language</h2>",
         "      <ul>",
     ]
@@ -1944,6 +2004,7 @@ def render_language_feeds(
         feed_url_prefix="",
         page_url_segment="",
         channel_link=SITE_URL,
+        description=f"The newest of the {headline_sentence(numbers)}, on Open Source Radar.",
     ).write(feeds_dir / "all.xml", encoding="utf-8", xml_declaration=True)
 
     for language, slug in languages.items():
@@ -2029,12 +2090,13 @@ def render(config: dict[str, Any]) -> None:
     # the score existed) deploys with the current formula, and the site always matches the docs.
     # Outside-PR numbers counted under older OUTSIDE_PR_RULES get no score until the next refresh.
     add_welcome_scores(repositories, issues, generated_at)
+    headline = headline_numbers(repositories, issues, generated_at)
     global RADAR_STARS
     RADAR_STARS = payload.get("radar_stars") if isinstance(payload.get("radar_stars"), int) else None
     limit = config["issues"]["max_per_page"]
     languages: dict[str, str] = config["languages"]
 
-    render_language_feeds(languages, repositories, issues, generated_at, config)
+    render_language_feeds(languages, repositories, issues, generated_at, config, headline)
 
     by_language_dir = ROOT / "issues" / "by-language"
     by_topic_dir = ROOT / "issues" / "by-topic"
@@ -2096,12 +2158,10 @@ def render(config: dict[str, Any]) -> None:
 
     language_rows.sort(key=lambda row: row[2], reverse=True)
     topic_rows.sort(key=lambda row: row[2], reverse=True)
-    beginner_total = sum(1 for issue in issues if issue["level"] == "beginner")
     index = [
         "# Issue index",
         "",
-        f"**{len(issues)}** open, unclaimed issues from **{len(repositories)}** active projects "
-        f"({beginner_total} labeled for beginners). Updated {generated_at[:16].replace('T', ' ')} UTC.",
+        page_common.headline_paragraph(headline, bold=True),
         "",
         "Looking for a project rather than an issue? See the [projects directory](../projects/README.md).",
         "",
@@ -2127,7 +2187,8 @@ def render(config: dict[str, Any]) -> None:
     (ROOT / "issues" / "README.md").write_text("\n".join(index), encoding="utf-8")
 
     render_projects(repositories, issues, config, generated_at)
-    update_readme_stats(len(issues), len(repositories), beginner_total, language_rows, topic_rows, generated_at)
+    update_readme_stats(headline, language_rows, topic_rows)
+    picture = render_scope(repositories, issues, headline)
     # Only link feeds that the feed index lists; the others are empty.
     feed_languages = {repositories[issue["repo"]]["language"] for issue in issues if issue["level"] == "beginner"}
     # Repos can carry buckets that are no longer configured topics; those have no feed file.
@@ -2150,6 +2211,8 @@ def render(config: dict[str, Any]) -> None:
         "topic_feed_slugs": sorted(feed_topic_slugs),
         "topic_titles": {slug: bucket["title"] for slug, bucket in config["topics"].items()},
         "welcome_weights": WELCOME_WEIGHTS,
+        # The figures every page and the README quote (headline_numbers), so a reuser can quote them too.
+        "headline": {key: headline[key] for key in ("beginner", "beginner_projects", "issues", "projects", "checked")},
     }
     write_json(SITE_DATA_PATH, site_payload, compact=True)
     page_slugs = render_language_pages(
@@ -2177,7 +2240,7 @@ def render(config: dict[str, Any]) -> None:
         gsoc_count=gsoc_count,
         programs=programs,
     )
-    stats = render_stats_page(repositories, issues, generated_at)
+    stats = render_stats_page(repositories, issues, generated_at, headline)
     stats_months = render_stats_archive() if stats else {}
     ranked = render_welcoming_page(repositories, issues, generated_at, languages)
     badge_count = render_badges(badge_names(repositories, generated_at, config))
@@ -2192,6 +2255,8 @@ def render(config: dict[str, Any]) -> None:
             programs=load_programs(ROOT / "data" / "programs.json", latest_check_day(generated_at)),
             config=config,
             beginner_pages=language_pages_by_name(language_pages),
+            headline=headline,
+            scope=picture,
         )
     )
     render_sitemap(
@@ -2210,9 +2275,7 @@ def render(config: dict[str, Any]) -> None:
     render_llms_txt(
         language_pages,
         topic_pages,
-        len(issues),
-        len(repositories),
-        generated_at,
+        headline,
         stats=stats,
         language_counts=language_counts,
         topic_counts=topic_counts,
@@ -2245,6 +2308,103 @@ OG_IMAGE_META = (
     '  <meta property="og:image:height" content="630">',
     '  <meta property="og:image:alt" content="Open Source Radar: find your next open source contribution.">',
 )
+
+
+# The social image for the pages about beginner issues (the beginner pages, the hub and /stats/): the
+# scope without counts, so a committed PNG never states a stale number. The counts go in og:title and
+# og:description instead, which every render rewrites. Made by `radar.py og-scope` (see scope_og_png).
+OG_SCOPE_PATH = "assets/og-scope.png"
+OG_SCOPE_META = (
+    f'  <meta property="og:image" content="{SITE_URL}{OG_SCOPE_PATH}">',
+    '  <meta property="og:image:width" content="1200">',
+    '  <meta property="og:image:height" content="630">',
+    '  <meta property="og:image:alt" content="The Radar scope: one dot for each free beginner issue, grouped by '
+    'language and placed by age.">',
+)
+
+
+def preview_title(count: int, where: str, checked_day: str) -> str:
+    """og:title with live numbers: '239 free beginner issues in Rust, checked 25 Dec'."""
+    issues = "free beginner issue" if count == 1 else "free beginner issues"
+    return f"{count:,} {issues} in {where}, checked {checked_day}"
+
+
+def scope_link(sector: scope.Sector, up: str) -> str:
+    """Where a slice of the scope leads: the issue list filtered to that language, or every beginner page."""
+    if sector.language == scope.OTHER:
+        return f"{up}beginner/"
+    return f"{up}issues/?{urllib.parse.urlencode({'language': sector.language, 'level': 'beginner'})}"
+
+
+def render_scope(repositories: dict[str, Any], issues: list[dict[str, Any]], numbers: Mapping[str, Any]) -> scope.Scope:
+    """Write site/scope.svg and site/scope-dark.svg, the README hero and the embeddable image.
+
+    Both are committed with the data (refresh.yml adds them), so the README always shows the last scan.
+    """
+    picture = scope.build(free_beginner_issues(repositories, issues), repositories, numbers["checked"])
+    site = ROOT / "site"
+    site.mkdir(parents=True, exist_ok=True)
+    for theme, name in (("light", "scope.svg"), ("dark", "scope-dark.svg")):
+        svg = scope.card(picture, beginner_projects=numbers["beginner_projects"], theme=theme)
+        (site / name).write_text(svg, encoding="utf-8", newline="\n")
+    return picture
+
+
+CHROME_PATHS = (
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+)
+
+
+def scope_og_png(chrome_path: str | None = None) -> Path:
+    """Write site/assets/og-scope.png, the social image of the beginner pages, with headless Chrome.
+
+    Run by hand (`radar.py og-scope`), not in CI: the image carries no counts, so it does not go stale
+    when the data changes, and the deploy needs no browser. It uses the committed data for the dots and
+    the site's own fonts.
+    """
+    payload = read_json(ISSUES_PATH, None)
+    if not payload:
+        raise SystemExit("data/issues.json is missing; run `radar.py fetch` first.")
+    repositories, issues = payload["repositories"], payload["issues"]
+    numbers = headline_numbers(repositories, issues, payload["generated_at"])
+    picture = scope.build(free_beginner_issues(repositories, issues), repositories, payload["generated_at"])
+    svg = scope.card(picture, beginner_projects=numbers["beginner_projects"], live=False)
+    fonts = (ROOT / "site" / "assets" / "fonts").as_uri()
+    page = (
+        "<!doctype html><meta charset=utf-8><style>"
+        f'@font-face{{font-family:"Schibsted Grotesk";src:url("{fonts}/schibsted-grotesk-latin.woff2");'
+        "font-weight:400 900}"
+        f'@font-face{{font-family:"JetBrains Mono";src:url("{fonts}/jetbrains-mono-latin.woff2");font-weight:100 800}}'
+        "html,body{margin:0;width:1200px;height:630px;overflow:hidden}svg{display:block}</style>" + svg
+    )
+    chrome_path = chrome_path or os.environ.get("CHROME") or next((p for p in CHROME_PATHS if Path(p).exists()), None)
+    if not chrome_path:
+        raise SystemExit("Chrome not found; set CHROME to the browser binary.")
+    out = ROOT / "site" / OG_SCOPE_PATH
+    with tempfile.TemporaryDirectory() as tmp:
+        html_path = Path(tmp) / "og.html"
+        html_path.write_text(page, encoding="utf-8")
+        subprocess.run(
+            [
+                chrome_path,
+                "--headless=new",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                "--allow-file-access-from-files",
+                f"--user-data-dir={tmp}/profile",
+                "--virtual-time-budget=2000",
+                f"--screenshot={out}",
+                "--window-size=1200,630",
+                html_path.as_uri(),
+            ],
+            check=True,
+            capture_output=True,
+        )
+    log(f"wrote {out.relative_to(ROOT)}")
+    return out
 
 
 LANGUAGE_PAGE_LIMIT = 50
@@ -2517,6 +2677,13 @@ def _write_beginner_page(
         "Updated twice a day.",
         quote=True,
     )
+    # Link previews (Discord, WhatsApp, LinkedIn) carry the live count and the day it was checked.
+    preview = preview_title(len(items), label, human_day(generated.date(), year=False))
+    preview_description = (
+        f"From {projects} {project_word}, with {fresh} {'issue' if fresh == 1 else 'issues'} opened in the last 7 "
+        "days. "
+        "Each one is open, has nobody assigned and no linked pull request. Radar checks again twice a day."
+    )
 
     def title_link(issue: dict[str, Any]) -> str:
         full = _display_title(issue["title"])
@@ -2595,13 +2762,13 @@ def _write_beginner_page(
         f"  <title>{title} | Open Source Radar</title>",
         f'  <meta name="description" content="{description}">',
         f'  <link rel="canonical" href="{url}">',
-        f'  <meta property="og:title" content="{title}">',
-        f'  <meta property="og:description" content="{description}">',
+        f'  <meta property="og:title" content="{html.escape(preview, quote=True)}">',
+        f'  <meta property="og:description" content="{html.escape(preview_description, quote=True)}">',
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
-        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
-        *OG_IMAGE_META,
+        *OG_SCOPE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
+        f'  <meta name="twitter:title" content="{html.escape(preview, quote=True)}">',
         *(
             [
                 f'  <link rel="alternate" type="application/rss+xml" title="{name} beginner issues" '
@@ -2764,7 +2931,8 @@ def render_beginner_hub(
     """
     if not languages and not topics and not gsoc_count:
         return
-    beginner = [issue for issue in issues if issue["level"] == "beginner"]
+    beginner = free_beginner_issues(repositories, issues)
+    numbers = headline_numbers(repositories, issues, generated_at)
 
     def links(entries: list[tuple[str, str, int]]) -> list[str]:
         return [
@@ -2797,12 +2965,11 @@ def render_beginner_hub(
         f"  <title>{title} | Open Source Radar</title>",
         f'  <meta name="description" content="{description}">',
         f'  <link rel="canonical" href="{url}">',
-        f'  <meta property="og:title" content="{title}">',
+        f'  <meta property="og:title" content="{html.escape(headline_sentence(numbers, when="day"), quote=True)}">',
         f'  <meta property="og:description" content="{description}">',
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
-        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
-        *OG_IMAGE_META,
+        *OG_SCOPE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
@@ -2891,7 +3058,12 @@ STATS_MIN_EXTERNAL_PRS = 10
 STATS_TABLE_LIMIT = 15
 
 
-def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]], generated_at: str) -> bool:
+def render_stats_page(
+    repositories: dict[str, Any],
+    issues: list[dict[str, Any]],
+    generated_at: str,
+    numbers: Mapping[str, Any] | None = None,
+) -> bool:
     """Write site/stats/index.html: a plain, linkable snapshot of the beginner issues Radar tracks.
 
     Everything comes from the current scan. Issue ages are for issues that are still open and
@@ -2899,9 +3071,12 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
     use the external_prs window: PRs from people outside the repo team, not first-timers only.
     Returns False when there are no beginner issues, so no page is written.
     """
-    beginner = [i for i in issues if i["level"] == "beginner" and i["repo"] in repositories]
+    beginner = free_beginner_issues(repositories, issues)
     if not beginner:
         return False
+    if numbers is None:
+        numbers = headline_numbers(repositories, issues, generated_at)
+    picture = scope.build(beginner, repositories, generated_at)
     today = iso_to_datetime(generated_at).date()
 
     def age(issue: dict[str, Any]) -> int:
@@ -2942,14 +3117,15 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
     month = today.strftime("%B %Y")
     title = f"State of beginner issues, {month}"
     description = (
-        f"{len(beginner)} open, unclaimed beginner issues across {len(beginner_counts)} projects: "
+        f"{numbers['beginner']:,} open, unclaimed beginner issues across {numbers['beginner_projects']:,} projects: "
         "which languages have the most, how old they are, and which projects merge outside PRs."
     )
     top = f" Most are in {languages[0][0]}." if languages else ""
     summary = (
-        f"{len(beginner)} free beginner issues in {len(by_language)} languages. "
+        f"{numbers['beginner']:,} free beginner issues in {len(by_language)} languages. "
         f"Half are older than {median_age} days, {fresh} opened in the last 30 days.{top}"
     )
+    preview = headline_sentence(numbers, when="day")
 
     page = [
         "<!doctype html>",
@@ -2960,21 +3136,21 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         f"  <title>{html.escape(title)} | Open Source Radar</title>",
         f'  <meta property="article:modified_time" content="{html.escape(generated_at, quote=True)}">',
         '  <meta name="twitter:card" content="summary_large_image">',
-        f'  <meta name="twitter:title" content="{html.escape(title, quote=True)}">',
+        f'  <meta name="twitter:title" content="{html.escape(preview, quote=True)}">',
         f'  <meta name="twitter:description" content="{html.escape(summary, quote=True)}">',
         f'  <meta name="description" content="{html.escape(description, quote=True)}">',
         f'  <link rel="canonical" href="{url}">',
-        f'  <meta property="og:title" content="{html.escape(title, quote=True)}">',
+        f'  <meta property="og:title" content="{html.escape(preview, quote=True)}">',
         f'  <meta property="og:description" content="{html.escape(summary, quote=True)}">',
         '  <meta property="og:type" content="article">',
         f'  <meta property="og:url" content="{url}">',
-        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
-        *OG_IMAGE_META,
+        *OG_SCOPE_META,
         '  <link rel="alternate" type="application/json" href="stats.json">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
+        '  <link rel="stylesheet" href="../assets/css/scope.css">',
         chrome.marker("head"),
         "</head>",
         "<body>",
@@ -2989,11 +3165,19 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         "    </section>",
         section_heading("short-version", "The short version"),
         "    <ul>",
-        f"      <li>{len(beginner)} beginner issues are open with nobody assigned, "
+        f"      <li>{numbers['beginner']:,} beginner issues are open with nobody assigned, "
         f"in {len(by_language)} languages.</li>",
         f"      <li>Half of them are older than {median_age} days. {fresh} were opened in the last 30 days.</li>",
         f"      <li>A maintainer has replied on {round(100 * replied / len(beginner))}% of them.</li>",
         "    </ul>",
+        section_heading("scope", "Every free beginner issue on one dial"),
+        *scope.figure(
+            picture,
+            beginner_projects=numbers["beginner_projects"],
+            link=lambda sector: scope_link(sector, "../"),
+            id_prefix="stats-scope",
+            indent="    ",
+        ),
         section_heading("languages", "Languages with the most free beginner issues"),
         '    <div class="table-scroll"><table>',
         "      <tr><th>Language</th><th>Issues</th><th>Median age</th><th>Opened in last 30 days</th></tr>",
@@ -4775,9 +4959,7 @@ def render_sitemap(
 def render_llms_txt(
     language_pages: dict[str, str],
     topic_pages: dict[str, str],
-    issue_count: int,
-    repo_count: int,
-    generated_at: str,
+    numbers: Mapping[str, Any],
     *,
     stats: bool = False,
     language_counts: dict[str, int] | None = None,
@@ -4790,7 +4972,8 @@ def render_llms_txt(
 
     Follows the llms.txt proposal (https://llmstxt.org/): a title, a one-line summary, then
     link lists. Only pages that exist this run are listed, so no link 404s: ``programs`` and
-    ``welcoming`` say whether the programs and welcoming pages were written. ``discovery`` is
+    ``welcoming`` say whether the programs and welcoming pages were written. ``numbers`` is
+    headline_numbers(), for the one line of figures. ``discovery`` is
     config.toml's [discovery] table (read from the file when not given).
     """
     guide = f"{RADAR_REPO_URL}/blob/main/guide/README.md"
@@ -4853,8 +5036,7 @@ def render_llms_txt(
         " language, topic and level, with each project's rules (CLA, DCO, AI policy) and how fast it merges"
         " outside pull requests.",
         "",
-        f"Last updated {generated_at[:16].replace('T', ' ')} UTC: {issue_count} open issues"
-        f" from {repo_count} projects.",
+        page_common.headline_paragraph(numbers),
         "",
         "An issue counts as unclaimed only if nobody is assigned, no open or merged pull request is linked to it,"
         " nobody asked to take it in a comment in the last 21 days, and it is not locked."
@@ -5012,32 +5194,62 @@ def render_projects(
     target.write_text("\n".join(lines), encoding="utf-8")
 
 
-def update_readme_stats(
-    issue_count: int,
-    repo_count: int,
-    beginner_count: int,
+README_SCOPE_WIDTH = 880
+
+
+def readme_scope_block(numbers: Mapping[str, Any]) -> str:
+    """The README hero: the scope in the reader's theme, and the headline under it."""
+    alt = (
+        f"The Radar scope: one dot for each of the {headline_sentence(numbers, when='')}, grouped by language "
+        f"and placed by age. Checked {numbers['checked_text']}."
+    )
+    return (
+        "<!-- RADAR:SCOPE:START -->\n"
+        f'<a href="{SITE_URL}"><picture><source media="(prefers-color-scheme: dark)" srcset="site/scope-dark.svg">'
+        f'<img src="site/scope.svg" width="{README_SCOPE_WIDTH}" alt="{html.escape(alt, quote=True)}">'
+        "</picture></a>\n\n"
+        f"**{numbers['beginner']:,}** free beginner issues in **{numbers['beginner_projects']:,}** projects · "
+        f"checked {numbers['checked_text']}\n"
+        "<!-- RADAR:SCOPE:END -->"
+    )
+
+
+def readme_stats_block(
+    numbers: Mapping[str, Any],
     language_rows: list[tuple[str, str, int, int, int]],
     topic_rows: list[tuple[str, str, int, int, int]],
-    generated_at: str,
-) -> None:
-    readme = ROOT / "README.md"
-    if not readme.exists():
-        return
+) -> str:
     top_languages = " · ".join(
         f"[{name}](issues/by-language/{slug}.md) ({count})" for name, slug, count, _, _ in language_rows[:12]
     )
     top_topics = " · ".join(f"[{name}](issues/by-topic/{slug}.md) ({count})" for name, slug, count, _, _ in topic_rows)
-    block = (
+    return (
         "<!-- RADAR:STATS:START -->\n"
-        f"**{issue_count:,}** open issues · **{beginner_count:,}** labeled for beginners · "
-        f"**{repo_count:,}** active projects · updated {generated_at[:16].replace('T', ' ')} UTC\n\n"
-        f"**Languages:** {top_languages} · [all languages](issues/README.md#by-language)\n\n"
-        f"**Topics:** {top_topics}\n"
+        f"{page_common.headline_paragraph(numbers, bold=True)}\n\n"
+        f"**Open issues by language:** {top_languages} · [all languages](issues/README.md#by-language)\n\n"
+        f"**By topic:** {top_topics}\n"
         "<!-- RADAR:STATS:END -->"
     )
+
+
+def update_readme_stats(
+    numbers: Mapping[str, Any],
+    language_rows: list[tuple[str, str, int, int, int]],
+    topic_rows: list[tuple[str, str, int, int, int]],
+) -> None:
+    """Rewrite the two generated blocks of README.md (the hero and "Right now on the radar") from ``numbers``."""
+    readme = ROOT / "README.md"
+    if not readme.exists():
+        return
     text = readme.read_text(encoding="utf-8")
-    updated = re.sub(r"<!-- RADAR:STATS:START -->.*?<!-- RADAR:STATS:END -->", lambda _: block, text, flags=re.DOTALL)
-    readme.write_text(updated, encoding="utf-8")
+    for name, block in (
+        ("STATS", readme_stats_block(numbers, language_rows, topic_rows)),
+        ("SCOPE", readme_scope_block(numbers)),
+    ):
+        text = re.sub(
+            rf"<!-- RADAR:{name}:START -->.*?<!-- RADAR:{name}:END -->", lambda _, b=block: b, text, flags=re.DOTALL
+        )
+    readme.write_text(text, encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #
@@ -5095,7 +5307,7 @@ def run_chrome(*, check: bool = False, stars: bool = False) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["discover", "fetch", "render", "all", "chrome"])
+    parser.add_argument("command", choices=["discover", "fetch", "render", "all", "chrome", "og-scope"])
     parser.add_argument("--languages", help="comma-separated subset of configured languages (for local testing)")
     parser.add_argument(
         "--force", action="store_true", help="write results even if far fewer issues were found than last time"
@@ -5110,6 +5322,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "chrome":
         return run_chrome(check=args.check, stars=args.stars)
+    if args.command == "og-scope":
+        scope_og_png()
+        return 0
 
     config = load_config()
     if args.languages:

@@ -78,7 +78,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md issues projects data
+          # site/scope*.svg is the Radar scope (the README hero and the embeddable image), drawn by render.
+          git add README.md issues projects data site/scope.svg site/scope-dark.svg
           if git diff --cached --quiet; then
             echo "No changes."
           else

@@ -648,7 +648,7 @@ class ProgramsRenderTests(unittest.TestCase):
         issue = {"repo": "apache/x", "level": "beginner", "created": "2026-12-20", "title": "T", "url": "https://x/1"}
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_sitemap([], "2026-12-25T13:00:00Z", programs=True)
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-25T13:00:00Z", programs=True)
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-25T13:00:00Z"), programs=True)
             count = radar.render_gsoc_page(["apache"], [issue], "2026-12-25T13:00:00Z", programs=True)
             radar.render_beginner_hub({}, {}, {}, [issue], "2026-12-25T13:00:00Z", gsoc_count=count, programs=True)
             site = Path(tmp) / "site"
@@ -665,7 +665,7 @@ class ProgramsRenderTests(unittest.TestCase):
     def test_without_programs_nothing_links_there(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_sitemap([], "2026-12-25T13:00:00Z")
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-25T13:00:00Z")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-25T13:00:00Z"))
             site = Path(tmp) / "site"
             self.assertNotIn("programs", (site / "sitemap.xml").read_text(encoding="utf-8"))
             self.assertNotIn("programs", (site / "llms.txt").read_text(encoding="utf-8"))

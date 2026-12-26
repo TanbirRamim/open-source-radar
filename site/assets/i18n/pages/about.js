@@ -15,6 +15,8 @@
     "about.howRules": "Every {refresh} days it reads each project's contribution files for AI policies, CLA and DCO rules. These badges are found automatically and can be wrong, so the AI policy badge links to the file it was found in.",
     "about.howSafety": "If a run finds fewer than {ratio}% of the issues the last run had, it is refused, so a GitHub outage can't empty the lists.",
     "about.howHand": "Events, programs, resources and stories are added by hand from sources we link, with the day they were checked.",
+    "about.countsTitle": "What the numbers mean",
+    "about.counts": "Radar quotes one set of numbers everywhere: on this site, in the README, in llms.txt, in the feeds and in link previews. A free beginner issue is an issue that passed every check above and carries a beginner label, like good first issue. Right now there are {beginner} free beginner issues in {beginnerProjects} projects. Counting help wanted issues too, there are {issues} open, unclaimed issues in {projects} projects. All of them come from the scan that finished {checked}.",
     "about.method": "Read the full method",
     "about.data": "Use the data",
     "about.everyone": "Everyone else who built Radar is on the <a href=\"../community/\">Community page</a>.",

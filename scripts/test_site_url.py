@@ -474,7 +474,10 @@ class SiteUrlTests(unittest.TestCase):
                 self.assertEqual(og_url.group(1), canonical.group(1), f"{rel} og:url")
             og_image = re.search(r'<meta property="og:image" content="([^"]+)">', text)
             if og_image:
-                self.assertEqual(og_image.group(1), f"{radar.SITE_URL}assets/og.png", f"{rel} og:image")
+                # Pages about beginner issues share the scope image; the rest use the general one.
+                scope_pages = rel.startswith(("beginner/", "stats/")) and not rel.startswith("stats/20")
+                expected = radar.OG_SCOPE_PATH if scope_pages else "assets/og.png"
+                self.assertEqual(og_image.group(1), f"{radar.SITE_URL}{expected}", f"{rel} og:image")
             # Every link to this site, in attributes or JSON-LD, uses https and SITE_URL's spelling.
             for url in re.findall(r"https?://[^\s\"'<>)\\]+", text):
                 if urllib.parse.urlsplit(url).netloc.lower() == host:

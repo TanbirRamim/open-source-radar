@@ -464,7 +464,7 @@ class WelcomingPageTests(unittest.TestCase):
             with_page = [el.text for el in ET.parse(Path(tmp) / "site" / "sitemap.xml").findall("s:url/s:loc", ns)]
             radar.render_sitemap([], GENERATED_AT)
             without = [el.text for el in ET.parse(Path(tmp) / "site" / "sitemap.xml").findall("s:url/s:loc", ns)]
-            radar.render_llms_txt({}, {}, 0, 0, GENERATED_AT, welcoming=True)
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], GENERATED_AT), welcoming=True)
             llms = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertIn(f"{radar.SITE_URL}welcoming/", with_page)
         self.assertNotIn(f"{radar.SITE_URL}welcoming/", without)

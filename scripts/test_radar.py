@@ -3990,10 +3990,15 @@ class UpdateReadmeStatsTests(unittest.TestCase):
             readme = root / "README.md"
             if readme_text is not None:
                 readme.write_text(readme_text, encoding="utf-8")
+            numbers = {
+                **radar.headline_numbers({}, [], generated_at),
+                "issues": issue_count,
+                "projects": repo_count,
+                "beginner": beginner_count,
+                "beginner_projects": repo_count // 2,
+            }
             with patch.object(radar, "ROOT", root):
-                radar.update_readme_stats(
-                    issue_count, repo_count, beginner_count, language_rows, topic_rows, generated_at
-                )
+                radar.update_readme_stats(numbers, list(language_rows), list(topic_rows))
             self.last_readme_exists = readme.exists()
             self.last_dir_contents = list(root.iterdir())
             return readme.read_text(encoding="utf-8") if readme.exists() else None
@@ -4016,14 +4021,30 @@ class UpdateReadmeStatsTests(unittest.TestCase):
         self.assertTrue(updated.endswith(footer))
         expected_block = (
             "<!-- RADAR:STATS:START -->\n"
-            "**3,321** open issues · **500** labeled for beginners · "
-            "**42** active projects · updated 2026-10-11 12:00 UTC\n\n"
-            "**Languages:** [Python](issues/by-language/python.md) (150) · "
+            "**500** free beginner issues in **21** projects. Counting help wanted too, **3,321** open, unclaimed "
+            "issues in **42** projects. Checked 11 Oct 2026, 12:00 UTC.\n\n"
+            "**Open issues by language:** [Python](issues/by-language/python.md) (150) · "
             "[all languages](issues/README.md#by-language)\n\n"
-            "**Topics:** [Command Line](issues/by-topic/cli.md) (80)\n"
+            "**By topic:** [Command Line](issues/by-topic/cli.md) (80)\n"
             "<!-- RADAR:STATS:END -->"
         )
         self.assertEqual(updated, f"{header}{expected_block}{footer}")
+
+    def test_scope_block_carries_the_picture_and_the_headline(self):
+        updated = self._run(
+            "# Radar\n\n<!-- RADAR:SCOPE:START -->\nold\n<!-- RADAR:SCOPE:END -->\n\nRest.\n",
+            issue_count=3321,
+            repo_count=42,
+            beginner_count=500,
+        )
+        self.assertTrue(updated.startswith("# Radar\n\n<!-- RADAR:SCOPE:START -->\n<a href="))
+        self.assertIn('<source media="(prefers-color-scheme: dark)" srcset="site/scope-dark.svg">', updated)
+        self.assertIn(
+            '<img src="site/scope.svg" width="880" alt="The Radar scope: one dot for each of the 500 free', updated
+        )
+        self.assertIn("**500** free beginner issues in **21** projects · checked 11 Oct 2026, 12:00 UTC\n", updated)
+        self.assertTrue(updated.endswith("<!-- RADAR:SCOPE:END -->\n\nRest.\n"))
+        self.assertNotIn("old", updated)
 
     def test_language_list_capped_at_twelve(self):
         rows = [(f"Lang-{i:02d}", f"lang-{i:02d}", 100 - i, 0, 0) for i in range(15)]
@@ -4684,15 +4705,23 @@ class SitemapTests(unittest.TestCase):
             radar.render_llms_txt(
                 {"python": "Python", "cpp": "C++"},
                 {"web": "Web development"},
-                120,
-                40,
-                "2026-12-13T08:30:00Z",
+                {
+                    **radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"),
+                    "beginner": 50,
+                    "beginner_projects": 12,
+                    "issues": 120,
+                    "projects": 40,
+                },
                 language_counts={"python": 42, "cpp": 1},
                 topic_counts={"web": 15},
             )
             text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# Open Source Radar\n\n> "))
-        self.assertIn("Last updated 2026-12-13 08:30 UTC: 120 open issues from 40 projects.", text)
+        self.assertIn(
+            "50 free beginner issues in 12 projects. Counting help wanted too, 120 open, unclaimed issues in 40 "
+            "projects. Checked 13 Dec 2026, 08:30 UTC.",
+            text,
+        )
         self.assertIn("https://radar.tanbirramim.com/data/issues.json", text)
         self.assertIn("- [C++](https://radar.tanbirramim.com/beginner/cpp/): 1 beginner issue", text)
         self.assertIn("- [Python](https://radar.tanbirramim.com/beginner/python/): 42 beginner issues", text)
@@ -4738,9 +4767,7 @@ class SitemapTests(unittest.TestCase):
             radar.render_llms_txt(
                 {"go": "Go"},
                 {"web": "Web"},
-                len(issues),
-                1,
-                "2026-12-13T08:30:00Z",
+                radar.headline_numbers(repositories, issues, "2026-12-13T08:30:00Z"),
                 language_counts=languages,
                 topic_counts=topics,
             )
@@ -4752,13 +4779,15 @@ class SitemapTests(unittest.TestCase):
 
     def test_llms_txt_skips_empty_page_sections(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"))
             text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertNotIn("## Beginner issues by", text)
 
     def test_llms_txt_says_who_radar_is_for_and_answers_common_questions(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", programs=True, welcoming=True)
+            radar.render_llms_txt(
+                {}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), programs=True, welcoming=True
+            )
             text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         who = text[text.index("## Who it's for") : text.index("## Questions people ask")]
         for audience in (
@@ -4784,11 +4813,11 @@ class SitemapTests(unittest.TestCase):
 
     def test_llms_txt_only_links_programs_and_welcoming_when_those_pages_exist(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"))
             neither = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", programs=True)
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), programs=True)
             programs_only = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", welcoming=True)
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), welcoming=True)
             welcoming_only = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertNotIn("programs", neither)
         self.assertNotIn("deadlines", neither)
@@ -4803,15 +4832,15 @@ class SitemapTests(unittest.TestCase):
     def test_llms_txt_states_the_discovery_rules_from_config(self):
         discovery = {"min_stars": 500, "floor_stars": 123, "pushed_within_days": 45}
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", discovery=discovery)
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), discovery=discovery)
             text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertIn("at least 123 stars, commits in the last 45 days", text)
 
     def test_llms_txt_lists_stats_page_only_when_stats_exist(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", stats=True)
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), stats=True)
             with_stats = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"))
             without_stats = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertIn(f"- [Stats]({radar.SITE_URL}stats/):", with_stats)
         self.assertIn(f"- [stats.json]({radar.SITE_URL}stats/stats.json):", with_stats)
@@ -5717,7 +5746,7 @@ class LanguagePageTests(unittest.TestCase):
         for html in (page, home):
             self.assertIn(f'<meta property="og:image:width" content="{width}">', html)
             self.assertIn(f'<meta property="og:image:height" content="{height}">', html)
-        self.assertIn('<meta property="og:image:alt" content="Open Source Radar:', page)
+        self.assertIn('<meta property="og:image:alt" content="The Radar scope:', page)
         self.assertLess(page.index('property="og:image"'), page.index("og:image:width"))
 
     def test_breadcrumb_links_back_above_the_list(self):
@@ -5842,10 +5871,12 @@ class LanguagePageTests(unittest.TestCase):
         self.assertEqual(slugs, ["cpp"])
         self.assertIn('<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">', page)
         self.assertIn("<title>1 beginner-friendly C++ issue nobody has claimed yet | Open Source Radar</title>", page)
-        self.assertIn('<meta property="og:title" content="1 beginner-friendly C++ issue nobody has claimed yet">', page)
+        # Link previews carry the live count and the day it was checked.
+        self.assertIn('<meta property="og:title" content="1 free beginner issue in C++, checked 6 Nov">', page)
         self.assertIn('<link rel="canonical" href="https://radar.tanbirramim.com/beginner/cpp/">', page)
+        self.assertIn('name="description" content="1 open, unclaimed good first issue from 1 active C++ project.', page)
         self.assertIn(
-            'property="og:description" content="1 open, unclaimed good first issue from 1 active C++ project.', page
+            'property="og:description" content="From 1 project, with 1 issue opened in the last 7 days.', page
         )
         self.assertIn("newcomers in 1 active C++ project, 1 with no comments yet, 1 opened in the last 7 days.", page)
         self.assertIn("Fix &lt;docs&gt;", page)

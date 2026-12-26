@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths-ignore: ["data/**", "issues/**", "projects/**"]
+    paths-ignore: ["data/**", "issues/**", "projects/**", "site/scope.svg", "site/scope-dark.svg"]
 
 permissions:
   contents: read

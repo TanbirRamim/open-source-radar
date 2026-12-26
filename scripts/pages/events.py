@@ -1331,6 +1331,26 @@ def render(ctx: common.Context) -> bool:
             head_extra=[
                 '<link rel="alternate" type="text/calendar" title="Open source events" href="../feeds/events.ics">'
             ],
+            **preview(events, counts, ctx.today),
         ),
     )
     return True
+
+
+def preview(events: list[dict[str, Any]], counts: dict[str, int], today: dt.date) -> dict[str, str]:
+    """Link preview text with live numbers: how many events and calls, the next one, and when they were checked."""
+    if not events:
+        return {}
+    dated = sorted(
+        (start, e["name"]) for e in events if not is_call(e) for start, _ in [common.event_dates(e)] if start
+    )
+    upcoming = [(start, name) for start, name in dated if start >= today]
+    days = sorted(e["checked"] for e in events if e.get("checked"))
+    checked = common.day(dt.date.fromisoformat(days[-1])) if days else ""
+    title = f"{num(counts['dated'])} open source events and {num(counts['calls'])} online calls for contributors"
+    if checked:
+        title += f", checked {checked}"
+    description = (
+        f"Next: {upcoming[0][1]}, {common.day(upcoming[0][0], year=True)}. " if upcoming else ""
+    ) + "Each event links its official page, with times in your own time zone."
+    return {"og_title": title, "og_description": description}

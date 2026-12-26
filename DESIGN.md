@@ -157,9 +157,25 @@ All in `site/assets/style.css` unless noted.
   /community/ and part of /about/. A 56px photo, the name, one line, the counts from `data/community.json`
   and two links. It stays English in every locale (`lang="en"`, no keys) so the page around it keeps its
   language. Keep it small: it is a maker's mark, Radar's pages stay about contributors.
+- **Radar scope** (`scripts/scope.py`, `site/assets/css/scope.css`): Radar's signature, one blip per free
+  beginner issue. Rings are age (7 days, 30 days, 90 days, a year, older, the middle is today), slices are
+  the ten languages with the most free beginner issues plus "Other", larger green blips have a maintainer
+  reply, the static sweep line and the amber middle come from the icon. Blip places are seeded by the issue
+  URL, so they hold still between refreshes. On a page, `scope.figure()` gives the dial as inline SVG (slices
+  are links you can tab to, with a text label each) and a caption with the same facts in words; it stays
+  English (`lang="en"`, no keys) like the maker block. Below 40rem the label margin is cropped and the slice
+  names move inside the rim. `radar.py render` also writes `site/scope.svg` and `site/scope-dark.svg`
+  (1200×630, colors written in) for the README and for anyone who embeds it; refresh.yml commits them with
+  the data. `site/assets/og-scope.png` is the same picture without counts, the share image of the beginner
+  pages and /stats/; it is made by hand with `python3.12 scripts/radar.py og-scope` (headless Chrome), since
+  CI renders no images, and it never goes stale because it states no number.
+- **Headline numbers**: every count of issues or projects a page, the README, `llms.txt`, a feed or a link
+  preview prints comes from `radar.headline_numbers()` (passed to pages as `ctx.headline`) and is worded
+  with `common.headline_sentence()` / `common.headline_paragraph()`. /about/ says what each one counts.
+  `scripts/test_headline.py` renders a site and fails if two surfaces print different figures.
 - **Home only** (`site/assets/css/home.css`): hero with the contributor crowd and the "your seat" tile,
-  the GitHub match form, the four doors, what's on (events and the compact timeline), the five-step path,
-  fresh issues, stories, community bars and wall, and the resource chips.
+  the GitHub match form, the four doors, the Radar scope with the language chips, what's on (events and the
+  compact timeline), the five-step path, fresh issues, stories, community bars and wall, and the resource chips.
 
 ## Adding or building a page
 

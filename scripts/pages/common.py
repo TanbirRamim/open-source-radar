@@ -11,7 +11,7 @@ import datetime as dt
 import html
 import json
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -40,6 +40,10 @@ class Context:
     config: dict[str, Any] = field(default_factory=dict)
     # Folders under site/ with an index.html when the renderers run (beginner/<slug>/ and so on).
     beginner_pages: dict[str, str] = field(default_factory=dict)
+    # radar.headline_numbers(): the figures every page quotes, so no page counts for itself.
+    headline: dict[str, Any] = field(default_factory=dict)
+    # The laid-out Radar scope (scripts/scope.py), or None when the render did not build one.
+    scope: Any = None
     today: dt.date = field(init=False)
 
     def __post_init__(self) -> None:
@@ -79,6 +83,34 @@ def esc(value: Any) -> str:
 
 def num(value: int) -> str:
     return f"{value:,}"
+
+
+def headline_sentence(numbers: Mapping[str, Any], *, when: str = "text") -> str:
+    """'2,018 free beginner issues in 890 projects, checked 25 Dec 2026, 22:54 UTC', the same everywhere.
+
+    ``when`` picks the date: "text" (day and time), "day" ("25 Dec") or "" (no date).
+    """
+    issues = "free beginner issue" if numbers["beginner"] == 1 else "free beginner issues"
+    projects = "project" if numbers["beginner_projects"] == 1 else "projects"
+    sentence = f"{numbers['beginner']:,} {issues} in {numbers['beginner_projects']:,} {projects}"
+    if when == "text":
+        sentence += f", checked {numbers['checked_text']}"
+    elif when == "day":
+        sentence += f", checked {numbers['checked_day']}"
+    return sentence
+
+
+def headline_paragraph(numbers: Mapping[str, Any], *, bold: bool = False) -> str:
+    """The full line of figures for the README, the issue index and llms.txt (``bold``: Markdown bold numbers)."""
+
+    def b(value: int) -> str:
+        return f"**{value:,}**" if bold else f"{value:,}"
+
+    return (
+        f"{b(numbers['beginner'])} free beginner issues in {b(numbers['beginner_projects'])} projects. "
+        f"Counting help wanted too, {b(numbers['issues'])} open, unclaimed issues in {b(numbers['projects'])} "
+        f"projects. Checked {numbers['checked_text']}."
+    )
 
 
 def day(value: dt.date, *, year: bool = False) -> str:
@@ -130,12 +162,16 @@ def document(
     title_key: str | None = None,
     html_attrs: str = "",
     skip_target: str = "main",
+    og_title: str | None = None,
+    og_description: str | None = None,
 ) -> str:
     """A full page around ``body`` (lines inside <main>), with every shared part in place.
 
     ``slug`` is the folder ("events", "" for home). ``section`` marks the header link (see
     chrome.SECTIONS). ``css``/``i18n`` name assets/css/<name>.css and assets/i18n/pages/<name>.js.
-    ``scripts`` are paths under assets/ loaded with defer after i18n.js.
+    ``scripts`` are paths under assets/ loaded with defer after i18n.js. ``og_title`` and
+    ``og_description`` replace the title and description in link previews only, for pages whose preview
+    carries live numbers ("214 free beginner issues in Rust, checked 26 Dec").
     """
     up = up_for(slug)
     url = SITE_URL + (f"{slug}/" if slug else "")
@@ -152,8 +188,8 @@ def document(
         f"  <title{title_attr}>{esc(full_title)}</title>",
         f'  <meta name="description" content="{esc(description)}">',
         f'  <link rel="canonical" href="{url}">',
-        f'  <meta property="og:title" content="{esc(title)}">',
-        f'  <meta property="og:description" content="{esc(description)}">',
+        f'  <meta property="og:title" content="{esc(og_title or title)}">',
+        f'  <meta property="og:description" content="{esc(og_description or description)}">',
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
@@ -161,6 +197,7 @@ def document(
         '  <meta property="og:image:height" content="630">',
         '  <meta property="og:image:alt" content="Open Source Radar: find your next open source contribution.">',
         '  <meta name="twitter:card" content="summary_large_image">',
+        *([f'  <meta name="twitter:title" content="{esc(og_title)}">'] if og_title else []),
         f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
         '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
         '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',

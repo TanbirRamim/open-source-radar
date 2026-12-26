@@ -16,6 +16,8 @@ from collections import Counter
 from typing import Any
 from urllib.parse import urlencode
 
+import scope
+
 from . import common, timeline
 from . import events as events_page
 from .common import ICON_ARROW, ICON_EXTERNAL, day_range, esc, num
@@ -327,7 +329,18 @@ def paths(ctx: common.Context) -> list[str]:
     ]
 
 
+def scope_link(sector: Any) -> str:
+    """A slice of the scope opens the issue list for that language; the grouped rest opens every beginner page."""
+    if sector.language == "Other":
+        return "beginner/"
+    return _issue_link({"language": sector.language, "level": "beginner"})
+
+
 def languages(ctx: common.Context) -> list[str]:
+    """The Radar scope, Radar's signature: every free beginner issue on one dial, with the language chips.
+
+    The dial and its caption come from scripts/scope.py; the counts are the render's headline numbers.
+    """
     counts = Counter(
         ctx.repositories[issue["repo"]]["language"]
         for issue in ctx.issues
@@ -341,8 +354,11 @@ def languages(ctx: common.Context) -> list[str]:
             f'<li><a class="chip" href="{esc(href)}">{_lang_dot(language)}{esc(language)}'
             f'<span class="chip-count">{num(count)}</span></a></li>'
         )
-    total = sum(counts.values())
-    return [
+    total = ctx.headline.get("beginner", sum(counts.values()))
+    chip_list = (
+        f'<ul class="chips" role="list" aria-label="{num(total)} beginner issues by language">{"".join(chips)}</ul>'
+    )
+    head = [
         '    <section class="wrap section" id="start" aria-labelledby="start-title">',
         '      <div class="section-head">',
         '        <h2 class="h2" id="start-title"><span data-i18n="home.langTitle1">Beginner issues by language.</span> '
@@ -350,8 +366,19 @@ def languages(ctx: common.Context) -> list[str]:
         f'        <a class="arrow-link" href="beginner/"><span data-i18n="home.langAll">All languages and topics</span>'
         f"{ICON_ARROW}</a>",
         "      </div>",
-        f'      <ul class="chips" role="list" aria-label="{num(total)} beginner issues by '
-        f'language">{"".join(chips)}</ul>',
+    ]
+    if ctx.scope is None or not ctx.scope.total:
+        return [*head, f"      {chip_list}", "    </section>"]
+    return [
+        *head,
+        *scope.figure(
+            ctx.scope,
+            beginner_projects=ctx.headline["beginner_projects"],
+            link=scope_link,
+            id_prefix="home-scope",
+            indent="      ",
+            extra=[chip_list],
+        ),
         "    </section>",
     ]
 
@@ -725,11 +752,14 @@ def render(ctx: common.Context) -> bool:
     events = common.upcoming_events(ctx.data("events", []) or [], ctx.today)
     stories = ctx.data("stories", {}) or {}
     resources = ctx.data("resources", {}) or {}
+    # The issue figures are the render's headline numbers (radar.headline_numbers), the same ones the
+    # README, /stats/, /about/, llms.txt and the feeds print.
+    numbers = ctx.headline
     counts = {
-        "issues": len(ctx.issues),
-        "projects": len(ctx.repositories),
-        "beginner": sum(1 for i in ctx.issues if i.get("level") == "beginner"),
-        "help_wanted": sum(1 for i in ctx.issues if i.get("level") == "help-wanted"),
+        "issues": numbers.get("issues", 0),
+        "projects": numbers.get("projects", 0),
+        "beginner": numbers.get("beginner", 0),
+        "help_wanted": numbers.get("help_wanted", 0),
         "programs": len(ctx.programs),
         "events": len(events),
     }
@@ -765,7 +795,9 @@ def render(ctx: common.Context) -> bool:
             css="home",
             i18n="home",
             early_head=redirect_script(),
+            og_description=f"{common.headline_sentence(numbers, when='day')}. {DESCRIPTION}" if numbers else None,
             head_extra=[
+                '<link rel="stylesheet" href="assets/css/scope.css">',
                 '<link rel="alternate" type="application/rss+xml" title="All beginner issues | Open Source Radar" '
                 'href="feeds/all.xml">',
                 *common.author_head(),

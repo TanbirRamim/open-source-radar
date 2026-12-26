@@ -1,6 +1,6 @@
 # Issue index
 
-**4940** open, unclaimed issues from **1795** active projects (2018 labeled for beginners). Updated 2026-12-25 22:54 UTC.
+**2,018** free beginner issues in **890** projects. Counting help wanted too, **4,940** open, unclaimed issues in **1,795** projects. Checked 25 Dec 2026, 22:54 UTC.
 
 Looking for a project rather than an issue? See the [projects directory](../projects/README.md).
 

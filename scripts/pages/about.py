@@ -61,6 +61,12 @@ STRINGS = {
     "GitHub outage can't empty the lists.",
     "about.howHand": "Events, programs, resources and stories are added by hand from sources we link, with the "
     "day they were checked.",
+    "about.countsTitle": "What the numbers mean",
+    "about.counts": "Radar quotes one set of numbers everywhere: on this site, in the README, in llms.txt, in the "
+    "feeds and in link previews. A free beginner issue is an issue that passed every check above and carries a "
+    "beginner label, like good first issue. Right now there are {beginner} free beginner issues in "
+    "{beginnerProjects} projects. Counting help wanted issues too, there are {issues} open, unclaimed "
+    "issues in {projects} projects. All of them come from the scan that finished {checked}.",
     "about.method": "Read the full method",
     "about.data": "Use the data",
     "about.everyone": 'Everyone else who built Radar is on the <a href="../community/">Community page</a>.',
@@ -140,6 +146,7 @@ def render(ctx: common.Context) -> bool:
     if not all(figures.values()) or figures["languages"] == "0":
         return False
     community = ctx.data("community", {}) or {}
+    numbers = ctx.headline  # radar.headline_numbers(), the figures every surface prints
     up = common.up_for(SLUG)
     sections = "".join(
         f'<li><a class="chip" href="{up}{href}"><span data-i18n="{key}">{esc(label)}</span></a></li>'
@@ -182,6 +189,24 @@ def render(ctx: common.Context) -> bool:
                 "</ul>",
                 method_links,
             ],
+        ),
+        *(
+            section(
+                "counts",
+                "about.countsTitle",
+                [
+                    text(
+                        "about.counts",
+                        beginner=common.num(numbers["beginner"]),
+                        beginnerProjects=common.num(numbers["beginner_projects"]),
+                        issues=common.num(numbers["issues"]),
+                        projects=common.num(numbers["projects"]),
+                        checked=numbers["checked_text"],
+                    )
+                ],
+            )
+            if numbers
+            else []
         ),
         *maker,
         *section(
