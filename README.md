@@ -27,7 +27,7 @@ Every issue on Radar is open, has nobody assigned and no linked pull request, an
 | A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages |
 | Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://radar.tanbirramim.com/programs/), with dates and a calendar feed |
 | More into docs, translation or design | [Documentation issues](https://radar.tanbirramim.com/issues/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
-| A maintainer | [Get your project's badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected) |
+| A maintainer | [Get your project's badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected). Not showing up? [Ask to be listed](https://github.com/TanbirRamim/open-source-radar/issues/new?template=add-project.yml) |
 | A teacher or club organiser | [The guide](guide/README.md) to teach from and [your first PR](https://radar.tanbirramim.com/first-pr/) as the checklist. Share a filtered link like [Python, beginner labels](https://radar.tanbirramim.com/issues/?language=Python&level=beginner) |
 
 ## What's on Radar
@@ -383,7 +383,7 @@ Thank you to everyone who has made the radar better:
 - [@Lazorisnotgood](https://github.com/Lazorisnotgood): the opt-in "Remember on this device" lookup on the For you page ([#1024](https://github.com/TanbirRamim/open-source-radar/pull/1024))
 - [@jeremyjpj0916](https://github.com/jeremyjpj0916): quick filters for docs issues, quiet threads and small projects on the For you page ([#1036](https://github.com/TanbirRamim/open-source-radar/pull/1036))
 - [@mohaaraa099](https://github.com/mohaaraa099): the Spanish For you page ([#1045](https://github.com/TanbirRamim/open-source-radar/pull/1045)); help wanted issues for languages with few beginner picks ([#1047](https://github.com/TanbirRamim/open-source-radar/pull/1047))
-- [@raghavjangid72309-svg](https://github.com/raghavjangid72309-svg): the "Welcoming projects only" signal filter ([#1044](https://github.com/TanbirRamim/open-source-radar/pull/1044))
+- [@raghavjangid72309-svg](https://github.com/raghavjangid72309-svg): the "Welcoming projects only" signal filter ([#1044](https://github.com/TanbirRamim/open-source-radar/pull/1044)); the "List your project" issue form for maintainers ([#1043](https://github.com/TanbirRamim/open-source-radar/pull/1043))
 
 Your name goes here with your first merged pull request.
 
