@@ -1282,12 +1282,17 @@
       updated.append(" ", note);
     }
 
-    // Hide "Most welcoming project" until the pipeline has scored a project, so the
-    // option never looks broken. A shared ?sort=welcoming then falls back to "Recently updated".
-    if (!hasWelcomeScores(repos)) form.elements.sort.querySelector('option[value="welcoming"]')?.remove();
+    // Hide "Most welcoming project" and "Welcoming projects only" until the pipeline has scored a
+    // project, so neither option looks broken (the filter would empty the list). A shared
+    // ?sort=welcoming then falls back to "Recently updated", ?signal=welcoming-only to no signal.
+    if (!hasWelcomeScores(repos)) {
+      form.elements.sort.querySelector('option[value="welcoming"]')?.remove();
+      form.elements.signal.querySelector('option[value="welcoming-only"]')?.remove();
+    }
 
     restoreFromUrl();
     if (form.elements.sort.selectedIndex < 0) form.elements.sort.value = "updated";
+    if (form.elements.signal.selectedIndex < 0) form.elements.signal.value = "";
     previousQueryTerms = new Set();
     applyFilters();
 

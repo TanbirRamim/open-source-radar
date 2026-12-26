@@ -171,16 +171,15 @@
   // Same bar as the "welcoming projects only" filter (#1009): from 60 the chip gets the good dot.
   const WELCOMING_SCORE = 60;
 
-  function isWelcoming(repo, threshold = WELCOMING_SCORE) {
-    const score = repo?.welcome?.score;
-    return typeof score === "number" && Number.isFinite(score) && score >= threshold;
-  }
-
-
-
   function welcomeScore(repo) {
     const value = repo?.welcome?.score;
     return typeof value === "number" && Number.isFinite(value) ? value : null;
+  }
+
+  // Projects without a score (not scored yet, or the data predates #987) never count as welcoming.
+  function isWelcoming(repo, threshold = WELCOMING_SCORE) {
+    const score = welcomeScore(repo);
+    return score !== null && score >= threshold;
   }
 
   function welcomeTone(score) {
