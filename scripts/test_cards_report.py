@@ -7,6 +7,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import chrome
 import radar
 from pages import projects, report
 
@@ -111,7 +112,7 @@ class CardTest(unittest.TestCase):
     def test_card_without_merges_or_listing_says_so(self):
         svg = projects.card_svg("a/b", {"external_prs": {"merged_in_window": 0}}, 1, self.CHECKED)
         self.assertIn("outside PRs merged", svg)
-        self.assertIn("beginner issue open", svg)
+        self.assertIn(">beginner issue<", svg)
         self.assertNotIn("welcoming", svg)
         gone = projects.card_svg("a/b", None, 0, self.CHECKED)
         self.assertIn("No open beginner issues on Radar right now.", gone)
@@ -150,6 +151,27 @@ class ReportTest(unittest.TestCase):
             (root / "data" / "reports" / "2026.json").write_text("{}")
             self.assertTrue(report.will_render(root, dt.date(2027, 1, 2)))
             self.assertFalse(report.will_render(root, dt.date(2025, 6, 1)))
+
+    def test_method_words_come_from_the_scan_rules(self):
+        self.assertEqual(report.span_words(180), "six months")
+        self.assertEqual(report.span_words(60), "two months")
+        self.assertEqual(report.span_words(21), "three weeks")
+        self.assertEqual(report.span_words(7), "a week")
+        self.assertEqual(report.span_words(10), "10 days")
+        ctx = type("Ctx", (), {"config": {"issues": {"claim_within_days": 14}}})()
+        self.assertEqual(report.rule_days(ctx, {}, "claim_within_days", "issues", 21), 14)
+        kept = {"rules_used": {"claim_within_days": 28}}
+        self.assertEqual(report.rule_days(ctx, kept, "claim_within_days", "issues", 21), 28)
+        self.assertEqual(report.rule_days(ctx, {}, "refresh_days", "policy", 7), 7)
+
+
+class FooterTest(unittest.TestCase):
+    def test_footer_links_the_yearly_report_not_the_broken_link_form(self):
+        around = next(ids for key, _, ids in chrome.FOOTER_GROUPS if key == "footer.groupAround")
+        self.assertIn("year-report", around)
+        self.assertNotIn("report", around)
+        self.assertEqual(chrome.DEST["year-report"].href, f"{report.SLUG}/")
+        self.assertIn("issues/new", chrome.DEST["report"].href)
 
 
 if __name__ == "__main__":

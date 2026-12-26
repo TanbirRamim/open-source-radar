@@ -167,7 +167,7 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
     if repo is None:
         summary = "no open beginner issues on Radar right now"
     else:
-        figures.append((num(beginner), "beginner issue open" if beginner == 1 else "beginner issues"))
+        figures.append((num(beginner), "beginner issue" if beginner == 1 else "beginner issues"))
         if hours is not None:
             figures.append((merge_short(hours), "median merge time"))
         else:
@@ -261,6 +261,8 @@ def _facts(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, up:
     merged = stats.get("merged_in_window") or 0
     opened = stats.get("created_in_window") or 0
     hours = stats.get("median_time_to_merge_hours") if merged else None
+    # Radar reads the last 100 at most, so a busy project opened more than that.
+    of_opened = f"the last {num(opened)}" if stats.get("capped") else f"the {num(opened)}"
     rows = [
         (
             "Free beginner issues",
@@ -273,10 +275,9 @@ def _facts(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, up:
             (
                 "Median merge time",
                 merge_short(hours) if hours is not None else "none merged",
-                f"For pull requests from outside the team: {num(merged)} of the {num(opened)} opened in 90 days "
-                "were merged."
+                f"For pull requests from outside the team: {num(merged)} of {of_opened} opened in 90 days were merged."
                 if hours is not None
-                else f"None of the {num(opened)} pull requests from outside the team in 90 days was merged.",
+                else f"None of {of_opened} pull requests from outside the team in 90 days was merged.",
             )
         )
     else:
@@ -348,7 +349,7 @@ def project_page(
     meta_bits = [b for b in (language, f"{num(repo['stars'])} stars" if repo.get("stars") else "") if b]
     head = [
         '    <header class="page-head wrap pj-head">',
-        f'      <h1 class="page-title pj-title"><span class="muted">{esc(owner)}/</span>{esc(short)}</h1>',
+        f'      <h1 class="page-title pj-title"><span class="muted">{esc(owner)}/</span><wbr>{esc(short)}</h1>',
         *([f'      <p class="pj-meta">{esc(" · ".join(meta_bits))}</p>'] if meta_bits else []),
         *([f'      <p class="lede quoted">{esc(common_shorten(description, 220))}</p>'] if description else []),
         '      <p class="pj-links">'
@@ -454,8 +455,8 @@ def index_page(ctx: common.Context, names: list[str], counts: dict[str, int]) ->
     return common.document(
         slug=SLUG,
         title=TITLE,
-        description=f"{len(names)} open source projects with free beginner issues, each with its own page and README "
-        "card.",
+        description=f"{num(len(names))} open source projects with free beginner issues, each with its own page "
+        "and README card.",
         body=body,
         section="issues",
         next_kind="project",

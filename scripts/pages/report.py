@@ -164,6 +164,7 @@ def compute(ctx: common.Context) -> dict[str, Any] | None:
     }
 
     replied = sum(bool(i.get("maintainer_replied")) for i in beginner)
+    config = ctx.config or {}
     return {
         "year": YEAR,
         "generated_at": ctx.generated_at,
@@ -183,6 +184,13 @@ def compute(ctx: common.Context) -> dict[str, Any] | None:
         "rules": rule_rows,
         "months": months,
         "daily": daily,
+        # The scan rules behind these numbers (scripts/config.toml), for the method section.
+        "rules_used": {
+            "pushed_within_days": (config.get("discovery") or {}).get("pushed_within_days"),
+            "updated_within_days": (config.get("issues") or {}).get("updated_within_days"),
+            "claim_within_days": (config.get("issues") or {}).get("claim_within_days"),
+            "policy_refresh_days": (config.get("policy") or {}).get("refresh_days"),
+        },
     }
 
 
@@ -384,9 +392,9 @@ def build(ctx: common.Context, data: dict[str, Any]) -> tuple[list[str], dict[st
         within_week = data["merge"][0][1] + data["merge"][1][1]
         add(
             "merge-speed",
-            f"In {num(within_week)} of {num(busy)} busy projects, outside pull requests merge within a week",
+            f"In {num(within_week)} of {num(busy)} busy projects, half of outside pull requests merge within a week",
             f"These are the projects with free beginner issues that got at least {MIN_OUTSIDE_PRS} pull requests "
-            "from people outside the team in the last 90 days. The chart sorts them by their median time to merge "
+            "from people outside the team in the last 90 days. The chart groups them by their median time to merge "
             f"those pull requests. {num(data['merge'][0][1])} merge half of them within a day.",
             [(label, count, num(count), f"{label}: {num(count)} projects") for label, count in data["merge"]],
             ["Median time to merge an outside pull request", "Projects"],
@@ -413,6 +421,11 @@ def build(ctx: common.Context, data: dict[str, Any]) -> tuple[list[str], dict[st
     return body, charts, files
 
 
+def month_name(month: str) -> str:
+    """'2026-11' -> 'Nov 2026'."""
+    return common.day(dt.date.fromisoformat(f"{month}-01"), year=True).split(" ", 1)[1]
+
+
 def months_section(data: dict[str, Any]) -> tuple[list[str], str]:
     months = data["months"]
     if not months:
@@ -427,7 +440,7 @@ def months_section(data: dict[str, Any]) -> tuple[list[str], str]:
     ]
     rows = [
         [
-            common.day(dt.date.fromisoformat(f"{m['month']}-01"), year=True).split(" ", 1)[1],
+            month_name(m["month"]),
             m["beginner_issues"],
             m["projects"],
             m["median_age_days"],
@@ -437,11 +450,13 @@ def months_section(data: dict[str, Any]) -> tuple[list[str], str]:
         for m in months
     ]
     note = ""
-    if len(months) > 1 and (months[-1]["projects"] or 0) > (months[0]["projects"] or 0):
+    first_projects = months[0]["projects"] or 0
+    if first_projects and data["projects"] > first_projects:
+        # The latest scan is not a kept month, but it is the number at the top of this page.
         note = (
-            f" Radar scanned more projects in {rows[-1][0]} than in {rows[0][0]} ({num(months[-1]['projects'])} "
-            "against "
-            f"{num(months[0]['projects'])}), so a bigger count says more about Radar than about open source."
+            f" The scan this edition is built on found free beginner issues in {num(data['projects'])} projects, "
+            f"against {num(first_projects)} in {rows[0][0]}. Radar adds projects as it finds them, so a bigger "
+            "count says more about Radar's list than about open source."
         )
     head = "".join(f'<th scope="col">{esc(h)}</th>' for h in headers)
     body_rows = "".join(
@@ -471,7 +486,28 @@ def months_section(data: dict[str, Any]) -> tuple[list[str], str]:
     ], csv_text(headers, rows)
 
 
-def free_time_section(data: dict[str, Any]) -> list[str]:
+def rule_days(ctx: common.Context, data: dict[str, Any], key: str, section: str, default: int) -> int:
+    """A scan rule in days: as kept with the edition, else from scripts/config.toml, else Radar's default."""
+    value = (data.get("rules_used") or {}).get(key)
+    if not isinstance(value, int):
+        value = ((ctx.config or {}).get(section) or {}).get(key)
+    return value if isinstance(value, int) and value > 0 else default
+
+
+def span_words(days: int) -> str:
+    """180 -> 'six months', 60 -> 'two months', 21 -> 'three weeks', 7 -> 'a week', 10 -> '10 days'."""
+    words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 9: "nine", 12: "twelve"}
+    if days % 30 == 0 or days in (182, 183, 365):
+        months = 12 if days >= 360 else days // 30
+        return "a month" if months == 1 else f"{words.get(months, str(months))} months"
+    if days % 7 == 0:
+        weeks = days // 7
+        return "a week" if weeks == 1 else f"{words.get(weeks, str(weeks))} weeks"
+    return "a day" if days == 1 else f"{days} days"
+
+
+def free_time_section(ctx: common.Context, data: dict[str, Any]) -> list[str]:
+    stale = span_words(rule_days(ctx, data, "updated_within_days", "issues", 180))
     daily = data["daily"]
     if daily["days"] and daily["first_day"]:
         first = common.day(dt.date.fromisoformat(daily["first_day"]), year=True)
@@ -507,24 +543,29 @@ def free_time_section(data: dict[str, Any]) -> list[str]:
         f'      <p class="rp-text">{esc(status)}</p>',
         '      <p class="note">The files are in <a '
         'href="https://github.com/TanbirRamim/open-source-radar/tree/main/data/snapshots">'
-        "data/snapshots</a> on GitHub. Issues that drop off because nobody touched them for six months, and projects "
+        f"data/snapshots</a> on GitHub. Issues that drop off because nobody touched them for {stale}, and projects "
         "that join or leave Radar, are counted apart, so they don't look like issues someone took.</p>",
         "    </section>",
     ]
 
 
-def method_section(data: dict[str, Any]) -> list[str]:
+def method_section(ctx: common.Context, data: dict[str, Any]) -> list[str]:
+    pushed = span_words(rule_days(ctx, data, "pushed_within_days", "discovery", 60))
+    claim = span_words(rule_days(ctx, data, "claim_within_days", "issues", 21))
+    stale = span_words(rule_days(ctx, data, "updated_within_days", "issues", 180))
+    policy = span_words(rule_days(ctx, data, "policy_refresh_days", "policy", 7))
     return [
         '    <section class="wrap section rp-method" id="method" aria-labelledby="method-title">',
         '      <h2 class="h2" id="method-title">How this was counted</h2>',
         '      <div class="rp-method-text">',
         "        <p>A free beginner issue is an open issue with a newcomer label (good first issue and similar) that "
-        "has nobody assigned, no open or merged pull request linked to it and no recent comment from someone "
-        "claiming it. It comes from a project with recent commits that Radar scans twice a day.</p>",
+        "has nobody assigned, no open or merged pull request linked to it, no comment in the last "
+        f"{claim} from someone claiming it, and some activity in the last {stale}. It comes from a project "
+        f"with a push in the last {pushed}, which Radar scans twice a day.</p>",
         "        <p>Ages count days from when the issue was opened to the day of the scan. A maintainer reply is a "
         "comment from an owner, member or collaborator of the project. Merge times are the median over the last "
         "100 pull requests at most, from authors outside the team, opened in the last 90 days. Rules come from "
-        "the project's contributing files and are checked again every few weeks.</p>",
+        f"the project's contributing files and are read again when they are more than {policy} old.</p>",
         "        <p>Radar is one scanner with its own list of projects, not a census of GitHub. The numbers say what "
         "a newcomer using Radar would find, which is the question this report is about.</p>",
         "      </div>",
@@ -563,13 +604,17 @@ def render(ctx: common.Context) -> bool:
     if not data:
         return False
     checked = common.iso(data["generated_at"][:10]) or ctx.today
-    started = f"{common.STARTED.strftime('%B')} {common.STARTED.year}"
     findings, charts, files = build(ctx, data)
+    kept = (
+        f" and the monthly snapshots Radar kept from {month_name(data['months'][0]['month'])} on"
+        if data.get("months")
+        else ""
+    )
     months, months_csv = months_section(data)
     if months_csv:
         files["months.csv"] = months_csv
     lede = (
-        f"What a newcomer would have found on Radar in {YEAR}: {num(data['issues'])} beginner issues nobody has "
+        f"What a newcomer finds on Radar at the end of {YEAR}: {num(data['issues'])} beginner issues nobody has "
         f"taken, in {num(data['projects'])} projects. How old they are, where they are, who answers, and how fast "
         "outside pull requests get merged."
     )
@@ -580,9 +625,8 @@ def render(ctx: common.Context) -> bool:
         '    <header class="page-head wrap rp-head">',
         f'      <h1 class="page-title">{esc(TITLE)}</h1>',
         f'      <p class="lede">{esc(lede)}</p>',
-        '      <p class="note">From the scan of <time '
-        f'datetime="{esc(data["generated_at"])}">{common.day(checked, year=True)}</time> '
-        f"and the monthly snapshots since Radar started in {started}. This is the first yearly edition. "
+        f'      <p class="note">From the scan of <time datetime="{esc(data["generated_at"])}">'
+        f"{common.day(checked, year=True)}</time>{kept}. This is the first yearly edition. "
         '<a href="#method">How this was counted</a>.</p>',
         "    </header>",
         '    <nav class="wrap rp-short" aria-labelledby="rp-short-title">',
@@ -591,8 +635,8 @@ def render(ctx: common.Context) -> bool:
         "    </nav>",
         *findings,
         *months,
-        *free_time_section(data),
-        *method_section(data),
+        *free_time_section(ctx, data),
+        *method_section(ctx, data),
         '    <section class="wrap section rp-data" aria-labelledby="rp-data-title">',
         '      <h2 class="h3" id="rp-data-title">Use the data</h2>',
         '      <p class="soft">Each chart has its CSV above. The full scan is <a href="../../data/issues.json">'

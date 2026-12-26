@@ -268,7 +268,8 @@ DEST: dict[str, Dest] = {
         "Every project with a free beginner issue",
         requires="p/index.html",
     ),
-    "report": Dest(
+    # Not "report": that key is the 404 page's "Tell us about the broken link" (DEST.update below).
+    "year-report": Dest(
         "report/2026/",
         "footer.report",
         "State of beginner issues 2026",
@@ -388,7 +389,7 @@ FOOTER_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "footer.groupAround",
         "Around you",
-        ("events", "programs", "stories", "resources", "community", "welcoming", "stats", "report", "contributor"),
+        ("events", "programs", "stories", "resources", "community", "welcoming", "stats", "year-report", "contributor"),
     ),
     ("footer.groupMaintain", "Maintainers", ("maintainers", "project-pages", "score", "how-picked", "leave-out")),
     (
@@ -569,36 +570,38 @@ NEXT: dict[str, object] = {
     ],
 }
 
-# Entries that only "What next" uses; their URL always comes from the row.
-DEST.update(
-    {
-        "filter-these": Dest(
-            "issues/",
-            "go.filterThese",
-            "Filter these on the issue list",
-            "go.filterTheseWhy",
-            "Sort for a first PR, then track or save",
-        ),
-        "stats-archive": Dest(
-            "stats/",
-            "go.statsArchive",
-            "Earlier months",
-            "go.statsArchiveWhy",
-            "One snapshot per month",
-            requires="stats/index.html",
-        ),
-        "stats-prev": Dest(
-            "stats/",
-            "go.statsPrev",
-            "The month before",
-            "go.statsPrevWhy",
-            "Compare the numbers",
-            requires="stats/index.html",
-        ),
-        # 404.html's inline script fills in the prefilled issue link.
-        "report": Dest(f"{REPO}/issues/new", "go.report", "Tell us about the broken link", offsite=True),
-    }
-)
+# Entries that only "What next" uses; their URL always comes from the row. A key here must be new: one
+# that is already in DEST would silently replace that link everywhere it is used, footer included.
+_NEXT_ONLY: dict[str, Dest] = {
+    "filter-these": Dest(
+        "issues/",
+        "go.filterThese",
+        "Filter these on the issue list",
+        "go.filterTheseWhy",
+        "Sort for a first PR, then track or save",
+    ),
+    "stats-archive": Dest(
+        "stats/",
+        "go.statsArchive",
+        "Earlier months",
+        "go.statsArchiveWhy",
+        "One snapshot per month",
+        requires="stats/index.html",
+    ),
+    "stats-prev": Dest(
+        "stats/",
+        "go.statsPrev",
+        "The month before",
+        "go.statsPrevWhy",
+        "Compare the numbers",
+        requires="stats/index.html",
+    ),
+    # 404.html's inline script fills in the prefilled issue link.
+    "report": Dest(f"{REPO}/issues/new", "go.report", "Tell us about the broken link", offsite=True),
+}
+if set(_NEXT_ONLY) & set(DEST):
+    raise ValueError(f"chrome.DEST already has {sorted(set(_NEXT_ONLY) & set(DEST))}")
+DEST.update(_NEXT_ONLY)
 
 MIN_ROWS, MAX_ROWS, MAX_ROWS_404 = 2, 4, 6
 
