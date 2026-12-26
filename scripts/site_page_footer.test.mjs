@@ -21,7 +21,7 @@ function messages() {
   return context.__m;
 }
 
-test("every page has the shared footer with the translated meta line", () => {
+test("every page has the shared footer with the keyed meta line", () => {
   for (const path of pages) {
     const html = readFileSync(new URL(path, import.meta.url), "utf8");
     const start = html.indexOf('<footer class="site-footer" id="site-map" data-chrome>');

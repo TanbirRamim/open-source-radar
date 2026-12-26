@@ -47,7 +47,7 @@ STRINGS = {
     "about.sections": "Where to go from here:",
     "about.whyTitle": "Why it exists",
     "about.why": 'Finding a first issue is harder than it should be. Popular "good first issue" lists go stale, '
-    "half the issues are already taken, and nobody tells you that a project requires a CLA, bans AI-generated "
+    "many of the issues are already taken, and nobody tells you that a project requires a CLA, bans AI-generated "
     "code, or auto-closes pull requests from new accounts until after you have done the work.",
     "about.howTitle": "How the data is collected and checked",
     "about.howScan": "A Python script with no dependencies searches GitHub in {languages} languages for public, "
@@ -59,8 +59,8 @@ STRINGS = {
     "it was found in.",
     "about.howSafety": "If a run finds fewer than {ratio}% of the issues the last run had, it is refused, so a "
     "GitHub outage can't empty the lists.",
-    "about.howHand": "Events, programs, resources and stories are added by hand. Each entry carries its source "
-    "link and the day it was checked.",
+    "about.howHand": "Events, programs, resources and stories are added by hand from sources we link, with the "
+    "day they were checked.",
     "about.method": "Read the full method",
     "about.data": "Use the data",
     "about.everyone": 'Everyone else who built Radar is on the <a href="../community/">Community page</a>.',
@@ -153,7 +153,7 @@ def render(ctx: common.Context) -> bool:
         f"{esc(STRINGS['about.data'])}</span>{ICON_EXTERNAL}</a></p>"
     )
     maker = common.maker_block(ctx, community, slug=SLUG, heading_id="maker-title-about")
-    if maker:
+    if maker and ctx.exists("community/index.html"):
         # The line to the community sits under the maker card, inside the same section.
         maker[-1:-1] = [f"      {text('about.everyone', cls='ab-everyone')}"]
     body = [
@@ -212,7 +212,7 @@ def render(ctx: common.Context) -> bool:
             title=TITLE,
             description=DESCRIPTION,
             body=body,
-            section="community",
+            section="none",
             next_kind="community",
             css="about",
             i18n="about",
