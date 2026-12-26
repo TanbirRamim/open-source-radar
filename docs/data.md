@@ -163,6 +163,22 @@ Every language and topic has an RSS feed of beginner issues, so you can follow n
 - One language: `https://radar.tanbirramim.com/feeds/<slug>.xml`, for example [python.xml](https://radar.tanbirramim.com/feeds/python.xml). The slugs are in `language_slugs` in `issues.json` (`cpp`, `csharp`, `go`, ...).
 - One topic: `https://radar.tanbirramim.com/feeds/topics/<slug>.xml`, for example [ai-ml.xml](https://radar.tanbirramim.com/feeds/topics/ai-ml.xml). The slugs are in `topic_feed_slugs`.
 
+## Weekly digest archive
+
+`data/digests/<date>.json` holds one week of digest picks, saved by the weekly digest (#994). The render reads every file there for `/digest/` and `feeds/digest.xml`, newest week first:
+
+```json
+{
+  "date": "2026-12-21",
+  "issues": [
+    {"repo": "owner/name", "number": 42, "title": "...", "url": "https://github.com/owner/name/issues/42",
+     "language": "Python", "labels": ["good first issue"]}
+  ]
+}
+```
+
+`date` is the day the digest ran (a Monday), as an ISO date. `language` and `labels` can be left out. Until the first file exists, `/digest/` is an empty page that stays out of search, the sitemap and the feeds index.
+
 ## llms.txt
 
 [llms.txt](https://radar.tanbirramim.com/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
