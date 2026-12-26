@@ -29,11 +29,6 @@
     return health?.kind === "merges" && health.hours <= 72;
   }
 
-  function isWelcoming(repo, threshold = 60) {
-    const score = repo?.welcome?.score;
-    return typeof score === "number" && Number.isFinite(score) && score >= threshold;
-  }
-
   // Smaller projects tend to notice a newcomer's PR sooner, so the signal filter can narrow to them.
   const SMALL_PROJECT_STARS = 1000;
   function smallProject(repo) {
@@ -175,6 +170,13 @@
   ];
   // Same bar as the "welcoming projects only" filter (#1009): from 60 the chip gets the good dot.
   const WELCOMING_SCORE = 60;
+
+  function isWelcoming(repo, threshold = WELCOMING_SCORE) {
+    const score = repo?.welcome?.score;
+    return typeof score === "number" && Number.isFinite(score) && score >= threshold;
+  }
+
+
 
   function welcomeScore(repo) {
     const value = repo?.welcome?.score;
