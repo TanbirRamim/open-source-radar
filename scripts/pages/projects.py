@@ -24,6 +24,7 @@ import html
 import re
 import shutil
 import urllib.parse
+from collections.abc import Sequence
 from typing import Any
 
 from . import common
@@ -363,8 +364,119 @@ def snippet(name: str) -> tuple[str, str]:
     )
 
 
+def summary_sentence(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, today: dt.date) -> str:
+    """One plain sentence of facts from the data, that a reader or an assistant can quote as it is."""
+    language = repo.get("language") or ""
+    stars = repo.get("stars")
+    what = f"{name} is " + (f"a {language} project" if language else "a project")
+    if stars:
+        what += f" with {num(stars)} stars on GitHub"
+    sentence = f"{what}. On {common.day(today, year=True)} it had {plural(beginner, 'free beginner issue')}"
+    if help_wanted:
+        sentence += f" and {plural(help_wanted, 'help wanted issue')}"
+    sentence += " that nobody had claimed."
+    stats = repo.get("external_prs") or {}
+    merged, opened = stats.get("merged_in_window") or 0, stats.get("created_in_window") or 0
+    hours = stats.get("median_time_to_merge_hours") if merged else None
+    if hours is not None and opened:
+        sentence += (
+            f" Of the {num(opened)} pull requests people outside the team opened in the last 90 days, "
+            f"{num(merged)} were merged, with a median merge time of {merge_short(hours)}."
+        )
+    return sentence
+
+
+# Emoji and other pictographs copied from a GitHub description read as noise in a search result.
+PICTOGRAPHS = re.compile("[\U0001f000-\U0001faff\u2600-\u27bf\ufe0f\u200d]+")
+
+
+def meta_description(name: str, repo: dict[str, Any], beginner: int) -> str:
+    """The search result line: the count, then the project's own words, or its facts when it has none."""
+    text = f"{plural(beginner, 'free beginner issue')} in {name}"
+    description = " ".join(PICTOGRAPHS.sub("", str(repo.get("description") or "")).split())
+    if description:
+        return f"{text}: {common_shorten(description, 110)}"
+    language, stars = repo.get("language") or "", repo.get("stars")
+    if language or stars:
+        text += (
+            ", a" + (f" {language}" if language else "") + " project" + (f" with {num(stars)} stars" if stars else "")
+        )
+    stats = repo.get("external_prs") or {}
+    hours = stats.get("median_time_to_merge_hours") if stats.get("merged_in_window") else None
+    if hours is not None:
+        text += f" that merges outside pull requests {merge_words(hours)} (median)"
+    return text + ". Checked twice a day by Open Source Radar."
+
+
+def page_title(name: str) -> str:
+    """'owner/repo good first issues | Open Source Radar', or '| Radar' when the full one is too long."""
+    title = f"{name} good first issues | Open Source Radar"
+    return title if len(title) <= TITLE_LIMIT else f"{name} good first issues | Radar"
+
+
+TITLE_LIMIT = 65
+MORE_PROJECTS = 6
+# A page with one free issue is thin and often gone in a day or two (the issue gets claimed). It stays up and
+# linked for readers, but asks search engines not to index it and is left out of the sitemap and IndexNow.
+MIN_INDEXED = 2
+NOINDEX = '<meta name="robots" content="noindex">'
+
+
+def more_projects(
+    ctx: common.Context, name: str, repo: dict[str, Any], others: list[str], counts: dict[str, int], up: str
+) -> list[str]:
+    """Other project pages in the same language, and that language's beginner page.
+
+    The language's projects stand in a ring, most welcoming first, and each page links the next few in it,
+    so every project page gets links from its neighbours (not only the top few from everyone).
+    """
+    language = repo.get("language") or ""
+    if not language:
+        return []
+
+    def rank(other: str) -> tuple[int, int, str]:
+        score = (ctx.repositories[other].get("welcome") or {}).get("score") or 0
+        return (-score, -counts.get(other, 0), other.lower())
+
+    ring = sorted({o for o in others if ctx.repositories[o].get("language") == language} | {name}, key=rank)
+    at = ring.index(name)
+    picks = [ring[(at + step) % len(ring)] for step in range(1, min(MORE_PROJECTS, len(ring) - 1) + 1)]
+    language_slug = ctx.beginner_pages.get(language)
+    if not picks and not language_slug:
+        return []
+    out = [
+        '    <section class="wrap section pj-more" aria-labelledby="pj-more-title">',
+        f'      <h2 class="h3 list-title" id="pj-more-title">More {esc(language)} projects '
+        '<span class="muted">with beginner issues</span></h2>',
+    ]
+    if picks:
+        out += [
+            '      <ul class="pj-index" role="list">',
+            *(
+                f'        <li><a href="{up}{esc(page_slug(other) or "")}/">{esc(other)}</a>'
+                f'<span class="meta">{plural(counts.get(other, 0), "issue")}</span></li>'
+                for other in picks
+            ),
+            "      </ul>",
+        ]
+    if language_slug:
+        out.append(
+            f'      <p><a class="arrow-link" href="{up}beginner/{esc(language_slug)}/">All {esc(language)} good first '
+            f"issues{ICON_ARROW}</a></p>"
+        )
+    out.append("    </section>")
+    return out
+
+
 def project_page(
-    ctx: common.Context, name: str, repo: dict[str, Any], issues: list[dict[str, Any]], help_wanted: int, ranked: bool
+    ctx: common.Context,
+    name: str,
+    repo: dict[str, Any],
+    issues: list[dict[str, Any]],
+    help_wanted: int,
+    ranked: bool,
+    others: Sequence[str] = (),
+    counts: dict[str, int] | None = None,
 ) -> str:
     slug = page_slug(name) or ""
     up = common.up_for(slug)
@@ -375,6 +487,7 @@ def project_page(
     issues_link = f"{up}issues/?{urllib.parse.urlencode({'repo': name})}"
     markdown, html_snippet = snippet(name)
     checked = common.day(ctx.today, year=True)
+    summary = summary_sentence(name, repo, beginner, help_wanted, ctx.today)
     meta_bits = [b for b in (language, f"{num(repo['stars'])} stars" if repo.get("stars") else "") if b]
     head = [
         '    <header class="page-head wrap pj-head">',
@@ -391,6 +504,7 @@ def project_page(
     body = [
         *head,
         '    <section class="wrap pj-summary" aria-label="At a glance">',
+        f'      <p class="soft pj-answer" id="answer">{esc(summary)}</p>',
         *_facts(name, repo, beginner, help_wanted, up, ranked),
         *_rules(repo),
         "    </section>",
@@ -421,21 +535,41 @@ def project_page(
         "      </div>",
         f'      <p class="note">The small one-line badge is on <a href="{up}badge/">For maintainers</a>.</p>',
         "    </section>",
+        *more_projects(ctx, name, repo, list(others), counts or {}, up),
     ]
-    lede = f"{plural(beginner, 'free beginner issue')} in {name}"
+    url = f"{common.SITE_URL}{slug}/"
+    source: dict[str, Any] = {
+        "@type": "SoftwareSourceCode",
+        "name": name,
+        "codeRepository": repo.get("url") or f"https://github.com/{name}",
+    }
+    if language:
+        source["programmingLanguage"] = language
     if description:
-        lede += f": {common_shorten(description, 110)}"
+        source["description"] = common_shorten(description, 300)
     return common.document(
         slug=slug,
-        title=f"Beginner issues in {name}",
-        description=lede,
+        title=page_title(name),
+        description=meta_description(name, repo, beginner),
         # 890 of these pages ship on every deploy, so their own markup goes out without indentation.
         body=[line.lstrip() for line in body],
         section="issues",
         next_kind="project",
         css="projects",
         html_attrs="data-i18n-fragments",
+        breadcrumbs=[
+            ("Open Source Radar", common.SITE_URL),
+            (TITLE, f"{common.SITE_URL}{SLUG}/"),
+            (name, url),
+        ],
+        page_extra={"about": source, "dateModified": ctx.generated_at},
+        head_extra=[] if indexed(beginner) else [NOINDEX],
     )
+
+
+def indexed(beginner: int) -> bool:
+    """Whether a project page with this many free beginner issues goes in search and the sitemap."""
+    return beginner >= MIN_INDEXED
 
 
 def common_shorten(text: str, limit: int) -> str:
@@ -513,7 +647,7 @@ def slugify(text: str) -> str:
 
 
 def render(ctx: common.Context) -> list[str]:
-    """Write the project pages, the index and the cards. Returns the slugs of the pages written."""
+    """Write the project pages, the index and the cards. Returns the slugs that go in the sitemap."""
     base = ctx.site / SLUG
     if base.exists():
         shutil.rmtree(base)
@@ -535,7 +669,12 @@ def render(ctx: common.Context) -> list[str]:
     for name in pages:
         rows = sorted(by_repo[name], key=lambda i: (i.get("created") or "", i.get("number") or 0), reverse=True)
         slug = page_slug(name) or ""
-        ctx.write_page(slug, project_page(ctx, name, ctx.repositories[name], rows, help_wanted.get(name, 0), ranked))
-        written.append(slug)
+        ctx.write_page(
+            slug,
+            project_page(ctx, name, ctx.repositories[name], rows, help_wanted.get(name, 0), ranked, pages, counts),
+        )
+        # Only the pages search engines may index go back for the sitemap (and so for IndexNow).
+        if indexed(len(rows)):
+            written.append(slug)
     ctx.write_page(SLUG, index_page(ctx, pages, counts))
     return [SLUG, *written]

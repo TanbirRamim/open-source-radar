@@ -23,7 +23,9 @@ from . import events as events_page
 from .common import ICON_ARROW, ICON_EXTERNAL, day_range, esc, num
 
 SLUG = ""
-TITLE = "Open Source Radar: the home of open source contributors"
+# What people type ("good first issues") comes first after the name; "Open Source Radar" alone also names
+# radar hardware projects.
+TITLE = "Open Source Radar: good first issues, programs and events"
 DESCRIPTION = (
     "Make your first open source contribution, then your second. Beginner issues checked twice a day, a "
     "step-by-step guide, programs that mentor or pay you, events and stories from people who started out."
@@ -445,7 +447,9 @@ def first_pr_path() -> list[str]:
         steps.append(
             f'<li class="step step-{index}"><span class="step-n">Step {index}</span>'
             f'<h3 class="h3" data-i18n="{key}">{esc(title)}</h3><p data-i18n="{body_key}">{esc(body)}</p>'
-            f'<a class="arrow-link" href="{esc(href)}"><span data-i18n="home.stepGo">Go</span>{ICON_ARROW}</a></li>'
+            # "Go" alone tells a screen reader or a crawler nothing; the step name follows, visually hidden.
+            f'<a class="arrow-link" href="{esc(href)}"><span data-i18n="home.stepGo">Go</span>'
+            f'<span class="visually-hidden">: <span data-i18n="{key}">{esc(title)}</span></span>{ICON_ARROW}</a></li>'
         )
     return [
         '    <section class="wrap section" aria-labelledby="path-title">',
@@ -796,8 +800,10 @@ def render(ctx: common.Context) -> bool:
                 '<link rel="stylesheet" href="assets/css/scope.css">',
                 '<link rel="alternate" type="application/rss+xml" title="All beginner issues | Open Source Radar" '
                 'href="feeds/all.xml">',
-                *common.author_head(),
+                '<link rel="alternate" type="text/markdown" title="Open Source Radar for AI assistants" '
+                'href="llms.txt">',
             ],
+            authored=True,
             title_key=None,
         ),
     )

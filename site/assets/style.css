@@ -1578,6 +1578,7 @@ main li code {
 .programs-page .hero h1 { max-width: 22ch; }
 .programs-page .lede { max-width: 66ch; }
 .programs-subscribe { margin: 0 0 0.5rem; }
+.programs-answer { max-width: 44rem; color: var(--ink-2); }
 .programs-filters {
   display: flex;
   flex-wrap: wrap;

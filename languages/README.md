@@ -7,7 +7,7 @@ Short, practical notes on how projects in each language are usually built, teste
 | [JavaScript](javascript.md) | Node.js | [issues](../issues/by-language/javascript.md) |
 | [TypeScript](typescript.md) | Node.js + tsc | [issues](../issues/by-language/typescript.md) |
 | [Vue](vue.md) | Node.js + Vite | [issues](../issues/by-language/vue.md) |
-| [Svelte](svelte.md) | Node.js + Vite + svelte-check | [issues](https://radar.tanbirramim.com/?language=Svelte) |
+| [Svelte](svelte.md) | Node.js + Vite + svelte-check | [issues](https://radar.tanbirramim.com/issues/?language=Svelte) |
 | [HTML and CSS](html-css.md) | Browser + text editor | [HTML issues](../issues/by-language/html.md) · [CSS issues](../issues/by-language/css.md) |
 | [Python](python.md) | CPython | [issues](../issues/by-language/python.md) |
 | [Jupyter Notebook](jupyter.md) | Python + Jupyter | [issues](../issues/by-language/jupyter.md) |
@@ -36,7 +36,7 @@ Short, practical notes on how projects in each language are usually built, teste
 | [Nix](nix.md) | Nix + flakes | [issues](../issues/by-language/nix.md) |
 | [Zig](zig.md) | Zig toolchain | [issues](../issues/by-language/zig.md) |
 | [Erlang](erlang.md) | Erlang/OTP + Rebar3 | [issues](../issues/by-language/erlang.md) |
-| [Gleam](gleam.md) | Gleam + Erlang/OTP or JS | [issues](https://radar.tanbirramim.com/?language=Gleam) |
+| [Gleam](gleam.md) | Gleam + Erlang/OTP or JS | [issues](https://radar.tanbirramim.com/issues/?language=Gleam) |
 | [R](r.md) | R + renv / testthat | [issues](../issues/by-language/r.md) |
 
 Missing a language, or a command is out of date? [Open a pull request](../CONTRIBUTING.md), these pages are meant to be improved by the community.
