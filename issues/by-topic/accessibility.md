@@ -2,7 +2,7 @@
 
 **21** open issues (5 labeled for beginners) across **12** projects tagged with topics like `accessibility`, `a11y`, `wcag`, `aria`, `screen-reader`, `screenreader`.
 
-> Updated automatically on **2026-12-25 22:54 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-26 12:45 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -10,8 +10,8 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
-| [quietframe-live exits 0 without a word when the camera stops sending frames](https://github.com/DresdenGman/QuietFrame/issues/91) 💬 2 | [DresdenGman/QuietFrame](https://github.com/DresdenGman/QuietFrame) | 765 | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/DresdenGman/QuietFrame/blob/HEAD/CONTRIBUTING.md) |
-| [Speech: an offline Mandarin voice, so spoken guidance needs neither the network nor espeak](https://github.com/DresdenGman/QuietFrame/issues/89) | [DresdenGman/QuietFrame](https://github.com/DresdenGman/QuietFrame) | 765 | 🟡 help wanted | 2026-12-25 | [📘 guide](https://github.com/DresdenGman/QuietFrame/blob/HEAD/CONTRIBUTING.md) |
+| [quietframe-live exits 0 without a word when the camera stops sending frames](https://github.com/DresdenGman/QuietFrame/issues/91) 💬 2 | [DresdenGman/QuietFrame](https://github.com/DresdenGman/QuietFrame) | 767 | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/DresdenGman/QuietFrame/blob/HEAD/CONTRIBUTING.md) |
+| [Speech: an offline Mandarin voice, so spoken guidance needs neither the network nor espeak](https://github.com/DresdenGman/QuietFrame/issues/89) | [DresdenGman/QuietFrame](https://github.com/DresdenGman/QuietFrame) | 767 | 🟡 help wanted | 2026-12-25 | [📘 guide](https://github.com/DresdenGman/QuietFrame/blob/HEAD/CONTRIBUTING.md) |
 | [examples.js: When formatting HTML source, the script truncates javascript in script tag](https://github.com/w3c/aria-practices/issues/1203) 💬 8 | [w3c/aria-practices](https://github.com/w3c/aria-practices) | 1.4k | 🟢 beginner | 2026-12-24 | [📘 guide](https://github.com/w3c/aria-practices/blob/HEAD/CONTRIBUTING.md) |
 | [Use 'null' instead of 'Number.NaN' in NumberField component](https://github.com/adobe/react-spectrum/issues/6971) 💬 7 | [adobe/react-spectrum](https://github.com/adobe/react-spectrum) | 16.2k | 🟡 help wanted | 2026-12-22 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/adobe/react-spectrum/blob/HEAD/CONTRIBUTING.md) |
 | [NumberField opens numeric keyboard with , instead of . on some iPhone regions](https://github.com/adobe/react-spectrum/issues/5731) 💬 7 | [adobe/react-spectrum](https://github.com/adobe/react-spectrum) | 16.2k | 🟡 help wanted | 2026-12-20 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/adobe/react-spectrum/blob/HEAD/CONTRIBUTING.md) |

@@ -1,10 +1,10 @@
 # Julia issues
 
-**56** open issues (35 labeled for beginners) across **27** active Julia projects.
+**61** open issues (36 labeled for beginners) across **29** active Julia projects.
 
 [Julia quickstart](../../languages/julia.md) · [RSS feed](https://radar.tanbirramim.com/feeds/julia.xml)
 
-> Updated automatically on **2026-12-25 22:54 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-26 12:45 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,16 +12,21 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [Documentation build fails in 'docs/src/tutorials/pdesystem.md:174-194'](https://github.com/SciML/NeuralPDE.jl/issues/1318) 💬 1 | [SciML/NeuralPDE.jl](https://github.com/SciML/NeuralPDE.jl) | 1.2k | 🟢 beginner | 2026-12-26 |  |
+| [Interface tests fail on 'JLArrays.JLArray' in 'test/helpers/device_generic.jl'](https://github.com/SciML/NeuralPDE.jl/issues/1317) | [SciML/NeuralPDE.jl](https://github.com/SciML/NeuralPDE.jl) | 1.2k | 🟡 help wanted | 2026-12-26 |  |
+| [Reduce precompile, load time, and TTFX for documented Optimization workflows](https://github.com/SciML/Optimization.jl/issues/1587) 💬 1 | [SciML/Optimization.jl](https://github.com/SciML/Optimization.jl) | 854 | 🟡 help wanted | 2026-12-26 |  |
+| [Reduce precompile, load time, and TTFX for documented SciMLSensitivity workflows](https://github.com/SciML/SciMLSensitivity.jl/issues/1778) 💬 2 | [SciML/SciMLSensitivity.jl](https://github.com/SciML/SciMLSensitivity.jl) | 401 | 🟡 help wanted | 2026-12-26 |  |
+| [ODE-benchmarked ILU(0) enhancements: MC64 fallback, opt-in block ILU(0), and pivot perturbation](https://github.com/SciML/LinearSolve.jl/issues/1646) 💬 1 | [SciML/LinearSolve.jl](https://github.com/SciML/LinearSolve.jl) | 303 | 🟡 help wanted | 2026-12-26 |  |
 | [MTK is not able to simplify this simple DAE of a pH neutralization reactor](https://github.com/SciML/ModelingToolkit.jl/issues/5398) 💬 7 | [SciML/ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) | 1.7k | 🟡 help wanted | 2026-12-25 | [📘 guide](https://github.com/SciML/ModelingToolkit.jl/blob/HEAD/CONTRIBUTING.md) |
 | [remake(deepcopy(prob)) fails for alias-eliminated constant variables (var"N#0"(t) neither unknown nor paramet…](https://github.com/SciML/ModelingToolkit.jl/issues/5386) 💬 2 | [SciML/ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) | 1.7k | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/SciML/ModelingToolkit.jl/blob/HEAD/CONTRIBUTING.md) |
 | [Strip zygote frames from mutation error stack trace](https://github.com/FluxML/Zygote.jl/issues/1501) 💬 2 | [FluxML/Zygote.jl](https://github.com/FluxML/Zygote.jl) | 1.6k | 🟡 help wanted | 2026-12-25 |  |
 | [Add devdocs for important internal functions](https://github.com/FluxML/Zygote.jl/issues/1274) 💬 3 | [FluxML/Zygote.jl](https://github.com/FluxML/Zygote.jl) | 1.6k | 🟢 beginner | 2026-12-25 |  |
 | [Docs page for PolyStep.jl, a gradient-free optimizer with an OptimizationBase extension](https://github.com/SciML/Optimization.jl/issues/1448) 💬 1 | [SciML/Optimization.jl](https://github.com/SciML/Optimization.jl) | 854 | 🟢 beginner | 2026-12-25 |  |
 | [Benchmark CI: action-v1 tag lacks the handle_caches.jl the AirspeedVelocity 0.6 CLI loads, so every PR's benc…](https://github.com/SciML/LinearSolve.jl/issues/1557) 💬 3 | [SciML/LinearSolve.jl](https://github.com/SciML/LinearSolve.jl) | 303 | 🟡 help wanted | 2026-12-25 |  |
-| [AGENTS.md, LLM guidance and assistance](https://github.com/ClapeyronThermo/Clapeyron.jl/issues/713) 💬 1 | [ClapeyronThermo/Clapeyron.jl](https://github.com/ClapeyronThermo/Clapeyron.jl) | 306 | 🟢 beginner | 2026-12-24 |  |
+| [AGENTS.md, LLM guidance and assistance](https://github.com/ClapeyronThermo/Clapeyron.jl/issues/713) 💬 1 | [ClapeyronThermo/Clapeyron.jl](https://github.com/ClapeyronThermo/Clapeyron.jl) | 307 | 🟢 beginner | 2026-12-24 |  |
 | [Many algorithm and matrix type combinations throw a 'TypeError' storing the factorization](https://github.com/SciML/LinearSolve.jl/issues/1544) 💬 1 | [SciML/LinearSolve.jl](https://github.com/SciML/LinearSolve.jl) | 303 | 🟡 help wanted | 2026-12-24 |  |
 | [juliac --trim: Laplace transform execution fails on missing runtime dispatches (has_symwrapper, Base.isequal,…](https://github.com/JuliaSymbolics/Symbolics.jl/issues/2223) 💬 3 | [JuliaSymbolics/Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) | 1.5k | 🟡 help wanted | 2026-12-23 |  |
-| [Testing subpackage](https://github.com/ClapeyronThermo/Clapeyron.jl/issues/714) | [ClapeyronThermo/Clapeyron.jl](https://github.com/ClapeyronThermo/Clapeyron.jl) | 306 | 🟢 beginner | 2026-12-22 |  |
+| [Testing subpackage](https://github.com/ClapeyronThermo/Clapeyron.jl/issues/714) | [ClapeyronThermo/Clapeyron.jl](https://github.com/ClapeyronThermo/Clapeyron.jl) | 307 | 🟢 beginner | 2026-12-22 |  |
 | [Make CSE reapplication safe for replicated entries](https://github.com/JuliaSymbolics/SymbolicUtils.jl/issues/1238) 💬 1 | [JuliaSymbolics/SymbolicUtils.jl](https://github.com/JuliaSymbolics/SymbolicUtils.jl) | 566 | 🟡 help wanted | 2026-12-17 |  |
 | [Roadmap and ideas for Molly.jl development](https://github.com/JuliaMolSim/Molly.jl/issues/2) 💬 51 | [JuliaMolSim/Molly.jl](https://github.com/JuliaMolSim/Molly.jl) | 508 | 🟢 beginner | 2026-12-16 |  |
 | [Add a 'BVHTree' field to 'GeoTable'](https://github.com/JuliaEarth/GeoStats.jl/issues/606) 💬 2 | [JuliaEarth/GeoStats.jl](https://github.com/JuliaEarth/GeoStats.jl) | 597 | 🟡 help wanted | 2026-12-15 | [📘 guide](https://github.com/JuliaEarth/GeoStats.jl/blob/HEAD/CONTRIBUTING.md) |

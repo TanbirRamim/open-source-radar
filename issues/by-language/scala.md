@@ -1,10 +1,10 @@
 # Scala issues
 
-**38** open issues (20 labeled for beginners) across **20** active Scala projects.
+**39** open issues (21 labeled for beginners) across **21** active Scala projects.
 
 [Scala quickstart](../../languages/scala.md) · [RSS feed](https://radar.tanbirramim.com/feeds/scala.xml)
 
-> Updated automatically on **2026-12-25 22:54 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-26 12:45 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,6 +12,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [\[Bug\]\[Golang\] gosrc2cpg: duplicated path (NoSuchFileException) and 'key not found: Y' in generic type process…](https://github.com/joernio/joern/issues/6704) | [joernio/joern](https://github.com/joernio/joern) | 3.7k | 🟢 beginner | 2026-12-26 |  |
 | [\[FEATURE\] Support http bearer token authentication](https://github.com/apache/kyuubi/issues/6590) 💬 1 | [apache/kyuubi](https://github.com/apache/kyuubi) | 2.4k | 🟢 beginner | 2026-12-25 | 🤖 disclose AI use · ✍️ CLA · [📘 guide](https://github.com/apache/kyuubi/blob/HEAD/CONTRIBUTING.md) |
 | [RFE: required HTML5 attribute support on Fields](https://github.com/lift/framework/issues/1258) 💬 1 | [lift/framework](https://github.com/lift/framework) | 1.3k | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/lift/framework/blob/HEAD/CONTRIBUTING.md) |
 | [Http: Make PredefinedFromEntityUnmarshallers bail-out after certain nr of bytes read-in](https://github.com/akka/akka-http/issues/143) 💬 10 | [akka/akka-http](https://github.com/akka/akka-http) | 1.4k | 🟡 help wanted | 2026-12-22 | ✍️ CLA · [📘 guide](https://github.com/akka/akka-http/blob/HEAD/CONTRIBUTING.md) |

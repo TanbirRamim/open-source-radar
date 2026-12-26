@@ -1,0 +1,197 @@
+{
+ "year": 2026,
+ "generated_at": "2026-12-26T12:45:30+00:00",
+ "issues": 2276,
+ "projects": 1005,
+ "languages": 31,
+ "median_age_days": 556,
+ "older_than_year": 1274,
+ "opened_last_30_days": 334,
+ "replied": 593,
+ "ages": [
+  [
+   "Under a month",
+   334
+  ],
+  [
+   "1 to 6 months",
+   417
+  ],
+  [
+   "6 to 12 months",
+   251
+  ],
+  [
+   "1 to 2 years",
+   264
+  ],
+  [
+   "2 to 5 years",
+   622
+  ],
+  [
+   "Over 5 years",
+   388
+  ]
+ ],
+ "replies": [
+  [
+   "Under a month",
+   15,
+   49,
+   334
+  ],
+  [
+   "1 to 6 months",
+   22,
+   93,
+   417
+  ],
+  [
+   "6 to 12 months",
+   22,
+   56,
+   251
+  ],
+  [
+   "1 to 2 years",
+   31,
+   82,
+   264
+  ],
+  [
+   "2 to 5 years",
+   26,
+   163,
+   622
+  ],
+  [
+   "Over 5 years",
+   39,
+   150,
+   388
+  ]
+ ],
+ "languages_top": [
+  [
+   "C++",
+   271
+  ],
+  [
+   "Python",
+   259
+  ],
+  [
+   "Rust",
+   252
+  ],
+  [
+   "TypeScript",
+   217
+  ],
+  [
+   "JavaScript",
+   202
+  ],
+  [
+   "Java",
+   195
+  ],
+  [
+   "Go",
+   167
+  ],
+  [
+   "C#",
+   92
+  ],
+  [
+   "C",
+   88
+  ],
+  [
+   "PHP",
+   72
+  ]
+ ],
+ "languages_rest": 461,
+ "merge": [
+  [
+   "Under a day",
+   216
+  ],
+  [
+   "1 to 7 days",
+   316
+  ],
+  [
+   "1 to 4 weeks",
+   158
+  ],
+  [
+   "Over 4 weeks",
+   24
+  ]
+ ],
+ "busy_projects": 714,
+ "week_low_merge_rate": 289,
+ "rules": [
+  [
+   "Has a contributing guide",
+   82,
+   821
+  ],
+  [
+   "Says something about AI use",
+   26,
+   261
+  ],
+  [
+   "Asks for a CLA",
+   14,
+   141
+  ],
+  [
+   "Asks for a DCO sign-off",
+   13,
+   128
+  ],
+  [
+   "Restricts AI use",
+   5,
+   47
+  ]
+ ],
+ "months": [
+  {
+   "month": "2026-11",
+   "beginner_issues": 1276,
+   "projects": 532,
+   "median_age_days": 754,
+   "opened_last_30_days": 123,
+   "maintainer_replied_pct": 18
+  },
+  {
+   "month": "2026-12",
+   "beginner_issues": 1184,
+   "projects": 513,
+   "median_age_days": 841,
+   "opened_last_30_days": 72,
+   "maintainer_replied_pct": 32
+  }
+ ],
+ "daily": {
+  "days": 1,
+  "first_day": "2026-12-26",
+  "became_free": 0,
+  "left": 0,
+  "measured": 0,
+  "median_hours": null
+ },
+ "rules_used": {
+  "pushed_within_days": 60,
+  "updated_within_days": 180,
+  "claim_within_days": 21,
+  "policy_refresh_days": 7
+ }
+}

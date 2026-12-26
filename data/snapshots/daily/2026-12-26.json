@@ -1,0 +1,14 @@
+{
+ "day": "2026-12-26",
+ "scans": 1,
+ "free": 2276,
+ "became_free": 0,
+ "left": 0,
+ "left_hours": [],
+ "left_unknown_start": 0,
+ "aged_out": 0,
+ "project_added": 0,
+ "project_dropped": 0,
+ "first_day": true,
+ "last_scan": "2026-12-26T12:45Z"
+}

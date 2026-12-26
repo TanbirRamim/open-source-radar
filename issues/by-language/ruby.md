@@ -1,10 +1,10 @@
 # Ruby issues
 
-**83** open issues (52 labeled for beginners) across **27** active Ruby projects.
+**83** open issues (51 labeled for beginners) across **27** active Ruby projects.
 
 [Ruby quickstart](../../languages/ruby.md) · [RSS feed](https://radar.tanbirramim.com/feeds/ruby.xml)
 
-> Updated automatically on **2026-12-25 22:54 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-26 12:45 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,6 +12,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [Gollum docs not hosted by Gollum](https://github.com/gollum/gollum/issues/1599) 💬 21 | [gollum/gollum](https://github.com/gollum/gollum) | 14.4k | 🟡 help wanted | 2026-12-26 | [📘 guide](https://github.com/gollum/gollum/blob/HEAD/CONTRIBUTING.md) |
 | [Faraday Adapter Parallel Requests On Multiple Domains / Connections](https://github.com/lostisland/faraday/issues/805) 💬 6 | [lostisland/faraday](https://github.com/lostisland/faraday) | 6k | 🟡 help wanted | 2026-12-22 | 📄 AI policy · [📘 guide](https://github.com/lostisland/faraday/blob/HEAD/.github/CONTRIBUTING.md) |
 | [Please revisit the comma separated header collapsing decision.](https://github.com/lostisland/faraday/issues/1120) 💬 6 | [lostisland/faraday](https://github.com/lostisland/faraday) | 6k | 🟡 help wanted | 2026-12-22 | 📄 AI policy · [📘 guide](https://github.com/lostisland/faraday/blob/HEAD/.github/CONTRIBUTING.md) |
 | [Merge Received and Sent into a unified "Conversations"](https://github.com/lobsters/lobsters/issues/226) 💬 8 | [lobsters/lobsters](https://github.com/lobsters/lobsters) | 4.9k | 🟢 beginner | 2026-12-22 | ⚠️ AI restricted · [📘 guide](https://github.com/lobsters/lobsters/blob/HEAD/CONTRIBUTING.md) |
@@ -34,7 +35,6 @@
 | [Bump anubis cookie expiration on login, also generate](https://github.com/lobsters/lobsters/issues/2283) 💬 2 | [lobsters/lobsters](https://github.com/lobsters/lobsters) | 4.9k | 🟢 beginner | 2026-11-18 | ⚠️ AI restricted · [📘 guide](https://github.com/lobsters/lobsters/blob/HEAD/CONTRIBUTING.md) |
 | [Case page renders every case contact unpaginated (8s, ~1,500 queries for a 900-contact case)](https://github.com/rubyforgood/casa/issues/7280) 💬 2 | [rubyforgood/casa](https://github.com/rubyforgood/casa) | 386 | 🟡 help wanted | 2026-11-16 | [📘 guide](https://github.com/rubyforgood/casa/blob/HEAD/CONTRIBUTING.md) |
 | [Final step: remove jQuery, notifier.js and type_checker.js](https://github.com/rubyforgood/casa/issues/7317) 💬 1 | [rubyforgood/casa](https://github.com/rubyforgood/casa) | 386 | 🟡 help wanted | 2026-11-14 | [📘 guide](https://github.com/rubyforgood/casa/blob/HEAD/CONTRIBUTING.md) |
-| [Remove the datatables.net-dt package (nothing uses it after the dead scripts go)](https://github.com/rubyforgood/casa/issues/7304) 💬 1 | [rubyforgood/casa](https://github.com/rubyforgood/casa) | 386 | 🟢 beginner | 2026-11-13 | [📘 guide](https://github.com/rubyforgood/casa/blob/HEAD/CONTRIBUTING.md) |
 | [Volunteer edit: SMS reactivation button gets old Bootstrap classes when Twilio is off](https://github.com/rubyforgood/casa/issues/7308) 💬 2 | [rubyforgood/casa](https://github.com/rubyforgood/casa) | 386 | 🟢 beginner | 2026-11-13 | [📘 guide](https://github.com/rubyforgood/casa/blob/HEAD/CONTRIBUTING.md) |
 | [bokeh.embed.components get stuck in PyCall.without_gvl block](https://github.com/red-data-tools/pycall.rb/issues/92) 💬 1 | [red-data-tools/pycall.rb](https://github.com/red-data-tools/pycall.rb) | 1.1k | 🟡 help wanted | 2026-11-10 |  |
 | [Add optional date for collections](https://github.com/manyfold3d/manyfold/issues/4827) 💬 3 | [manyfold3d/manyfold](https://github.com/manyfold3d/manyfold) | 2.3k | 🟢 beginner | 2026-11-09 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/manyfold3d/manyfold/blob/HEAD/.github/CONTRIBUTING.md) |

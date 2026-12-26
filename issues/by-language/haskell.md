@@ -4,7 +4,7 @@
 
 [Haskell quickstart](../../languages/haskell.md) · [RSS feed](https://radar.tanbirramim.com/feeds/haskell.xml)
 
-> Updated automatically on **2026-12-25 22:54 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-26 12:45 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,16 +12,16 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
-| [Add a JSON Structure model and coder to hydra-ext](https://github.com/CategoricalData/hydra/issues/1038) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 220 | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
-| [Add a JSON Structure model and coder to hydra-ext](https://github.com/CategoricalData/hydra/issues/1033) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 220 | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
+| [Add a JSON Structure model and coder to hydra-ext](https://github.com/CategoricalData/hydra/issues/1038) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 221 | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
+| [Add a JSON Structure model and coder to hydra-ext](https://github.com/CategoricalData/hydra/issues/1033) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 221 | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
 | [a '~' in a 'deftemplate' body cuts off the rest](https://github.com/carp-lang/Carp/issues/1626) | [carp-lang/Carp](https://github.com/carp-lang/Carp) | 6.1k | 🟢 beginner | 2026-12-24 |  |
 | [Nested constructor patterns bind the wrong members](https://github.com/carp-lang/Carp/issues/1618) | [carp-lang/Carp](https://github.com/carp-lang/Carp) | 6.1k | 🟢 beginner | 2026-12-24 |  |
 | ['assert-exit' takes a crash for exit code 0](https://github.com/carp-lang/Carp/issues/1631) | [carp-lang/Carp](https://github.com/carp-lang/Carp) | 6.1k | 🟢 beginner | 2026-12-24 |  |
 | ['GLFW.carp' uses undeclared types, and its timer functions can return anything](https://github.com/carp-lang/Carp/issues/1630) | [carp-lang/Carp](https://github.com/carp-lang/Carp) | 6.1k | 🟢 beginner | 2026-12-24 |  |
 | ['current-file' fails outside files](https://github.com/carp-lang/Carp/issues/1601) | [carp-lang/Carp](https://github.com/carp-lang/Carp) | 6.1k | 🟢 beginner | 2026-12-24 |  |
-| [Add an Apache Ossie model to hydra-ext](https://github.com/CategoricalData/hydra/issues/962) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 220 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
-| [Add a LinkML model to hydra-ext](https://github.com/CategoricalData/hydra/issues/978) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 220 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
-| [HTML and CSS models and printers](https://github.com/CategoricalData/hydra/issues/953) 💬 5 | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 220 | 🟡 help wanted | 2026-12-18 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
+| [Add an Apache Ossie model to hydra-ext](https://github.com/CategoricalData/hydra/issues/962) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 221 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
+| [Add a LinkML model to hydra-ext](https://github.com/CategoricalData/hydra/issues/978) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 221 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
+| [HTML and CSS models and printers](https://github.com/CategoricalData/hydra/issues/953) 💬 5 | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 221 | 🟡 help wanted | 2026-12-18 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
 | [Auto-scale fonts in full-screen mode](https://github.com/LambdaHack/LambdaHack/issues/249) 💬 10 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟢 beginner | 2026-12-11 |  |
 | [Moving BigBorderlessWindow and ModeChange windows between monitors causes rendering and display issues](https://github.com/LambdaHack/LambdaHack/issues/310) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-12-11 |  |
 | [Emacs mode: support emacs' own highlighting schema](https://github.com/agda/agda/issues/3321) 💬 4 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-12-10 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |

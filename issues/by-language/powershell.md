@@ -1,10 +1,10 @@
 # PowerShell issues
 
-**26** open issues (13 labeled for beginners) across **10** active PowerShell projects.
+**26** open issues (12 labeled for beginners) across **9** active PowerShell projects.
 
 [PowerShell quickstart](../../languages/powershell.md) · [RSS feed](https://radar.tanbirramim.com/feeds/powershell.xml)
 
-> Updated automatically on **2026-12-25 22:54 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-26 12:45 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,11 +12,11 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [SqlRS: Email Configurations](https://github.com/dsccommunity/SqlServerDsc/issues/1570) 💬 3 | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-26 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
 | [\[Work Item\] Add Script for Checking Time Zone Settings against a computer.](https://github.com/microsoft/CSS-Exchange/issues/1672) 💬 1 | [microsoft/CSS-Exchange](https://github.com/microsoft/CSS-Exchange) | 1.3k | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/microsoft/CSS-Exchange/blob/HEAD/CONTRIBUTING.md) |
 | [\[Work Item\] VSSTester Script updates](https://github.com/microsoft/CSS-Exchange/issues/1961) 💬 1 | [microsoft/CSS-Exchange](https://github.com/microsoft/CSS-Exchange) | 1.3k | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/microsoft/CSS-Exchange/blob/HEAD/CONTRIBUTING.md) |
 | [Add Bicep samples for Azure Policy rule docs](https://github.com/Azure/PSRule.Rules.Azure/issues/1724) 💬 1 | [Azure/PSRule.Rules.Azure](https://github.com/Azure/PSRule.Rules.Azure) | 452 | 🟢 beginner | 2026-12-25 | ✍️ CLA · [📘 guide](https://github.com/Azure/PSRule.Rules.Azure/blob/HEAD/CONTRIBUTING.md) |
 | [Test-SqlDscRSAccessible: Investigate a separate command for detailed site results](https://github.com/dsccommunity/SqlServerDsc/issues/2593) | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-22 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
-| [add "prepend" option to win_path](https://github.com/ansible-collections/ansible.windows/issues/661) 💬 2 | [ansible-collections/ansible.windows](https://github.com/ansible-collections/ansible.windows) | 301 | 🟢 beginner | 2026-12-22 |  |
 | ['Test-SqlDscDatabaseFullTextCatalog': New command proposal](https://github.com/dsccommunity/SqlServerDsc/issues/2548) | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-20 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
 | ['Test-SqlDscDatabaseFileGroup': New command proposal](https://github.com/dsccommunity/SqlServerDsc/issues/2547) | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-20 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
 | [New-SqlDscFileGroup: Support FILESTREAM filegroups during database creation](https://github.com/dsccommunity/SqlServerDsc/issues/2541) | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-20 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
