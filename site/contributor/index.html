@@ -122,7 +122,7 @@
         <div class="mc-row">
           <input id="mc-pr" name="pr" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false"
             placeholder="https://github.com/owner/repo/pull/123">
-          <button class="btn btn-primary" type="submit">Make my card</button>
+          <button class="btn btn-quiet" type="submit">Make my card</button>
         </div>
         <div class="mc-tracked" id="mc-tracked" hidden>
           <label for="mc-pick">Or pick one from your tracked issues</label>
@@ -135,6 +135,11 @@
         <div class="mc-side">
           <fieldset class="mc-wording" id="mc-wording">
             <legend>What the card says at the top</legend>
+          </fieldset>
+          <fieldset class="mc-wording mc-theme" id="mc-theme">
+            <legend>Card colors</legend>
+            <label class="mc-option"><input type="radio" name="mc-theme" value="light" checked> Light</label>
+            <label class="mc-option"><input type="radio" name="mc-theme" value="dark"> Dark</label>
           </fieldset>
           <div class="mc-actions">
             <a class="btn btn-primary" id="mc-download" download="merged-pull-request.png">Download PNG</a>

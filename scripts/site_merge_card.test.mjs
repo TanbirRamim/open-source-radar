@@ -43,8 +43,9 @@ test("ordinal and formatDay", () => {
 test("the card says first only when GitHub shows no earlier merged pull request", () => {
   const ids = (w) => plain(w.map((x) => x.id));
   assert.deepEqual(ids(card.wordings({ earlier: 0, own: false })), ["first", "merged"]);
-  assert.equal(card.wordings({ earlier: 0, own: false })[0].text, "My first merged pull request");
-  assert.equal(card.wordings({ earlier: 4, own: false })[0].text, "My 5th merged pull request");
+  // The search leaves out the author's own repositories, so the wording says "to open source".
+  assert.equal(card.wordings({ earlier: 0, own: false })[0].text, "My first merged pull request to open source");
+  assert.equal(card.wordings({ earlier: 4, own: false })[0].text, "My 5th merged pull request to open source");
   assert.deepEqual(ids(card.wordings({ earlier: 0, own: true })), ["merged"]);
   assert.deepEqual(ids(card.wordings({ earlier: null, own: false })), ["merged"]);
   assert.deepEqual(ids(card.wordings({ earlier: undefined, own: false })), ["merged"]);
@@ -89,10 +90,36 @@ test("trackedPrs lists tracker entries with a pull request, merged first", () =>
   assert.equal(card.trackedPrs(null).length, 0);
 });
 
-test("both pages carry the card form and load the script", () => {
+test("only lookups that can't change any more are kept for the tab", () => {
+  assert.equal(card.cacheable({ state: "open" }), false);
+  assert.equal(card.cacheable({ state: "closed" }), true);
+  assert.equal(card.cacheable({ state: "merged", earlier: 2, own: false }), true);
+  assert.equal(card.cacheable({ state: "merged", earlier: null, own: false }), false);
+  assert.equal(card.cacheable({ state: "merged", earlier: null, own: true }), true);
+  assert.equal(card.cacheable(null), false);
+});
+
+test("a long repository name is shortened, never the pull request number", () => {
+  const fits = (text) => text.length <= 30;
+  assert.equal(card.repoLine("acme/widget", 88, fits), "acme/widget #88");
+  const long = card.repoLine("org/a-very-long-repository-name-for-testing", 88, fits);
+  assert.ok(long.endsWith("… #88"), long);
+  assert.ok(fits(long), long);
+});
+
+test("both pages carry the card form, the color choice and load the script", () => {
   for (const page of ["../site/first-pr/index.html", "../site/contributor/index.html"]) {
     const html = read(page);
+    assert.match(html, /id="mc-theme"[\s\S]*value="light"[\s\S]*value="dark"/);
     assert.match(html, /<section[^>]*class="[^"]*merge-card[^"]*"[^>]*id="card"|id="card"[^>]*class="[^"]*merge-card/);
     assert.match(html, /assets\/merge-card\.js/);
   }
+  // One primary button per view: on /contributor/ the "Show" form comes first.
+  assert.match(read("../site/contributor/index.html"), /class="btn btn-quiet" type="submit">Make my card</);
+});
+
+test("the card is drawn from the light or dark palette, with the address clear of the rings", () => {
+  assert.match(script, /PALETTES = \{\s*light:[^}]*"#FBFAF8"[^}]*\},\s*dark:[^}]*"#131311"/);
+  assert.match(script, /fillText\("radar\.tanbirramim\.com", W - 64, 73\)/);
+  assert.match(script, /status\.classList\.toggle\("is-error"/);
 });

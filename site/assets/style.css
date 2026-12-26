@@ -1362,9 +1362,12 @@ h2:hover > a.anchor, h2 > a.anchor:focus-visible { opacity: 1; }
 .mc-tracked { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
 .mc-tracked[hidden], .mc-result[hidden] { display: none; }
 .mc-status { min-height: 1.6em; max-width: 40rem; margin: var(--space-4) 0 0; color: var(--ink-2); }
+.mc-status.is-error { color: var(--danger); }
 .mc-result { display: grid; gap: var(--space-6); max-width: 46rem; margin-top: var(--space-4); }
 .mc-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--space-8); align-items: start; }
-.mc-side > .mc-actions { margin-top: var(--space-6); grid-column: 2; grid-row: 1; align-self: start; }
+.mc-side > .mc-wording:first-child { grid-column: 1; grid-row: 1 / span 2; }
+.mc-side > .mc-theme { grid-column: 2; grid-row: 1; }
+.mc-side > .mc-actions { margin-top: var(--space-4); grid-column: 2; grid-row: 2; align-self: start; }
 .mc-side > .note, .mc-side > .mc-link { grid-column: 1 / -1; }
 .mc-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: var(--radius-l); box-shadow: var(--shadow-1); }
 .mc-wording { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-1); }
@@ -1372,13 +1375,15 @@ h2:hover > a.anchor, h2 > a.anchor:focus-visible { opacity: 1; }
 .merge-card .mc-option { margin: 0; font-weight: 400; display: flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; cursor: pointer; }
 .merge-card .mc-option input { padding: 0; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); }
 .mc-why { margin-top: var(--space-2); }
+.mc-theme { grid-auto-flow: column; justify-content: start; gap: 0 var(--space-6); }
 .mc-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); }
 .mc-actions a:not([href]) { opacity: 0.6; pointer-events: none; }
 .mc-link { margin: var(--space-1) 0 0; font-family: var(--font-code); font-size: var(--step--2); color: var(--ink-2); overflow-wrap: anywhere; }
 .badge-page > .merge-card { max-width: none; }
 @media (max-width: 40rem) {
   .mc-side { grid-template-columns: minmax(0, 1fr); }
-  .mc-side > .mc-actions { grid-column: 1; grid-row: auto; }
+  .mc-side > .mc-wording:first-child, .mc-side > .mc-theme, .mc-side > .mc-actions { grid-column: 1; grid-row: auto; }
+  .mc-side > .mc-theme { margin-top: var(--space-4); }
 }
 @media (max-width: 30rem) {
   .mc-row { flex-direction: column; }
@@ -1711,6 +1716,8 @@ main li code {
 .badge-page .badge-status { margin: 0.625rem 0 0; color: var(--ink-soft); font-size: var(--step--1); max-width: 62ch; }
 /* Line the footer up with the narrow column above it. */
 
+.badge-cards { margin-top: var(--space-12); }
+.badge-cards > p { max-width: 40rem; }
 .badge-page .badge-copy { margin-top: 0.5rem; font: inherit; font-weight: 600; cursor: pointer; padding: 0.5rem 1rem; border: 1px solid var(--ink-soft); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 .badge-page .badge-copy:hover { border-color: var(--ink); background: var(--paper); }
 

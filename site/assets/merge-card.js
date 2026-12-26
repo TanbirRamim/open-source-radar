@@ -53,8 +53,9 @@
   function wordings({ earlier, own }) {
     const plain = { id: "merged", text: "A merged pull request" };
     if (own || earlier === null || earlier === undefined || !Number.isInteger(earlier) || earlier < 0) return [plain];
-    if (earlier === 0) return [{ id: "first", text: "My first merged pull request" }, plain];
-    return [{ id: "count", text: `My ${ordinal(earlier + 1)} merged pull request` }, plain];
+    // The search leaves out the author's own repositories, so the count is of pull requests to open source.
+    if (earlier === 0) return [{ id: "first", text: "My first merged pull request to open source" }, plain];
+    return [{ id: "count", text: `My ${ordinal(earlier + 1)} merged pull request to open source` }, plain];
   }
 
   function shareUrl(pr) {
@@ -66,8 +67,9 @@
   }
 
   // Where the blip sits on the card's rings: its own place for every pull request, the same every time.
+  // It skips the 80 degrees around "east", where the rings run off the canvas and the blip would be cut.
   function blipAngle(number) {
-    return ((number * 137.508) % 360) * (Math.PI / 180);
+    return (40 + ((number * 137.508) % 280)) * (Math.PI / 180);
   }
 
   // What went wrong, from the status and headers of a failed API answer.
@@ -95,7 +97,24 @@
     return out.sort((a, b) => Number(b.merged) - Number(a.merged) || a.key.localeCompare(b.key));
   }
 
-  const api = { parsePr, ordinal, formatDay, earlierSearchUrl, wordings, shareUrl, fileName, blipAngle, failure, trackedPrs };
+  // Whether a lookup may be kept for this tab: a closed or merged pull request doesn't change any more
+  // (an open one may be merged in a minute), and a merged one only once the "first" count is known.
+  function cacheable(info) {
+    if (!info) return false;
+    if (info.state === "closed") return true;
+    return info.state === "merged" && (info.own || Number.isInteger(info.earlier));
+  }
+
+  // "owner/repo #12", shortening only the repository name so the number always shows.
+  function repoLine(repo, number, fits) {
+    const tail = ` #${number}`;
+    if (fits(`${repo}${tail}`)) return `${repo}${tail}`;
+    let cut = repo;
+    while (cut.length > 4 && !fits(`${cut}…${tail}`)) cut = cut.slice(0, -1);
+    return `${cut.replace(/[./_-]+$/, "")}…${tail}`;
+  }
+
+  const api = { parsePr, ordinal, formatDay, earlierSearchUrl, wordings, shareUrl, fileName, blipAngle, failure, trackedPrs, cacheable, repoLine };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.RadarMergeCard = api;
   if (typeof document === "undefined") return;
@@ -113,10 +132,16 @@
   const linkText = document.getElementById("mc-link");
   const picker = document.getElementById("mc-pick");
   const pickerBox = document.getElementById("mc-tracked");
+  const themeBox = document.getElementById("mc-theme");
   let current = null;
+  let shown = null;
   let objectUrl = null;
 
-  const say = (text) => { status.textContent = text; };
+  // kind "error" turns the line red (.is-error), so a failure doesn't look like "Your card is ready".
+  const say = (text, kind = "") => {
+    status.textContent = text;
+    status.classList.toggle("is-error", kind === "error");
+  };
   const session = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
 
   async function getJson(url) {
@@ -175,7 +200,7 @@
         info.earlier = null;
       }
     }
-    if (session && (info.state !== "merged" || info.earlier !== null || info.own)) {
+    if (session && cacheable(info)) {
       try { session.setItem(CACHE + pr.key, JSON.stringify(info)); } catch (e) { /* storage full */ }
     }
     return info;
@@ -192,13 +217,11 @@
     });
   }
 
-  const PAPER = "#FBFAF8";
-  const INK = "#1D1C19";
-  const INK_2 = "#53504A";
-  const INK_3 = "#6B675F";
-  const RING = "#E2DED6";
-  const ACCENT = "#0C6A5B";
-  const TIME = "#96520A";
+  // The site's light and dark tokens (DESIGN.md), with rings dark enough to read as the Radar mark.
+  const PALETTES = {
+    light: { paper: "#FBFAF8", ink: "#1D1C19", ink2: "#53504A", ink3: "#6B675F", ring: "#D6D1C7", accent: "#0C6A5B", time: "#96520A", raised: "#F3F1ED" },
+    dark: { paper: "#131311", ink: "#EDEBE6", ink2: "#B6B2A9", ink3: "#959188", ring: "#3F3D37", accent: "#5CC2A6", time: "#E8A65A", raised: "#24231F" },
+  };
   const SANS = '"Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif';
   const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
 
@@ -226,6 +249,29 @@
     return out;
   }
 
+  // The theme the page is showing: the toggle's choice, else the system setting.
+  function pageTheme() {
+    const set = document.documentElement.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function chosenTheme() {
+    const picked = themeBox && themeBox.querySelector("input:checked");
+    return picked && PALETTES[picked.value] ? picked.value : pageTheme();
+  }
+
+  // The largest size from `size` down to `min` at which `text` fits in `width`.
+  function fitFont(ctx, text, weight, size, min, family, width) {
+    let px = size;
+    ctx.font = `${weight} ${px}px ${family}`;
+    while (px > min && ctx.measureText(text).width > width) {
+      px -= 1;
+      ctx.font = `${weight} ${px}px ${family}`;
+    }
+    return px;
+  }
+
   async function draw(info, wording) {
     if (document.fonts && document.fonts.load) {
       try {
@@ -233,16 +279,17 @@
       } catch (e) { /* system fonts */ }
     }
     const avatar = await loadAvatar(info.avatar);
+    const c = PALETTES[chosenTheme()];
     const ctx = canvas.getContext("2d");
     const W = canvas.width;
     const H = canvas.height;
-    ctx.fillStyle = PAPER;
+    ctx.fillStyle = c.paper;
     ctx.fillRect(0, 0, W, H);
 
-    // The rings of the Radar mark, large on the right, and this pull request's blip on them.
+    // The rings of the Radar mark, large on the right and running off the edge, with this pull request's blip.
     const cx = 1040;
     const cy = 330;
-    ctx.strokeStyle = RING;
+    ctx.strokeStyle = c.ring;
     ctx.lineWidth = 2;
     for (const r of [230, 155, 80]) {
       ctx.beginPath();
@@ -252,48 +299,55 @@
     const angle = blipAngle(info.number);
     const bx = cx + Math.cos(angle) * 155;
     const by = cy + Math.sin(angle) * 155;
-    ctx.fillStyle = PAPER;
+    ctx.fillStyle = c.paper;
     ctx.beginPath();
     ctx.arc(bx, by, 17, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = TIME;
+    ctx.fillStyle = c.time;
     ctx.beginPath();
     ctx.arc(bx, by, 12, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brand, top left.
-    ctx.strokeStyle = ACCENT;
+    // Brand top left, the address top right (clear of the rings).
+    ctx.strokeStyle = c.accent;
     ctx.lineWidth = 2.5;
     for (const r of [12, 6]) {
       ctx.beginPath();
       ctx.arc(76, 72, r, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = TIME;
+    ctx.fillStyle = c.time;
     ctx.beginPath();
     ctx.arc(76, 72, 2.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = INK;
+    ctx.fillStyle = c.ink;
     ctx.font = `600 22px ${SANS}`;
     ctx.textBaseline = "middle";
     ctx.fillText("Open Source Radar", 100, 73);
+    ctx.fillStyle = c.ink3;
+    ctx.font = `400 20px ${SANS}`;
+    ctx.textAlign = "right";
+    ctx.fillText("radar.tanbirramim.com", W - 64, 73);
+    ctx.textAlign = "left";
 
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = INK_2;
-    ctx.font = `500 28px ${SANS}`;
-    ctx.fillText(wording, 64, 168);
-    ctx.fillStyle = INK;
+    // The milestone, the title and the repository, centred between the brand row and the author row.
     ctx.font = `600 50px ${SANS}`;
     const title = lines(ctx, info.title || `Pull request #${info.number}`, 690, 3);
-    title.forEach((line, i) => ctx.fillText(line, 64, 236 + i * 60));
-    ctx.fillStyle = ACCENT;
+    const blockHeight = 152 + (title.length - 1) * 60;
+    const top = Math.round(293 - blockHeight / 2);
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = c.accent;
+    fitFont(ctx, wording, 600, 30, 22, SANS, 740);
+    ctx.fillText(wording, 64, top + 24);
+    ctx.fillStyle = c.ink;
+    ctx.font = `600 50px ${SANS}`;
+    title.forEach((line, i) => ctx.fillText(line, 64, top + 96 + i * 60));
+    ctx.fillStyle = c.accent;
     ctx.font = `500 26px ${MONO}`;
-    const repoLine = `${info.repo} #${info.number}`;
-    let shownRepo = repoLine;
-    while (ctx.measureText(shownRepo).width > 690 && shownRepo.length > 8) shownRepo = shownRepo.slice(0, -2);
-    ctx.fillText(shownRepo === repoLine ? repoLine : `${shownRepo}…`, 64, 236 + title.length * 60 + 16);
+    const repoY = top + 96 + (title.length - 1) * 60 + 50;
+    ctx.fillText(repoLine(info.repo, info.number, (text) => ctx.measureText(text).width <= 690), 64, repoY);
 
-    // Who and when, bottom left; where it's from, bottom right.
+    // Who and when, bottom left.
     const ay = 528;
     ctx.save();
     ctx.beginPath();
@@ -303,9 +357,9 @@
     if (avatar) {
       ctx.drawImage(avatar, 64, ay - 36, 72, 72);
     } else {
-      ctx.fillStyle = "#F3F1ED";
+      ctx.fillStyle = c.raised;
       ctx.fillRect(64, ay - 36, 72, 72);
-      ctx.fillStyle = INK_2;
+      ctx.fillStyle = c.ink2;
       ctx.font = `600 30px ${SANS}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -314,17 +368,12 @@
     ctx.restore();
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = INK;
+    ctx.fillStyle = c.ink;
     ctx.font = `600 24px ${SANS}`;
     ctx.fillText(`@${info.login}`, 152, ay - 6);
-    ctx.fillStyle = INK_2;
+    ctx.fillStyle = c.ink2;
     ctx.font = `400 22px ${MONO}`;
     ctx.fillText(`merged ${formatDay(info.mergedAt)}`, 152, ay + 26);
-    ctx.fillStyle = INK_3;
-    ctx.font = `400 20px ${SANS}`;
-    ctx.textAlign = "right";
-    ctx.fillText("radar.tanbirramim.com", W - 64, ay + 26);
-    ctx.textAlign = "left";
 
     canvas.setAttribute("aria-label", `${wording}: ${info.title}, ${info.repo} #${info.number}, by @${info.login}, merged ${formatDay(info.mergedAt)}. Open Source Radar.`);
     if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -348,7 +397,7 @@
       radio.name = "mc-wording";
       radio.value = option.text;
       radio.checked = index === 0;
-      radio.addEventListener("change", () => draw(info, option.text));
+      radio.addEventListener("change", () => { shown = { info, wording: option.text }; draw(info, option.text); });
       label.append(radio, ` ${option.text}`);
       wordingBox.append(label);
     });
@@ -370,9 +419,11 @@
     try {
       info = await look(pr);
     } catch (error) {
-      say(explain(error));
+      if (current === pr) say(explain(error), "error");
       return;
     }
+    // Another pull request was asked for while GitHub answered this one: leave the screen to that one.
+    if (current !== pr) return;
     if (info.state === "open") {
       say("This pull request is still open. Come back when it's merged, and good luck with the review.");
       return;
@@ -383,8 +434,10 @@
     }
     const merged = { ...pr, repo: info.repo, number: info.number };
     const wording = showWordings(info);
+    shown = { info, wording };
     result.hidden = false;
     await draw(info, wording);
+    if (current !== pr) return;
     const link = shareUrl(merged);
     linkText.textContent = link;
     download.download = fileName(merged);
@@ -396,7 +449,7 @@
     event.preventDefault();
     const pr = parsePr(input.value);
     if (!pr) {
-      say("That doesn't look like a pull request link. It should look like https://github.com/owner/repo/pull/123.");
+      say("That doesn't look like a pull request link. It should look like https://github.com/owner/repo/pull/123.", "error");
       input.focus();
       return;
     }
@@ -441,9 +494,20 @@
     }
   } catch (e) { /* no storage */ }
 
-  const fromUrl = parsePr(new URLSearchParams(location.search).get("pr"));
+  // Light or dark card: the page's theme until the visitor picks one.
+  if (themeBox) {
+    const start = themeBox.querySelector(`input[value="${pageTheme()}"]`);
+    if (start) start.checked = true;
+    themeBox.addEventListener("change", () => { if (shown) draw(shown.info, shown.wording); });
+  }
+
+  const asked = new URLSearchParams(location.search).get("pr");
+  const fromUrl = parsePr(asked);
   if (fromUrl) {
     input.value = fromUrl.url;
     make(fromUrl, { quiet: location.hash === "#card" });
+  } else if (asked) {
+    input.value = asked;
+    say("That link doesn't point to a pull request. It should look like https://github.com/owner/repo/pull/123.", "error");
   }
 })();
