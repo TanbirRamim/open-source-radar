@@ -203,6 +203,7 @@
   "filters.replied": "ผู้ดูแลโครงการตอบกลับแล้ว",
   "filters.noClosedPr": "ไม่มี PR ที่ปิดไปก่อนหน้า",
   "filters.mergesFast": "PR จากคนนอกมักถูกรวมภายใน 3 วัน",
+  "filters.welcomingOnly": "เฉพาะโครงการที่ต้อนรับผู้ร่วมพัฒนา",
   "filters.docs": "issue ด้านเอกสาร",
   "filters.small": "โปรเจกต์ขนาดเล็ก (ต่ำกว่า 1,000 ดาว)",
   "filters.saved": "issue ที่บันทึกไว้",

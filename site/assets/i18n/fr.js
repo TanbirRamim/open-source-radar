@@ -203,6 +203,7 @@
   "filters.replied": "Un mainteneur a répondu",
   "filters.noClosedPr": "Aucun PR fermé antérieur",
   "filters.mergesFast": "PR externes fusionnées en général en 3 jours",
+  "filters.welcomingOnly": "Projets accueillants uniquement",
   "filters.docs": "Issues de documentation",
   "filters.small": "Projets plus petits (moins de 1 000 étoiles)",
   "filters.saved": "Issues enregistrées",

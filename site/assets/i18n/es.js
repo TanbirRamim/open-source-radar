@@ -204,6 +204,7 @@
   "filters.replied": "Respondió un mantenedor",
   "filters.noClosedPr": "Sin PR anterior cerrado",
   "filters.mergesFast": "PR externos suelen aceptarse en 3 días",
+  "filters.welcomingOnly": "Solo proyectos acogedores",
   "filters.docs": "Issues de documentación",
   "filters.small": "Proyectos más pequeños (menos de 1.000 estrellas)",
   "filters.saved": "Issues guardadas",

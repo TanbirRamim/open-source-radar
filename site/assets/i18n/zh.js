@@ -203,6 +203,7 @@
   "filters.replied": "维护者已回复",
   "filters.noClosedPr": "没有之前关闭的 PR",
   "filters.mergesFast": "外部 PR 通常 3 天内合并",
+  "filters.welcomingOnly": "仅显示欢迎贡献者的项目",
   "filters.docs": "文档类 issue",
   "filters.small": "较小的项目（少于 1,000 星）",
   "filters.saved": "已保存的 issue",

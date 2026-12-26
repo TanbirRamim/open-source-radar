@@ -203,6 +203,7 @@
   "filters.replied": "Мейнтейнер відповів",
   "filters.noClosedPr": "Немає раніше закритих PR",
   "filters.mergesFast": "Зовнішні PR зазвичай приймають за 3 дні",
+  "filters.welcomingOnly": "Лише привітні проєкти",
   "filters.docs": "Задачі з документації",
   "filters.small": "Менші проєкти (до 1 000 зірок)",
   "filters.saved": "Збережені issue",

@@ -203,6 +203,7 @@
   "filters.replied": "Maintainer hat geantwortet",
   "filters.noClosedPr": "Kein früherer PR geschlossen",
   "filters.mergesFast": "Externe PRs meist innerhalb von 3 Tagen gemergt",
+  "filters.welcomingOnly": "Nur einsteigerfreundliche Projekte",
   "filters.docs": "Dokumentations-Issues",
   "filters.small": "Kleinere Projekte (unter 1.000 Sterne)",
   "filters.saved": "Gemerkte Issues",

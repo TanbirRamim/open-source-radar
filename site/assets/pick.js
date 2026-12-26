@@ -29,6 +29,11 @@
     return health?.kind === "merges" && health.hours <= 72;
   }
 
+  function isWelcoming(repo, threshold = 60) {
+    const score = repo?.welcome?.score;
+    return typeof score === "number" && Number.isFinite(score) && score >= threshold;
+  }
+
   // Smaller projects tend to notice a newcomer's PR sooner, so the signal filter can narrow to them.
   const SMALL_PROJECT_STARS = 1000;
   function smallProject(repo) {
@@ -205,7 +210,7 @@
   }
 
   const api = {
-    mergesFast, smallProject, keepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming,
+    mergesFast, isWelcoming, smallProject, keepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming,
     hasWelcomeScores, welcomeScore, welcomeTone, welcomeParts, WELCOME_WEIGHTS, mergeHealth, demoteStalled,
   };
   if (typeof window !== "undefined") window.RadarPick = api;

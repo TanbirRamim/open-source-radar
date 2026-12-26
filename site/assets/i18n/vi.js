@@ -203,6 +203,7 @@
   "filters.replied": "Người bảo trì đã phản hồi",
   "filters.noClosedPr": "Không có PR trước đó đã đóng",
   "filters.mergesFast": "PR bên ngoài thường được hợp nhất trong 3 ngày",
+  "filters.welcomingOnly": "Chỉ các dự án thân thiện",
   "filters.docs": "Issue về tài liệu",
   "filters.small": "Dự án nhỏ hơn (dưới 1.000 sao)",
   "filters.saved": "Vấn đề đã lưu",

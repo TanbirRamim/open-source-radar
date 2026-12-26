@@ -203,6 +203,7 @@
   "filters.replied": "Il manutentore ha risposto",
   "filters.noClosedPr": "Nessuna pull request precedente chiusa",
   "filters.mergesFast": "PR esterne di solito accettate entro 3 giorni",
+  "filters.welcomingOnly": "Solo progetti accoglienti",
   "filters.docs": "Issue di documentazione",
   "filters.small": "Progetti più piccoli (meno di 1.000 stelle)",
   "filters.saved": "Issue salvate",

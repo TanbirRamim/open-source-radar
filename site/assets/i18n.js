@@ -210,6 +210,7 @@
       "filters.replied": "Maintainer replied",
       "filters.noClosedPr": "No earlier closed PR",
       "filters.mergesFast": "Outside PRs usually merged within 3 days",
+      "filters.welcomingOnly": "Welcoming projects only",
       "filters.docs": "Documentation issues",
       "filters.small": "Smaller projects (under 1,000 stars)",
       "filters.saved": "Saved issues",

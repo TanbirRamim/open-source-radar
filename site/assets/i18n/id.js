@@ -203,6 +203,7 @@
   "filters.replied": "Maintainer telah membalas",
   "filters.noClosedPr": "Tidak ada PR yang pernah ditutup sebelumnya",
   "filters.mergesFast": "PR dari luar biasanya digabung dalam 3 hari",
+  "filters.welcomingOnly": "Hanya proyek yang ramah kontributor",
   "filters.docs": "Issue dokumentasi",
   "filters.small": "Proyek lebih kecil (di bawah 1.000 bintang)",
   "filters.saved": "Issue tersimpan",

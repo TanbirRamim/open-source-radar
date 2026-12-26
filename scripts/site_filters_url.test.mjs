@@ -172,3 +172,10 @@ test("the welcoming sort round-trips through the URL", () => {
   // Any sort other than the default counts as an advanced filter, so the badge and the reset button agree.
   assert.equal(advancedFilterCount({ sort: "welcoming" }), 1);
 });
+
+test("the welcoming-only signal round-trips through the URL", () => {
+  writeUrl({ signal: "welcoming-only", q: "" });
+  assert.equal(lastUrl, "?signal=welcoming-only");
+  assert.equal(new URLSearchParams(lastUrl.slice(1)).get("signal"), "welcoming-only");
+  assert.equal(advancedFilterCount({ signal: "welcoming-only" }), 1);
+});
