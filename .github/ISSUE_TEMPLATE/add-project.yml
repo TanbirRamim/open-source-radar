@@ -1,0 +1,41 @@
+name: List your project
+description: Request to add your open-source project to Open Source Radar.
+title: "List project: "
+labels: ["data"]
+body:
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      description: Enter the GitHub repository in owner/name format.
+      placeholder: owner/repo
+    validations:
+      required: true
+
+  - type: input
+    id: newcomer-label
+    attributes:
+      label: Newcomer issue label
+      description: Which label do you use for beginner-friendly issues?
+      placeholder: good first issue
+    validations:
+      required: true
+
+  - type: dropdown
+    id: claim-method
+    attributes:
+      label: How should contributors claim an issue?
+      options:
+        - Comment on the issue
+        - Use an assignment bot
+        - Just open a pull request
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: review-commitment
+    attributes:
+      label: Pull request reviews
+      options:
+        - label: We review outside pull requests within a week or so
+          required: true
