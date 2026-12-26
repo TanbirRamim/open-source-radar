@@ -1325,7 +1325,11 @@
     if (!wanted.length) return renderList(id, title, picks);
     if (current.widened.has(group.language)) return renderList(id, title, [...picks, ...wanted]);
     const section = renderList(id, title, picks);
-    if (!picks.length) section.querySelector(".issue-list").replaceWith(el("p", "for-you-note", t("forYou.noBeginner", { language: title })));
+    if (!picks.length) {
+      // "0 issues" next to the heading would only repeat the line below it.
+      section.querySelector(".for-you-count")?.remove();
+      section.querySelector(".issue-list").replaceWith(el("p", "for-you-note", t("forYou.noBeginner", { language: title })));
+    }
     const more = el("div", "more");
     const button = el("button", null, t("forYou.showHelpWanted"));
     button.type = "button";
