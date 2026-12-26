@@ -751,6 +751,7 @@ def render(ctx: common.Context) -> bool:
         *stories_section(stories),
         *community_section(ctx, community),
         *resources_section(resources),
+        *common.maker_block(ctx, community, slug=SLUG),
     ]
     ctx.write_page(
         SLUG,
@@ -767,11 +768,7 @@ def render(ctx: common.Context) -> bool:
             head_extra=[
                 '<link rel="alternate" type="application/rss+xml" title="All beginner issues | Open Source Radar" '
                 'href="feeds/all.xml">',
-                '<meta name="author" content="Tanbir Hossain Ramim">',
-                '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite",'
-                '"name":"Open Source Radar","url":"https://radar.tanbirramim.com/","description":'
-                '"Beginner-friendly open source issues, programs, events and stories for new contributors.",'
-                '"author":{"@type":"Person","name":"Tanbir Hossain Ramim","url":"https://www.tanbirramim.com"}}</script>',
+                *common.author_head(),
             ],
             title_key=None,
         ),

@@ -372,6 +372,7 @@ def render(ctx: common.Context) -> bool:
         "      </p>",
         "    </header>",
         f"    <!-- content:{SLUG} -->",
+        *common.maker_block(ctx, community, slug=SLUG, heading_id="maker-title-community"),
         *figures_section(community),
         *merged_section(community),
         *wall_section(community, people),

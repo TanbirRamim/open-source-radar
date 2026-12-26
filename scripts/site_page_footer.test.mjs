@@ -5,9 +5,10 @@ import vm from "node:vm";
 import { i18nSource } from "./i18n_source.mjs";
 
 // Every page shares one footer, stamped by scripts/chrome.py (scripts/site_chrome.test.mjs checks the
-// rest). This keeps the meta line: who built it, the license and the star link, all translated.
+// rest). This keeps the meta line: who made it, the license and the star link. footer.made and
+// footer.openSource are English only for now; t() falls back to English per key in the chrome.
 const pages = ["../site/issues/index.html", "../site/first-pr/index.html", "../site/for-you/index.html", "../site/badge/index.html", "../site/404.html"];
-const keys = ["footer.built", "footer.license", "footer.star"];
+const keys = ["footer.made", "footer.openSource", "footer.star"];
 const i18n = i18nSource();
 
 function messages() {

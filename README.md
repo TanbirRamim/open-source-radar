@@ -401,8 +401,12 @@ Maintainers are people with limited time. When you use this list:
 - Follow each project's rules, including its policy on AI-generated contributions.
 - If you stop working on something, say so, so someone else can pick it up.
 
+## Maintainer
+
+Radar is made by [Tanbir Ramim](https://tanbirramim.com) ([GitHub](https://github.com/TanbirRamim), [LinkedIn](https://www.linkedin.com/in/tanbirramim/)). I started it in September 2026 and I maintain it. I review every pull request. The people who sent them are listed under [Contributors](#contributors) and on the [Community page](https://radar.tanbirramim.com/community/).
+
+Bugs and wrong listings go in [issues](https://github.com/TanbirRamim/open-source-radar/issues/new/choose), questions in [Discussions](https://github.com/TanbirRamim/open-source-radar/discussions/956). For anything else: contact.tanbirramim@gmail.com.
+
 ## License
 
-Made by [Tanbir Hossain Ramim](https://tanbirramim.com/voluntary/open-source-radar). [MIT](LICENSE). Issue titles, descriptions and project metadata belong to their respective projects and are shown with links back to GitHub.
-
-Also by Tanbir: [Orchez](https://github.com/TanbirRamim/orchez), a local app that runs a small team of AI agents on one shared board.
+[MIT](LICENSE). Issue titles, descriptions and project metadata belong to their respective projects and are shown with links back to GitHub.

@@ -153,6 +153,10 @@ All in `site/assets/style.css` unless noted.
   - What next: the last block in `<main>` on every page except home, 2 to 4 rows that change with what
     the reader has done (tracking, merged, history).
   - Footer: an about line, a four-group site map and the meta line, plus the language picker.
+- **Maker block**: `common.maker_block()`, "Who makes Radar", the last section on home, the first on
+  /community/ and part of /about/. A 56px photo, the name, one line, the counts from `data/community.json`
+  and two links. It stays English in every locale (`lang="en"`, no keys) so the page around it keeps its
+  language. Keep it small: it is a maker's mark, Radar's pages stay about contributors.
 - **Home only** (`site/assets/css/home.css`): hero with the contributor crowd and the "your seat" tile,
   the GitHub match form, the four doors, what's on (events and the compact timeline), the five-step path,
   fresh issues, stories, community bars and wall, and the resource chips.

@@ -41,6 +41,9 @@ function visibleText(html) {
     .replace(/\s+/g, " ");
 }
 
+// Text that looks like a string key and nothing else: lowercase words joined by dots ("footer.made").
+const RAW_KEY = /^\s*[a-z]+(\.[a-zA-Z0-9]+)+\s*$/;
+
 const files = pages();
 const known = keys();
 
@@ -55,10 +58,14 @@ test("no page shows a raw string key, an unfilled placeholder or filler text", (
     const html = readFileSync(url, "utf8");
     const name = url.pathname.split("/site/")[1];
     const text = visibleText(html);
-    // An element whose text is its own key means the English never made it into the HTML.
+    // An element whose text is its own key, or any key-shaped text (nav.events, home.title1), means the
+    // English never made it into the HTML and a reader without JS (or a missed key) sees the raw key.
     for (const match of html.matchAll(/data-i18n(?:-html)?="([^"]+)"[^>]*>\s*([^<]*?)\s*</g)) {
       if (match[2] === match[1]) problems.push(`${name}: ${match[1]} shows its key`);
+      else if (RAW_KEY.test(match[2])) problems.push(`${name}: ${match[1]} shows "${match[2]}"`);
     }
+    // A scaffold block ("This page is on its way") means a section was never built.
+    if (/class="[^"]*\bscaffold\b/.test(html)) problems.push(`${name}: a scaffold block`);
     for (const key of keyed) {
       if (new RegExp(`(^|[\\s>(])${key.replace(/\./g, "\\.")}([\\s<).,]|$)`).test(text)) problems.push(`${name}: shows ${key}`);
     }
@@ -70,7 +77,7 @@ test("no page shows a raw string key, an unfilled placeholder or filler text", (
         .replace(/<a href="https:\/\/github\.com\/[^"]+\/(?:issues|pull)\/\d+"[^>]*>[\s\S]*?<\/a>/g, " ")
         .replace(/<article class="prose ch-article"[\s\S]*?<\/article>/g, " "),
     );
-    const filler = ours.match(/\b(TODO|FIXME|TBD|lorem ipsum|content goes here|placeholder text)\b/i);
+    const filler = ours.match(/\b(TODO|FIXME|TBD|lorem ipsum|content goes here|placeholder text|on its way)\b/i);
     if (filler) problems.push(`${name}: "${filler[0]}"`);
     const unfilled = text.match(/\{[a-zA-Z]+\}/);
     if (unfilled) problems.push(`${name}: unfilled ${unfilled[0]}`);

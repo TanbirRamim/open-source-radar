@@ -180,7 +180,10 @@ test("the page's English text matches the English messages", () => {
 
 test("every page key exists in all locales, so the page never falls back to English", () => {
   const all = messages();
-  const keys = [...html.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)].map((m) => m[1]);
+  // The shared chrome (header, What next, footer) is left out: i18n.js translates it key by key, with
+  // English for a key a locale lacks, so it never decides whether the page itself falls back.
+  const page = html.replace(/<!-- chrome:(head|header|next|footer)\b[\s\S]*?<!-- \/chrome:\1 -->/g, "");
+  const keys = [...page.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)].map((m) => m[1]);
   keys.push(
     "listed.copied", "listed.checking", "listed.statusEmpty", "listed.statusScored",
     "listed.statusListed", "listed.statusFew", "listed.statusNoMerges", "listed.statusBusy", "listed.statusNotListed",

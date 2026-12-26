@@ -62,6 +62,11 @@ OLD_SHARE_IMAGES = {
     "8d47ca1860ba9d4df3ceba4104db0a73d1eeb21b9221086d245e2f1f4f359adb": "the 1280x640 card from September 2026",
     "8f663d858173c85fb9b6e2cdab9f99a0cdc39bf9bbc0e0ba476e9509db26cc7b": "docs/social/og.html as #1022 rendered it",
 }
+# Renders that show the right address but an older look (Atkinson Hyperlegible on blue-grey paper, no maker
+# credit). docs/social/og.html now uses the site's own fonts and tokens, so the card has to be re-rendered.
+OUTDATED_SHARE_IMAGES = {
+    "067a47d700b82c4fb27a73b151a4ce8d4bd7d19ba6d0fb87830b9cca9d0702f1": "the card #1029 rendered, before the restyle",
+}
 
 
 def is_test(path: str) -> bool:
@@ -498,8 +503,23 @@ class SiteUrlTests(unittest.TestCase):
     def test_share_image_is_not_an_old_render(self):
         digest = hashlib.sha256((ROOT / "site" / "assets" / "og.png").read_bytes()).hexdigest()
         self.assertNotIn(digest, OLD_SHARE_IMAGES, "site/assets/og.png shows the old address; re-render it")
+        self.assertNotIn(digest, OUTDATED_SHARE_IMAGES, "site/assets/og.png is an old render of the card; re-render it")
         card = (ROOT / "docs" / "social" / "og.html").read_text(encoding="utf-8")
-        self.assertIn(f'<span class="url">{urllib.parse.urlsplit(radar.SITE_URL).netloc}</span>', card)
+        host = re.escape(urllib.parse.urlsplit(radar.SITE_URL).netloc)
+        self.assertRegex(card, rf'<span class="url">{host} <span class="by">· by Tanbir Ramim</span></span>')
+
+    def test_share_card_uses_the_site_fonts_and_tokens(self):
+        # The card is part of the design system (DESIGN.md): self-hosted faces, the light tokens, no Google Fonts.
+        card = (ROOT / "docs" / "social" / "og.html").read_text(encoding="utf-8")
+        self.assertNotIn("fonts.googleapis", card)
+        self.assertNotIn("Atkinson", card)
+        for face in ("schibsted-grotesk-latin.woff2", "jetbrains-mono-latin.woff2"):
+            self.assertIn(f"../../site/assets/fonts/{face}", card)
+            self.assertTrue((ROOT / "site" / "assets" / "fonts" / face).is_file(), face)
+        style = (ROOT / "site" / "assets" / "style.css").read_text(encoding="utf-8")
+        for name, token in (("paper", "bg"), ("ink", "ink"), ("teal", "accent"), ("amber", "time")):
+            value = re.search(rf"--{name}: (#[0-9A-Fa-f]{{6}});", card).group(1)
+            self.assertRegex(style, rf"--{token}: {value};", f"--{name} in the card is --{token} on the site")
 
     def test_refresh_deploys_a_render_of_head(self):
         # refresh.yml pulls before it deploys. If a radar.py change (the site URL, say) lands during a run, the

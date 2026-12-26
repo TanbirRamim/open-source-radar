@@ -1,0 +1,31 @@
+// Strings for /about/ (scripts/pages/about.py). English only for now: in any other locale the page stays
+// English as a whole, and the header says so. Keep the en table equal to about.STRINGS (site_about.test.mjs).
+(globalThis.RadarI18nPages = globalThis.RadarI18nPages || []).push({
+  en: {
+    "about.title": "About Open Source Radar",
+    "about.lede": "A free map of open source for people starting out, built in the open.",
+    "about.whatTitle": "What Radar is",
+    "about.what": "Find your next open source contribution, whether it's your first PR or your fiftieth. Open, unclaimed issues from active projects, checked twice a day. Each one shows the project's rules (CLA, AI policy) and how fast it merges outside PRs.",
+    "about.sections": "Where to go from here:",
+    "about.whyTitle": "Why it exists",
+    "about.why": "Finding a first issue is harder than it should be. Popular \"good first issue\" lists go stale, half the issues are already taken, and nobody tells you that a project requires a CLA, bans AI-generated code, or auto-closes pull requests from new accounts until after you have done the work.",
+    "about.howTitle": "How the data is collected and checked",
+    "about.howScan": "A Python script with no dependencies searches GitHub in {languages} languages for public, active projects. Twice a day it collects their issues with newcomer labels through the GraphQL API.",
+    "about.howDrop": "It drops any issue that is assigned, locked, linked to an open or merged pull request, claimed in a comment in the last {claim} days, or not updated in {stale} days.",
+    "about.howRules": "Every {refresh} days it reads each project's contribution files for AI policies, CLA and DCO rules. These badges are found automatically and can be wrong, so the AI policy badge links to the file it was found in.",
+    "about.howSafety": "If a run finds fewer than {ratio}% of the issues the last run had, it is refused, so a GitHub outage can't empty the lists.",
+    "about.howHand": "Events, programs, resources and stories are added by hand. Each entry carries its source link and the day it was checked.",
+    "about.method": "Read the full method",
+    "about.data": "Use the data",
+    "about.everyone": "Everyone else who built Radar is on the <a href=\"../community/\">Community page</a>.",
+    "about.supportTitle": "How to support it",
+    "about.star": "If Radar helped you, star the repository so other newcomers can find it. Starring is never needed for a claim, a review or a merge.",
+    "about.contribute": "Send a pull request. The <a href=\"{issues}\">good first issues</a> are scoped so you can finish one in an evening, and every pull request gets a review. Start with <a href=\"{guide}\">CONTRIBUTING.md</a>.",
+    "about.share": "Share a filtered link with a friend, a class or a club, like <a href=\"../issues/?language=Python&amp;level=beginner\">beginner Python issues</a>. If you maintain a project, add the <a href=\"../badge/\">Listed on Open Source Radar badge</a> to its README.",
+    "about.contactTitle": "Contact",
+    "about.contactWrong": "If a listed issue is already taken or a rule was detected wrong, open a <a href=\"{wrong}\">wrong listing report</a>.",
+    "about.contactQa": "Questions about your first pull request go to the <a href=\"{qa}\">Q&amp;A thread in Discussions</a>.",
+    "about.contactSecurity": "Security problems go through <a href=\"{security}\">a private advisory</a>.",
+    "about.contactMail": "For anything else, email <a href=\"mailto:{mail}\">{mail}</a>.",
+  },
+});

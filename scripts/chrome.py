@@ -286,6 +286,7 @@ DEST: dict[str, Dest] = {
     ),
     "llms": Dest("llms.txt", "footer.llms", "AI assistant summary (llms.txt)", requires="llms.txt"),
     "repo": Dest(REPO, "footer.source", "Source code on GitHub", offsite=True),
+    "about": Dest("about/", "footer.aboutRadar", "How Radar works and who makes it", requires="about/index.html"),
     # The hub sections. Each is a folder with an index.html; a page builder owns everything inside it.
     "learn": Dest(
         "learn/",
@@ -377,7 +378,7 @@ FOOTER_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "footer.groupAbout",
         "About Radar",
-        ("repo", "releases", "translate", "guide", "glossary", "projects", "quickstarts", "llms"),
+        ("about", "repo", "releases", "translate", "guide", "glossary", "projects", "quickstarts", "llms"),
     ),
 )
 # The footer names a few entries differently from the rest of the site.
@@ -961,9 +962,14 @@ def footer_html(up: str, page: str | None, site: Site, home: bool = False) -> li
         "    </nav>",
         "  </div>",
         '  <div class="wrap footer-base">',
-        '    <p><span data-i18n-html="footer.built">Built by <a href="https://www.tanbirramim.com">Tanbir Hossain '
-        'Ramim</a> (<a href="https://github.com/TanbirRamim">GitHub</a>)</span> <span aria-hidden="true">·</span> '
-        '<span data-i18n="footer.license">MIT licensed</span> <span aria-hidden="true">·</span> '
+        # rel="me": these profiles belong to the person who made the site (the same links tanbirramim.com lists).
+        '    <p><span data-i18n-html="footer.made">Made by <a href="https://tanbirramim.com" rel="me">Tanbir '
+        'Ramim</a> (<a href="https://github.com/TanbirRamim" rel="me">GitHub</a>,&nbsp;'
+        '<a href="https://www.linkedin.com/in/tanbirramim/" rel="me">LinkedIn</a>)</span> '
+        '<span aria-hidden="true">·</span> '
+        f'<span data-i18n-html="footer.openSource">Radar is open source, <a href="{REPO}/blob/main/LICENSE">MIT</a>'
+        "</span> "
+        '<span aria-hidden="true">·</span> '
         f'<span data-i18n-html="footer.star"><a href="{REPO}">Star it on GitHub</a> if it helped you</span></p>',
         '    <label class="locale-picker">',
         '      <span class="locale-label" data-i18n="locale.label">Interface language</span>',

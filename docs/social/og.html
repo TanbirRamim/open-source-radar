@@ -10,32 +10,33 @@
 <head>
   <meta charset="utf-8">
   <title>Open Source Radar social card</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=block">
   <script>
     if (new URLSearchParams(location.search).get("size") === "github") document.documentElement.classList.add("github");
   </script>
   <style>
+    /* The site's own faces (DESIGN.md, "Type"), self-hosted next to it: no third-party request. */
+    @font-face { font-family: "Schibsted Grotesk"; font-weight: 400 900; font-display: block; src: url("../../site/assets/fonts/schibsted-grotesk-latin.woff2") format("woff2"); }
+    @font-face { font-family: "JetBrains Mono"; font-weight: 400 500; font-display: block; src: url("../../site/assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+
+    /* The light tokens from site/assets/style.css, under the names this card used before. */
     :root {
-      --paper: #EAF0F5;
-      --surface: #F7FAFC;
-      --ink: #13263A;
-      --ink-soft: #4A5F74;
-      --rule: #C9D5E0;
-      --teal: #0E7C72;
-      --teal-strong: #0A5F57;
-      --amber: #C2710C;
-      --warn: #9F2F1F;
+      --paper: #FBFAF8;
+      --surface: #FFFFFF;
+      --ink: #1D1C19;
+      --ink-soft: #53504A;
+      --rule: #DDDAD4;
+      --teal: #0C6A5B;
+      --teal-strong: #0A5A4D;
+      --amber: #96520A;
+      --warn: #A3341F;
       --radius-s: 4px;
       --radius: 8px;
       --radius-l: 12px;
       --w: 1200px;
       --h: 630px;
       --pad-x: 72px;
-      --font-body: "Atkinson Hyperlegible Next", sans-serif;
-      --font-code: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+      --font-body: "Schibsted Grotesk", sans-serif;
+      --font-code: "JetBrains Mono", ui-monospace, monospace;
     }
 
     :root.github {
@@ -142,7 +143,8 @@
       font-size: 19px;
     }
 
-    .url { font-family: var(--font-code); font-size: 19px; color: var(--ink); }
+    .url { font-family: var(--font-code); font-size: 19px; color: var(--ink); white-space: nowrap; }
+    .foot .by { font-family: var(--font-body); color: var(--ink-soft); font-size: 17px; }
 
     .signals {
       display: flex;
@@ -217,7 +219,7 @@
     </div>
 
     <div class="foot">
-      <span class="url">radar.tanbirramim.com</span>
+      <span class="url">radar.tanbirramim.com <span class="by">· by Tanbir Ramim</span></span>
       <ul class="signals" aria-label="Signals shown on issues">
         <li class="good">Nobody's on it yet</li>
         <li class="good">Maintainer replied</li>

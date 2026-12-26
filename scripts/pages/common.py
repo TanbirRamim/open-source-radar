@@ -215,6 +215,104 @@ def scaffold(slug: str, title: str, lede: str, links: Sequence[tuple[str, str]])
     ]
 
 
+# ---- Who makes Radar -------------------------------------------------------------------------
+
+# The same Person node tanbirramim.com publishes (same @id), so search engines see one person. sameAs lists
+# only the profiles his own site lists in its Person node.
+MAKER_URL = "https://tanbirramim.com"
+MAKER = {
+    "@type": "Person",
+    "@id": f"{MAKER_URL}/#person",
+    "name": "Tanbir Hossain Ramim",
+    "alternateName": "Tanbir Ramim",
+    "url": MAKER_URL,
+    "image": f"{MAKER_URL}/images/tanbir-hossain-ramim-square.jpg",
+    "sameAs": [
+        "https://github.com/TanbirRamim",
+        "https://www.linkedin.com/in/tanbirramim/",
+        "https://www.xing.com/profile/TanbirHossain_Ramim",
+        "https://dev.to/tanbirramim",
+        "https://huggingface.co/TanbirRamim",
+        "https://devpost.com/TanbirRamim",
+        "https://pypi.org/user/TanbirRamim/",
+    ],
+}
+WEBSITE = {
+    "@type": "WebSite",
+    "@id": f"{SITE_URL}#website",
+    "name": "Open Source Radar",
+    "alternateName": "Radar",
+    "url": SITE_URL,
+    "description": "Beginner-friendly open source issues, programs, events and stories for new contributors.",
+    "inLanguage": "en",
+    "license": f"{REPO_URL}/blob/main/LICENSE",
+    "publisher": {"@id": MAKER["@id"]},
+    "author": {"@id": MAKER["@id"]},
+}
+# The day of Radar's first commit (d4eb040, "Initial release"). The maker block says the month.
+STARTED = dt.date(2026, 9, 13)
+FIRST_PR_TO_RADAR = f"{REPO_URL}/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22+no%3Aassignee"
+
+
+def ld_json(*nodes: dict[str, Any]) -> str:
+    """One JSON-LD script with every node in an @graph. Crawlers read pages one at a time, so each carries all."""
+    data = {"@context": "https://schema.org", "@graph": list(nodes)}
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{text}</script>'
+
+
+def author_head(*nodes: dict[str, Any]) -> list[str]:
+    """meta author, rel=author and the JSON-LD for the pages that name their maker (home, /about/)."""
+    return [
+        f'<meta name="author" content="{esc(MAKER["name"])}">',
+        f'<link rel="author" href="{MAKER_URL}">',
+        ld_json(*nodes, WEBSITE, MAKER),
+    ]
+
+
+def maker_block(ctx: Context, community: dict[str, Any], *, slug: str, heading_id: str = "maker-title") -> list[str]:
+    """Who makes Radar: a small maker's mark, with the counts read from data/community.json.
+
+    The block stays English in every locale (lang="en", no string keys), so a translated page around it
+    keeps its language instead of falling back to English as a whole (see i18n.js apply()).
+    """
+    stats = community.get("stats", {})
+    prs, people, as_of = stats.get("outside_merged_prs"), stats.get("outside_contributors"), iso(stats.get("as_of"))
+    if not (prs and people and as_of):
+        return []
+    login = "TanbirRamim"
+    photo = next(
+        (
+            f"{up_for(slug)}assets/people/{login}.{ext}"
+            for ext in ("jpg", "png", "webp")
+            if ctx.exists(f"assets/people/{login}.{ext}")
+        ),
+        f"https://avatars.githubusercontent.com/{login}?s=112",
+    )
+    started = f"{STARTED.strftime('%B')} {STARTED.year}"
+    return [
+        f'    <section class="wrap section maker" lang="en" aria-labelledby="{heading_id}">',
+        f'      <h2 class="h3" id="{heading_id}">Who makes Radar</h2>',
+        '      <div class="maker-card">',
+        f'        <img class="maker-photo" src="{photo}" alt="" width="56" height="56" loading="lazy" '
+        'decoding="async">',
+        '        <div class="maker-text">',
+        f'          <p class="maker-name"><a href="{MAKER_URL}" rel="me">Tanbir Ramim</a></p>',
+        '          <p class="maker-line">I open the black box.</p>',
+        f'          <p class="maker-about">I started Radar in {started} and I maintain it. I review every pull '
+        f"request, and {num(prs)} pull requests from {num(people)} contributors have been merged so far.</p>",
+        '          <p class="maker-links">'
+        f'<a class="arrow-link" href="{MAKER_URL}">My portfolio{ICON_EXTERNAL}</a> '
+        f'<a class="arrow-link" href="{FIRST_PR_TO_RADAR}">Make your first pull request to Radar{ICON_EXTERNAL}</a>'
+        "</p>",
+        '          <p class="note">Counted from merged pull requests on GitHub, leaving out mine and bots, up to '
+        f'<time datetime="{as_of.isoformat()}">{day(as_of, year=True)}</time>.</p>',
+        "        </div>",
+        "      </div>",
+        "    </section>",
+    ]
+
+
 # ---- Data shared by several pages ------------------------------------------------------------
 
 

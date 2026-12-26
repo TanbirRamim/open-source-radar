@@ -6,6 +6,8 @@
 
 /* ---- Figures: a sentence, how long merges took, two small monthly charts ---------------------- */
 .cm-figures { padding-top: var(--space-8); }
+/* After the maker block the figures start a new section, with the full gap above them. */
+.maker + .cm-figures { padding-top: var(--section); }
 .cm-figures-grid { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--space-12) var(--space-16); align-items: start; }
 .cm-pace-label { margin: 0 0 var(--space-3); font-size: 0.875rem; color: var(--ink-2); }
 .cm-pace-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
