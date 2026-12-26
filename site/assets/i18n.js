@@ -385,6 +385,8 @@
       "forYou.otherGroup": "Matched on topics or stars",
       "forYou.groupCount": { one: "{count} issue", other: "{count} issues" },
       "forYou.showMore": "Show {count} more",
+      "forYou.showHelpWanted": "Show help wanted issues too",
+      "forYou.noBeginner": "No beginner issues in {language} right now.",
       "forYou.whyLanguage": { one: "You write {language} in {count} repo", other: "You write {language} in {count} repos" },
       "forYou.whyStarredLanguage": "You star {language} projects",
       "forYou.whyRelated": "{language}, close to your {related}",

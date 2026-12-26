@@ -10,7 +10,7 @@ vm.runInNewContext(read("../site/assets/pick.js"), context);
 vm.runInNewContext(read("../site/assets/history.js"), context);
 vm.runInNewContext(read("../site/assets/for-you.js"), context);
 const {
-  parseUsername, slimRepo, buildProfile, rankIssues, rankKnown, filterPicks, parseOnly, groupPicks, whyParts, apiError, shareUrl, isGenericTopic,
+  parseUsername, slimRepo, buildProfile, rankIssues, rankKnown, filterPicks, parseOnly, groupPicks, offerHelpWanted, whyParts, apiError, shareUrl, isGenericTopic,
   isMetaIssue, decideMode, parseMode, modeSettings, monthLabel, sinceLabel,
 } = context.window.RadarForYou;
 const history = context.window.RadarHistory;
@@ -409,7 +409,45 @@ test("help wanted issues only join the language lists in Next step and Everythin
   const next = rankIssues(radarData, profile, { now: NOW, pick, ...modeSettings("next", 1) });
   assert.deepEqual(plain(next.map((match) => match.issue.repo).sort()), ["x/b", "x/hw"]);
   assert.deepEqual(plain(rankIssues(radarData, profile, { now: NOW, pick }).map((match) => match.issue.repo)), ["x/b"],
-    "the default is still beginner only, so First issues is unchanged (#1019 can pass levels for its fallback)");
+    "the default is still beginner only, so First issues is unchanged");
+});
+
+test("with both levels, a beginner issue ranks above a help wanted one from the same project", () => {
+  const profile = buildProfile([own("a", "Elixir")], [], { now: NOW, login: "me" });
+  const levels = ["beginner", "help-wanted"];
+  const radarData = data([["x/both", repo("Elixir"), { level: "help-wanted", number: 1 }], ["x/hw", repo("Elixir"), { level: "help-wanted" }]]);
+  radarData.issues.push(issue("x/both", { number: 2 }));
+  const picks = rankIssues(radarData, profile, { now: NOW, pick, levels });
+  assert.deepEqual(plain(picks.map((match) => [match.issue.repo, match.issue.number, match.issue.level])),
+    [["x/both", 2, "beginner"], ["x/hw", 1, "help-wanted"]]);
+
+  const skipped = data([
+    ["x/busy", repo("Elixir"), { level: "help-wanted", comments: 20 }],
+    ["x/stalled", repo("Elixir", { external_prs: stalled }), { level: "help-wanted" }],
+  ]);
+  assert.equal(rankIssues(skipped, profile, { now: NOW, pick, levels }).length, 0, "busy threads and stalled projects stay out");
+});
+
+test("only groups with fewer than three beginner picks offer help wanted issues", () => {
+  const profile = buildProfile([own("a", "Go"), own("b", "Go"), own("c", "Go"), own("d", "Elixir"), own("e", "Elixir"), own("f", "Zig")],
+    [], { now: NOW, login: "me" });
+  const hw = { level: "help-wanted" };
+  const radarData = data([
+    ["x/go1", repo("Go")], ["x/go2", repo("Go")], ["x/go3", repo("Go")], ["x/go-hw", repo("Go"), hw],
+    ["x/ex", repo("Elixir")], ["x/ex-hw", repo("Elixir"), hw], ["x/zig-hw", repo("Zig"), hw],
+  ]);
+  radarData.issues.push(issue("x/ex", { number: 2, ...hw }));
+  const groups = groupPicks(rankIssues(radarData, profile, { now: NOW, pick }));
+  const exclude = new Set(groups.flatMap((group) => group.picks.map((match) => match.issue.repo)));
+  const wanted = rankIssues(radarData, profile, { now: NOW, pick, levels: ["help-wanted"], exclude });
+  const names = (picks) => picks.map((match) => match.issue.repo);
+  const shape = (list) => plain(list.map((group) => [group.language, group.picks.length, names(group.wanted)]));
+  assert.deepEqual(shape(offerHelpWanted(groups, wanted)), [
+    ["Go", 3, []], ["Elixir", 1, ["x/ex-hw"]], ["Zig", 0, ["x/zig-hw"]],
+  ], "three picks need no button, one gets it, and a language with none still shows up");
+  assert.deepEqual(shape(offerHelpWanted(groups, wanted, { maxGroups: 2 })).map(([language]) => language), ["Go", "Elixir"],
+    "an empty group never pushes out one with picks");
+  assert.deepEqual(shape(offerHelpWanted(groups, [])), [["Go", 3, []], ["Elixir", 1, []]], "nothing to offer, nothing added");
 });
 
 test("from three merged PRs, bigger issues move ahead of beginner ones", () => {

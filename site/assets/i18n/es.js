@@ -379,6 +379,8 @@
   "forYou.otherGroup": "Por temas o estrellas",
   "forYou.groupCount": { one: "{count} issue", other: "{count} issues" },
   "forYou.showMore": "Mostrar {count} más",
+  "forYou.showHelpWanted": "Mostrar también issues que buscan ayuda",
+  "forYou.noBeginner": "Ahora no hay issues para principiantes en {language}.",
   "forYou.whyLanguage": { one: "Usas {language} en {count} repo", other: "Usas {language} en {count} repos" },
   "forYou.whyStarredLanguage": "Das estrellas a proyectos de {language}",
   "forYou.whyRelated": "{language}, parecido a {related}, que ya usas",
