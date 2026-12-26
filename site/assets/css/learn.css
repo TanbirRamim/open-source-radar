@@ -1,2 +1,345 @@
-/* /learn/ (scripts/pages/learn.py). Shared parts come from assets/style.css; put only what this page adds here.
-   See DESIGN.md, "Building a page". */
+/* /learn/ and /learn/<chapter>/ (scripts/pages/learn.py). Shared parts come from assets/style.css;
+   this file adds the path rail, the chapter list and the reading layout. See DESIGN.md. */
+
+/* ---- /learn/: head ---------------------------------------------------------------------------- */
+.learn-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
+.learn-facts { margin: var(--space-5) 0 0; }
+
+/* ---- The path: seven steps on a git graph (1-2 on main, 3-6 on your branch, 7 the merge) -------- */
+.lp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--space-16); align-items: start; }
+.lp-steps { --main: 0.5rem; --branch: 2rem; margin: 0; padding: 0; list-style: none; max-width: 44rem; }
+.lp-step { position: relative; padding: 0 0 var(--space-12) 3.75rem; }
+.lp-step:last-child { padding-bottom: 0; }
+/* The main line runs down the left of every step but the last, which is where it ends. */
+.lp-step::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--main) + 5px);
+  top: 0.5rem;
+  bottom: -0.5rem;
+  width: 2px;
+  background: var(--line-2);
+}
+.lp-step:last-child::before { display: none; }
+/* Steps on your branch: a second line to the right of main, in the accent. */
+.lp-step.on-branch::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--branch) + 5px);
+  top: 0.5rem;
+  bottom: -0.5rem;
+  width: 2px;
+  background: var(--accent);
+}
+/* Where the branch leaves main (above step 3) and where it comes back (step 7). */
+.lp-step.is-fork::after { top: 0.5rem; }
+.lp-step.is-fork .lp-dot::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--main) - var(--branch) + 4px);
+  bottom: calc(100% + 0.1rem);
+  width: calc(var(--branch) - var(--main));
+  height: 2.25rem;
+  border: 2px solid var(--accent);
+  border-left: 0;
+  border-bottom: 0;
+  border-top-right-radius: 0.875rem;
+}
+.lp-step.is-merge .lp-dot::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  bottom: calc(100% - 0.375rem);
+  width: calc(var(--branch) - var(--main));
+  height: 3rem;
+  border: 2px solid var(--accent);
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: 0.875rem;
+  transform: translateX(-0.0625rem);
+}
+.lp-dot {
+  position: absolute;
+  left: var(--main);
+  top: 0.3125rem;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--bg);
+  z-index: 1;
+}
+.lp-step.on-branch .lp-dot { left: var(--branch); border-color: var(--accent); }
+.lp-step.is-merge .lp-dot { width: 16px; height: 16px; left: calc(var(--main) - 2px); top: 0.1875rem; border-color: var(--accent); background: var(--accent); }
+.lp-lane { position: absolute; top: -1.625rem; left: var(--main); white-space: nowrap; }
+.lp-lane-b { left: calc(var(--branch) + 1.25rem); top: -1.375rem; color: var(--accent-ink); }
+.lp-lane-m { top: 0.125rem; left: auto; right: 0; }
+.lp-step:first-child { margin-top: var(--space-8); }
+
+.lp-n { margin: 0 0 var(--space-1); }
+.lp-step .h3 { margin-bottom: var(--space-2); }
+.lp-body { margin: 0; color: var(--ink-2); max-width: 38rem; }
+.lp-reads { display: grid; margin: var(--space-4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); max-width: 38rem; }
+.lp-reads li { border-bottom: 1px solid var(--line); }
+.lp-read {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  min-height: 2.75rem;
+  padding: var(--space-3) var(--space-2);
+  margin-inline: calc(var(--space-2) * -1);
+  border-radius: var(--radius-s);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 150ms var(--ease);
+}
+.lp-read:hover { background: var(--raised); }
+.lp-read-t { font-weight: 500; }
+.lp-read:hover .lp-read-t { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.lp-dos { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.lp-dos .chip-count { margin-left: 0.125rem; }
+
+.lp-short {
+  position: sticky;
+  top: var(--space-8);
+  margin-top: var(--space-8);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.lp-short-list { margin: var(--space-4) 0 0; padding-left: 1.25rem; display: grid; gap: var(--space-3); color: var(--ink-2); font-size: var(--step--1); line-height: 1.55; }
+.lp-short-list li::marker { font-family: var(--font-code); font-size: 0.8125rem; color: var(--ink-3); }
+.lp-short a { color: var(--accent-ink); }
+
+/* ---- /learn/: the chapter list ---------------------------------------------------------------- */
+.lc-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-12); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.lc-list li { border-bottom: 1px solid var(--line); }
+.lc-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  grid-template-areas: "n t m" "n s s";
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding: var(--space-4) var(--space-2);
+  margin-inline: calc(var(--space-2) * -1);
+  border-radius: var(--radius-s);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 150ms var(--ease);
+}
+.lc-row:hover { background: var(--raised); }
+.lc-n { grid-area: n; padding-top: 0.2rem; }
+.lc-t { grid-area: t; font-weight: 600; }
+.lc-s { grid-area: s; color: var(--ink-2); font-size: var(--step--1); line-height: 1.5; }
+.lc-m { grid-area: m; padding-top: 0.2rem; }
+
+/* ---- /learn/: translations -------------------------------------------------------------------- */
+.lt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); column-gap: var(--space-12); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.lt-list li { display: grid; gap: var(--space-1); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.lt-name { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--ink); text-decoration: none; font-weight: 500; }
+.lt-name:hover { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.lt-name .icon { width: 0.8125rem; height: 0.8125rem; color: var(--ink-3); }
+
+/* ---- /learn/<chapter>/: reading layout ---------------------------------------------------------- */
+.ch-head { padding-top: var(--space-8); }
+.ch-head .page-title { max-width: 20em; text-wrap: balance; }
+.ch-meta { margin: 0 0 var(--space-3); }
+.ch-head .lede { max-width: 40rem; }
+.ch-head .lede code { font-size: 0.9em; }
+
+.ch-grid {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 42rem) 12.5rem;
+  gap: var(--space-12);
+  align-items: start;
+  padding-bottom: var(--space-4);
+}
+.ch-side-title { margin: 0 0 var(--space-3); font-size: var(--step--1); font-weight: 600; color: var(--ink); }
+.ch-nav, .ch-toc { position: sticky; top: var(--space-6); max-height: calc(100vh - var(--space-12)); overflow-y: auto; }
+.ch-nav-fold > summary { list-style: none; cursor: default; pointer-events: none; }
+.ch-nav-fold > summary::-webkit-details-marker { display: none; }
+.ch-nav ol, .ch-toc ul { margin: 0; padding: 0; list-style: none; }
+.ch-nav a {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-s);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.ch-nav a:hover { background: var(--raised); color: var(--ink); }
+.ch-nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.ch-nav a[aria-current="page"] .cn-n { color: var(--accent-ink); }
+.ch-toc { padding-left: var(--space-4); border-left: 1px solid var(--line); }
+.ch-toc a { display: block; padding: var(--space-1) 0; color: var(--ink-3); font-size: 0.875rem; line-height: 1.4; text-decoration: none; }
+.ch-toc a:hover { color: var(--ink); }
+
+/* The chapter text. Running text keeps a reading measure; tables and code may use the full column. */
+.prose { min-width: 0; font-size: 1.0625rem; line-height: 1.7; }
+.prose > * { margin: 0; }
+.prose > * + * { margin-top: var(--space-5); }
+.prose h2 { margin-top: var(--space-16); font-size: var(--step-2); font-weight: 600; line-height: 1.25; letter-spacing: -0.008em; scroll-margin-top: var(--space-6); }
+.prose h3 { margin-top: var(--space-10); font-size: var(--step-1); font-weight: 600; line-height: 1.3; scroll-margin-top: var(--space-6); }
+.prose > h2:first-child, .prose > h3:first-child { margin-top: 0; }
+.prose h2 + *, .prose h3 + * { margin-top: var(--space-3); }
+.prose p, .prose li { color: var(--ink); }
+.prose strong { font-weight: 600; }
+.prose a { color: var(--accent-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+.prose .icon-ext { display: inline-block; width: 0.75rem; height: 0.75rem; margin-left: 0.1875rem; vertical-align: -0.0625rem; }
+.prose ul, .prose ol { padding-left: 1.375rem; }
+.prose li + li { margin-top: var(--space-2); }
+.prose li > ul, .prose li > ol { margin-top: var(--space-2); }
+.prose li::marker { color: var(--ink-3); }
+.prose code {
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 4px;
+  background: var(--raised);
+  font-family: var(--font-code);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+.prose pre {
+  position: relative;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.prose pre code { padding: 0; background: none; font-size: inherit; overflow-wrap: normal; white-space: pre; }
+.prose pre.has-copy { padding-right: 5.5rem; }
+.code-copy {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: 500 0.8125rem/1 var(--font-body);
+  cursor: pointer;
+  transition: color 150ms var(--ease), border-color 150ms var(--ease);
+}
+.code-copy:hover { color: var(--ink); border-color: var(--ink-3); }
+.prose blockquote { padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.prose blockquote > * { margin: 0; }
+.prose blockquote > * + * { margin-top: var(--space-3); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.prose table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; }
+.prose th, .prose td { padding: var(--space-3) var(--space-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.prose th { background: var(--sunken); font-weight: 600; color: var(--ink); white-space: nowrap; }
+.prose tbody tr:last-child td { border-bottom: 0; }
+.prose td code { overflow-wrap: normal; white-space: nowrap; }
+
+/* Checklists: real checkboxes the reader can tick (learn.js keeps them in localStorage). */
+.prose .checklist { padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.prose .checklist li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--space-3); align-items: start; margin: 0; padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.prose .checklist input { width: 1.125rem; height: 1.125rem; margin: 0.3rem 0 0; accent-color: var(--accent); cursor: pointer; }
+.prose .checklist label { cursor: pointer; }
+.prose .checklist input:checked + label { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
+.ch-check-note { margin-top: var(--space-3) !important; }
+
+.ch-do { margin-top: var(--space-12) !important; padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); }
+.ch-do .meta { margin: 0 0 var(--space-1); }
+.ch-do .lp-dos { margin-top: var(--space-3); }
+
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-top: var(--space-8) !important; }
+.pager-link {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 150ms var(--ease);
+}
+.pager-link:hover { border-color: var(--ink-3); }
+.pager-next { grid-column: 2; text-align: right; }
+.pager-t { font-weight: 600; line-height: 1.35; }
+.ch-langs a, .ch-edit a { color: var(--ink-2); }
+.ch-langs .icon, .ch-edit .icon { width: 0.75rem; height: 0.75rem; vertical-align: -0.0625rem; margin-left: 0.125rem; }
+.ch-langs { margin-top: var(--space-8) !important; }
+
+/* ---- Narrower screens --------------------------------------------------------------------------- */
+@media (max-width: 78.99rem) {
+  .ch-grid { grid-template-columns: 14rem minmax(0, 42rem); }
+  .ch-toc { display: none; }
+}
+@media (max-width: 64rem) {
+  .lp-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
+  .lp-short { position: static; max-width: 44rem; margin-top: 0; }
+  .lc-list { grid-template-columns: minmax(0, 1fr); }
+  .ch-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .ch-nav { position: static; max-height: none; overflow: visible; }
+  .ch-nav-fold { border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface); }
+  .ch-nav-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0 var(--space-4);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .ch-nav-fold > summary::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 1.6px solid var(--ink-3);
+    border-bottom: 1.6px solid var(--ink-3);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 200ms var(--ease);
+  }
+  .ch-nav-fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+  .ch-nav-fold ol { padding: 0 var(--space-2) var(--space-2); }
+}
+@media (max-width: 40rem) {
+  .lp-steps { --branch: 1.625rem; }
+  .lp-step { padding-left: 3rem; padding-bottom: var(--space-10); }
+  .lp-read { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n m" "t t"; row-gap: 0; }
+  .lp-read-n { grid-area: n; }
+  .lp-read-m { grid-area: m; }
+  .lp-read-t { grid-area: t; }
+  .lc-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n m" "t t" "s s"; }
+  .prose { font-size: 1rem; }
+  .prose h2 { margin-top: var(--space-12); }
+  .prose pre { margin-inline: calc(var(--gutter) * -1); border-radius: 0; border-inline: 0; }
+  .table-wrap { margin-inline: calc(var(--gutter) * -1); border-radius: 0; border-inline: 0; }
+  .prose th, .prose td { padding: var(--space-3); }
+  .prose td code { white-space: normal; overflow-wrap: anywhere; }
+  /* Tables with three or more columns stack into one labelled block per row. */
+  .table-stack table, .table-stack tbody, .table-stack tr, .table-stack td { display: block; }
+  .table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-stack tr { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+  .table-stack tr:last-child { border-bottom: 0; }
+  .prose .table-stack td { padding: var(--space-1) var(--space-4); border-bottom: 0; }
+  .table-stack td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-3); font-size: var(--step--2); }
+  .table-stack td:first-child { font-weight: 600; }
+  .table-stack td:first-child::before { display: none; }
+  .pager { grid-template-columns: minmax(0, 1fr); }
+  .pager-next { grid-column: 1; }
+  .ch-do { padding: var(--space-5); }
+}
+
+/* The blocks the page adds inside the chapter column keep their own look, not the chapter text's. */
+.prose .ch-do h2 { margin-top: 0; font-size: var(--step-1); }
+.prose .lp-dos { padding-left: 0; }
+.prose .lp-dos li { margin-top: 0; }
+.prose .ch-do a, .prose .pager-link { text-decoration: none; }
+.prose .ch-do a:hover { text-decoration: underline; }
+.prose .pager-link { color: var(--ink); }
+.prose .pager-link:hover .pager-t { color: var(--accent-ink); }

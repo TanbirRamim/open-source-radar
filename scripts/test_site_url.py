@@ -169,6 +169,7 @@ def render_fixture_site(root: Path) -> None:
         ROOT / "site", root / "site", ignore=lambda folder, names: skip if folder == str(ROOT / "site") else ()
     )
     shutil.copytree(ROOT / "languages", root / "languages")
+    shutil.copytree(ROOT / "guide", root / "guide")  # /learn/ renders the guide chapters
     issues_path = root / "data" / "issues.json"
     issues_path.parent.mkdir(parents=True)
     programs = json.loads((ROOT / "data" / "programs.json").read_text(encoding="utf-8"))
