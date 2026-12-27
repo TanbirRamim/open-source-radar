@@ -419,8 +419,7 @@
   const moreFiltersButton = document.getElementById("more-filters");
 
   function advancedFilterCount(values) {
-    return ["topic", "rules", "activity", "signal"].filter((key) => values[key]).length +
-      (values.sort && values.sort !== "updated" ? 1 : 0);
+    return ["topic", "rules", "activity", "signal"].filter((key) => values[key]).length;
   }
 
   function updateMoreFilters(values = readFilters()) {
