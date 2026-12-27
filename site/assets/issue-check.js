@@ -45,7 +45,9 @@
     const names = labelNames(issue);
     const assignees = Array.isArray(issue?.assignees) ? issue.assignees : [];
 
-    const hasLabel = names.some((name) => labels.includes(name));
+    // GitHub treats label names case-insensitively, so "Good First Issue" counts as well.
+    const wanted = new Set(labels.map((label) => label.toLowerCase()));
+    const hasLabel = names.some((name) => wanted.has(name.toLowerCase()));
     const notAssigned = !issue?.assignee && assignees.length === 0;
     const hasCodeBlock = /```/.test(body);
     const hasPath = /(?:^|[\s`"'([<])(?:(?:[A-Za-z0-9._-]+\/)+[A-Za-z0-9._-]+|[A-Za-z0-9._-]+\.(?:py|js|mjs|cjs|ts|tsx|rs|go|md|rst|html|htm|css|scss|json|toml|yml|yaml|txt|c|cc|cpp|h|java|rb|php|cs|sh|sql|kt|swift|ex|exs|lua|dart)\b)/i.test(withoutLinks);
@@ -80,6 +82,11 @@
     }
     if (response.status === 429 || (response.status === 403 && response.headers?.get?.("x-ratelimit-remaining") === "0")) {
       return { ok: false, kind: "rate-limit" };
+    }
+    // If the browser can't read the rate limit header, GitHub's 403 body still says so.
+    if (response.status === 403) {
+      const message = await response.json().then((body) => String(body?.message || ""), () => "");
+      return { ok: false, kind: /rate limit/i.test(message) ? "rate-limit" : "error" };
     }
     if (response.status === 404) return { ok: false, kind: "missing" };
     if (!response.ok) return { ok: false, kind: "error" };

@@ -111,6 +111,10 @@ test("a one-liner fails most checks with tips", () => {
   for (const key of failed) assert.ok(en[`badge.checkTip${key[0].toUpperCase()}${key.slice(1)}`], key);
 });
 
+test("newcomer labels match whatever case the project uses", () => {
+  assert.deepEqual(okKeys({ ...ready, labels: [{ name: "GOOD FIRST ISSUE" }] }), okKeys(ready));
+});
+
 test("an assigned issue fails the unassigned check", () => {
   assert.deepEqual(okKeys({ ...ready, assignee: { login: "someone" } }), ["label", "location", "done", "claim", "detail"]);
   assert.deepEqual(okKeys({ ...ready, assignees: [{ login: "someone" }] }), ["label", "location", "done", "claim", "detail"]);
@@ -147,6 +151,8 @@ test("fetchIssue handles rate limits, missing issues, pull requests and bad URLs
   assert.equal((await fetchIssue("nope", async () => response(200))).kind, "invalid");
   assert.equal((await fetchIssue(url, async () => response(429))).kind, "rate-limit");
   assert.equal((await fetchIssue(url, async () => response(403, {}, { "x-ratelimit-remaining": "0" }))).kind, "rate-limit");
+  assert.equal((await fetchIssue(url, async () => response(403, { message: "API rate limit exceeded for 1.2.3.4." }))).kind, "rate-limit");
+  assert.equal((await fetchIssue(url, async () => response(403, { message: "Repository access blocked" }))).kind, "error");
   assert.equal((await fetchIssue(url, async () => response(404))).kind, "missing");
   assert.equal((await fetchIssue(url, async () => response(200, { title: "PR", pull_request: {} }))).kind, "pull-request");
   assert.equal((await fetchIssue(url, async () => { throw new Error("offline"); })).kind, "error");
