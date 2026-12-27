@@ -490,6 +490,7 @@ NEXT: dict[str, object] = {
     "resources": [Row("learn", fallback=(Row("first-pr"),)), Row("start"), Row("stories"), Row("programs")],
     "stories": [Row("start"), Row("learn", fallback=(Row("first-pr"),)), Row("programs"), Row("community")],
     "community": [Row("start"), Row("stories"), Row("events"), Row("maintainers")],
+    "session": [Row("start"), Row("for-you"), Row("programs", fallback=(Row("beginner"),))],
     "for-you": [
         Row(
             "start",

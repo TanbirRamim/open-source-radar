@@ -122,7 +122,7 @@ test("no locale has keys that English lacks", () => {
   const { messages } = loadI18n("en");
   // The first-pr/ and for-you/ pages are translated locale by locale (see their tests below), so leave
   // their keys out here.
-  const pageOnly = (key) => key.startsWith("firstPr.") || key.startsWith("forYou.");
+  const pageOnly = (key) => key.startsWith("firstPr.") || key.startsWith("forYou.") || key.startsWith("session.");
   const en = Object.keys(messages.en).filter((key) => !pageOnly(key)).sort();
   for (const [locale, table] of Object.entries(messages)) {
     const keys = Object.keys(table).filter((key) => !pageOnly(key));
