@@ -29,6 +29,8 @@
       if (!validIssue(issue) || issue.level !== "beginner" || (issue.comments || 0) >= 10) continue;
       const repo = data.repositories?.[issue.repo];
       if (!repo || (wanted.size && !wanted.has(String(repo.language || "").toLowerCase()))) continue;
+      // A room full of PRs to a project that leaves outside PRs unmerged is the worst first session.
+      if (pick.mergeHealth?.(repo)?.kind === "stalls") continue;
       const weight = Math.max(1, Math.min(20, pick.score(issue, repo, now)));
       // Weighted sampling keeps highly rated issues more likely without fixing their order.
       const priority = -Math.log(Math.max(Number.EPSILON, randomFor(seed, issue))) / weight;
@@ -154,7 +156,11 @@
     })
     .then((loaded) => {
       data = loaded;
-      const names = [...new Set(Object.values(data.repositories || {}).map((repo) => repo.language).filter(Boolean))].sort();
+      // Only offer languages that can deal at least one issue.
+      const names = [...new Set((data.issues || [])
+        .filter((issue) => issue.level === "beginner")
+        .map((issue) => data.repositories?.[issue.repo]?.language)
+        .filter(Boolean))].sort((a, b) => a.localeCompare(b));
       for (const name of names) {
         const option = document.createElement("option");
         option.value = name;

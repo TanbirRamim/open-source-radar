@@ -54,3 +54,11 @@ test("escapes titles and rejects unsafe project names in rendered assignments", 
   assert.ok(markdown([issue]).includes("https://github.com/a/b/issues/12"));
   assert.ok(!markdown([issue]).includes("<script>"));
 });
+
+test("skips projects that leave outside pull requests unmerged", () => {
+  const data = fixture();
+  data.repositories["owner/project1"].external_prs = { merged_in_window: 0, created_in_window: 5 };
+  const result = plain(dealIssues(data, { count: 60, seed: "s", now }));
+  assert.ok(!result.some((issue) => issue.repo === "owner/project1"));
+  assert.equal(result.length, 11);
+});

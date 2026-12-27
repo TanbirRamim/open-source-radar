@@ -325,7 +325,7 @@
       "session.metaDescription": "Deal beginner issues from different projects to a group.",
       "session.title": "Deal issues for a session",
       "session.lede": "Give each person a beginner issue from a different project. Share the link to deal the same list again.",
-      "session.languages": "Languages (select any, or leave all unselected)",
+      "session.languages": "Languages (pick none for all)",
       "session.count": "Group size",
       "session.deal": "Deal",
       "session.results": "Assignments",

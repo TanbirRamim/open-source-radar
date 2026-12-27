@@ -89,21 +89,21 @@
     <p class="lede" data-i18n="session.lede">Give each person a beginner issue from a different project. Share the link to deal the same list again.</p>
     <form id="session-form" class="session-controls">
       <div>
-        <label for="session-languages" data-i18n="session.languages">Languages (select any, or leave all unselected)</label>
+        <label for="session-languages" data-i18n="session.languages">Languages (pick none for all)</label>
         <select id="session-languages" name="lang" multiple size="6"></select>
       </div>
       <div>
         <label for="session-count" data-i18n="session.count">Group size</label>
         <input id="session-count" name="n" type="number" min="5" max="60" value="25" required>
-        <button type="submit" id="session-deal" disabled data-i18n="session.deal">Deal</button>
+        <button type="submit" id="session-deal" class="btn btn-primary" disabled data-i18n="session.deal">Deal</button>
       </div>
     </form>
     <p id="session-status" role="status" aria-live="polite"></p>
     <section id="session-results" hidden aria-labelledby="session-results-title">
       <h2 id="session-results-title" data-i18n="session.results">Assignments</h2>
       <div class="session-actions">
-        <button type="button" id="session-copy" data-i18n="session.copy">Copy as Markdown</button>
-        <button type="button" id="session-print" data-i18n="session.print">Print</button>
+        <button type="button" id="session-copy" class="btn btn-quiet btn-sm" data-i18n="session.copy">Copy as Markdown</button>
+        <button type="button" id="session-print" class="btn btn-quiet btn-sm" data-i18n="session.print">Print</button>
       </div>
       <ol id="session-list"></ol>
       <textarea id="session-fallback" hidden readonly aria-label="Markdown"></textarea>

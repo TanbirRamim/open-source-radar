@@ -10,13 +10,11 @@
   font: inherit;
 }
 .session-controls input { width: 6rem; }
-.session-controls button, .session-actions button {
-  cursor: pointer;
-  font: inherit;
-  padding: .5rem .85rem;
-}
-.session-controls button { display: block; margin-top: .7rem; }
-.session-controls button:disabled { cursor: wait; opacity: .6; }
+.session-controls { margin-top: var(--space-6); }
+.session-controls select { min-width: 14rem; padding: .25rem; }
+.session-controls .btn { display: flex; margin-top: .75rem; }
+.session-controls .btn:disabled { cursor: wait; opacity: .6; }
+.session-actions { gap: .5rem; }
 .session-actions { margin-bottom: 1rem; }
 .session li { padding-block: .25rem; overflow-wrap: anywhere; }
 .session textarea { width: 100%; min-height: 8rem; }
