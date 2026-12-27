@@ -38,7 +38,7 @@ Not listed but you think it should be? [Open an issue](https://github.com/Tanbir
 
 A few things that make the difference between a first PR and an abandoned one:
 
-- Write the issue so someone new can start: what to change, where, and how to test it.
+- [Write an issue a newcomer can finish](writing-issues.md) with a clear change, file and test.
 - Say how to claim it (comment, a bot, or "just open a PR").
 - Reply within a few days, even if it's only "thanks, will look this week".
 
