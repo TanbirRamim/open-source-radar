@@ -1,0 +1,61 @@
+/* The Radar scope (scripts/scope.py): one blip per free beginner issue, rings for age, slices for
+   languages. Loaded on the home page and /stats/. The SVG only carries class names, so it follows the
+   theme through the tokens in style.css; the standalone images (site/scope.svg) write the same values in. */
+
+.scope-figure { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--space-12); align-items: center; margin: 0; }
+.scope-dial { min-width: 0; }
+.scope { display: block; width: 100%; height: auto; overflow: visible; }
+
+.scope .s-face { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.scope .s-ring { fill: none; stroke: var(--ink-3); stroke-width: 1; opacity: 0.35; }
+.scope .s-div { fill: none; stroke: var(--line); stroke-width: 1; }
+.scope .s-tick { fill: none; stroke: var(--ink-3); stroke-width: 1; opacity: 0.55; }
+/* The sweep's trail is neutral, so it never reads as a hovered slice (those tint with the accent). */
+.scope .s-wedge { fill: var(--ink-3); opacity: 0.05; }
+.scope .s-sweep { stroke: var(--accent); stroke-width: 1.5; opacity: 0.75; }
+.scope .s-now { fill: var(--time); }
+.scope .s-hit { fill: transparent; transition: fill 160ms var(--ease); }
+.scope .b-q { fill: none; stroke: var(--ink-3); stroke-width: 3.4; stroke-linecap: round; opacity: 0.8; transition: opacity 160ms var(--ease); }
+.scope .b-r { fill: none; stroke: var(--accent); stroke-width: 5.2; stroke-linecap: round; transition: opacity 160ms var(--ease); }
+.scope .s-label { font: 500 16px var(--font-code); fill: var(--ink-2); }
+.scope .s-count { fill: var(--ink-3); font-weight: 400; }
+.scope .s-label-in { display: none; font: 600 17px var(--font-code); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.scope .s-ring-label { font: 400 14px var(--font-code); fill: var(--ink-3); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+
+/* Each slice is a link: hovering or focusing one from the keyboard tints it and fades the others, so it
+   reads alone. :focus-visible keeps the ring off a slice that was clicked. */
+.scope .sc { cursor: pointer; outline: none; }
+.scope .sc:hover .s-hit, .scope .sc:focus-visible .s-hit { fill: color-mix(in oklab, var(--accent) 9%, transparent); }
+.scope .sc:focus-visible .s-hit { stroke: var(--focus); stroke-width: 2.5; }
+.scope .sc:hover .s-label, .scope .sc:focus-visible .s-label, .scope .sc:focus-visible .s-label-in { fill: var(--accent-ink); }
+.scope:has(.sc:hover, .sc:focus-visible) .sc:not(:hover, :focus-visible) :is(.b-q, .b-r) { opacity: 0.25; }
+
+.scope-cap { min-width: 0; }
+.scope-sum { margin: 0; max-width: 34rem; font-size: var(--step-0); line-height: 1.6; color: var(--ink-2); }
+.scope-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-5) 0 0; padding: 0; list-style: none; font-size: var(--step--1); color: var(--ink-2); }
+.scope-key li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.key-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); }
+.key-dot.key-q { width: 0.375rem; height: 0.375rem; background: var(--ink-3); opacity: 0.8; }
+.key-ring { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1px solid var(--ink-3); box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--ink-3); }
+.scope-cap .chips { margin-top: var(--space-6); }
+.scope-when { margin: var(--space-5) 0 0; font-size: var(--step--1); color: var(--ink-3); }
+.scope-when time { font-family: var(--font-code); font-size: var(--step--2); }
+
+@media (max-width: 64rem) {
+  .scope-figure { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .scope-dial { max-width: 40rem; }
+}
+/* Phones: crop the label margin off so the disc fills the width (scope.py writes --crop-w and --crop-x
+   for the labels it drew), label the slices inside the rim, and lift the language chips, the part people
+   tap, to just under the dial. */
+@media (max-width: 40rem) {
+  .scope-dial { overflow: hidden; }
+  .scope { width: var(--crop-w, 161%); max-width: none; margin: -8.12% 0 -7.26% calc(-1 * var(--crop-x, 31%)); }
+  .scope .s-label { display: none; }
+  .scope .s-label-in { display: inline; }
+  .scope .s-ring-label { font-size: 17px; }
+  .scope .b-r { stroke-width: 6.5; }
+  .scope .b-q { stroke-width: 4.4; }
+  .scope-cap { display: flex; flex-direction: column; }
+  .scope-cap .chips { order: -1; margin: 0 0 var(--space-6); }
+}

@@ -69,4 +69,4 @@ Jeśli projekt ma kanał na czacie dla współtwórców, jednorazowe zapytanie t
 - [ ] Usunąłem/usunęłam tekst zastępczy z szablonu.
 - [ ] Moje przypomnienia są uprzejme i odpowiednio rozłożone w czasie.
 
-Wstecz: [Zasady, które należy sprawdzić przed rozpoczęciem](06-rules-before-you-start.md) · Dalej: [Recenzje, opinie i odrzucenie zmian](../08-reviews.md) (po angielsku)
+Wstecz: [Zasady, które należy sprawdzić przed rozpoczęciem](06-rules-before-you-start.md) · Dalej: [Recenzje, opinie i odrzucenie zmian](08-reviews.md)

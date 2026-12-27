@@ -33,8 +33,9 @@ These never run out and don't need an issue or a claim. Open the pull request di
 | A programming language | Improve its quickstart in [`languages/`](languages/README.md): a missing command, a tool that changed, a tip you wish you'd had. If the radar doesn't cover it yet, add it to `[languages]` in `scripts/config.toml` with a quickstart |
 | Nothing yet, you're just starting | Pick any issue from the [issue index](issues/README.md), try it, and if it was already taken or not beginner friendly, [report the listing](https://github.com/TanbirRamim/open-source-radar/issues/new?template=wrong-listing.yml). Or read a guide chapter and fix whatever confused you |
 | Python | Add a test for any function in `scripts/radar.py` that has none (`grep -n "^def " scripts/radar.py`, then search `scripts/test_radar.py`) |
-| HTML, CSS or JavaScript | Try the [website](https://tanbirramim.github.io/open-source-radar/) on a phone, with only a keyboard, or with a screen reader, and fix what breaks |
+| HTML, CSS or JavaScript | Try the [website](https://radar.tanbirramim.com/) on a phone, with only a keyboard, or with a screen reader, and fix what breaks |
 | Design or writing | Make a guide chapter shorter and clearer without losing anything. Plain words beat clever ones |
+| How to read an official page carefully | Re-check one program in [`data/programs.json`](data/programs.json) against its official site and fix what changed (see [Keeping programs current](#keeping-programs-current)) |
 
 Done here and want something different? The same maintainer runs a few smaller projects that also have open good first issues and quick reviews. Ask on an issue there before you start:
 
@@ -50,14 +51,29 @@ These are rebuilt by the scheduled workflow, and manual edits are overwritten:
 
 - everything in `issues/by-language/` and `issues/by-topic/`, and `issues/README.md`
 - `projects/README.md`
-- `data/*.json` (and `site/data/` and `site/feeds/`, which are built at deploy time and not committed)
+- `data/*.json` except `data/programs.json`, which is written by hand (see [Keeping programs current](#keeping-programs-current)), and `site/data/` and `site/feeds/`, which are built at deploy time and not committed
 - the block between `RADAR:STATS:START` and `RADAR:STATS:END` in `README.md`
+- the blocks between `<!-- chrome:... -->` and `<!-- /chrome:... -->` in every page under `site/` (the shared header, "What next" and footer)
 
-To change what they contain, change `scripts/config.toml` or `scripts/radar.py`.
+To change what they contain, change `scripts/config.toml` or `scripts/radar.py`. The header, "What next" and footer live in `scripts/chrome.py`: edit it, run `python scripts/radar.py chrome`, and commit the pages it updates. CI runs `python scripts/radar.py chrome --check`.
 
 ## Suggesting that a project be excluded
 
 Maintainers who would rather not have their project listed can open an issue, and it will be added to `[exclude]` in `scripts/config.toml`. It disappears from the lists on the next refresh.
+
+## Keeping programs current
+
+The [programs page](https://radar.tanbirramim.com/programs/) and its calendar feed are built from [`data/programs.json`](data/programs.json). Nobody updates that file automatically, so it stays right only if people re-check it.
+
+- `python3 scripts/check_programs.py` lists every program last checked more than 120 days ago, or whose dates have all passed. Each line is ready to become a "Re-check ... dates" issue, and `--json` prints the issue title and body.
+- To update a program, read its official page (the `source` field), fix `dates`, set `checked` to the day you read it (today is fine), and link the page in your pull request.
+- A date is `confirmed` only when the official page gives it for this round. Otherwise mark it `expected`, base it on the last round and say so in `dates_note`.
+- Date types: `apply` for application windows and deadlines (an `apply` date without an `end` is a deadline), `event` for the program itself, like Hacktoberfest's October, `info` for milestones such as "Accepted organizations announced", and `opens` for the day applications open when the program publishes no closing day. An `opens` date counts as open until the program's next date starts, so the page doesn't call it passed while you can still apply. `info` periods that last a while, like a coding period, stay off the calendar feed.
+- Labels: plural for application windows ("Contributor applications"), singular for everything else ("Event", "January call deadline"). The page builds sentences from them, like "Contributor applications close in 9 days".
+- Fields: `id`, `name`, `short` (optional, like "GSoC"), `edition` (optional, like "2027"), `url`, `organiser`, `kind` (mentorship, internship, funding, event or fellowship), `summary` (one line, up to 140 characters), `paid` and `stipend`, `who`, `open_to` (students, everyone, underrepresented), `remote`, `effort`, `region` ("global", or a country or area), `not_open_in` (optional, places a worldwide program leaves out, using the program's own words; name them in `who` too, because the filter only knows a few places, and the card then says to check eligibility), `rolling` (optional, for apply-any-time programs), `dates`, `dates_note`, `recurrence`, `source`, `checked`, `radar_link` (optional) and `banner` (optional, lets the home page announce it while it's open; the banner only uses confirmed dates).
+- Write the facts in your own words. Free programs only: no paid courses, pay-to-join programs or referral links.
+
+New programs are welcome if they're free and help people contribute to open source. `python3 -m unittest discover scripts` checks the whole file: every field, real ISO dates, `end` after `start`, an https `source`.
 
 ## Making a change
 
@@ -76,6 +92,15 @@ Maintainers who would rather not have their project listed can open an issue, an
 - You'll get a review, usually within a day. Reviews here are friendly: expect a few suggestions, and sometimes a maintainer pushes a small follow-up commit to your branch (a test or an edge case) before merging, so pull before you push again.
 - Pull requests are squash-merged, and you're credited in the README's Contributors list.
 - If two pull requests fix the same issue, the one from the person assigned to the issue is reviewed first. Without an assignee, the first one that's ready and passing gets reviewed first.
+
+### Your second PR here
+
+Radar's issues come in three levels: `good first issue` for small, well-scoped first steps; `intermediate` for changes that span a couple of files or need a bit more context; and `advanced` for larger pipeline, design, or multi-part work. Once your first PR is merged, the other two are a good next step.
+
+- [Open intermediate issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aopen+is%3Aissue+label%3A%22intermediate%22+no%3Aassignee)
+- [Open advanced issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aopen+is%3Aissue+label%3A%22advanced%22+no%3Aassignee)
+
+For bigger issues in other projects, type your username into [For you](https://radar.tanbirramim.com/for-you/): once you have merged PRs, it shows a next step in projects you already know. If you want something bigger here and nothing fits, ask in the [Q&A thread](https://github.com/TanbirRamim/open-source-radar/discussions/956).
 
 ## Style
 

@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const index = read("../site/index.html");
+const index = read("../site/issues/index.html");
 const app = read("../site/assets/app.js");
 const css = read("../site/assets/style.css");
 const trackerSource = read("../site/assets/tracker.js");
@@ -62,7 +62,7 @@ test("issue card template includes Track this controls and index loads tracker.j
   assert.match(index, /<span class="track-status"><\/span>/);
   assert.match(index, /<button type="button" class="link-button track-next"><\/button>/);
   assert.match(index, /<button type="button" class="link-button track-stop">Stop tracking<\/button>/);
-  assert.match(index, /<script src="assets\/tracker\.js" defer><\/script>\n\s*<script src="assets\/app\.js" defer><\/script>/);
+  assert.match(index, /<script src="\.\.\/assets\/tracker\.js" defer><\/script>\n\s*<script src="\.\.\/assets\/app\.js" defer><\/script>/);
 });
 
 test("app.js wires accessible controls, persistence, forkUrl on forked, and focus management", () => {
@@ -80,4 +80,20 @@ test("tracker controls are styled for light/dark themes and omitted from print",
   assert.match(css, /\.track-status \{[\s\S]*var\(--teal-strong\)/);
   assert.match(css, /\.track-status\[data-status="merged"\]/);
   assert.match(css, /\.hidden-repos, \.track-issue, \.track-controls,/);
+});
+
+// Two tabs: /first-pr/ changes an issue while a home tab is open. The card logic can't run without
+// the whole page, so this checks the wiring; tracker.update itself is tested with two simulated
+// tabs in site_tracker_sync.test.mjs.
+test("home page cards write through tracker.update and redraw when another tab changes the list", () => {
+  assert.doesNotMatch(app, /tracker\.save\(/, "no whole-list write from the copy this tab loaded");
+  assert.equal((app.match(/tracker\.update\(siteStorage\(\)/g) || []).length, 3, "track, next and stop each start from storage");
+  assert.match(app, /window\.addEventListener\("storage"/);
+  assert.match(app, /event\.key !== tracker\.KEY/);
+});
+
+test("a card shows Done for an issue marked done on /first-pr/, without a Next button", () => {
+  assert.match(app, /done: "Done"/);
+  assert.match(app, /const shown = entry\.done \? "done" : entry\.status;/);
+  assert.match(app, /const next = entry\.done \? null : tracker\.nextStatus\(entry\.status\);/);
 });

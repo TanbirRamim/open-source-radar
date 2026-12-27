@@ -1,0 +1,118 @@
+// Strings for /learn/ and its chapter pages (scripts/pages/learn.py). The site is English only for now:
+// other locales keep the title and lede they already had, and a locale missing any key shows the page in English.
+(globalThis.RadarI18nPages = globalThis.RadarI18nPages || []).push({
+  en: {
+    "learn.title": "Learn",
+    "learn.lede": "How contributing works, step by step, from your first fork to a merged pull request.",
+    "learn.start": "Start with chapter 1",
+    "learn.checklist": "Open the first PR checklist",
+    "learn.pathTitle1": "Seven steps from zero to merged.",
+    "learn.pathTitle2": "Read the chapter, then do it on Radar.",
+    "learn.step1": "What open source is, and what counts",
+    "learn.step1Body": "Open source projects share their code so anyone can use it, read it and suggest changes. A clearer error message, a bug you reproduced or a fixed line in the docs all count, and small first steps are normal.",
+    "learn.step1Do": "Browse documentation issues",
+    "learn.step2": "Git and GitHub basics",
+    "learn.step2Body": "Install Git, make a GitHub account and learn the handful of commands you will use every day: clone, branch, commit, push. Setting it all up once takes about an hour.",
+    "learn.step2Do": "Git and GitHub resources",
+    "learn.step3": "Find a project and an issue",
+    "learn.step3Body": "Start from a tool you already use. Look for a project that merges outside pull requests and answers newcomers, then pick a small issue that nobody has claimed yet.",
+    "learn.step3Do": "Beginner issues",
+    "learn.step3Do2": "Projects that welcome newcomers",
+    "learn.step4": "Ask to work on it",
+    "learn.step4Body": "Read the contributing guide and its rules first. Then leave a short comment that shows you understood the problem and says what you plan to change.",
+    "learn.step4Do": "Do I need to ask first?",
+    "learn.step5": "Make the pull request",
+    "learn.step5Body": "Fork, branch, reproduce the problem, write a test and make the smallest change that fixes it. Run the checks, push, and say what was wrong, what you changed and how you checked it.",
+    "learn.step5Do": "Track it with the first PR checklist",
+    "learn.step6": "Handle review",
+    "learn.step6Body": "Change requests are normal and mean someone read your work. Push fixes to the same branch, answer kindly, and give busy maintainers about a week before one polite follow-up.",
+    "learn.step6Do": "Questions people ask while they wait",
+    "learn.step7": "After your first PR",
+    "learn.step7Body": "Go deeper in the same project rather than wider. Take a slightly bigger issue, review other people's work, and look at programs that mentor or pay contributors.",
+    "learn.step7Do": "Find your next step",
+    "learn.step7Do2": "Programs and deadlines",
+    "learn.shortTitle": "Check before every pull request",
+    "learn.chaptersTitle1": "The whole guide.",
+    "learn.chaptersTitle2": "Read it in order the first time, then come back to the checklists.",
+    "learn.langsTitle1": "Read it in your language.",
+    "learn.langsTitle2": "Translated by contributors, page by page.",
+    "learn.langsHelp": "Help translate",
+    "learn.allChapters": "All chapters",
+    "learn.pathLink": "The seven steps",
+    "learn.onThisPage": "On this page",
+    "learn.prev": "Previous",
+    "learn.next": "Next",
+    "learn.seePath": "See the whole path",
+    "learn.checkNote": "Tick the boxes as you go. Your ticks stay in this browser only.",
+    "learn.otherLangs": "This chapter in other languages:",
+    "learn.source": "This chapter lives in the Radar repository, and anyone can suggest a change:",
+    "learn.copy": "Copy",
+    "learn.copied": "Copied",
+    "learn.copyFailed": "Select and copy",
+  },
+
+  bn: {
+    "learn.title": "শিখুন",
+    "learn.lede": "অবদান কীভাবে হয়, ধাপে ধাপে, প্রথম fork থেকে merge হওয়া pull request পর্যন্ত।",
+  },
+  de: {
+    "learn.title": "Lernen",
+    "learn.lede": "Wie Mitmachen funktioniert, Schritt für Schritt, vom ersten Fork bis zum gemergten Pull Request.",
+  },
+  es: {
+    "learn.title": "Aprender",
+    "learn.lede": "Cómo funciona contribuir, paso a paso, desde tu primer fork hasta un pull request fusionado.",
+  },
+  fr: {
+    "learn.title": "Apprendre",
+    "learn.lede": "Comment contribuer, étape par étape, du premier fork à la pull request fusionnée.",
+  },
+  hi: {
+    "learn.title": "सीखें",
+    "learn.lede": "योगदान कैसे होता है, कदम दर कदम, पहले fork से merge हुए pull request तक।",
+  },
+  id: {
+    "learn.title": "Belajar",
+    "learn.lede": "Cara berkontribusi, langkah demi langkah, dari fork pertama sampai pull request di-merge.",
+  },
+  it: {
+    "learn.title": "Impara",
+    "learn.lede": "Come funziona contribuire, passo dopo passo, dal primo fork alla pull request accettata.",
+  },
+  ja: {
+    "learn.title": "学ぶ",
+    "learn.lede": "最初のフォークからマージされたプルリクエストまで、コントリビュートの流れを一歩ずつ。",
+  },
+  ko: {
+    "learn.title": "배우기",
+    "learn.lede": "첫 포크부터 병합된 풀 리퀘스트까지, 기여가 어떻게 이루어지는지 단계별로.",
+  },
+  pl: {
+    "learn.title": "Nauka",
+    "learn.lede": "Jak działa wnoszenie wkładu, krok po kroku, od pierwszego forka do scalonego pull requesta.",
+  },
+  pt: {
+    "learn.title": "Aprender",
+    "learn.lede": "Como contribuir funciona, passo a passo, do primeiro fork ao pull request aceito.",
+  },
+  th: {
+    "learn.title": "เรียนรู้",
+    "learn.lede": "การมีส่วนร่วมทำงานอย่างไร ทีละขั้น ตั้งแต่ fork แรกจนถึง pull request ที่ถูก merge",
+  },
+  tr: {
+    "learn.title": "Öğren",
+    "learn.lede": "Katkı vermek adım adım nasıl işler, ilk fork'tan birleştirilmiş pull request'e kadar.",
+  },
+  uk: {
+    "learn.title": "Навчання",
+    "learn.lede": "Як працює внесок, крок за кроком, від першого форку до змердженого pull request.",
+  },
+  vi: {
+    "learn.title": "Học",
+    "learn.lede": "Cách đóng góp, từng bước một, từ fork đầu tiên đến pull request được merge.",
+  },
+  zh: {
+    "learn.title": "学习",
+    "learn.lede": "贡献是怎么进行的，一步一步，从第一次 fork 到 pull request 被合并。",
+  },
+});

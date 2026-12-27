@@ -1,15 +1,11 @@
 # Gleam issues
 
-**1** open issues (0 labeled for beginners) across **1** active Gleam projects.
+No open Gleam issues right now. The list refreshes twice a day, so check back soon. Meanwhile, [all languages](../README.md#by-language) has plenty.
 
-[Gleam quickstart](../../languages/gleam.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/gleam.xml)
+[Gleam quickstart](../../languages/gleam.md)
 
-> Updated automatically on **2026-12-22 13:28 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-27 12:48 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
-> Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
+> Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
-**Legend:** 🟢 beginner label · 🟡 help wanted · 💬 comments · ⚠️ AI restricted · 🤖 disclose AI use · 📄 AI policy · ✍️ CLA required · 🔏 DCO sign-off · 📘 contributing guide. Notes are detected automatically; [how to read them](../../guide/06-rules-before-you-start.md).
 
-| Issue | Repository | Stars | Level | Updated | Notes |
-| --- | --- | ---: | --- | --- | --- |
-| [On JavaScript, string.replace \\r splits \\r\\n graphemes](https://github.com/gleam-lang/stdlib/issues/584) 💬 9 | [gleam-lang/stdlib](https://github.com/gleam-lang/stdlib) | 717 | 🟡 help wanted | 2026-11-25 |  |

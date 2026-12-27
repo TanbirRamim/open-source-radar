@@ -1,0 +1,108 @@
+/* /resources/ (scripts/pages/resources.py). Shared parts come from assets/style.css; this file adds the
+   topic sidebar, the filter bar and the library rows. See DESIGN.md. */
+
+.res-facts { margin-top: calc(var(--space-6) * -1); margin-bottom: var(--space-12); }
+
+.res-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-12); align-items: start; }
+
+/* ---- Topics ----------------------------------------------------------------------------------- */
+.res-side { position: sticky; top: var(--space-6); max-height: calc(100vh - var(--space-12)); overflow-y: auto; }
+.res-side-title { margin: 0 0 var(--space-3); font-size: var(--step--1); font-weight: 600; }
+.res-topics { margin: 0; padding: 0; list-style: none; }
+.res-topic {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-s);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.res-topic:hover { background: var(--raised); color: var(--ink); }
+.res-topic[aria-current] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.res-topic[aria-current] .chip-count { color: var(--accent-ink); }
+/* Without JavaScript the topics are plain jump links, and "All topics" has nothing to filter. */
+.res-layout:not(.res-ready) .res-topic[data-category=""] { display: none; }
+.res-layout:not(.res-ready) .res-topic[aria-current] { background: none; color: var(--ink-2); font-weight: 400; }
+
+/* ---- Filters ---------------------------------------------------------------------------------- */
+.res-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-4);
+  align-items: end;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.res-filters[hidden] { display: none; }
+.res-filters .field { display: grid; gap: var(--space-2); }
+.res-filters .field label, .res-levels legend { font-size: var(--step--1); font-weight: 500; color: var(--ink-2); }
+.res-search { grid-column: 1; }
+.res-topic-field { display: none !important; }
+.res-levels { grid-column: 1 / 3; margin: 0; padding: 0; border: 0; min-width: 0; }
+.res-levels legend { margin-bottom: var(--space-2); padding: 0; }
+.res-levels .chip { cursor: pointer; font: inherit; font-size: 0.9375rem; }
+.res-free { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.25rem; justify-self: start; font-size: 0.9375rem; cursor: pointer; }
+.res-free input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); }
+
+.res-count { margin: var(--space-6) 0 0; color: var(--ink-2); font-size: var(--step--1); }
+
+/* ---- The library ------------------------------------------------------------------------------ */
+.res-group { padding-top: var(--space-12); scroll-margin-top: var(--space-6); }
+.res-group:first-of-type { padding-top: var(--space-8); }
+.res-group[hidden] { display: none; }
+.res-group-title { display: flex; align-items: baseline; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line-2); }
+.res-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-10); margin: 0; padding: 0; list-style: none; }
+.res-item { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-5) 0; border-bottom: 1px solid var(--line); }
+.res-item[hidden] { display: none; }
+.res-title { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+.res-title a { color: var(--ink); text-decoration: none; }
+.res-title a:hover { color: var(--accent-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 3px; }
+.res-title .icon { display: inline-block; width: 0.8125rem; height: 0.8125rem; margin-left: 0.25rem; vertical-align: -0.0625rem; color: var(--ink-3); }
+.res-why { margin: 0; color: var(--ink-2); font-size: 0.96875rem; line-height: 1.55; max-width: 40rem; }
+.res-meta { margin: 0; }
+.res-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.res-more { margin-top: var(--space-4); }
+.res-more[hidden] { display: none; }
+
+.res-empty { margin-top: var(--space-8); }
+.res-empty[hidden] { display: none; }
+.res-empty .btn { margin-top: var(--space-5); }
+
+.res-suggest { margin-top: var(--space-12); }
+.res-suggest a { color: var(--accent-ink); }
+.res-suggest .icon { width: 0.75rem; height: 0.75rem; margin-left: 0.1875rem; vertical-align: -0.0625rem; }
+
+/* ---- Narrower screens --------------------------------------------------------------------------- */
+@media (max-width: 75rem) {
+  .res-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 64rem) {
+  .res-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .res-side { position: static; max-height: none; overflow: visible; }
+  .res-topics { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .res-topic { border: 1px solid var(--line-2); min-height: 2.25rem; align-items: center; }
+  /* With the filters on, the topic list becomes the Topic select in the filter bar. */
+  .res-ready .res-side { display: none; }
+  .res-topic-field { display: grid !important; }
+  .res-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .res-search { grid-column: 1 / -1; }
+  .res-levels { grid-column: 1 / -1; }
+  .res-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 48rem) {
+  .res-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .res-facts { margin-bottom: var(--space-8); }
+  .res-filters { gap: var(--space-3); padding: var(--space-4); }
+  .res-topic-field { grid-column: 1 / -1; }
+  .res-group { padding-top: var(--space-10); }
+}

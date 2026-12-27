@@ -1,0 +1,71 @@
+name: Share your story
+description: Tell us how you got into open source, so the next person can see someone like them did it.
+title: "Story: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing. Stories on [radar.tanbirramim.com/stories](https://radar.tanbirramim.com/stories/) are short summaries in our own words, with a link to where you tell it yourself. A quote is only used if it is short (under 15 words) and you wrote or said it.
+
+        This issue is public, so leave out anything you would not want online. You can ask us to change or remove your story at any time.
+  - type: input
+    id: name
+    attributes:
+      label: Name to show
+      description: The name you'd like next to your story. A GitHub username is fine.
+    validations:
+      required: true
+  - type: dropdown
+    id: path
+    attributes:
+      label: How did you get in?
+      multiple: true
+      options:
+        - A first pull request
+        - Google Summer of Code
+        - Outreachy
+        - Another mentoring program or internship
+        - A hackathon, sprint or event
+        - I became a maintainer
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: project
+    attributes:
+      label: Project
+      description: The project (or projects) your story is about.
+      placeholder: e.g. CPython, Oh My Zsh, GNOME
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: When did you start?
+      description: The year is enough.
+      placeholder: "2025"
+  - type: input
+    id: region
+    attributes:
+      label: Where are you? (optional)
+      description: A region or country, only if you are happy to have it shown.
+  - type: textarea
+    id: story
+    attributes:
+      label: Your story
+      description: What got you started, what was hard, what helped, and what happened next. A few sentences are plenty.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to your own words (optional)
+      description: A blog post, talk, interview or your GitHub profile. We link to it from the story.
+      placeholder: https://
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Permission
+      options:
+        - label: I'm happy for Open Source Radar to summarise this story in its own words on the site and link to me.
+          required: true

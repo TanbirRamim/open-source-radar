@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 const appSource = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-const indexHtml = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const indexHtml = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 
 function extractFunction(source, name) {
   const match = source.match(new RegExp(`  function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}`));

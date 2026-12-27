@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, smallProject, mergeSpeed, signals, score, bestBets, byScore, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, isWelcoming, smallProject, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -109,12 +110,12 @@ test("the merges-fast filter uses the same 3-day bar as the chip", () => {
 });
 
 test("the signal filter offers merges-fast and every locale labels it", () => {
-  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const i18n = i18nSource();
   assert.match(html, /<option value="merges-fast" data-i18n="filters.mergesFast">/);
   assert.match(app, /signal === "merges-fast"\) return mergesFast\(repo\)/);
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.mergesFast": "/g)].length, locales);
 });
 
@@ -128,12 +129,12 @@ test("the small-projects filter keeps projects under 1,000 stars", () => {
 });
 
 test("the signal filter offers small projects and every locale labels it", () => {
-  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const i18n = i18nSource();
   assert.match(html, /<option value="small" data-i18n="filters.small">/);
   assert.match(app, /signal === "small"\) return smallProject\(repo\)/);
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.small": "/g)].length, locales);
 });
 
@@ -149,12 +150,12 @@ test("the docs filter matches documentation labels but not look-alikes", () => {
 });
 
 test("the signal filter offers docs issues and every locale labels it", () => {
-  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const i18n = i18nSource();
   assert.match(html, /<option value="docs" data-i18n="filters.docs">Documentation issues<\/option>/);
   assert.match(app, /signal === "docs"\) return isDocsIssue\(issue\)/);
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.docs": "/g)].length, locales);
 });
 
@@ -188,7 +189,7 @@ test("the merges sort puts fast projects first and unknown ones last", () => {
 });
 
 test("every sort option in index.html has an English label and a sorter", () => {
-  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
   const select = html.match(/<select name="sort">([\s\S]*?)<\/select>/)[1];
   const values = [...select.matchAll(/value="([^"]+)"/g)].map((m) => m[1]);
@@ -197,12 +198,12 @@ test("every sort option in index.html has an English label and a sorter", () => 
 });
 
 test("the rules filter offers no-dco and every locale labels it", () => {
-  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const i18n = i18nSource();
   assert.match(html, /<option value="no-dco" data-i18n="filters.noDco">No DCO detected<\/option>/);
   assert.match(app, /rule === "no-dco"\) return !policy\.dco/);
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.noDco": "/g)].length, locales);
   const english = [...i18n.matchAll(/"filters\.noDco": "No DCO detected"/g)].length;
   assert.equal(english, 1, "only the English locale should use the English label");
@@ -226,10 +227,10 @@ test("byScore breaks ties by newer issue and puts unknown projects last", () => 
 });
 
 test("the Sort menu offers Best match and every locale labels it", () => {
-  const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
-  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+  const i18n = i18nSource();
   assert.match(html, /<option value="best" data-i18n="filters.best">/);
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.best": "/g)].length, locales);
 });
 
@@ -246,9 +247,106 @@ test("a small project gets the small-project chip and a big one doesn't", () => 
 });
 
 test("every locale labels the small-project chip", () => {
-  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
-  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{/g)].length;
+  const i18n = i18nSource();
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.equal([...i18n.matchAll(/"pick\.small": "/g)].length, locales);
   // Every chip lives under pick.*, so the label sits with its neighbours.
   assert.ok(!i18n.includes('"signal.'));
+});
+
+test("every locale defines the welcomeness score strings", () => {
+  const i18n = i18nSource();
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
+  const welcomeKeys = [
+    "welcome.chip",
+    "welcome.why",
+    "welcome.part.mergeRate",
+    "welcome.part.mergeSpeed",
+    "welcome.part.replies",
+    "welcome.part.recentCommit",
+    "welcome.part.contributing",
+    "filters.welcoming",
+  ];
+  for (const key of welcomeKeys) {
+    const escaped = key.replace(/\./g, "\\.");
+    assert.equal(
+      [...i18n.matchAll(new RegExp(`"${escaped}": "`, "g"))].length,
+      locales,
+      `every locale defines ${key}`,
+    );
+  }
+  assert.equal(
+    [...i18n.matchAll(/"welcome\.chip": "[^"]*\{score\}[^"]*"/g)].length,
+    locales,
+    "every welcome.chip keeps the {score} placeholder",
+  );
+});
+
+test("byWelcoming puts scored projects first, highest score first", () => {
+  const repositories = {
+    "a/one": { welcome: { score: 40 } },
+    "a/two": { welcome: { score: 90 } },
+    "a/three": { welcome: { score: 61 } },
+    "a/none": {},
+    "a/null": { welcome: null },
+  };
+  const rows = [
+    { repo: "a/none", created: "2026-11-01" },
+    { repo: "a/one", created: "2026-11-02" },
+    { repo: "a/null", created: "2026-11-03" },
+    { repo: "a/two", created: "2026-11-04" },
+    { repo: "a/three", created: "2026-11-05" },
+  ];
+  const sorted = [...rows].sort(byWelcoming(repositories));
+  assert.deepEqual(sorted.map((row) => row.repo), ["a/two", "a/three", "a/one", "a/none", "a/null"]);
+});
+
+test("byWelcoming keeps the incoming order when nothing is scored", () => {
+  const repositories = { "a/one": {}, "a/two": { welcome: null } };
+  const rows = [{ repo: "a/two", created: "2026-11-01" }, { repo: "a/one", created: "2026-11-02" }];
+  assert.deepEqual([...rows].sort(byWelcoming(repositories)).map((row) => row.repo), ["a/two", "a/one"]);
+});
+
+test("byWelcoming treats a missing score the same as no welcome object", () => {
+  const repositories = { "a/one": { welcome: {} }, "a/two": { welcome: { score: 0 } } };
+  const rows = [{ repo: "a/one", created: "2026-11-01" }, { repo: "a/two", created: "2026-11-02" }];
+  assert.deepEqual([...rows].sort(byWelcoming(repositories)).map((row) => row.repo), ["a/two", "a/one"]);
+});
+
+test("hasWelcomeScores is false until a project has a numeric score", () => {
+  assert.equal(hasWelcomeScores({}), false);
+  assert.equal(hasWelcomeScores({ "a/one": {}, "a/two": { welcome: null }, "a/three": { welcome: {} } }), false);
+  assert.equal(hasWelcomeScores({ "a/one": {}, "a/two": { welcome: { score: 0 } } }), true);
+});
+
+test("welcoming projects require a score of at least 60", () => {
+  assert.equal(isWelcoming({ welcome: { score: 59 } }), false);
+  assert.equal(isWelcoming({ welcome: { score: 60 } }), true);
+  assert.equal(isWelcoming({ welcome: { score: 100 } }), true);
+  assert.equal(isWelcoming({ welcome: null }), false);
+  assert.equal(isWelcoming({}), false);
+  // Junk scores never pass, the same way the welcome chip ignores them.
+  assert.equal(isWelcoming({ welcome: { score: "80" } }), false);
+  assert.equal(isWelcoming({ welcome: { score: Number.NaN } }), false);
+  assert.equal(isWelcoming({ welcome: { score: Number.POSITIVE_INFINITY } }), false);
+  assert.equal(isWelcoming(undefined), false);
+});
+
+test("the welcoming-only option is hidden until a project has a score", () => {
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const guard = app.match(/if \(!hasWelcomeScores\(repos\)\) \{([\s\S]*?)\n {4}\}/);
+  assert.ok(guard, "app.js should guard the welcoming options with hasWelcomeScores");
+  assert.match(guard[1], /option\[value="welcoming"\]'\)\?\.remove\(\)/);
+  assert.match(guard[1], /option\[value="welcoming-only"\]'\)\?\.remove\(\)/);
+  // A shared ?signal=welcoming-only on data without scores falls back to no signal, not a blank select.
+  assert.match(app, /if \(form\.elements\.signal\.selectedIndex < 0\) form\.elements\.signal\.value = "";/);
+});
+
+test("the welcoming signal is wired into the issue filter", () => {
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  const i18n = i18nSource();
+  assert.match(html, /<option value="welcoming-only" data-i18n="filters.welcomingOnly">/);
+  assert.match(app, /signal === "welcoming-only"\) return isWelcoming\(repo\)/);
+  assert.match(i18n, /"filters.welcomingOnly": "Welcoming projects only"/);
 });

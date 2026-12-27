@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
 
 test("issue dates are <time> elements in the row template", () => {
@@ -23,6 +23,6 @@ test("exactDate keeps the calendar day in UTC", () => {
   const source = app.match(/function exactDate\(isoDate\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(source, "exactDate not found");
   const exactDate = new Function("locale", `${source}; return exactDate;`)("en-US");
-  assert.equal(exactDate("2026-11-29"), "Nov 29, 2026");
-  assert.equal(exactDate("2026-01-01"), "Jan 1, 2026");
+  assert.equal(exactDate("2026-11-29"), "29 Nov 2026");
+  assert.equal(exactDate("2026-01-01"), "1 Jan 2026");
 });

@@ -1,0 +1,32 @@
+.session { padding-block: 2rem; }
+.session-controls, .session-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+.session-controls label { display: block; font-weight: 600; margin-bottom: .4rem; }
+.session-controls select, .session-controls input, .session textarea {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: .4rem;
+  padding: .5rem;
+  font: inherit;
+}
+.session-controls input { width: 6rem; }
+.session-controls { margin-top: var(--space-6); }
+.session-controls select { min-width: 14rem; padding: .25rem; }
+.session-controls .btn { display: flex; margin-top: .75rem; }
+.session-controls .btn:disabled { cursor: wait; opacity: .6; }
+.session-actions { gap: .5rem; }
+.session-actions { margin-bottom: 1rem; }
+.session li { padding-block: .25rem; overflow-wrap: anywhere; }
+.session textarea { width: 100%; min-height: 8rem; }
+
+@page { size: A4; margin: 12mm; }
+@media print {
+  .session-controls, .session-actions, .session textarea, #session-status,
+  .site-header, .site-footer, .announce, .skip, .back-to-top, .next { display: none !important; }
+  .session { padding: 0; max-width: none; color: #000; background: #fff; font-size: 10pt; }
+  .session h1, .session .lede { display: none; }
+  .session h2 { margin: 0 0 3mm; font-size: 14pt; }
+  .session ol { margin: 0; padding-left: 8mm; }
+  .session li { padding-block: 1.2mm; line-height: 1.25; break-inside: avoid; }
+  .session a { color: #000; text-decoration: none; }
+}

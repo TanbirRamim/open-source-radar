@@ -1,0 +1,112 @@
+/* /community/ (scripts/pages/community.py). Shared parts come from assets/style.css; this file holds only
+   the figures, the merged list, the contributor wall, the "help build Radar" block and the maintainer
+   links. See DESIGN.md, "Adding or building a page". */
+
+.cm-head-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-8) 0 0; }
+
+/* ---- Figures: a sentence, how long merges took, two small monthly charts ---------------------- */
+.cm-figures { padding-top: var(--space-8); }
+/* After the maker block the figures start a new section, with the full gap above them. */
+.maker + .cm-figures { padding-top: var(--section); }
+.cm-figures-grid { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--space-12) var(--space-16); align-items: start; }
+.cm-pace-label { margin: 0 0 var(--space-3); font-size: 0.875rem; color: var(--ink-2); }
+.cm-pace-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.cm-pace-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.cm-pace-list b { color: var(--ink); font-family: var(--font-code); font-weight: 500; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.cm-pace-note { margin: var(--space-4) 0 0; font-size: var(--step--1); color: var(--ink-3); line-height: 1.55; }
+
+.cm-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10); }
+.cm-chart { margin: 0; }
+.cm-chart figcaption { margin-bottom: var(--space-4); font-size: 0.875rem; color: var(--ink-2); }
+.cm-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: end;
+  height: 10rem;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line-2);
+}
+.cm-bar { position: relative; display: flex; flex-direction: column; justify-content: end; height: 100%; }
+.cm-bar i { display: block; height: var(--h); min-height: 2px; border-radius: 4px 4px 0 0; background: var(--accent); }
+/* A month that is not over yet: an outline in the same colour, so it does not read as a drop. */
+.cm-bar.is-partial i { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cm-bar b { margin-bottom: var(--space-1); text-align: center; font-family: var(--font-code); font-weight: 500; font-size: 0.78125rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+.cm-bar span { position: absolute; bottom: -1.5rem; left: 0; right: 0; text-align: center; font-family: var(--font-code); font-size: 0.75rem; color: var(--ink-3); }
+
+/* ---- Merged this week -------------------------------------------------------------------------- */
+.cm-prs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-12); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.cm-pr { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: var(--space-4); align-items: start; padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.cm-pr img { width: 2rem; height: 2rem; border-radius: 50%; background: var(--raised); box-shadow: 0 0 0 1px var(--line); }
+.cm-pr-title { color: var(--ink); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.cm-pr-title:hover { color: var(--accent-ink); text-decoration: underline; }
+.cm-pr .meta { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+
+/* ---- Contributor wall -------------------------------------------------------------------------- */
+.cm-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.cm-wall a { display: block; width: 2.5rem; height: 2.5rem; border-radius: 50%; overflow: hidden; background: var(--raised); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 150ms var(--ease); }
+.cm-wall a:hover { box-shadow: 0 0 0 2px var(--accent); }
+.cm-wall a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.cm-wall img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cm-wall + .note { margin-top: var(--space-6); }
+
+/* ---- Help build Radar ------------------------------------------------------------------------- */
+.cm-join { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--space-12) var(--space-16); align-items: start; }
+.cm-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.cm-steps li { position: relative; padding: 0 0 var(--space-6) var(--space-12); counter-increment: step; }
+.cm-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -0.125rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+/* The rail between the step numbers. */
+.cm-steps li:not(:last-child)::after { content: ""; position: absolute; left: calc(1rem - 0.5px); top: 2.125rem; bottom: 0.25rem; width: 1px; background: var(--line-2); }
+.cm-steps p { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: 0.96875rem; line-height: 1.55; }
+.cm-issues { margin: 0; padding: 0; list-style: none; }
+.cm-issue { padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.cm-issue-title { color: var(--ink); font-weight: 500; text-decoration: none; }
+.cm-issue-title:hover { color: var(--accent-ink); text-decoration: underline; }
+.cm-issue-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-2) 0 0; }
+.cm-issues-empty { margin-top: var(--space-4); text-align: left; }
+.cm-also { margin: var(--space-5) 0 0; }
+
+/* ---- For maintainers --------------------------------------------------------------------------- */
+.cm-maints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8) var(--space-12); margin: 0; padding: 0; list-style: none; }
+.cm-maint { padding-top: var(--space-5); border-top: 1px solid var(--line-2); }
+.cm-maint-link { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: var(--step-2); line-height: 1.25; text-decoration: none; }
+.cm-maint-link:hover { color: var(--accent-ink); }
+.cm-maint-link .icon { color: var(--accent-ink); transition: transform 160ms var(--ease); }
+.cm-maint-link:hover .icon { transform: translateX(2px); }
+.cm-maint p { margin: var(--space-2) 0 0; color: var(--ink-2); line-height: 1.6; }
+.cm-maints + .note { margin-top: var(--space-8); }
+
+@media (max-width: 64rem) {
+  .cm-figures-grid, .cm-join { grid-template-columns: minmax(0, 1fr); }
+  .cm-maints { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+}
+@media (max-width: 48rem) {
+  .cm-prs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .cm-charts { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .cm-head-actions .btn { flex: 1 1 100%; }
+  /* Smaller faces on a phone, so everyone still fits in a few screens; 32px stays an easy tap. */
+  .cm-wall { grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr)); gap: 0.375rem; }
+  .cm-wall a { width: 2rem; height: 2rem; }
+  /* The week's list keeps its first eight on a phone; the link above it has the rest. */
+  .cm-pr:nth-child(n + 9) { display: none; }
+}

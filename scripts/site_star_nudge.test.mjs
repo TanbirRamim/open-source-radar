@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
-const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+const i18n = i18nSource();
 
 function claim() {
   const block = app.match(/  const STAR_NUDGE_KEY = [\s\S]*?\n  }\n/)?.[0];

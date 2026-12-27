@@ -4,7 +4,7 @@ Dobre pierwsze zadanie jest niewielkie, jasno opisane, odtwarzalne i nikt jeszcz
 
 ## Gdzie szukać
 
-- **[Indeks zgłoszeń](../../issues/README.md) tego repozytorium** oraz [strona internetowa](https://tanbirramim.github.io/open-source-radar/): otwarte zgłoszenia oznaczone etykietami dla nowych osób, już przefiltrowane tak, aby wykluczyć te z przypisaną osobą lub powiązanym otwartym pull requestem.
+- **[Indeks zgłoszeń](../../issues/README.md) tego repozytorium** oraz [strona internetowa](https://radar.tanbirramim.com/): otwarte zgłoszenia oznaczone etykietami dla nowych osób, już przefiltrowane tak, aby wykluczyć te z przypisaną osobą lub powiązanym otwartym pull requestem.
 - **Własny system śledzenia zgłoszeń (issue tracker) projektu**, przefiltrowany według jego etykiet dla nowych osób.
 - **Wyszukiwarka GitHuba**, na przykład:
 

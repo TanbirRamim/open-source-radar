@@ -1,17 +1,18 @@
 # Clojure issues
 
-**18** open issues (16 labeled for beginners) across **7** active Clojure projects.
+**19** open issues (16 labeled for beginners) across **7** active Clojure projects.
 
-[Clojure quickstart](../../languages/clojure.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/clojure.xml)
+[Clojure quickstart](../../languages/clojure.md) · [RSS feed](https://radar.tanbirramim.com/feeds/clojure.xml)
 
-> Updated automatically on **2026-12-22 13:28 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-27 12:48 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
-> Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
+> Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
 **Legend:** 🟢 beginner label · 🟡 help wanted · 💬 comments · ⚠️ AI restricted · 🤖 disclose AI use · 📄 AI policy · ✍️ CLA required · 🔏 DCO sign-off · 📘 contributing guide. Notes are detected automatically; [how to read them](../../guide/06-rules-before-you-start.md).
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [qualified keywords in :keys in mx/defn fails macro schema validator.](https://github.com/metosin/malli/issues/1028) 💬 5 | [metosin/malli](https://github.com/metosin/malli) | 1.8k | 🟡 help wanted | 2026-12-25 | [📘 guide](https://github.com/metosin/malli/blob/HEAD/CONTRIBUTING.md) |
 | [Hide parts of schema in OpenAPI spec](https://github.com/metosin/malli/issues/1309) 💬 2 | [metosin/malli](https://github.com/metosin/malli) | 1.8k | 🟡 help wanted | 2026-12-14 | [📘 guide](https://github.com/metosin/malli/blob/HEAD/CONTRIBUTING.md) |
 | [One invalid system-time in a bulk insert means you can't override system-time again](https://github.com/xtdb/xtdb/issues/4603) | [xtdb/xtdb](https://github.com/xtdb/xtdb) | 3.1k | 🟢 beginner | 2026-11-24 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/xtdb/xtdb/blob/HEAD/CONTRIBUTING.md) |
 | [Windows storing files in the remote object store with backslashes](https://github.com/xtdb/xtdb/issues/4548) | [xtdb/xtdb](https://github.com/xtdb/xtdb) | 3.1k | 🟢 beginner | 2026-11-24 | ✍️ CLA · 🔏 DCO · [📘 guide](https://github.com/xtdb/xtdb/blob/HEAD/CONTRIBUTING.md) |
@@ -25,8 +26,8 @@
 | [selectors return new object every time causing unnecessary re-renderings](https://github.com/metabase/metabase/issues/52312) 💬 4 | [metabase/metabase](https://github.com/metabase/metabase) | 51.1k | 🟢 beginner | 2026-11-04 | ✍️ CLA · [📘 guide](https://github.com/metabase/metabase/blob/HEAD/docs/CONTRIBUTING.md) |
 | [Show when a subscription or alert was skipped because it was empty](https://github.com/metabase/metabase/issues/80736) 💬 4 | [metabase/metabase](https://github.com/metabase/metabase) | 51.1k | 🟢 beginner | 2026-10-23 | ✍️ CLA · [📘 guide](https://github.com/metabase/metabase/blob/HEAD/docs/CONTRIBUTING.md) |
 | [Improve the Open Decklists' deckview.](https://github.com/mtgred/netrunner/issues/7890) 💬 1 | [mtgred/netrunner](https://github.com/mtgred/netrunner) | 992 | 🟢 beginner | 2026-10-19 | ⚠️ AI restricted · [📘 guide](https://github.com/mtgred/netrunner/blob/HEAD/CONTRIBUTING.md) |
-| [Queries doesnt respect styled CSS tags](https://github.com/logseq/logseq/issues/6060) 💬 2 | [logseq/logseq](https://github.com/logseq/logseq) | 46k | 🟢 beginner | 2026-09-06 | ✍️ CLA · [📘 guide](https://github.com/logseq/logseq/blob/HEAD/CONTRIBUTING.md) |
+| [Queries doesnt respect styled CSS tags](https://github.com/logseq/logseq/issues/6060) 💬 2 | [logseq/logseq](https://github.com/logseq/logseq) | 46.1k | 🟢 beginner | 2026-09-06 | ✍️ CLA · [📘 guide](https://github.com/logseq/logseq/blob/HEAD/CONTRIBUTING.md) |
 | [Add "Replace full qualified ns with alias" feature](https://github.com/clojure-lsp/clojure-lsp/issues/1810) 💬 2 | [clojure-lsp/clojure-lsp](https://github.com/clojure-lsp/clojure-lsp) | 1.3k | 🟢 beginner | 2026-08-03 |  |
-| [Block embed doesn't contain block references info (number of instances)](https://github.com/logseq/logseq/issues/8489) 💬 3 | [logseq/logseq](https://github.com/logseq/logseq) | 46k | 🟢 beginner | 2026-08-01 | ✍️ CLA · [📘 guide](https://github.com/logseq/logseq/blob/HEAD/CONTRIBUTING.md) |
+| [Block embed doesn't contain block references info (number of instances)](https://github.com/logseq/logseq/issues/8489) 💬 3 | [logseq/logseq](https://github.com/logseq/logseq) | 46.1k | 🟢 beginner | 2026-08-01 | ✍️ CLA · [📘 guide](https://github.com/logseq/logseq/blob/HEAD/CONTRIBUTING.md) |
 | [Migrate 'locale' and 'is_qbnewb' columns in 'core_user' table to User-local settings](https://github.com/metabase/metabase/issues/20604) 💬 4 | [metabase/metabase](https://github.com/metabase/metabase) | 51.1k | 🟢 beginner | 2026-07-27 | ✍️ CLA · [📘 guide](https://github.com/metabase/metabase/blob/HEAD/docs/CONTRIBUTING.md) |
 | [Default settings](https://github.com/mtgred/netrunner/issues/7403) 💬 2 | [mtgred/netrunner](https://github.com/mtgred/netrunner) | 992 | 🟢 beginner | 2026-07-17 | ⚠️ AI restricted · [📘 guide](https://github.com/mtgred/netrunner/blob/HEAD/CONTRIBUTING.md) |

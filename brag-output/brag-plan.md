@@ -17,7 +17,7 @@ Behind them the radar mark's rings draw in, echoing the favicon and the post ima
 - Three real issue rows slide in one by one with their Beginner label pills, repo names in teal, star counts, and rule badges ("Disclose AI use", "DCO sign-off"). Callout: "Project rules up front."
 
 ## Outro / punchline
-"Refreshed every 12 hours." then the mark, the wordmark, the URL tanbirramim.github.io/open-source-radar, and "Free and open source · MIT". Music fades under the final frame.
+"Refreshed every 12 hours." then the mark, the wordmark, the URL radar.tanbirramim.com, and "Free and open source · MIT". Music fades under the final frame.
 
 ## User flow worth showing
 entry → key action → result:
@@ -90,7 +90,7 @@ Audio-coupled idea: `drop_002` per row on the beat grid, `impactSoft_medium_001`
 Transition mood: soft crossfade → Scene 5
 
 ### Scene 5 — Outro — 4.0s (19.0–23.0)
-"Refreshed every 12 hours." holds centred for 1.4 s, then dissolves as the mark and wordmark "Open Source Radar" land on the 19.66 s cue... adjusted: the line shows 19.0–20.4, the lockup lands at 20.4 with the URL tanbirramim.github.io/open-source-radar beneath and "Free and open source · MIT licensed". Rings breathe faintly behind. Music fades from 21.4 to 23.0.
+"Refreshed every 12 hours." holds centred for 1.4 s, then dissolves as the mark and wordmark "Open Source Radar" land on the 19.66 s cue... adjusted: the line shows 19.0–20.4, the lockup lands at 20.4 with the URL radar.tanbirramim.com beneath and "Free and open source · MIT licensed". Rings breathe faintly behind. Music fades from 21.4 to 23.0.
 Sequential/interaction: line, then lockup and URL
 Audio intent: a single warm landing, then quiet
 Audio-coupled idea: `impactBell_heavy_000` on the lockup landing (natural timing 20.4 s, between beats 20.19 and 20.75 for readability of the preceding line)

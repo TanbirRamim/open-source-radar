@@ -6,7 +6,7 @@
 
 ## कहाँ देखें
 
-- **इस repository का [issue index](../../issues/README.md)** और [website](https://tanbirramim.github.io/open-source-radar/): newcomers के लिए labeled खुले issues, जिन्हें पहले से किसी assignee या linked open pull request वाले issues को हटाने के लिए filter किया गया है।
+- **इस repository का [issue index](../../issues/README.md)** और [website](https://radar.tanbirramim.com/): newcomers के लिए labeled खुले issues, जिन्हें पहले से किसी assignee या linked open pull request वाले issues को हटाने के लिए filter किया गया है।
 - **प्रोजेक्ट का अपना issue tracker**, जिसे उसके newcomer labels के अनुसार filter किया गया हो।
 - **GitHub search**, उदाहरण के लिए:
 

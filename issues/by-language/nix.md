@@ -1,23 +1,22 @@
 # Nix issues
 
-**9** open issues (4 labeled for beginners) across **7** active Nix projects.
+**8** open issues (4 labeled for beginners) across **7** active Nix projects.
 
-[Nix quickstart](../../languages/nix.md) · [RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/nix.xml)
+[Nix quickstart](../../languages/nix.md) · [RSS feed](https://radar.tanbirramim.com/feeds/nix.xml)
 
-> Updated automatically on **2026-12-22 13:28 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-27 12:48 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
-> Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). New here? Start with the [guide](../../guide/README.md).
+> Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
 **Legend:** 🟢 beginner label · 🟡 help wanted · 💬 comments · ⚠️ AI restricted · 🤖 disclose AI use · 📄 AI policy · ✍️ CLA required · 🔏 DCO sign-off · 📘 contributing guide. Notes are detected automatically; [how to read them](../../guide/06-rules-before-you-start.md).
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
-| [Differences between the 'datasets' properties in zfs](https://github.com/nix-community/disko/issues/469) 💬 3 | [nix-community/disko](https://github.com/nix-community/disko) | 3.5k | 🟡 help wanted | 2026-12-12 | [📘 guide](https://github.com/nix-community/disko/blob/HEAD/CONTRIBUTING.md) |
-| [Request: nix-darwin module support](https://github.com/Infinidoge/nix-minecraft/issues/225) 💬 1 | [Infinidoge/nix-minecraft](https://github.com/Infinidoge/nix-minecraft) | 648 | 🟡 help wanted | 2026-10-24 | [📘 guide](https://github.com/Infinidoge/nix-minecraft/blob/HEAD/CONTRIBUTING.md) |
 | [nvim-dap pwa-node adapter leaves ${port} unresolved, causing Node attach failures](https://github.com/NotAShelf/nvf/issues/1848) 💬 9 | [NotAShelf/nvf](https://github.com/NotAShelf/nvf) | 1.7k | 🟡 help wanted | 2026-10-21 | [📘 guide](https://github.com/NotAShelf/nvf/blob/HEAD/.github/CONTRIBUTING.md) |
-| [Integrate cross-seed](https://github.com/kiriwalawren/nixflix/issues/360) 💬 3 | [kiriwalawren/nixflix](https://github.com/kiriwalawren/nixflix) | 651 | 🟢 beginner | 2026-10-21 |  |
-| [Integrate autobrr](https://github.com/kiriwalawren/nixflix/issues/359) 💬 1 | [kiriwalawren/nixflix](https://github.com/kiriwalawren/nixflix) | 651 | 🟢 beginner | 2026-10-21 |  |
+| [Integrate cross-seed](https://github.com/kiriwalawren/nixflix/issues/360) 💬 3 | [kiriwalawren/nixflix](https://github.com/kiriwalawren/nixflix) | 652 | 🟢 beginner | 2026-10-21 | [📘 guide](https://github.com/kiriwalawren/nixflix/blob/HEAD/CONTRIBUTING.md) |
+| [Integrate autobrr](https://github.com/kiriwalawren/nixflix/issues/359) 💬 1 | [kiriwalawren/nixflix](https://github.com/kiriwalawren/nixflix) | 652 | 🟢 beginner | 2026-10-21 | [📘 guide](https://github.com/kiriwalawren/nixflix/blob/HEAD/CONTRIBUTING.md) |
 | [Build Result](https://github.com/numtide/system-manager/issues/182) 💬 3 | [numtide/system-manager](https://github.com/numtide/system-manager) | 1.9k | 🟢 beginner | 2026-08-31 | [📘 guide](https://github.com/numtide/system-manager/blob/HEAD/CONTRIBUTING.md) |
 | [In-editor "enabled options" and "documentation"](https://github.com/nix-community/nixvim/issues/1706) 💬 1 | [nix-community/nixvim](https://github.com/nix-community/nixvim) | 3k | 🟡 help wanted | 2026-07-29 | [📘 guide](https://github.com/nix-community/nixvim/blob/HEAD/CONTRIBUTING.md) |
+| [Improve the 'cabal.project' parser](https://github.com/srid/haskell-flake/issues/307) | [srid/haskell-flake](https://github.com/srid/haskell-flake) | 243 | 🟡 help wanted | 2026-07-29 |  |
 | [Documentation for the disko configuration format](https://github.com/nix-community/disko/issues/817) 💬 8 | [nix-community/disko](https://github.com/nix-community/disko) | 3.5k | 🟡 help wanted | 2026-07-11 | [📘 guide](https://github.com/nix-community/disko/blob/HEAD/CONTRIBUTING.md) |
 | [Use smbios to pass systemd credentials instead of fw_cfg](https://github.com/microvm-nix/microvm.nix/issues/511) 💬 1 | [microvm-nix/microvm.nix](https://github.com/microvm-nix/microvm.nix) | 3.2k | 🟢 beginner | 2026-06-30 |  |

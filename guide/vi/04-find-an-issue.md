@@ -4,7 +4,7 @@ Một issue tốt dành cho người mới bắt đầu thường có phạm vi 
 
 ## Nơi tìm kiếm
 
-- **[Danh sách issue của repository này](../../issues/README.md)** và [website](https://tanbirramim.github.io/open-source-radar/): các issue được gắn nhãn dành cho người mới bắt đầu đã được lọc để loại trừ những issue có người được giao hoặc có pull request đang mở được liên kết.
+- **[Danh sách issue của repository này](../../issues/README.md)** và [website](https://radar.tanbirramim.com/): các issue được gắn nhãn dành cho người mới bắt đầu đã được lọc để loại trừ những issue có người được giao hoặc có pull request đang mở được liên kết.
 - **Issue tracker của chính dự án**, được lọc theo các nhãn dành cho người mới.
 - **Tìm kiếm trên GitHub**, ví dụ:
 

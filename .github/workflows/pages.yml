@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "scripts/radar.py", "scripts/config.toml"]
+    paths: ["site/**", "scripts/radar.py", "scripts/scope.py", "scripts/chrome.py", "scripts/pages/**", "scripts/config.toml", "data/programs.json", "data/events.json", "data/resources.json", "data/stories.json", "data/community.json", "guide/*.md"]
   workflow_dispatch:
 
 permissions:
@@ -27,11 +27,21 @@ jobs:
           python-version: "3.12"
       - name: Build site data from the committed issue data
         run: python scripts/radar.py render
+      # The header's Star link shows the count from the committed data, on every page. Deploy only.
+      - name: Star count in the header
+        run: python scripts/radar.py chrome --stars
       # Browsers keep old copies of app.js and i18n.js, which then miss new strings (a raw
       # "filters.more" showed up for a while). Stamp every asset link with the commit so a deploy busts them.
       - name: Version asset links
-        run: find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9]+\.(js|css))\"#\1?v=${GITHUB_SHA::8}\"#g" {} +
+        run: find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9/-]+\.(js|css))\"#\1?v=${GITHUB_SHA::8}\"#g" {} +
+      # Which pages changed since the live site was built (scripts/indexnow.py): writes site/indexnow.json
+      # and real lastmod dates into the sitemap. Never blocks a deploy.
+      - name: IndexNow, find changed pages
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python scripts/indexnow.py prepare "$RUNNER_TEMP/indexnow.txt"
       - uses: actions/configure-pages@v6
+        id: pages
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
@@ -44,10 +54,13 @@ jobs:
         run: sleep 30
       - if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
-      # Fail loudly if the live page isn't the build we just shipped.
+      # Fail loudly if the live page isn't the build we just shipped. The address comes from the Pages
+      # settings, so this checks the custom domain once it's set (and the github.io one before that).
       - name: Smoke check the live site
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
         run: |
-          url="https://tanbirramim.github.io/open-source-radar/"
+          url="${SITE%/}/"
           for i in 1 2 3 4 5 6 7 8 9 10; do
             if curl -fsSL "$url?nocache=$GITHUB_RUN_ID-$i" | grep -q "?v=${GITHUB_SHA::8}"; then
               echo "live site serves ${GITHUB_SHA::8}"; exit 0
@@ -56,3 +69,11 @@ jobs:
           done
           echo "::error::$url is not serving ${GITHUB_SHA::8} after 5 minutes"
           exit 1
+      # Tell Bing and the other IndexNow engines which pages changed, now that the new build is live.
+      - name: IndexNow, submit changed pages
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          [ -f "$RUNNER_TEMP/indexnow.txt" ] || exit 0
+          python scripts/indexnow.py submit "$RUNNER_TEMP/indexnow.txt"

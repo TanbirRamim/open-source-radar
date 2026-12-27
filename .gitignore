@@ -6,8 +6,27 @@ __pycache__/
 # Built from data/issues.json at deploy time
 site/data/
 site/feeds/
+site/digest/
 site/sitemap.xml
 site/robots.txt
 site/llms.txt
 site/beginner/
 site/stats/
+site/programs/
+site/welcoming/
+site/badges/
+# The hub pages are rendered by scripts/pages/ (radar.py render); the issue list lives in site/issues/.
+/site/index.html
+site/events/
+site/learn/
+site/resources/
+site/stories/
+site/community/
+site/about/
+site/p/
+site/cards/
+site/report/
+# Written by scripts/indexnow.py prepare during a deploy
+site/indexnow.json
+# Written by the render on every deploy (scripts/radar.py), not committed
+site/llms-full.txt

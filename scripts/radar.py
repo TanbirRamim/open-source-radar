@@ -22,8 +22,11 @@ import html
 import json
 import os
 import re
+import shutil
 import statistics
+import subprocess
 import sys
+import tempfile
 import time
 
 if sys.version_info < (3, 11):  # noqa: UP036
@@ -37,15 +40,25 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
+
+import chrome
+import pages
+import scope
+from pages import common as page_common
+from pages import projects as page_projects
+from pages import report as page_report
+from pages import timeline as page_timeline
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "scripts" / "config.toml"
 DATA_DIR = ROOT / "data"
 REPOS_PATH = DATA_DIR / "repos.json"
+# Discovery memory: when each project was last checked and last had listable issues.
+KNOWN_PATH = DATA_DIR / "known_repos.json"
 POLICY_PATH = DATA_DIR / "policies.json"
 ISSUES_PATH = DATA_DIR / "issues.json"
 SITE_DATA_PATH = ROOT / "site" / "data" / "issues.json"
@@ -168,14 +181,20 @@ class GitHub:
             return None
         return 60.0
 
-    def search_repositories(self, query: str, page: int) -> dict[str, Any]:
+    def _search(self, kind: str, query: str, page: int, sort: str) -> dict[str, Any]:
         # The search API allows 30 requests per minute for authenticated users.
         elapsed = time.time() - self.last_search
         if elapsed < 2.2:
             time.sleep(2.2 - elapsed)
         self.last_search = time.time()
-        params = urllib.parse.urlencode({"q": query, "sort": "stars", "order": "desc", "per_page": 100, "page": page})
-        return self._request("GET", f"{API}/search/repositories?{params}")
+        params = urllib.parse.urlencode({"q": query, "sort": sort, "order": "desc", "per_page": 100, "page": page})
+        return self._request("GET", f"{API}/search/{kind}?{params}")
+
+    def search_repositories(self, query: str, page: int, sort: str = "stars") -> dict[str, Any]:
+        return self._search("repositories", query, page, sort)
+
+    def search_issues(self, query: str, page: int) -> dict[str, Any]:
+        return self._search("issues", query, page, "created")
 
     def graphql(self, query: str) -> dict[str, Any]:
         payload = self._request("POST", f"{API}/graphql", {"query": query})
@@ -223,21 +242,306 @@ def discovery_queries(language: str, config: dict[str, Any], today: dt.date) -> 
     return [f"{base} good-first-issues:>=1", f"{base} help-wanted-issues:>=1"]
 
 
+STAR_BAND = re.compile(r"^(\d+)\.\.(\d+)$|^>=(\d+)$")
+# Entries in data/known_repos.json that saw no check and no listed issue for this long are dropped.
+KNOWN_FORGET_DAYS = 30
+
+
+def _setting_int(section: dict[str, Any], key: str, default: int) -> int:
+    value = section.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise SystemExit(f"config.toml: [discovery] {key} must be a whole number of 0 or more, got {value!r}")
+    return value
+
+
+def discovery_settings(config: dict[str, Any]) -> dict[str, Any]:
+    """Read the wider-discovery settings. Every one is optional, and a missing one switches its
+    feature off, so an older config keeps the plain top-by-stars discovery."""
+    section = config.get("discovery", {})
+    bands = section.get("star_bands", [])
+    labels = section.get("new_issue_labels", [])
+    if not isinstance(bands, list) or not all(isinstance(band, str) and STAR_BAND.match(band) for band in bands):
+        raise SystemExit(f'config.toml: [discovery] star_bands must look like ["200..499", ">=10000"], got {bands!r}')
+    if not isinstance(labels, list) or not all(isinstance(label, str) and label.strip() for label in labels):
+        raise SystemExit(f"config.toml: [discovery] new_issue_labels must be a list of label names, got {labels!r}")
+    if _setting_int(section, "reserve_percent", 0) > 100:
+        raise SystemExit("config.toml: [discovery] reserve_percent must be between 0 and 100")
+    return {
+        "floor_stars": _setting_int(section, "floor_stars", section.get("min_stars", 0)),
+        "star_bands": bands,
+        "band_pages": _setting_int(section, "band_pages", 1),
+        "new_issue_labels": labels,
+        "new_issue_days": _setting_int(section, "new_issue_days", 2),
+        "new_issue_pages": _setting_int(section, "new_issue_pages", 3),
+        "keep_days": _setting_int(section, "keep_days", 0),
+        "rest_days": _setting_int(section, "rest_days", 0),
+        "max_repos": _setting_int(section, "max_repos", 0),
+        "reserve_percent": _setting_int(section, "reserve_percent", 0),
+        "max_searches": _setting_int(section, "max_searches", 0),
+    }
+
+
+# data/known_repos.json keeps the number of the last refresh next to its per-project entries.
+RUN_KEY = "_run"
+
+
+def next_run(previous: Any, env: Mapping[str, str], now: dt.datetime) -> int:
+    """The number of this refresh, which picks the star band and the language order. It goes up by
+    one every run, scheduled or manual: the saved number plus one, else the workflow's
+    GITHUB_RUN_NUMBER, else (a local run) a slot from the date, two a day. A slot from the clock
+    alone gave both daily runs the same band once GitHub started the crons after noon UTC."""
+    if isinstance(previous, int) and not isinstance(previous, bool) and previous >= 0:
+        return previous + 1
+    number = env.get("GITHUB_RUN_NUMBER", "")
+    if number.isdigit():
+        return int(number)
+    return now.date().toordinal() * 2 + (1 if now.hour >= 12 else 0)
+
+
+def saved_run(path: Path) -> int | None:
+    """The run number saved in data/known_repos.json; None when the file is missing, broken or older."""
+    try:
+        known = read_json(path, {})
+    except (OSError, ValueError):
+        return None
+    value = known.get(RUN_KEY) if isinstance(known, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def star_band_for_run(bands: list[str], run: int) -> str | None:
+    return bands[run % len(bands)] if bands else None
+
+
+def band_queries(language: str, band: str, config: dict[str, Any], today: dt.date) -> list[str]:
+    """The usual discovery queries, limited to one star range instead of "the most stars"."""
+    stars = f"stars:>={config['discovery']['min_stars']}"
+    return [query.replace(stars, f"stars:{band}") for query in discovery_queries(language, config, today)]
+
+
+def new_issue_query(language: str, labels: list[str], days: int, today: dt.date) -> str:
+    """Recently opened, unassigned newcomer issues in one language. Projects show up here the day
+    they post a beginner issue, however few stars they have compared to the top of the language."""
+    since = today - dt.timedelta(days=days)
+    label_list = ",".join(gql_string(label) for label in labels)
+    return (
+        f"label:{label_list} is:issue is:open no:assignee archived:false "
+        f'created:>={since.isoformat()} language:"{language}"'
+    )
+
+
+def build_repo_check_query(repos: list[str]) -> str:
+    parts = []
+    for index, full_name in enumerate(repos):
+        owner, name = full_name.split("/", 1)
+        parts.append(
+            f"  r{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{\n"
+            "    nameWithOwner stargazerCount isArchived isFork isPrivate pushedAt primaryLanguage { name }\n  }"
+        )
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def check_new_repos(
+    github: GitHub, found: dict[str, str], config: dict[str, Any], settings: dict[str, Any], today: dt.date
+) -> dict[str, dict[str, Any]]:
+    """Apply the repository filters (stars, recent push, not archived, not a fork) to projects found
+    through their issues, since issue search can't filter on those itself. `found` maps
+    owner/repo to the language it was searched under."""
+    pushed_since = today - dt.timedelta(days=config["discovery"]["pushed_within_days"])
+    names = sorted(found)
+    passed: dict[str, dict[str, Any]] = {}
+    for batch in chunked(names, 50):
+        try:
+            data = github.graphql(build_repo_check_query(batch)).get("data") or {}
+        except RuntimeError as error:
+            log(f"skipping {len(batch)} new-issue projects, repository check failed: {error}")
+            continue
+        for index, name in enumerate(batch):
+            repo = data.get(f"r{index}")
+            if not repo or repo.get("isArchived") or repo.get("isFork") or repo.get("isPrivate"):
+                continue
+            if repo["stargazerCount"] < settings["floor_stars"]:
+                continue
+            if not repo.get("pushedAt") or iso_to_datetime(repo["pushedAt"]).date() < pushed_since:
+                continue
+            primary = (repo.get("primaryLanguage") or {}).get("name")
+            language = primary if primary in config["languages"] else found[name]
+            passed[repo["nameWithOwner"]] = {"language": language, "stars": repo["stargazerCount"]}
+    return passed
+
+
+KNOWN_FIELDS = {"language": str, "stars": int, "checked": str, "listed": str, "pushed": str, "open": int}
+
+
+def load_known(path: Path) -> dict[str, Any]:
+    """Read data/known_repos.json. A broken file must not stop every later run (a failed run commits
+    nothing, so it would never heal), and the state rebuilds from repos.json and issues.json anyway."""
+    try:
+        known = read_json(path, {})
+    except (OSError, ValueError) as error:
+        log(f"ignoring unreadable {path.name}: {error}")
+        return {}
+    if not isinstance(known, dict):
+        log(f"ignoring {path.name}: expected an object, got {type(known).__name__}")
+        return {}
+    known = {name: entry for name, entry in known.items() if name != RUN_KEY}
+    cleaned = {}
+    for name, entry in known.items():
+        if not isinstance(entry, dict) or name.count("/") != 1:
+            continue
+        cleaned[name] = {
+            key: value
+            for key, value in entry.items()
+            if key in KNOWN_FIELDS and isinstance(value, KNOWN_FIELDS[key]) and not isinstance(value, bool)
+        }
+    if len(cleaned) < len(known):
+        log(f"skipped {len(known) - len(cleaned)} malformed entries in {path.name}")
+    return cleaned
+
+
+def update_known(
+    known: dict[str, Any], previous_repos: dict[str, Any] | None, previous_issues: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Record what the last fetch saw: every project it got an answer for gets a `checked` date, the
+    ones with listable issues also get a `listed` date. Skipped when the issue data predates the last
+    discovery, which means that fetch never finished."""
+    if not previous_repos or not previous_issues:
+        return known
+    discovered_at = previous_repos.get("discovered_at")
+    generated_at = previous_issues.get("generated_at")
+    if not discovered_at or not generated_at or iso_to_datetime(generated_at) < iso_to_datetime(discovered_at):
+        return known
+    day = generated_at[:10]
+    listed = previous_issues.get("repositories") or {}
+    tracked = previous_repos.get("repos") or {}
+    # fetch records which projects answered, under their current name (repos get renamed). Older
+    # files don't have it, so then every tracked project counts as checked.
+    fetched = previous_repos.get("fetched")
+    if not isinstance(fetched, dict):
+        fetched = {name: name for name in tracked}
+    for name, current in fetched.items():
+        info = tracked.get(name) or {}
+        entry = known.setdefault(current, {})
+        if current != name:
+            known.pop(name, None)
+        entry["language"] = info.get("language") or entry.get("language")
+        if isinstance(info.get("stars"), int):
+            entry["stars"] = info["stars"]
+        entry["checked"] = day
+        if current in listed:
+            entry["listed"] = day
+            entry["pushed"] = listed[current].get("pushed") or entry.get("pushed")
+            entry["stars"] = listed[current].get("stars", entry.get("stars"))
+            if isinstance(listed[current].get("open_count"), int):
+                entry["open"] = listed[current]["open_count"]
+    return known
+
+
+def forget_old(known: dict[str, Any], today: dt.date) -> dict[str, Any]:
+    cutoff = (today - dt.timedelta(days=KNOWN_FORGET_DAYS)).isoformat()
+    return {
+        name: entry
+        for name, entry in known.items()
+        if max(entry.get("checked") or "", entry.get("listed") or "") >= cutoff
+    }
+
+
+def _interleave(first: list[Any], second: list[Any]) -> list[Any]:
+    merged = []
+    for index in range(max(len(first), len(second))):
+        merged.extend(group[index] for group in (first, second) if index < len(group))
+    return merged
+
+
+def select_repos(
+    candidates: dict[str, dict[str, Any]],
+    known: dict[str, Any],
+    config: dict[str, Any],
+    settings: dict[str, Any],
+    today: dt.date,
+) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
+    """Choose which projects the fetch step checks, up to max_repos.
+
+    0. projects with a beginner issue opened in the last few days (most stars first)
+    1. projects that had listable issues within keep_days (so the list builds up between runs)
+    2. projects never checked before (most stars first)
+    3. projects whose last check found nothing, once they have rested for rest_days
+    Tiers 2 and 3 take turns and get at least reserve_percent of the cap, so a growing list can't
+    squeeze them out. Tier 3 goes longest-unchecked first, so whoever misses the cut this run is near
+    the front next run. Tier 1 goes by open issues, then stars: if the list outgrows its share, the
+    projects with the fewest issues sit out, and the totals stay steady from run to run."""
+    keep_since = (today - dt.timedelta(days=settings["keep_days"])).isoformat()
+    rest_since = (today - dt.timedelta(days=settings["rest_days"])).isoformat()
+    pushed_since = (today - dt.timedelta(days=config["discovery"]["pushed_within_days"])).isoformat()
+    pool = dict(candidates)
+    for name, entry in known.items():
+        if name in pool or is_excluded(name, config) or entry.get("language") not in config["languages"]:
+            continue
+        if (entry.get("listed") or "") >= keep_since and (entry.get("pushed") or "") >= pushed_since:
+            pool[name] = {"language": entry["language"], "stars": entry.get("stars") or 0, "source": "kept"}
+    tiers: list[list[tuple[str, int, str]]] = [[], [], [], []]
+    rested = 0
+    for name, info in pool.items():
+        entry = known.get(name) or {}
+        stars = -(info.get("stars") or 0)
+        checked = entry.get("checked") or ""
+        if info.get("source") == "new-issue":
+            tiers[0].append(("", stars, name))
+        elif (entry.get("listed") or "") >= keep_since:
+            tiers[1].append((-(entry.get("open") or 0), stars, name))
+        elif not checked:
+            tiers[2].append(("", stars, name))
+        elif checked >= rest_since:
+            rested += 1
+        else:
+            tiers[3].append((checked, stars, name))
+    for tier in tiers:
+        tier.sort()
+    head = [(0, *item) for item in tiers[0]] + [(1, *item) for item in tiers[1]]
+    tail = _interleave([(2, *item) for item in tiers[2]], [(3, *item) for item in tiers[3]])
+    cap = settings["max_repos"] or len(head) + len(tail)
+    reserve = min(len(tail), -(-cap * settings.get("reserve_percent", 0) // 100))
+    head = head[: cap - reserve]
+    chosen_items = head + tail[: cap - len(head)]
+    chosen = {name: pool[name] for *_, name in chosen_items}
+    counts = {"new-issue": 0, "listed": 0, "new": 0, "recheck": 0}
+    for tier, *_ in chosen_items:
+        counts[("new-issue", "listed", "new", "recheck")[tier]] += 1
+    counts["resting"] = rested
+    counts["over_cap"] = sum(len(tier) for tier in tiers) - len(chosen_items)
+    return chosen, counts
+
+
 def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
-    today = now_utc().date()
+    now = now_utc()
+    today = now.date()
+    settings = discovery_settings(config)
+    run = next_run(saved_run(KNOWN_PATH), os.environ, now)
     cap = config["discovery"]["repos_per_language"]
     pages = config["discovery"]["pages_per_query"]
+    searches = 0
+
+    def search(kind: str, query: str, page: int, **options: Any) -> list[dict[str, Any]] | None:
+        """One search request, or None once the max_searches budget for this run is spent."""
+        nonlocal searches
+        if settings["max_searches"] and searches >= settings["max_searches"]:
+            return None
+        searches += 1
+        if kind == "issues":
+            result = github.search_issues(query, page)
+        else:
+            result = github.search_repositories(query, page, **options)
+        # Search can answer with null or no items on secondary rate limits; treat it as an empty page.
+        return (result or {}).get("items") or []
+
     repos: dict[str, dict[str, Any]] = {}
     for language in config["languages"]:
         found: dict[str, dict[str, Any]] = {}
         for query in discovery_queries(language, config, today):
             for page in range(1, pages + 1):
-                result = github.search_repositories(query, page)
-                # Search can answer with null or no items on secondary rate limits; treat it as an empty page.
-                items = (result or {}).get("items") or []
-                for item in items:
+                items = search("repositories", query, page)
+                for item in items or []:
                     found.setdefault(item["full_name"], {"stars": item["stargazers_count"]})
-                if len(items) < 100:
+                if items is None or len(items) < 100:
                     break
         ranked = sorted(found.items(), key=lambda entry: entry[1]["stars"], reverse=True)[: cap * 2]
         for full_name, info in ranked:
@@ -245,16 +549,80 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
                 continue
             repos.setdefault(full_name, {"language": language, "stars": info["stars"]})
         log(f"{language}: {len(ranked)} repositories")
+
+    # The two extra searches are optional: if one fails after its retries, keep what was found so far.
+    # One star range per run, most recently updated first, so each run looks past the usual top of the list.
+    band = star_band_for_run(settings["star_bands"], run)
+    if band:
+        band_found = 0
+        try:
+            for language in config["languages"]:
+                for query in band_queries(language, band, config, today):
+                    for page in range(1, settings["band_pages"] + 1):
+                        items = search("repositories", query, page, sort="updated")
+                        for item in items or []:
+                            if item["full_name"] not in repos and not is_excluded(item["full_name"], config):
+                                repos[item["full_name"]] = {
+                                    "language": language,
+                                    "stars": item["stargazers_count"],
+                                    "source": "band",
+                                }
+                                band_found += 1
+                        if items is None or len(items) < 100:
+                            break
+        except RuntimeError as error:
+            log(f"star band search stopped early: {error}")
+        log(f"star band {band} (run {run}): {band_found} more repositories")
+
+    # Projects that opened a beginner issue in the last few days, whatever their place in the star ranking.
+    # The language order rotates per run, so a search budget that runs out doesn't always cut the same ones.
+    if settings["new_issue_labels"]:
+        found_by_issue: dict[str, str] = {}
+        languages = list(config["languages"])
+        offset = run % len(languages) if languages else 0
+        try:
+            for language in languages[offset:] + languages[:offset]:
+                query = new_issue_query(language, settings["new_issue_labels"], settings["new_issue_days"], today)
+                for page in range(1, settings["new_issue_pages"] + 1):
+                    items = search("issues", query, page)
+                    for item in items or []:
+                        name = item.get("repository_url", "").split("/repos/", 1)[-1]
+                        if name.count("/") == 1 and not is_excluded(name, config):
+                            found_by_issue.setdefault(name, language)
+                    if items is None or len(items) < 100:
+                        break
+        except RuntimeError as error:
+            log(f"new-issue search stopped early: {error}")
+        checked = check_new_repos(github, found_by_issue, config, settings, today)
+        for name, info in checked.items():
+            repos[name] = {**repos.get(name, info), "source": "new-issue"}
+        log(f"new issues: {len(found_by_issue)} projects found, {len(checked)} pass the repository filters")
+    if settings["max_searches"] and searches >= settings["max_searches"]:
+        log(f"search budget of {settings['max_searches']} requests used up; later searches were skipped")
+
+    if settings["keep_days"]:
+        known = update_known(load_known(KNOWN_PATH), read_json(REPOS_PATH, None), read_json(ISSUES_PATH, None))
+        known = forget_old(known, today)
+        repos, counts = select_repos(repos, known, config, settings, today)
+        write_json(KNOWN_PATH, {**known, RUN_KEY: run}, compact=True)
+        log(
+            "selected {total} repositories: {new-issue} with new issues, {listed} listed recently, {new} new, "
+            "{recheck} re-checked; {resting} resting, {over_cap} over the max_repos cap".format(
+                total=len(repos), **counts
+            )
+        )
+
     if not repos:
-        # Every search came back empty (rate limit or API hiccup): keep the previous list instead of wiping it.
+        # Every search came back empty (rate limit or API hiccup), or everything found is resting:
+        # keep the previous list instead of wiping it.
         previous = read_json(REPOS_PATH, None)
         if previous:
             log("discovery found no repositories; keeping the existing data/repos.json")
             return previous
         raise SystemExit("discovery found no repositories and there is no data/repos.json to fall back on.")
-    payload = {"discovered_at": now_utc().isoformat(timespec="seconds"), "repos": repos}
+    payload = {"discovered_at": now.isoformat(timespec="seconds"), "repos": repos}
     write_json(REPOS_PATH, payload)
-    log(f"discovered {len(repos)} repositories")
+    log(f"discovered {len(repos)} repositories in {searches} searches")
     return payload
 
 
@@ -267,6 +635,12 @@ def gql_string(value: str) -> str:
     return json.dumps(value)
 
 
+def last_commit_date(repo: dict[str, Any]) -> str | None:
+    """Date of the last commit on the default branch, from defaultBranchRef. None for an empty repository."""
+    committed = (((repo.get("defaultBranchRef") or {}).get("target") or {}).get("committedDate")) or ""
+    return committed[:10] or None
+
+
 def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
     label_list = "[" + ",".join(gql_string(label) for label in labels) + "]"
     parts = []
@@ -275,13 +649,14 @@ def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
         parts.append(
             f"""  r{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{
     nameWithOwner url description stargazerCount forkCount isArchived pushedAt
+    defaultBranchRef {{ target {{ ... on Commit {{ committedDate }} }} }}
     primaryLanguage {{ name }}
     licenseInfo {{ spdxId }}
     repositoryTopics(first: 20) {{ nodes {{ topic {{ name }} }} }}
     issues(states: OPEN, first: {per_repo}, orderBy: {{field: UPDATED_AT, direction: DESC}},
            filterBy: {{labels: {label_list}}}) {{
       nodes {{
-        number title url createdAt updatedAt locked
+        number title url createdAt updatedAt locked author {{ login __typename }}
         comments(last: 2) {{ totalCount nodes {{ createdAt body authorAssociation author {{ login __typename }} }} }}
         assignees {{ totalCount }}
         labels(first: 10) {{ nodes {{ name color }} }}
@@ -298,8 +673,113 @@ def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
 
 
+def graphql_gaps(response: dict[str, Any], count: int) -> dict[int, set[int] | None]:
+    """Map GraphQL errors to the repositories (r0, r1, ...) of a batch they hit.
+
+    GitHub answers a heavy batch with HTTP 200, partial data and errors such as
+    RESOURCE_LIMITS_EXCEEDED; the fields it gave up on come back null, so a claim comment or
+    a linked pull request silently goes missing. The value is the set of issue positions that
+    are incomplete, or None when the repository itself is. An error without a path (a timeout)
+    hits all. A repository GitHub can't find or won't show is just unavailable: asking again
+    would get the same answer. Rate limits are not gaps either; see rate_limited().
+    """
+    gaps: dict[int, set[int] | None] = {}
+    for error in response.get("errors") or []:
+        path = error.get("path") or []
+        if not path:
+            return dict.fromkeys(range(count))
+        match = re.fullmatch(r"r(\d+)", str(path[0]))
+        if not match or int(match.group(1)) >= count:
+            continue
+        index = int(match.group(1))
+        if len(path) == 1 and error.get("type") in ("NOT_FOUND", "FORBIDDEN"):
+            continue
+        if len(path) > 3 and path[1:3] == ["issues", "nodes"] and isinstance(path[3], int):
+            positions = gaps.setdefault(index, set())
+            if positions is not None:
+                positions.add(path[3])
+        else:
+            gaps[index] = None
+    return gaps
+
+
+def rate_limited(response: dict[str, Any]) -> bool:
+    """GitHub reports an exhausted GraphQL rate limit as HTTP 200 with a RATE_LIMITED error
+    (a secondary limit can come the same way, with only the message saying so)."""
+    return any(
+        error.get("type") == "RATE_LIMITED"
+        or (not error.get("path") and "rate limit" in str(error.get("message") or "").lower())
+        for error in response.get("errors") or []
+        if isinstance(error, dict)
+    )
+
+
+def fetch_repo_batch(
+    github: GitHub, batch: list[str], labels: list[str], per_repo: int, batch_index: int
+) -> tuple[dict[str, Any], dict[int, set[int]]]:
+    """One batch of the issue query. Returns the response data and, per repository, the issue
+    positions to skip because GitHub left parts of them out even when asked again. A rate-limited
+    batch is skipped as a whole: asking again one repository at a time would only add requests."""
+    try:
+        response = github.graphql(build_repo_query(batch, labels, per_repo))
+    except RuntimeError as error:
+        log(f"batch {batch_index} failed, retrying one repository at a time: {error}")
+        response, gaps = {}, dict.fromkeys(range(len(batch)))
+    else:
+        if rate_limited(response):
+            log(f"batch {batch_index}: GraphQL rate limit reached, skipping its {len(batch)} repositories this run")
+            return {}, {}
+        gaps = graphql_gaps(response, len(batch))
+        if gaps:
+            message = (response.get("errors") or [{}])[0].get("message", "")
+            log(f"batch {batch_index}: incomplete data for {len(gaps)} repositories ({message}), asking again")
+    data = dict(response.get("data") or {})
+    incomplete: dict[int, set[int]] = {}
+    pending = sorted(gaps)
+    for position, index in enumerate(pending):
+        name = batch[index]
+        try:
+            single = github.graphql(build_repo_query([name], labels, per_repo))
+        except RuntimeError as single_error:
+            log(f"skipping {name}: {single_error}")
+            data[f"r{index}"] = None
+            continue
+        if rate_limited(single):
+            log(f"GraphQL rate limit reached, skipping {len(pending) - position} repositories of batch {batch_index}")
+            for skipped in pending[position:]:
+                data[f"r{skipped}"] = None
+            break
+        data[f"r{index}"] = (single.get("data") or {}).get("r0")
+        missing = graphql_gaps(single, 1).get(0, set())
+        if missing is None:
+            log(f"skipping {name}: GitHub returned incomplete data")
+            data[f"r{index}"] = None
+        elif missing:
+            log(f"{name}: skipping {len(missing)} issues GitHub returned incomplete")
+            incomplete[index] = missing
+    return data, incomplete
+
+
+# Where GitHub looks for a contributing guide, in Radar's lookup order: the repository's root, .github
+# and docs folders, then the same folders of the owner's public .github repository (its default guide).
+GUIDE_FOLDERS = ["", ".github", "docs"]
+GUIDE_NAME = re.compile(r"contributing(?:\.[a-z0-9]+)?", re.IGNORECASE)
+
+
+def _guide_trees(indent: str) -> str:
+    listing = "{ ... on Tree { entries { name type } } }"
+    return "\n".join(
+        f"{indent}g{index}: object(expression: {gql_string('HEAD:' + folder)}) {listing}"
+        for index, folder in enumerate(GUIDE_FOLDERS)
+    )
+
+
 def build_policy_query(repos: list[str]) -> str:
-    """Fetch contribution-policy files only for repositories that will be displayed."""
+    """Fetch contribution-policy files only for repositories that will be displayed.
+
+    Besides the text of POLICY_FILES, it lists the folders a contributing guide can be in (see
+    find_guide()), so a guide named contributing.md or CONTRIBUTING.adoc counts too.
+    """
     parts = []
     for index, full_name in enumerate(repos):
         owner, name = full_name.split("/", 1)
@@ -310,9 +790,49 @@ def build_policy_query(repos: list[str]) -> str:
         parts.append(
             f"""  r{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{
 {files}
+    url
+{_guide_trees("    ")}
+    owner {{ repository(name: ".github") {{
+      url isPrivate
+{_guide_trees("      ")}
+    }} }}
   }}"""
         )
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def _guide_in(repo: dict[str, Any] | None) -> str | None:
+    """URL of the contributing guide in one repository's GUIDE_FOLDERS listings (g0, g1, ...), or None."""
+    if not repo or not repo.get("url"):
+        return None
+    for index, folder in enumerate(GUIDE_FOLDERS):
+        entries = (repo.get(f"g{index}") or {}).get("entries") or []
+        names = sorted(
+            (entry["name"] for entry in entries if entry.get("type") == "blob" and GUIDE_NAME.fullmatch(entry["name"])),
+            key=lambda name: (name != "CONTRIBUTING.md", not name.lower().endswith(".md"), name),
+        )
+        if names:
+            return f"{repo['url']}/blob/HEAD/{folder + '/' if folder else ''}{names[0]}"
+    return None
+
+
+def find_guide(repo: dict[str, Any], files: list[str] | None = None) -> str | None:
+    """URL of the contributing guide GitHub would show for a repository, from a build_policy_query result.
+
+    A guide Radar read the text of (``files``, from detect_policy) comes first, then any file named
+    CONTRIBUTING, in any case and with any extension, in the root, .github or docs folder. Without one,
+    GitHub shows the owner's default guide from its public .github repository, so that counts too.
+    """
+    path = contributing_guide(files)
+    if path and repo.get("url"):
+        return f"{repo['url']}/blob/HEAD/{path}"
+    own = _guide_in(repo)
+    if own:
+        return own
+    defaults = (repo.get("owner") or {}).get("repository")
+    if defaults and defaults.get("isPrivate") is False:
+        return _guide_in(defaults)
+    return None
 
 
 def build_external_merge_query(repos: list[str], since: dt.date) -> str:
@@ -323,11 +843,25 @@ def build_external_merge_query(repos: list[str], since: dt.date) -> str:
         parts.append(
             f"""  external{index}: search(type: ISSUE, first: 100, query: {gql_string(search)}) {{
     nodes {{
-      ... on PullRequest {{ createdAt mergedAt state authorAssociation author {{ __typename }} }}
+      ... on PullRequest {{
+        createdAt mergedAt state authorAssociation author {{ __typename login }} mergedBy {{ login }}
+      }}
     }}
   }}"""
         )
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+# Scanners that open issues from a plain user account instead of as a GitHub App.
+SCANNER_ACCOUNTS = {"snyk-bot", "renovate-bot", "pyup-bot"}
+
+
+def opened_by_bot(issue: dict[str, Any]) -> bool:
+    """True for issues a GitHub App or a dependency or security scanner opened, like backstage's
+    Snyk alerts. Project accounts that file real tasks (symfony's carsonbot, stdlib-bot) count as people."""
+    author = issue.get("author") or {}
+    login = (author.get("login") or "").lower()
+    return author.get("__typename") == "Bot" or login.endswith("[bot]") or login in SCANNER_ACCOUNTS
 
 
 def linked_pr_states(issue: dict[str, Any]) -> list[str]:
@@ -341,13 +875,22 @@ def linked_pr_states(issue: dict[str, Any]) -> list[str]:
     return states
 
 
+# "this", but not "this project": "I just started on this project" is not a claim on the issue.
+THIS_ISSUE = r"this(?! (?:project|repo|repository|code ?base|library|framework|package)\b)"
 CLAIM_PATTERN = re.compile(
     r"\b(?:can|could|may) i give (?:(?:it|this|the issue) a try|a try)\b|"
     r"\b(?:can|could|may) i (?:work on|take|pick up|tackle|handle|try)\b|"
     r"\bi(?:'d| would) (?:like|love) to (?:work on|take|pick up|tackle|try)\b|"
-    r"\bi(?:'ll| will| want to| wanna| can) (?:work on|take|pick up|tackle|handle)\b|"
-    r"\bi(?:'m| am) (?:currently )?working on (?:this|it)\b|"
-    r"\bi(?:'m| am) interested (?:to (?:work on|take|pick up|tackle|handle)|"
+    r"\bi(?:'d| would) (?:like|love) to (?:give (?:this|it) a (?:try|go|shot)|implement (?:this|that|it))\b|"
+    r"\bi(?:'m| am)\b[^.!?\n]{0,60}?\band would (?:like|love) to (?:work on|take|pick up|tackle)\b|"
+    r"\bi(?:'ll| will| shall| want to| wanna| can) (?:work on|take|pick up|tackle|handle)\b|"
+    rf"\bi(?:'m| am) (?:currently |still |now |already )?working on (?:{THIS_ISSUE}|it|a fix|the fix|a pr|a patch)\b|"
+    r"(?:^|[\n.!?])[ \t]*working on (?:this|it)(?: one)?(?: now)?[ \t]*(?:[.!,:;]|\r?\n|$)|"
+    rf"\bi(?:'ve| have)? (?:already |just )?started (?:working )?on (?:{THIS_ISSUE}|it|a pr|a fix)\b|"
+    rf"\bi(?:'ve| have) [^.!?\n]{{0,60}}\band (?:have )?started (?:working )?on (?:{THIS_ISSUE}|it)\b|"
+    r"\bi(?:'m| am) (?:now )?(?:picking|taking) (?:this|it) (?:up|on)\b|"
+    r"(?:^|\n)[ \t]*/assign(?:[ \t]+@me)?[ \t]*(?:\r?\n|$)|"
+    r"\bi(?:'m| am) (?:very |really |also )?interested (?:to (?:work on|take|pick up|tackle|handle)|"
     r"in (?:working on|taking|picking up|tackling|handling)) (?:this|it|the issue)\b|"
     r"\bi(?:'d| would) be happy to (?:work on|take|pick up|tackle|handle) (?:this|it|the issue)\b|"
     r"\b(?:please )?assign me\b|"
@@ -356,7 +899,7 @@ CLAIM_PATTERN = re.compile(
     r"i(?:'d| would) (?:like|love|be happy) to (?:please )?|"
     r"i (?:want to|wanna) (?:please )?)(?:be|get) assigned"
     r"(?: (?:to (?:(?:work on|fix|tackle|handle|solve) )?|)"
-    r"(?:(?:this |the )?issue|this|it)\b)?"
+    r"(?:(?:this |the )?issue|this(?: one)?|it)\b)?"
     r"(?:\s+please)?"
     r"(?:"
     r"\s*[\?\!\.,;:]|"
@@ -369,7 +912,22 @@ CLAIM_PATTERN = re.compile(
     r"\bi(?:'m| am) interested in (?:picking|taking) (?:this|it) (?:up|on)\b",
     re.IGNORECASE,
 )
-QUOTED_REPLY = re.compile(r"^ {0,3}>[^\n]*$|\n\s*On .{0,120}wrote:.*", re.MULTILINE | re.DOTALL)
+# A reply that okays a claim ("Go for it", "Assigned to you") confirms it instead of clearing it.
+GO_AHEAD = re.compile(
+    r"(?<!n't )(?<!not )(?<!never )\b(?:go for it|go ahead|assigned (?:this |it )?(?:to )?you)\b|"
+    r"\ball yours\b|"
+    r"\bsounds (?:good|great|ok|okay|fine)\b|"
+    r"\bthat would be (?:great|awesome|amazing|wonderful)\b",
+    re.IGNORECASE,
+)
+# ...unless the reply says no first: "No, not yet", "Not now, sorry", "Please don't, ...".
+# The possessive quantifiers keep a comment of 60,000 "@" from taking minutes.
+REFUSAL = re.compile(
+    r"^[^\w@]*+(?:@\S++\s++)*+(?:(?:no|nope)\W+)?(?:not (?:yet|now)|please (?:don't|do not))\b(?! hesitate)|"
+    r"\bbut not (?:yet|now)\b",
+    re.IGNORECASE,
+)
+QUOTED_REPLY = re.compile(r"^ {0,3}>[^\n]*$|\n[ \t]*On .{0,120}wrote:.*", re.MULTILINE | re.DOTALL)
 
 
 def has_maintainer_reply(issue: dict[str, Any]) -> bool:
@@ -388,9 +946,16 @@ def is_bot_comment(node: dict[str, Any]) -> bool:
     return author.get("__typename") == "Bot" or login.endswith("[bot]") or login.endswith("bot")
 
 
+def comment_text(node: dict[str, Any]) -> str:
+    body = QUOTED_REPLY.sub("", node.get("body") or "")
+    # Phone keyboards type curly apostrophes like U+2019; match them like straight ones.
+    return body.replace("\u2019", "'")
+
+
 def recently_claimed(issue: dict[str, Any], claimed_since: dt.datetime) -> bool:
-    """True when the latest human comment is a recent request to take the issue. Any later reply,
-    such as a maintainer saying "we don't assign issues, just open a PR", clears the claim.
+    """True when the latest human comment is a recent request to take the issue, or a recent
+    go-ahead ("Go for it", "Assigned to you") right after one. Any other later reply, such as a
+    maintainer saying "we don't assign issues, just open a PR", clears the claim.
     Bot comments (stale or ping bots) are skipped so they don't hide a claim."""
     nodes = [node for node in (issue.get("comments") or {}).get("nodes") or [] if node and not is_bot_comment(node)]
     if not nodes:
@@ -398,18 +963,23 @@ def recently_claimed(issue: dict[str, Any], claimed_since: dt.datetime) -> bool:
     latest = nodes[-1]
     if iso_to_datetime(latest["createdAt"]) < claimed_since:
         return False
-    body = QUOTED_REPLY.sub("", latest.get("body") or "")
-    # Phone keyboards type curly apostrophes like U+2019; match them like straight ones.
-    body = body.replace("\u2019", "'")
-    return bool(CLAIM_PATTERN.search(body))
+    text = comment_text(latest)
+    if CLAIM_PATTERN.search(text):
+        return True
+    return (
+        len(nodes) > 1
+        and bool(GO_AHEAD.search(text))
+        and not REFUSAL.search(text)
+        and bool(CLAIM_PATTERN.search(comment_text(nodes[-2])))
+    )
 
 
 def issue_is_available(
     issue: dict[str, Any], updated_since: dt.datetime, claimed_since: dt.datetime | None = None
 ) -> bool:
-    """An issue is worth listing when nobody is assigned, no open or merged PR is linked,
-    nobody claimed it in a recent comment, it is not locked, and it saw activity recently."""
-    if issue.get("locked"):
+    """An issue is worth listing when a person opened it, nobody is assigned, no open or merged PR is
+    linked, nobody claimed it in a recent comment, it is not locked, and it saw activity recently."""
+    if issue.get("locked") or opened_by_bot(issue):
         return False
     if (issue.get("assignees") or {}).get("totalCount", 0) > 0:
         return False
@@ -418,6 +988,80 @@ def issue_is_available(
     if claimed_since is not None and recently_claimed(issue, claimed_since):
         return False
     return iso_to_datetime(issue["updatedAt"]) >= updated_since
+
+
+def label_key(name: str) -> str:
+    """'Status: Waiting-for-feedback' and ':construction: work in progress' become plain words."""
+    text = re.sub(r":[a-z0-9_+-]+:", " ", name.lower().replace("\u2019", "'"))
+    return " ".join(re.sub(r"(?:[^\w']|_)+", " ", text).split())
+
+
+# Labels a maintainer uses to say an issue can't be picked up right now. Kept narrow on purpose:
+# "needs triage", "not planned" (often "PRs welcome"), "question" and "discussion" stay listed.
+WAITING_LABEL = re.compile(
+    r"\b(?:wip|work in progress|in ?progress|on hold)\b|^hold$|(?<!not )\bblocked\b|"
+    r"\bwait(?:ing)?\b(?! (?:for|on) (?:a )?(?:contributors?|prs?|pull requests?|volunteers?|help|someone))|"
+    r"\bawaiting (?:info|information|feedback|response|reply|answer|author|user)\b|"
+    r"\bneeds? (?:more )?(?:info|information|feedback|data|response|reply|answer|author (?:reply|feedback|response))\b|"
+    r"\b(?:more )?info(?:rmation)? needed\b"
+)
+CLOSED_LABEL = re.compile(
+    r"(?:(?:status|resolution|closed|r|s) )?"
+    r"(?:wontfix|won't fix|wont fix|will not fix|invalid|duplicate|not a bug|works as intended|working as intended)"
+)
+TRACKER_LABEL = re.compile(r"(?:(?:type|kind|issue type) )?(?:tracking|tracker|tracking issue|epic|umbrella)")
+SUPPORT_LABEL = re.compile(
+    r"(?:(?:type|kind|t) )?(?:support|support request|support question|user support|help request)"
+)
+WORK_LABEL = re.compile(
+    r"\b(?:bugs?|enhancements?|features?|feat|docs?|documentation|improvements?|refactor(?:ing)?|tests?|testing|"
+    r"performance|perf|regression|crash|defect|security|accessibility|a11y|translations?|i18n|l10n)\b"
+)
+QUESTION_TITLE = re.compile(
+    r"^\W*(?:[\[(【]\s*(?:question|help|support|discussion|讨论|求助|问题|提问|疑问)\s*[\])】]|"
+    r"(?:question|discussion|support)\s*:)",
+    re.IGNORECASE,
+)
+TRACKER_TITLE = re.compile(
+    r"^\W*[\[(【]\s*"
+    r"(?:tracker|tracking(?: issue)?|epic|roadmap(?: p\d)?|umbrella(?: issue)?|meta(?: issue)?)\s*[\])】]|"
+    r"^\W*meta(?: issue)?\s*:|^\W*tracking issue\b|\btracking issue\s*$|\bumbrella issue\b",
+    re.IGNORECASE,
+)
+
+
+def not_a_task(title: str, labels: list[str]) -> str | None:
+    """Why an issue with a newcomer label is still not something to pick up, or None.
+
+    Covers maintainer status labels (in progress, blocked, waiting for the reporter, won't fix,
+    duplicate), trackers and epics, and questions or support requests without a bug or feature label.
+    """
+    keys = [label_key(label) for label in labels]
+    if any(WAITING_LABEL.search(key) for key in keys):
+        return "waiting"
+    if any(CLOSED_LABEL.fullmatch(key) for key in keys):
+        return "closed"
+    if any(TRACKER_LABEL.fullmatch(key) for key in keys) or TRACKER_TITLE.search(title):
+        return "tracker"
+    has_work_label = any(WORK_LABEL.search(key) for key in keys)
+    if not has_work_label and (QUESTION_TITLE.search(title) or any(SUPPORT_LABEL.fullmatch(key) for key in keys)):
+        return "question"
+    return None
+
+
+LEGACY_DESCRIPTION = re.compile(
+    r"^\W*[\[(]\s*(?:legacy|deprecated|unmaintained|obsolete|archived)\s*[\])]|"
+    r"^\W*(?:legacy|deprecated|unmaintained|obsolete|archived)\s*[:!\-\u2013\u2014]|"
+    r"(?:^|[.!]\s+)no longer (?:maintained|supported|developed)\b|"
+    r"(?:^\W*|\bthis )(?:project|repo|repository|library|package|app|tool|plugin|extension|module|fork|code ?base) "
+    r"(?:is|has been) (?:now )?(?:no longer (?:maintained|supported|developed)|unmaintained|deprecated)\b",
+    re.IGNORECASE,
+)
+
+
+def is_legacy_project(description: str | None) -> bool:
+    """True when the description says the project is legacy, deprecated or unmaintained."""
+    return bool(LEGACY_DESCRIPTION.search(description or ""))
 
 
 AI_TERMS = re.compile(
@@ -540,9 +1184,38 @@ def difficulty(labels: list[str]) -> str:
 TEAM_AUTHOR_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 
 
+# Plain user accounts that open PRs for a service, not a person (Hosted Weblate's translation PRs).
+AUTOMATED_USER_LOGINS = {"weblate"}
+
+
+def is_automated_login(login: str) -> bool:
+    """True for logins that look like a bot or a service account, even when GitHub calls them a User."""
+    login = login.lower()
+    return login.endswith("bot") or login.endswith("[bot]") or login in AUTOMATED_USER_LOGINS
+
+
+# Which rules counted a project's outside PRs. 2 leaves out bots and people who merge their own PRs.
+# Bump it when the counting changes: numbers counted under older rules get no welcomeness score until
+# the next refresh counts them again, so a deploy never mixes the two.
+OUTSIDE_PR_RULES = 2
+
+
 def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> dict[str, Any]:
-    """Summarise merge outcomes for recent PRs from human authors outside the repository team."""
+    """Summarise merge outcomes for recent PRs from human authors outside the repository team.
+
+    authorAssociation hides private org membership (a maintainer shows up as CONTRIBUTOR), so an author
+    who merged one of their own PRs counts as team: only people with write access can do that. Service
+    accounts like weblate are left out too. Both would make a project look far more open than it is.
+    """
     nodes = (search or {}).get("nodes") or []
+    writers = {
+        (pull.get("author") or {}).get("login")
+        for pull in nodes
+        if pull
+        and pull.get("mergedAt")
+        and (pull.get("mergedBy") or {}).get("login")
+        and (pull.get("mergedBy") or {}).get("login") == (pull.get("author") or {}).get("login")
+    }
     external_created = 0
     external_open = 0
     external_merged = []
@@ -557,6 +1230,9 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
             continue
         if pull.get("authorAssociation") in TEAM_AUTHOR_ASSOCIATIONS:
             continue
+        login = pull["author"].get("login") or ""
+        if login and (login in writers or is_automated_login(login)):
+            continue
         external_created += 1
         if pull.get("state") == "OPEN":
             external_open += 1
@@ -566,6 +1242,7 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
         external_merged.append(merged_at)
         external_merge_hours.append((merged_at - created_at).total_seconds() / 3600)
     return {
+        "rules": OUTSIDE_PR_RULES,
         "capped": len(nodes) >= 100,
         "created_in_window": external_created,
         "merged_in_window": len(external_merged),
@@ -608,9 +1285,94 @@ def fetch_external_merge_stats(
     return stats, time.perf_counter() - started, api_seconds, batches
 
 
+# Welcomeness score (#985): points per part, documented in README "How the welcomeness score works"
+# and guide/faq.md. Keep the three in step; the site reads these weights from the data files.
+WELCOME_WEIGHTS = {"merge_rate": 40, "merge_speed": 20, "replies": 15, "recent_commit": 15, "contributing": 10}
+# Merge speed earns full points at this median or faster, none at WELCOME_SLOW_DAYS or slower.
+WELCOME_FAST_DAYS = 3
+WELCOME_SLOW_DAYS = 30
+WELCOME_COMMIT_DAYS = 30
+
+
+def _welcome_points(weight: int, fraction: float) -> int:
+    """Points for one part, rounded half up (Python's round() would make 7.5 into 8 but 2.5 into 2)."""
+    return int(weight * min(max(fraction, 0.0), 1.0) + 0.5)
+
+
+def welcome_gap(repo: dict[str, Any]) -> str | None:
+    """Why a project has no welcomeness score, or None when it can have one.
+
+    "no_data": the outside-PR search failed. "pending": the numbers were counted before the current
+    OUTSIDE_PR_RULES (data from an older refresh), so they may still include bots and maintainers;
+    the next refresh counts them again. "capped": the search hit 100 PRs, so open PRs crowd out older
+    merged ones and the merge rate would look too low. "few": under STATS_MIN_EXTERNAL_PRS outside PRs.
+    "none_merged": none of them got merged, and a project that merges no outside PRs isn't welcoming,
+    whatever else it does. A missing score never means a low score.
+    """
+    stats = repo.get("external_prs")
+    if not stats:
+        return "no_data"
+    if stats.get("rules") != OUTSIDE_PR_RULES:
+        return "pending"
+    if stats.get("capped"):
+        return "capped"
+    if (stats.get("created_in_window") or 0) < STATS_MIN_EXTERNAL_PRS:
+        return "few"
+    if not stats.get("merged_in_window"):
+        return "none_merged"
+    return None
+
+
+def welcomeness(repo: dict[str, Any], issues: list[dict[str, Any]], today: dt.date) -> dict[str, Any] | None:
+    """How likely a project is to review and merge a newcomer's PR, as 0-100 points from five parts.
+
+    ``issues`` are the project's listed issues; ``today`` is the date the data was collected.
+    Returns None when welcome_gap() finds a reason the numbers can't carry a score.
+
+    Merge speed is scaled by the merge rate: the median only describes the PRs that did get merged,
+    so a project that merged 1 of 30 outside PRs within a day would otherwise earn every speed point.
+    """
+    if welcome_gap(repo):
+        return None
+    stats = repo["external_prs"]
+    hours = stats.get("median_time_to_merge_hours")
+    speed = 0.0
+    if isinstance(hours, (int, float)):
+        speed = (WELCOME_SLOW_DAYS - hours / 24) / (WELCOME_SLOW_DAYS - WELCOME_FAST_DAYS)
+    replied = sum(1 for issue in issues if issue.get("maintainer_replied")) / len(issues) if issues else 0.0
+    # The default branch's last commit, not pushedAt: a push to any branch (a bot's update branch on
+    # a dormant project, say) would count as activity.
+    committed = repo.get("committed")
+    recent = bool(committed) and (today - dt.date.fromisoformat(committed[:10])).days <= WELCOME_COMMIT_DAYS
+    merge_rate = stats.get("merge_rate") or 0.0
+    fractions = {
+        "merge_rate": merge_rate,
+        "merge_speed": min(max(speed, 0.0), 1.0) * merge_rate,
+        "replies": replied,
+        "recent_commit": 1.0 if recent else 0.0,
+        # Any guide GitHub would show for the project, including its owner's default one.
+        "contributing": 1.0 if repo.get("guide") or repo.get("contributing") else 0.0,
+    }
+    parts = {name: _welcome_points(weight, fractions[name]) for name, weight in WELCOME_WEIGHTS.items()}
+    return {"score": sum(parts.values()), "parts": parts}
+
+
+def add_welcome_scores(repositories: dict[str, Any], issues: list[dict[str, Any]], generated_at: str) -> None:
+    """Set repo["welcome"] on every repository, from its own listed issues and the collection date."""
+    today = iso_to_datetime(generated_at).date()
+    per_repo: dict[str, list[dict[str, Any]]] = {}
+    for issue in issues:
+        per_repo.setdefault(issue["repo"], []).append(issue)
+    for name, repo in repositories.items():
+        repo["welcome"] = welcomeness(repo, per_repo.get(name, []), today)
+
+
 def policy_needs_refresh(policy: dict[str, Any] | None, refresh_before: dt.datetime) -> bool:
     """Treat missing or invalid cache timestamps as stale, not as fatal errors."""
     if not policy:
+        return True
+    # Scanned before Radar looked for guides beyond the fixed POLICY_FILES paths.
+    if "guide" not in policy:
         return True
     scanned_at = policy.get("scanned_at")
     if not isinstance(scanned_at, str):
@@ -651,7 +1413,12 @@ def fetch_policies(github: GitHub, repositories: list[str], policies: dict[str, 
             if not repo:
                 continue
             texts = {path: (repo.get(f"p{i}") or {}).get("text") or "" for i, path in enumerate(POLICY_FILES)}
-            policies[name] = {**detect_policy(texts), "scanned_at": now_utc().isoformat(timespec="seconds")}
+            policy = detect_policy(texts)
+            policies[name] = {
+                **policy,
+                "guide": find_guide(repo, policy["files"]),
+                "scanned_at": now_utc().isoformat(timespec="seconds"),
+            }
     return time.perf_counter() - started, api_seconds, batches
 
 
@@ -685,6 +1452,11 @@ def radar_star_link() -> str:
     )
 
 
+def how_to_line(up: str) -> str:
+    """The line under a beginner page's lede that says how to take one of the issues listed."""
+    return f'      <p class="how-to">How to take one: <a href="{up}first-pr/">Your first PR, step by step</a></p>'
+
+
 def radar_releases_link() -> str:
     """Release notes link for static pages, same text and i18n key as the home page footer."""
     return (
@@ -709,35 +1481,32 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
     repositories: dict[str, Any] = {}
     issues: list[dict[str, Any]] = []
     names = sorted(name for name in tracked if not is_excluded(name, config))
+    # Which projects answered, and under which name; discovery reads it to know what was really checked.
+    fetched: dict[str, str] = {}
     core_started = time.perf_counter()
     core_api_seconds = 0.0
     for batch_index, batch in enumerate(chunked(names, 6)):
         request_started = time.perf_counter()
-        query = build_repo_query(batch, labels, per_repo)
-        try:
-            response = github.graphql(query)
-        except RuntimeError as error:
-            log(f"batch {batch_index} failed, retrying one repository at a time: {error}")
-            response = {"data": {}}
-            for single_index, name in enumerate(batch):
-                try:
-                    single = github.graphql(build_repo_query([name], labels, per_repo))
-                    response["data"][f"r{single_index}"] = (single.get("data") or {}).get("r0")
-                except RuntimeError as single_error:
-                    log(f"skipping {name}: {single_error}")
+        data, incomplete = fetch_repo_batch(github, batch, labels, per_repo, batch_index)
         core_api_seconds += time.perf_counter() - request_started
-        data = response.get("data") or {}
         for index, name in enumerate(batch):
             repo = data.get(f"r{index}")
-            if not repo or repo.get("isArchived"):
+            if repo:
+                fetched[name] = repo["nameWithOwner"]
+            if not repo or repo.get("isArchived") or is_legacy_project(repo.get("description")):
                 continue
             full_name = repo["nameWithOwner"]
             topics = [node["topic"]["name"] for node in repo["repositoryTopics"]["nodes"]]
             available = []
-            for issue in repo["issues"]["nodes"]:
-                if not issue_is_available(issue, updated_since, claimed_since):
+            # GraphQL answers with a null node for issues it can't return (hidden or deleted ones).
+            for position, issue in enumerate((repo.get("issues") or {}).get("nodes") or []):
+                if position in incomplete.get(index, ()):
+                    continue
+                if not issue or not issue_is_available(issue, updated_since, claimed_since):
                     continue
                 label_names = [label["name"] for label in issue["labels"]["nodes"]]
+                if not_a_task(issue["title"], label_names):
+                    continue
                 available.append(
                     {
                         "repo": full_name,
@@ -764,6 +1533,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
                 "language": (repo.get("primaryLanguage") or {}).get("name") or tracked.get(name, {}).get("language"),
                 "license": (repo.get("licenseInfo") or {}).get("spdxId"),
                 "pushed": repo["pushedAt"][:10],
+                "committed": last_commit_date(repo),
                 "topics": topics,
                 "buckets": topic_buckets(topics, config),
                 "open_count": len(available),
@@ -784,7 +1554,10 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         policy = policies.get(full_name, {})
         repo["policy"] = {key: policy.get(key) for key in ("ai", "ai_file", "cla", "dco")}
         repo["contributing"] = contributing_guide(policy.get("files"))
+        repo["guide"] = policy.get("guide")
         repo["external_prs"] = external_stats[full_name]
+    generated_at = now_utc().isoformat(timespec="seconds")
+    add_welcome_scores(repositories, issues, generated_at)
 
     log(
         f"timing core: {len(names)} repositories, {(len(names) + 5) // 6} batches, "
@@ -804,7 +1577,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         previous = read_json(ISSUES_PATH, {}) or {}
         check_not_shrunk(len(previous.get("issues", [])), len(issues), config["safety"]["min_ratio"])
     payload = {
-        "generated_at": now_utc().isoformat(timespec="seconds"),
+        "generated_at": generated_at,
         "repositories": repositories,
         "issues": issues,
     }
@@ -812,24 +1585,194 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
     if radar_stars is not None:
         payload["radar_stars"] = radar_stars
     write_json(POLICY_PATH, policies)
+    write_json(REPOS_PATH, {**repos_payload, "fetched": fetched})
     write_json(ISSUES_PATH, payload, compact=True)
     log(f"collected {len(issues)} issues from {len(repositories)} repositories")
     return payload
 
 
 # --------------------------------------------------------------------------- #
+# Daily snapshot: how long a beginner issue stays free
+# --------------------------------------------------------------------------- #
+
+# Radar sees the free beginner issues twice a day, so it can tell when one turns up and when it leaves
+# the list. data/snapshots/free-beginner-issues.json remembers when each free issue was first seen;
+# data/snapshots/daily/<day>.json counts, per day, the issues that turned up and the ones that left,
+# with how many hours each was free. Both are committed by the refresh. The yearly report reads them.
+SNAPSHOT_DIR = Path("data") / "snapshots"
+FREE_STATE_PATH = SNAPSHOT_DIR / "free-beginner-issues.json"
+DAILY_DIR = SNAPSHOT_DIR / "daily"
+SCAN_STAMP = "%Y-%m-%dT%H:%MZ"
+
+
+def _scan_stamp(value: dt.datetime) -> str:
+    return value.astimezone(dt.UTC).strftime(SCAN_STAMP)
+
+
+def _from_stamp(value: str) -> dt.datetime | None:
+    try:
+        return dt.datetime.strptime(value, SCAN_STAMP).replace(tzinfo=dt.UTC)
+    except (TypeError, ValueError):
+        return None
+
+
+def _empty_day(day: str) -> dict[str, Any]:
+    return {
+        "day": day,
+        "scans": 0,
+        "free": 0,
+        # Free beginner issues in projects Radar already scanned that were not on the list before.
+        "became_free": 0,
+        # Issues that left the list while their project stayed: claimed, given a pull request, assigned,
+        # closed or relabeled. Radar can't tell these apart from one scan.
+        "left": 0,
+        # Hours from the scan that first saw each of those issues free to the scan that saw it gone.
+        "left_hours": [],
+        # Left, but free since before recording started, so how long is unknown.
+        "left_unknown_start": 0,
+        # Not counted as taken: dropped because nobody touched them for issues.updated_within_days.
+        "aged_out": 0,
+        # Not counted at all: the whole project joined or left Radar's list.
+        "project_added": 0,
+        "project_dropped": 0,
+    }
+
+
+def _write_free_state(path: Path, state: dict[str, Any]) -> None:
+    """One issue and one repository per line, so the twice-daily commit stays a small diff."""
+    issues = state["issues"]
+    lines = [
+        "{",
+        f'"scan": {json.dumps(state["scan"])},',
+        f'"started": {json.dumps(state["started"])},',
+        '"repos": [',
+        ",\n".join(json.dumps(name) for name in state["repos"]),
+        "],",
+        '"issues": {',
+        ",\n".join(f"{json.dumps(key)}: {json.dumps(issues[key])}" for key in sorted(issues)),
+        "}",
+        "}",
+        "",
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def record_daily_snapshot(payload: dict[str, Any] | None, config: dict[str, Any], root: Path = ROOT) -> Path | None:
+    """Count the beginner issues that turned up and left since the last scan, into today's daily file.
+
+    Runs after every full fetch (never on a render), and skips a scan it has already counted, so running
+    it twice on the same data changes nothing. Returns the daily file it wrote, or None.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("generated_at"), str):
+        return None
+    scanned = iso_to_datetime(payload["generated_at"])
+    stamp = _scan_stamp(scanned)
+    repositories = payload.get("repositories") or {}
+    free = {
+        f"{issue['repo']}#{issue.get('number') or issue.get('url')}": issue
+        for issue in free_beginner_issues(repositories, payload.get("issues") or [])
+    }
+    state_path = root / FREE_STATE_PATH
+    try:
+        state = read_json(state_path, {})
+    except (OSError, ValueError) as error:
+        # Start the measurement again rather than stop: the issues already free get an unknown start.
+        log(f"starting {FREE_STATE_PATH.name} again, it was unreadable: {error}")
+        state = {}
+    state = state if isinstance(state, dict) else {}
+    last = _from_stamp(state.get("scan"))
+    if last is not None and last >= scanned.replace(second=0, microsecond=0):
+        return None
+    starting = last is None
+    known = state.get("issues") if isinstance(state.get("issues"), dict) else {}
+    known_repos = set(state.get("repos") or [])
+    stale_days = int(config.get("issues", {}).get("updated_within_days", 180))
+    day = scanned.date().isoformat()
+    day_path = root / DAILY_DIR / f"{day}.json"
+    try:
+        record = read_json(day_path, None)
+    except (OSError, ValueError):
+        record = None
+    record = record if isinstance(record, dict) and record.get("day") == day else _empty_day(day)
+    for field, empty in _empty_day(day).items():
+        if not isinstance(record.get(field), type(empty)):
+            record[field] = empty
+    if starting:
+        record["first_day"] = True
+    else:
+        for key in free:
+            if key in known:
+                continue
+            if key.rsplit("#", 1)[0] in known_repos:
+                record["became_free"] += 1
+            else:
+                record["project_added"] += 1
+        for key, value in sorted(known.items()):
+            if key in free:
+                continue
+            since, updated = [*list(value), None, None][:2] if isinstance(value, list) else (None, None)
+            if key.rsplit("#", 1)[0] not in repositories:
+                record["project_dropped"] += 1
+                continue
+            try:
+                quiet = (scanned.date() - dt.date.fromisoformat(updated)).days if updated else 0
+            except ValueError:
+                quiet = 0
+            if quiet >= stale_days - 1:
+                record["aged_out"] += 1
+                continue
+            record["left"] += 1
+            first = _from_stamp(since)
+            if first is None:
+                record["left_unknown_start"] += 1
+            else:
+                record["left_hours"].append(max(0, round((scanned - first).total_seconds() / 3600)))
+    record["scans"] += 1
+    record["free"] = len(free)
+    record["last_scan"] = stamp
+    issues = {}
+    for key, issue in free.items():
+        old = known.get(key)
+        if isinstance(old, list) and old:
+            since = old[0]
+        elif starting or key.rsplit("#", 1)[0] not in known_repos:
+            # Free before Radar first saw it, or in a project that (re)joined the list: start unknown.
+            since = None
+        else:
+            since = stamp
+        issues[key] = [since, issue.get("updated")]
+    _write_free_state(
+        state_path,
+        {
+            "scan": stamp,
+            "started": state.get("started") if isinstance(state.get("started"), str) else stamp,
+            "repos": sorted(repositories, key=str.lower),
+            "issues": issues,
+        },
+    )
+    day_path.parent.mkdir(parents=True, exist_ok=True)
+    day_path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return day_path
+
+
+def safe_daily_snapshot(config: dict[str, Any], issues_path: Path = ISSUES_PATH, root: Path = ROOT) -> Path | None:
+    """record_daily_snapshot() for a refresh. A broken snapshot file must not stop the refresh: a failed run
+    commits nothing, so the file would never heal and every later run would fail too (same as load_known())."""
+    try:
+        return record_daily_snapshot(read_json(issues_path, None), config, root)
+    except Exception as error:  # the snapshot is a side measurement, never worth a failed refresh
+        log(f"skipping the daily snapshot: {type(error).__name__}: {error}")
+        return None
+
+
+# --------------------------------------------------------------------------- #
 # Rendering
 # --------------------------------------------------------------------------- #
 
-# Every generated page loads the same two web fonts as the home page, without blocking render:
-# the stylesheet swaps in when it arrives, and style.css has metric-matched fallbacks until then.
-FONTS_URL = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap"
-FONT_LINKS = [
-    '  <link rel="preconnect" href="https://fonts.googleapis.com">',
-    '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-    f'  <link rel="stylesheet" href="{FONTS_URL}" media="print" onload="this.media=\'all\'">',
-    f'  <noscript><link rel="stylesheet" href="{FONTS_URL}"></noscript>',
-]
+# Fonts are self-hosted (site/assets/fonts) and preloaded by the chrome head block, so generated
+# pages add nothing of their own. Kept as an empty list for callers that splice it into <head>.
+FONT_LINKS: list[str] = []
 
 
 LEVEL_BADGE = {"beginner": "🟢 beginner", "help-wanted": "🟡 help wanted"}
@@ -924,9 +1867,73 @@ def _quickstart_file(slug: str) -> str | None:
     return f"{name}.md" if (ROOT / "languages" / f"{name}.md").exists() else None
 
 
+MONTH_ABBR = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def human_day(value: dt.date, year: bool = True) -> str:
+    """One date format everywhere: "31 Dec" or "31 Dec 2026"."""
+    return f"{value.day} {MONTH_ABBR[value.month - 1]}" + (f" {value.year}" if year else "")
+
+
+def human_time(stamp: str) -> str:
+    """'2026-12-26T22:54:10Z' as '26 Dec 2026, 22:54 UTC'."""
+    try:
+        return f"{human_day(dt.date.fromisoformat(stamp[:10]))}, {stamp[11:16]} UTC"
+    except ValueError:
+        return f"{stamp[:16].replace('T', ' ')} UTC"
+
+
 def updated_time(generated_at: str) -> str:
-    """The build time as a <time> element: full ISO value for machines, "YYYY-MM-DD HH:MM UTC" for people."""
-    return f'<time datetime="{html.escape(generated_at, quote=True)}">{generated_at[:16].replace("T", " ")} UTC</time>'
+    """The build time as a <time> element: full ISO value for machines, "26 Dec 2026, 22:54 UTC" for people."""
+    return f'<time datetime="{html.escape(generated_at, quote=True)}">{human_time(generated_at)}</time>'
+
+
+# --------------------------------------------------------------------------- #
+# Headline numbers: the one place the figures Radar quotes are defined
+# --------------------------------------------------------------------------- #
+
+
+# The issues Radar calls "free beginner issues" (listed, beginner label, project in the scan). Defined with
+# the page helpers so the project pages and the yearly report count the same issues as everything here.
+free_beginner_issues = page_common.free_beginner_issues
+
+
+def headline_numbers(
+    repositories: Mapping[str, Any], issues: list[dict[str, Any]], generated_at: str
+) -> dict[str, Any]:
+    """The figures every surface prints (README, home, stats, about, llms.txt, feeds, link previews).
+
+    Every listed issue already passed the checks in "How issues are selected": open, nobody assigned,
+    no open or merged pull request linked, no recent claim comment, updated in the last 180 days, from an
+    active project. On top of that:
+
+    - ``beginner``: listed issues with a beginner label ("free beginner issues"), the headline number;
+    - ``beginner_projects``: projects with at least one of them;
+    - ``issues``: listed issues of any level (beginner plus help wanted);
+    - ``projects``: projects with at least one listed issue;
+    - ``checked``: when the scan behind them finished (``generated_at``), and ``checked_text`` /
+      ``checked_day`` for people ("25 Dec 2026, 22:54 UTC", "25 Dec").
+
+    Pages, the README and the feeds read these instead of counting for themselves, and
+    scripts/test_headline.py fails if two surfaces print different figures.
+    """
+    listed = [issue for issue in issues if issue.get("repo") in repositories]
+    beginner = free_beginner_issues(repositories, listed)
+    day = dt.date.fromisoformat(generated_at[:10])
+    return {
+        "beginner": len(beginner),
+        "beginner_projects": len({issue["repo"] for issue in beginner}),
+        "help_wanted": sum(1 for issue in listed if issue.get("level") == "help-wanted"),
+        "issues": len(listed),
+        "projects": len({issue["repo"] for issue in listed}),
+        "checked": generated_at,
+        "checked_text": human_time(generated_at),
+        "checked_day": human_day(day, year=False),
+    }
+
+
+# The sentences that print the numbers live with the page helpers so the hub pages can use them too.
+headline_sentence = page_common.headline_sentence
 
 
 def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *, legend: bool = True) -> str:
@@ -937,7 +1944,7 @@ def page_header(title: str, subtitle: str, generated_at: str, extra: str = "", *
         + f"> Updated automatically on **{generated_at[:16].replace('T', ' ')} UTC**. "
         "Every issue listed here was open, unassigned and without an open or merged pull request when it was "
         "collected. Always read the issue and the project's contributing guide before you start.\n>\n"
-        "> Prefer filters and search? Use the [website](https://tanbirramim.github.io/open-source-radar/). "
+        f"> Prefer filters and search? Use the [website]({SITE_URL}). "
         "New here? Start with the [guide](../../guide/README.md).\n\n"
         + (
             "**Legend:** 🟢 beginner label · 🟡 help wanted · 💬 comments · ⚠️ AI restricted · 🤖 disclose AI use · "
@@ -963,6 +1970,9 @@ def _xml_text(value: str) -> str:
 FEED_TTL_MINUTES = 12 * 60
 
 
+FEED_ITEMS = 50  # newest issues per RSS feed
+
+
 def _build_rss_tree(
     title: str,
     slug: str,
@@ -972,6 +1982,7 @@ def _build_rss_tree(
     feed_url_prefix: str,
     page_url_segment: str,
     channel_link: str | None = None,
+    description: str | None = None,
 ) -> ET.ElementTree:
     """Build an RSS tree for one feed (shared by language and topic feeds).
 
@@ -989,7 +2000,7 @@ def _build_rss_tree(
         channel,
         f"{{{ATOM_NAMESPACE}}}link",
         {
-            "href": f"https://tanbirramim.github.io/open-source-radar/feeds/{feed_url_prefix}{slug}.xml",
+            "href": f"{SITE_URL}feeds/{feed_url_prefix}{slug}.xml",
             "rel": "self",
             "type": "application/rss+xml",
         },
@@ -998,9 +2009,11 @@ def _build_rss_tree(
         channel_link
         or f"https://github.com/TanbirRamim/open-source-radar/blob/main/issues/{page_url_segment}/{slug}.md"
     )
-    ET.SubElement(channel, "description").text = f"Recently created beginner-friendly issues for {title}."
+    ET.SubElement(channel, "description").text = (
+        description or f"Recently created beginner-friendly issues for {title}."
+    )
 
-    for issue in items[:50]:
+    for issue in items[:FEED_ITEMS]:
         item = ET.SubElement(channel, "item")
         # Collapse whitespace first so a stray \x0b between words becomes a space, not a glued word.
         ET.SubElement(item, "title").text = _xml_text(_display_title(issue["title"]))
@@ -1082,7 +2095,16 @@ def render_language_feeds(
     issues: list[dict[str, Any]],
     generated_at: str,
     config: dict[str, Any],
+    numbers: Mapping[str, Any] | None = None,
+    *,
+    digest: bool = False,
 ) -> None:
+    """Write the RSS feeds and their index page. ``numbers`` is headline_numbers() (worked out here if not given).
+
+    ``digest`` says whether data/digests has a saved week, so the index can link the digest page.
+    """
+    if numbers is None:
+        numbers = headline_numbers(repositories, issues, generated_at)
     ET.register_namespace("atom", ATOM_NAMESPACE)
     feeds_dir = ROOT / "site" / "feeds"
     feeds_dir.mkdir(parents=True, exist_ok=True)
@@ -1115,23 +2137,32 @@ def render_language_feeds(
     feed_count = sum(1 for _, _, items in feeds if items)
     feed_url = f"{SITE_URL}feeds/"
     feed_description = (
-        f"{feed_count} RSS feeds of beginner-friendly open source issues, one per language and topic. "
-        "Paste a feed link into any RSS reader to see new good first issues as they open."
+        f"{feed_count} RSS feeds of beginner-friendly open source issues, one per language and topic, each with "
+        f"its newest {FEED_ITEMS} issues. Paste a feed link into any RSS reader to see new good first issues as "
+        "they open."
     )
     feed_index = [
         "<!doctype html>",
-        '<html lang="en">',
+        '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        '  <link rel="manifest" href="../manifest.webmanifest">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
         "  <title>Beginner issue RSS feeds | Open Source Radar</title>",
         f'  <meta name="description" content="{feed_description}">',
+        "  "
+        + page_common.ld_json(
+            page_common.page_node(
+                feed_url,
+                "Beginner issue RSS feeds | Open Source Radar",
+                html.unescape(feed_description),
+                breadcrumbs=[("Open Source Radar", SITE_URL), ("RSS feeds", feed_url)],
+            ),
+            *SITE_NODES,
+        ),
         f'  <link rel="canonical" href="{feed_url}">',
         '  <meta property="og:title" content="Beginner issue RSS feeds">',
         f'  <meta property="og:description" content="{feed_description}">',
@@ -1140,22 +2171,29 @@ def render_language_feeds(
         f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
         *OG_IMAGE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
-        # Apply the light/dark choice saved by the main site, like site/index.html does.
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
+        # Theme, site.js and i18n.js, shared with every page (scripts/chrome.py).
+        chrome.marker("head"),
         *autodiscovery_links,
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="issues"),
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         "      <h1>Beginner issue RSS feeds</h1>",
         '      <p class="lede">Subscribe to RSS feeds by language or topic to discover new '
         "beginner-friendly open source issues. Copy a feed link into your RSS or feed reader "
         "to subscribe.</p>",
-        f'      <p><a href="all.xml">All beginner issues ({len(beginner)})</a>, newest first, every language.</p>',
+        f'      <p><a href="all.xml">All beginner issues</a>, every language. Radar lists '
+        f"{headline_sentence(numbers, when='')} right now, and each feed holds the newest {FEED_ITEMS}.</p>",
+        *(
+            [
+                '      <p><a href="../digest/">Weekly digest</a>: a short list of fresh beginner issues '
+                'every week, also as a <a href="digest.xml">feed</a>.</p>'
+            ]
+            if digest
+            else []
+        ),
         "      <h2>Feeds by language</h2>",
         "      <ul>",
     ]
@@ -1169,6 +2207,7 @@ def render_language_feeds(
         feed_url_prefix="",
         page_url_segment="",
         channel_link=SITE_URL,
+        description=f"The newest of the {headline_sentence(numbers)}, on Open Source Radar.",
     ).write(feeds_dir / "all.xml", encoding="utf-8", xml_declaration=True)
 
     for language, slug in languages.items():
@@ -1230,8 +2269,9 @@ def render_language_feeds(
             "    </section>",
             *STALE_NOTE_SCRIPT,
             *AGE_HINT_SCRIPT,
-            f'    <p><a href="../">← Back to Open Source Radar</a> · {radar_star_link()}</p>',
+            chrome.marker("next", "    ", kind="feeds"),
             "  </main>",
+            chrome.marker("footer"),
             "</body>",
             "</html>",
         ]
@@ -1249,12 +2289,18 @@ def render(config: dict[str, Any]) -> None:
     repositories = payload["repositories"]
     issues = payload["issues"]
     generated_at = payload["generated_at"]
+    # Scored again from the same data and date, so data committed before a formula change (or before
+    # the score existed) deploys with the current formula, and the site always matches the docs.
+    # Outside-PR numbers counted under older OUTSIDE_PR_RULES get no score until the next refresh.
+    add_welcome_scores(repositories, issues, generated_at)
+    headline = headline_numbers(repositories, issues, generated_at)
     global RADAR_STARS
     RADAR_STARS = payload.get("radar_stars") if isinstance(payload.get("radar_stars"), int) else None
     limit = config["issues"]["max_per_page"]
     languages: dict[str, str] = config["languages"]
 
-    render_language_feeds(languages, repositories, issues, generated_at, config)
+    digest_weeks = load_digests()
+    render_language_feeds(languages, repositories, issues, generated_at, config, headline, digest=bool(digest_weeks))
 
     by_language_dir = ROOT / "issues" / "by-language"
     by_topic_dir = ROOT / "issues" / "by-topic"
@@ -1280,7 +2326,7 @@ def render(config: dict[str, Any]) -> None:
             continue
         repo_count = len({issue["repo"] for issue in subset})
         beginner = sum(1 for issue in subset if issue["level"] == "beginner")
-        feed_link = f"[RSS feed](https://tanbirramim.github.io/open-source-radar/feeds/{slug}.xml)"
+        feed_link = f"[RSS feed]({SITE_URL}feeds/{slug}.xml)"
         quickstart = quickstart_link(language, slug)
         if quickstart:
             feed_link = f"{quickstart} · {feed_link}"
@@ -1316,12 +2362,10 @@ def render(config: dict[str, Any]) -> None:
 
     language_rows.sort(key=lambda row: row[2], reverse=True)
     topic_rows.sort(key=lambda row: row[2], reverse=True)
-    beginner_total = sum(1 for issue in issues if issue["level"] == "beginner")
     index = [
         "# Issue index",
         "",
-        f"**{len(issues)}** open, unclaimed issues from **{len(repositories)}** active projects "
-        f"({beginner_total} labeled for beginners). Updated {generated_at[:16].replace('T', ' ')} UTC.",
+        page_common.headline_paragraph(headline, bold=True),
         "",
         "Looking for a project rather than an issue? See the [projects directory](../projects/README.md).",
         "",
@@ -1347,7 +2391,8 @@ def render(config: dict[str, Any]) -> None:
     (ROOT / "issues" / "README.md").write_text("\n".join(index), encoding="utf-8")
 
     render_projects(repositories, issues, config, generated_at)
-    update_readme_stats(len(issues), len(repositories), beginner_total, language_rows, topic_rows, generated_at)
+    update_readme_stats(headline, language_rows, topic_rows)
+    picture = render_scope(repositories, issues, headline)
     # Only link feeds that the feed index lists; the others are empty.
     feed_languages = {repositories[issue["repo"]]["language"] for issue in issues if issue["level"] == "beginner"}
     # Repos can carry buckets that are no longer configured topics; those have no feed file.
@@ -1369,6 +2414,9 @@ def render(config: dict[str, Any]) -> None:
         },
         "topic_feed_slugs": sorted(feed_topic_slugs),
         "topic_titles": {slug: bucket["title"] for slug, bucket in config["topics"].items()},
+        "welcome_weights": WELCOME_WEIGHTS,
+        # The figures every page and the README quote (headline_numbers), so a reuser can quote them too.
+        "headline": {key: headline[key] for key in ("beginner", "beginner_projects", "issues", "projects", "checked")},
     }
     write_json(SITE_DATA_PATH, site_payload, compact=True)
     page_slugs = render_language_pages(
@@ -1380,7 +2428,11 @@ def render(config: dict[str, Any]) -> None:
     topic_page_slugs = render_topic_pages(
         {slug: config["topics"][slug]["title"] for slug in feed_topic_slugs}, repositories, issues, generated_at
     )
-    gsoc_count = render_gsoc_page(config.get("gsoc", {}).get("owners", []), issues, generated_at, repositories)
+    # Programs first: the GSoC page and the beginner hub link to /programs/ when it exists.
+    programs = render_programs(generated_at)
+    gsoc_count = render_gsoc_page(
+        config.get("gsoc", {}).get("owners", []), issues, generated_at, repositories, programs=programs
+    )
     language_pages = {slug: language for language, slug in languages.items() if slug in page_slugs}
     topic_pages = {slug: config["topics"][slug]["title"] for slug in topic_page_slugs}
     render_beginner_hub(
@@ -1390,9 +2442,28 @@ def render(config: dict[str, Any]) -> None:
         issues,
         generated_at,
         gsoc_count=gsoc_count,
+        programs=programs,
     )
-    stats = render_stats_page(repositories, issues, generated_at)
+    stats = render_stats_page(repositories, issues, generated_at, headline)
     stats_months = render_stats_archive() if stats else {}
+    ranked = render_welcoming_page(repositories, issues, generated_at, languages)
+    badge_count = render_badges(badge_names(repositories, generated_at, config))
+    # The hub: home, events, learn, resources, stories, community (scripts/pages/). After the pages
+    # they link to, so each can check what exists.
+    hub_pages = pages.render_all(
+        page_common.Context(
+            root=ROOT,
+            generated_at=generated_at,
+            repositories=repositories,
+            issues=issues,
+            programs=load_programs(ROOT / "data" / "programs.json", latest_check_day(generated_at)),
+            config=config,
+            beginner_pages=language_pages_by_name(language_pages),
+            headline=headline,
+            scope=picture,
+        )
+    )
+    render_digest(generated_at, digest_weeks)
     render_sitemap(
         query_only_languages(feed_languages, languages, page_slugs),
         generated_at,
@@ -1401,29 +2472,140 @@ def render(config: dict[str, Any]) -> None:
         gsoc=bool(gsoc_count),
         stats=stats,
         stats_months=stats_months,
+        programs=programs,
+        welcoming=ranked > 0,
+        digest=bool(digest_weeks),
+        hub_pages=[slug for slug in hub_pages if slug],
     )
     language_counts, topic_counts = beginner_page_counts(language_pages, topic_pages, repositories, issues)
     render_llms_txt(
         language_pages,
         topic_pages,
-        len(issues),
-        len(repositories),
-        generated_at,
+        headline,
         stats=stats,
         language_counts=language_counts,
         topic_counts=topic_counts,
+        programs=programs,
+        welcoming=ranked > 0,
+        discovery=config.get("discovery"),
+        hub_pages=hub_pages,
+        config=config,
     )
+    # Last, so the chrome only links pages that exist in the finished site.
+    chrome.stamp_site(ROOT / "site")
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
+    scored = sum(1 for repo in repositories.values() if repo.get("welcome"))
+    log(f"welcomeness: {scored} of {len(repositories)} projects scored, {badge_count} badges")
 
 
-SITE_URL = "https://tanbirramim.github.io/open-source-radar/"
+def language_pages_by_name(language_pages: dict[str, str]) -> dict[str, str]:
+    """{language: slug} for the beginner pages that were written (language_pages is {slug: language})."""
+    return {language: slug for slug, language in language_pages.items()}
+
+
+# Where the website lives. Every absolute link to it (canonical, Open Graph, JSON-LD, sitemap,
+# robots.txt, feeds, llms.txt, the Markdown pages) is built from this. The static pages in site/,
+# site/assets/badge.js and the docs repeat it, and scripts/test_site_url.py fails if they drift.
+# Links between pages stay relative, so the site also works one folder down, the way GitHub Pages
+# serves a project site (a fork, or this repo before the custom domain).
+SITE_URL = "https://radar.tanbirramim.com/"
 # Size and alt text of assets/og.png, so link previews render the large card
 # straight away on every generated page (the home page has these too).
 OG_IMAGE_META = (
-    '  <meta property="og:image:width" content="1280">',
-    '  <meta property="og:image:height" content="640">',
-    '  <meta property="og:image:alt" content="Open Source Radar: find an open source issue you can start today.">',
+    '  <meta property="og:image:width" content="1200">',
+    '  <meta property="og:image:height" content="630">',
+    '  <meta property="og:image:alt" content="Open Source Radar: find your next open source contribution.">',
 )
+
+
+# The social image for the pages about beginner issues (the beginner pages, the hub and /stats/): the
+# scope without counts, so a committed PNG never states a stale number. The counts go in og:title and
+# og:description instead, which every render rewrites. Made by `radar.py og-scope` (see scope_og_png).
+OG_SCOPE_PATH = "assets/og-scope.png"
+OG_SCOPE_META = (
+    f'  <meta property="og:image" content="{SITE_URL}{OG_SCOPE_PATH}">',
+    '  <meta property="og:image:width" content="1200">',
+    '  <meta property="og:image:height" content="630">',
+    '  <meta property="og:image:alt" content="The Radar scope: one dot for each free beginner issue, grouped by '
+    'language and placed by age.">',
+)
+
+
+def preview_title(count: int, where: str, checked_day: str) -> str:
+    """og:title with live numbers: '239 free beginner issues in Rust, checked 25 Dec'."""
+    issues = "free beginner issue" if count == 1 else "free beginner issues"
+    return f"{count:,} {issues} in {where}, checked {checked_day}"
+
+
+def render_scope(repositories: dict[str, Any], issues: list[dict[str, Any]], numbers: Mapping[str, Any]) -> scope.Scope:
+    """Write site/scope.svg and site/scope-dark.svg, the README hero and the embeddable image.
+
+    Both are committed with the data (refresh.yml adds them), so the README always shows the last scan.
+    """
+    picture = scope.build(free_beginner_issues(repositories, issues), repositories, numbers["checked"])
+    site = ROOT / "site"
+    site.mkdir(parents=True, exist_ok=True)
+    for theme, name in (("light", "scope.svg"), ("dark", "scope-dark.svg")):
+        svg = scope.card(picture, beginner_projects=numbers["beginner_projects"], theme=theme)
+        (site / name).write_text(svg, encoding="utf-8", newline="\n")
+    return picture
+
+
+CHROME_PATHS = (
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+)
+
+
+def scope_og_png(chrome_path: str | None = None) -> Path:
+    """Write site/assets/og-scope.png, the social image of the beginner pages, with headless Chrome.
+
+    Run by hand (`radar.py og-scope`), not in CI: the image carries no counts, so it does not go stale
+    when the data changes, and the deploy needs no browser. It uses the committed data for the dots and
+    the site's own fonts.
+    """
+    payload = read_json(ISSUES_PATH, None)
+    if not payload:
+        raise SystemExit("data/issues.json is missing; run `radar.py fetch` first.")
+    repositories, issues = payload["repositories"], payload["issues"]
+    numbers = headline_numbers(repositories, issues, payload["generated_at"])
+    picture = scope.build(free_beginner_issues(repositories, issues), repositories, payload["generated_at"])
+    svg = scope.card(picture, beginner_projects=numbers["beginner_projects"], live=False)
+    fonts = (ROOT / "site" / "assets" / "fonts").as_uri()
+    page = (
+        "<!doctype html><meta charset=utf-8><style>"
+        f'@font-face{{font-family:"Schibsted Grotesk";src:url("{fonts}/schibsted-grotesk-latin.woff2");'
+        "font-weight:400 900}"
+        f'@font-face{{font-family:"JetBrains Mono";src:url("{fonts}/jetbrains-mono-latin.woff2");font-weight:100 800}}'
+        "html,body{margin:0;width:1200px;height:630px;overflow:hidden}svg{display:block}</style>" + svg
+    )
+    chrome_path = chrome_path or os.environ.get("CHROME") or next((p for p in CHROME_PATHS if Path(p).exists()), None)
+    if not chrome_path:
+        raise SystemExit("Chrome not found; set CHROME to the browser binary.")
+    out = ROOT / "site" / OG_SCOPE_PATH
+    with tempfile.TemporaryDirectory() as tmp:
+        html_path = Path(tmp) / "og.html"
+        html_path.write_text(page, encoding="utf-8")
+        subprocess.run(
+            [
+                chrome_path,
+                "--headless=new",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                "--allow-file-access-from-files",
+                f"--user-data-dir={tmp}/profile",
+                "--virtual-time-budget=2000",
+                f"--screenshot={out}",
+                "--window-size=1200,630",
+                html_path.as_uri(),
+            ],
+            check=True,
+            capture_output=True,
+        )
+    log(f"wrote {out.relative_to(ROOT)}")
+    return out
 
 
 LANGUAGE_PAGE_LIMIT = 50
@@ -1457,6 +2639,7 @@ def render_language_pages(
         ]
         for language in languages
     }
+    with_page = project_page_names(repositories, issues)
     siblings = [
         (f"{language} ({len(pages[language])})", languages[language])
         for language in sorted(pages, key=str.lower)
@@ -1473,6 +2656,7 @@ def render_language_pages(
             ("Other languages", [(name, s) for name, s in siblings if s != slug]),
             _quickstart_file(slug),
             {name: repo["stars"] for name, repo in repositories.items() if "stars" in repo},
+            project_pages=with_page,
         ):
             written.append(slug)
     return written
@@ -1495,6 +2679,7 @@ def render_topic_pages(
         ]
         for slug in topics
     }
+    with_page = project_page_names(repositories, issues)
     siblings = [
         (f"{topics[slug]} ({len(pages[slug])})", slug)
         for slug in sorted(pages, key=lambda s: topics[s].lower())
@@ -1510,6 +2695,7 @@ def render_topic_pages(
             generated_at,
             ("Other topics", [(name, s) for name, s in siblings if s != slug]),
             stars={name: repo["stars"] for name, repo in repositories.items() if "stars" in repo},
+            project_pages=with_page,
         ):
             written.append(slug)
     return written
@@ -1520,6 +2706,8 @@ def render_gsoc_page(
     issues: list[dict[str, Any]],
     generated_at: str,
     repositories: dict[str, Any] | None = None,
+    *,
+    programs: bool = False,
 ) -> int:
     """Write site/beginner/gsoc/index.html: beginner issues from recent Google Summer of Code orgs.
 
@@ -1538,7 +2726,16 @@ def render_gsoc_page(
         per_owner.setdefault(owner.lower(), [owner, 0])[1] += 1
     orgs = sorted(((name, count) for name, count in per_owner.values()), key=lambda p: (-p[1], p[0].lower()))
     if not _write_beginner_page(
-        "beginner/gsoc/", "Google Summer of Code", items, None, None, generated_at, stars=stars, orgs=orgs
+        "beginner/gsoc/",
+        "Google Summer of Code",
+        items,
+        None,
+        None,
+        generated_at,
+        stars=stars,
+        orgs=orgs,
+        extra_link=("../../programs/#gsoc", "GSoC dates and deadlines") if programs else None,
+        project_pages=project_page_names(repositories or {}, issues),
     ):
         return 0
     return len(items)
@@ -1596,6 +2793,46 @@ def repo_link(name: str) -> str:
     return f'<a href="https://github.com/{html.escape(name, quote=True)}">{html.escape(name)}</a>'
 
 
+def project_link(name: str, up: str) -> str:
+    """Link to a project's own page on Radar (/p/<owner>/<repo>/); GitHub when the name has no page."""
+    slug = page_projects.page_slug(name)
+    if not slug:
+        return repo_link(name)
+    return f'<a href="{up}{html.escape(slug, quote=True)}/">{html.escape(name)}</a>'
+
+
+def project_page_names(repositories: Mapping[str, Any], issues: list[dict[str, Any]]) -> set[str]:
+    """The projects that get a page under /p/ in this render (the same test as pages/projects.py)."""
+    counts = page_projects.beginner_counts(issues, dict(repositories))
+    return {name for name in counts if page_projects.has_page(name, counts)}
+
+
+# The site and its maker, by the same @id as tanbirramim.com, in every JSON-LD graph radar.py writes itself.
+SITE_NODES = (page_common.WEBSITE, page_common.MAKER)
+
+
+def beginner_page_title(name: str, count: int) -> str:
+    """'Python good first issues: 199 unclaimed | Open Source Radar', the count dropped for long names.
+
+    ``name`` is already HTML-escaped. Search results cut titles at about 60 characters, and the words people
+    type come first.
+    """
+    title = f"{name} good first issues: {count:,} unclaimed | Open Source Radar"
+    if len(html.unescape(title)) > BEGINNER_TITLE_LIMIT:
+        title = f"{name} good first issues | Open Source Radar"
+    return title
+
+
+BEGINNER_TITLE_LIMIT = 65
+
+
+def _and_list(items: list[str]) -> str:
+    """'a', 'a and b', 'a, b and c'."""
+    if len(items) < 2:
+        return "".join(items)
+    return f"{', '.join(items[:-1])} and {items[-1]}"
+
+
 def _title_html(title: str) -> str:
     """Escape an issue title and show `backtick` spans as <code>, the way GitHub renders them."""
     parts = html.escape(title).split("`")
@@ -1635,6 +2872,8 @@ def _write_beginner_page(
     quickstart: str | None = None,
     stars: dict[str, int] | None = None,
     orgs: list[tuple[str, int]] | None = None,
+    extra_link: tuple[str, str] | None = None,
+    project_pages: Iterable[str] = (),
 ) -> bool:
     """Write one static beginner page at site/<rel>index.html; False (and no file) if ``items`` is empty.
 
@@ -1646,30 +2885,44 @@ def _write_beginner_page(
     ``live_params`` is the live site query that shows the same issues, or None if there is none.
     ``orgs`` is [(owner, issue count), ...], shown as a line under the lede so a reader can see
     which organizations the page covers without scrolling the list.
+    ``extra_link`` is (href, text) for one more link at the front of the links line (GSoC dates).
+    ``project_pages`` names the projects with a page under /p/ (project_page_names()): their name links
+    there, so each project page is reachable from the beginner pages and not only from the /p/ index.
     """
     if not items:
         return False
+    with_page = set(project_pages)
     items = sorted(items, key=lambda issue: issue["created"], reverse=True)
     up = "../" * rel.count("/")
     projects = len({issue["repo"] for issue in items})
     url = f"{SITE_URL}{rel}"
     # None when the live site has no filter for this page (GSoC), so we don't link to "these".
-    live = f"{SITE_URL}?{urllib.parse.urlencode(live_params)}" if live_params else None
+    # Relative, so the links follow the site to any host (and work in a local preview).
+    # Straight to /issues/: the home page only forwards query strings there with JavaScript.
+    live = f"{up}issues/?{urllib.parse.urlencode(live_params)}" if live_params else None
     docs_count = sum(1 for issue in items if _is_docs_issue(issue))
     docs_live = (
-        f"{SITE_URL}?{urllib.parse.urlencode({**live_params, 'signal': 'docs'})}"
+        f"{up}issues/?{urllib.parse.urlencode({**live_params, 'signal': 'docs'})}"
         if docs_count and live_params
         else None
     )
+    if rel == "beginner/gsoc/":
+        chrome_next = chrome.marker("next", "    ", kind="beginner-gsoc")
+    elif rel.startswith("beginner/topic/"):
+        chrome_next = chrome.marker(
+            "next", "    ", kind="beginner-topic", slug=rel.split("/")[2], docs="yes" if docs_count else None
+        )
+    else:
+        chrome_next = chrome.marker("next", "    ", kind="beginner-language", lang=(live_params or {}).get("language"))
     name = html.escape(label)
     issue_word = "issue" if len(items) == 1 else "issues"
-    # A live count in the title gives every page a unique, current search result line.
-    title = f"{len(items)} beginner-friendly {name} {issue_word} nobody has claimed yet"
+    # What people search for first ("python good first issues"), then the live count, which gives every page a
+    # unique, current result line. Long names drop the count so the title fits a search result.
+    title = beginner_page_title(name, len(items))
     project_word = "project" if projects == 1 else "projects"
     # Issues opened in the last week get a "new" tag, so returning visitors spot what changed.
     generated = dt.datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
-    week_ago = (generated - dt.timedelta(days=7)).date().isoformat()
-    fresh = sum(issue["created"] >= week_ago for issue in items)
+    fresh = sum(scope.opened_in_last(scope.age_days(issue["created"], generated.date()), 7) for issue in items)
     # Nobody has replied yet, so these are the least likely to be taken already.
     quiet = sum(not issue.get("comments") for issue in items)
     description = html.escape(
@@ -1677,39 +2930,77 @@ def _write_beginner_page(
         "Updated twice a day.",
         quote=True,
     )
-    rows = [
-        f'      <li><a href="{html.escape(issue["url"], quote=True)}"'
-        + (
-            f' title="{html.escape(_display_title(issue["title"]), quote=True)}"'
-            if _short_title(issue["title"]) != _display_title(issue["title"])
-            else ""
+    # Link previews (Discord, WhatsApp, LinkedIn) carry the live count and the day it was checked.
+    preview = preview_title(len(items), label, human_day(generated.date(), year=False))
+    preview_description = (
+        f"From {projects} {project_word}, with {fresh} {'issue' if fresh == 1 else 'issues'} opened in the last 7 "
+        "days. "
+        "Each one is open, has nobody assigned and no linked pull request. Radar checks again twice a day."
+    )
+
+    def title_link(issue: dict[str, Any]) -> str:
+        full = _display_title(issue["title"])
+        short = _short_title(issue["title"])
+        tip = f' title="{html.escape(full, quote=True)}"' if short != full else ""
+        return f'<a href="{html.escape(issue["url"], quote=True)}"{tip}>{_title_html(short)}</a>'
+
+    def facts(issue: dict[str, Any], with_repo: bool) -> str:
+        bits = []
+        if with_repo:
+            bits.append(project_link(issue["repo"], up) if issue["repo"] in with_page else repo_link(issue["repo"]))
+        if with_repo and stars and issue["repo"] in stars:
+            bits.append(f"{format_stars(stars[issue['repo']])} stars")
+        bits.append("opened " + _opened_time(issue["created"], generated.date()))
+        bits.append(_comment_words(issue.get("comments", 0)))
+        return "".join(f"<span>{bit}</span>" for bit in bits)
+
+    # One row per project, newest first; a project's other issues fold under its row, so one busy
+    # project doesn't fill the page.
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for issue in items[:LANGUAGE_PAGE_LIMIT]:
+        groups.setdefault(issue["repo"], []).append(issue)
+    rows = []
+    for repo, group in groups.items():
+        lead, others = group[0], group[1:]
+        owner = html.escape(urllib.parse.quote(repo.split("/", 1)[0]), quote=True)
+        rows.append(
+            f'      <li class="irow"><img class="irow-owner" src="https://avatars.githubusercontent.com/{owner}?s=64" '
+            'alt="" width="32" height="32" loading="lazy" decoding="async">'
+            f'<div class="irow-main"><p class="irow-title">{title_link(lead)}</p>'
+            f'<p class="meta irow-meta">{facts(lead, True)}</p>'
+            + (
+                f'<details class="irow-fold"><summary>+{len(others)} more from this project</summary>'
+                '<ul class="irow-sub" role="list">'
+                if others
+                else "</div></li>"
+            )
         )
-        + f">{_title_html(_short_title(issue['title']))}</a> "
-        f'<span class="muted">{repo_link(issue["repo"])}, '
-        + (f"{format_stars(stars[issue['repo']])} stars, " if stars and issue["repo"] in stars else "")
-        + "opened "
-        + _opened_time(issue["created"], generated.date())
-        + ", "
-        f"{_comment_words(issue.get('comments', 0))}</span>"
-        + (' <span class="new-tag">new</span>' if issue["created"] >= week_ago else "")
-        + "</li>"
-        for issue in items[:LANGUAGE_PAGE_LIMIT]
-    ]
+        if others:
+            rows += [
+                f'      <li><p class="irow-title">{title_link(issue)}</p>'
+                f'<p class="meta irow-meta">{facts(issue, False)}</p></li>'
+                for issue in others
+            ]
+            rows.append("      </ul></details></div></li>")
     structured = {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
+        "@id": f"{url}#page",
         "name": f"Beginner {label} issues",
         "url": url,
+        "description": html.unescape(description),
+        "inLanguage": "en",
         "dateModified": generated_at,
-        "isPartOf": {"@type": "WebSite", "name": "Open Source Radar", "url": SITE_URL},
-        "breadcrumb": {
-            "@type": "BreadcrumbList",
-            "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Open Source Radar", "item": SITE_URL},
-                {"@type": "ListItem", "position": 2, "name": "Beginner issues", "item": f"{SITE_URL}beginner/"},
-                {"@type": "ListItem", "position": 3, "name": f"Beginner {label} issues", "item": url},
-            ],
-        },
+        # Joined to the site and its maker by @id (both nodes are in the graph below).
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "breadcrumb": page_common.breadcrumb_list(
+            [
+                ("Open Source Radar", SITE_URL),
+                ("Beginner issues", f"{SITE_URL}beginner/"),
+                (f"Beginner {label} issues", url),
+            ]
+        ),
         "mainEntity": {
             "@type": "ItemList",
             "numberOfItems": len(items),
@@ -1719,24 +3010,24 @@ def _write_beginner_page(
             ],
         },
     }
-    # "</" inside a title must not close the script element early.
-    json_ld = json.dumps(structured, ensure_ascii=False).replace("</", "<\\/")
+    # "</" inside a title must not close the script element early (ld_json escapes it).
+    json_ld = page_common.ld_json({k: v for k, v in structured.items() if k != "@context"}, *SITE_NODES)
     page = [
         "<!doctype html>",
         '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
-        f"  <title>{title} | Open Source Radar</title>",
+        f"  <title>{title}</title>",
         f'  <meta name="description" content="{description}">',
         f'  <link rel="canonical" href="{url}">',
-        f'  <meta property="og:title" content="{title}">',
-        f'  <meta property="og:description" content="{description}">',
+        f'  <meta property="og:title" content="{html.escape(preview, quote=True)}">',
+        f'  <meta property="og:description" content="{html.escape(preview_description, quote=True)}">',
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
-        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
-        *OG_IMAGE_META,
+        *OG_SCOPE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
+        f'  <meta name="twitter:title" content="{html.escape(preview, quote=True)}">',
         *(
             [
                 f'  <link rel="alternate" type="application/rss+xml" title="{name} beginner issues" '
@@ -1746,20 +3037,15 @@ def _write_beginner_page(
             else []
         ),
         f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        f'  <link rel="manifest" href="{up}manifest.webmanifest">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         f'  <link rel="stylesheet" href="{up}assets/style.css">',
-        f'  <script src="{up}assets/i18n.js" defer></script>',
-        f'  <script type="application/ld+json">{json_ld}</script>',
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
+        f"  {json_ld}",
+        chrome.marker("head"),
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="issues"),
         '  <main class="wrap" id="main">',
         # The way back used to sit only under the 50 rows; put it on top too.
         '    <nav class="crumbs" aria-label="Breadcrumb">'
@@ -1773,6 +3059,7 @@ def _write_beginner_page(
         + (f", {quiet} with no comments yet" if quiet else "")
         + (f", {fresh} opened in the last 7 days" if fresh else "")
         + f". Updated {updated_time(generated_at)}.</p>",
+        how_to_line(up),
         *(
             [
                 '      <p class="muted">Orgs: '
@@ -1787,7 +3074,12 @@ def _write_beginner_page(
             else []
         ),
         "      <p>"
-        + (f'<a href="{html.escape(live, quote=True)}">Filter these on the live site</a> · ' if live else "")
+        + (
+            f'<a href="{html.escape(extra_link[0], quote=True)}">{html.escape(extra_link[1])}</a> · '
+            if extra_link
+            else ""
+        )
+        + (f'<a href="{html.escape(live, quote=True)}">Filter these on the issue list</a> · ' if live else "")
         + (
             f'<a href="{html.escape(docs_live, quote=True)}">{docs_count} documentation '
             f"{'issue' if docs_count == 1 else 'issues'}</a> · "
@@ -1795,8 +3087,7 @@ def _write_beginner_page(
             else ""
         )
         + (f'<a href="{up}feeds/{feed}">RSS feed</a> · ' if feed else "")
-        + '<a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">'
-        "First contribution guide</a>"
+        + f'<a class="guide-link" href="{up}learn/">First contribution guide</a>'
         + (
             f' · <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/languages/{quickstart}">'
             f"{name} quickstart</a>"
@@ -1805,15 +3096,15 @@ def _write_beginner_page(
         )
         + "</p>",
         "    </section>",
-        '    <ul class="issue-links">',
+        '    <ol class="irows issue-links" role="list">',
         *rows,
-        "    </ul>",
+        "    </ol>",
         # Pages cap at 50 rows; say so, or readers think the lede count is wrong.
         *(
             [
                 f'    <p class="muted">Showing the newest {LANGUAGE_PAGE_LIMIT} of {len(items)}.'
                 + (
-                    f' <a href="{html.escape(live, quote=True)}">See all {len(items)} on the live site</a>.'
+                    f' <a href="{html.escape(live, quote=True)}">See all {len(items)} on the issue list</a>.'
                     if live
                     else ""
                 )
@@ -1833,10 +3124,9 @@ def _write_beginner_page(
             if related and related[1]
             else []
         ),
-        f'    <p><a href="{up}beginner/">All languages and topics</a> · <a href="{up}">Open Source Radar</a>'
-        f" · {radar_star_link()}</p>",
-        f"    <p>{radar_releases_link()}</p>",
+        chrome_next,
         "  </main>",
+        chrome.marker("footer"),
         *STALE_NOTE_SCRIPT,
         *AGE_HINT_SCRIPT,
         "</body>",
@@ -1857,7 +3147,13 @@ NEW_THIS_WEEK_PER_REPO = 2
 def section_heading(anchor: str, text: str) -> str:
     """An h2 with a stable id and a hover # link, named for screen readers by its section."""
     label = html.escape(f"Link to the {text} section", quote=True)
-    link = f'<a class="anchor" href="#{anchor}" aria-label="{label}">#</a>'
+    # An icon, not a "#" character, so the heading's text (copied, read aloud, indexed) is just its words.
+    link = (
+        f'<a class="anchor" href="#{anchor}" aria-label="{label}"><svg viewBox="0 0 16 16" aria-hidden="true" '
+        'focusable="false"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 '
+        '9l1-1"/>'
+        "</svg></a>"
+    )
     return f'    <h2 id="{anchor}">{html.escape(text)} {link}</h2>'
 
 
@@ -1884,6 +3180,7 @@ def render_beginner_hub(
     generated_at: str,
     *,
     gsoc_count: int = 0,
+    programs: bool = False,
 ) -> None:
     """Write site/beginner/index.html: one crawlable page linking every language and topic page.
 
@@ -1892,7 +3189,12 @@ def render_beginner_hub(
     """
     if not languages and not topics and not gsoc_count:
         return
-    beginner = [issue for issue in issues if issue["level"] == "beginner"]
+    beginner = free_beginner_issues(repositories, issues)
+    numbers = headline_numbers(repositories, issues, generated_at)
+    with_page = project_page_names(repositories, issues)
+
+    def new_week_link(repo: str) -> str:
+        return project_link(repo, "../") if repo in with_page else repo_link(repo)
 
     def links(entries: list[tuple[str, str, int]]) -> list[str]:
         return [
@@ -1911,10 +3213,41 @@ def render_beginner_hub(
         for slug, title in sorted(topics.items(), key=lambda kv: kv[1].lower())
     ]
     url = f"{SITE_URL}beginner/"
-    title = f"{len(beginner)} good first issues by language and topic, unclaimed right now"
+    title = f"Good first issues by language: {len(beginner):,} unclaimed"
     description = (
         f"Open, unclaimed beginner issues in {len(languages)} languages and {len(topics)} topics, updated twice a day."
     )
+    # The answer first, for a reader or an assistant asking "where do I find good first issues?".
+    top = sorted(language_entries, key=lambda entry: (-entry[2], entry[1].lower()))[:3]
+    answer = (
+        f"{headline_sentence(numbers)}. Each one has nobody assigned, no linked pull request and no recent claim "
+        "comment."
+        + (
+            " The most are in " + _and_list([f"{name} ({count:,})" for _, name, count in top]) + "."
+            if len(top) > 1
+            else ""
+        )
+    )
+    structured = {
+        "@type": "CollectionPage",
+        "@id": f"{url}#page",
+        "name": "Good first issues by language and topic",
+        "url": url,
+        "description": description,
+        "inLanguage": "en",
+        "dateModified": generated_at,
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "breadcrumb": page_common.breadcrumb_list([("Open Source Radar", SITE_URL), ("Beginner issues", url)]),
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(language_entries) + len(topic_entries),
+            "itemListElement": [
+                {"@type": "ListItem", "position": n, "url": f"{url}{href}", "name": f"{label} good first issues"}
+                for n, (href, label, _) in enumerate([*language_entries, *topic_entries], 1)
+            ],
+        },
+    }
 
     page = [
         "<!doctype html>",
@@ -1925,41 +3258,40 @@ def render_beginner_hub(
         f"  <title>{title} | Open Source Radar</title>",
         f'  <meta name="description" content="{description}">',
         f'  <link rel="canonical" href="{url}">',
-        f'  <meta property="og:title" content="{title}">',
+        f'  <meta property="og:title" content="{html.escape(headline_sentence(numbers, when="day"), quote=True)}">',
         f'  <meta property="og:description" content="{description}">',
         '  <meta property="og:type" content="website">',
         f'  <meta property="og:url" content="{url}">',
-        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
-        *OG_IMAGE_META,
+        *OG_SCOPE_META,
         '  <meta name="twitter:card" content="summary_large_image">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        '  <link rel="manifest" href="../manifest.webmanifest">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
-        '  <script src="../assets/i18n.js" defer></script>',
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
+        f"  {page_common.ld_json(structured, *SITE_NODES)}",
+        chrome.marker("head"),
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="issues"),
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         "      <h1>Good first issues by language and topic</h1>",
-        f'      <p class="lede">{description} Updated {updated_time(generated_at)}.</p>',
-        '      <p><a href="../">Search everything on the live site</a> · <a href="../feeds/">RSS feeds</a> · '
-        '<a href="../stats/">State of beginner issues</a></p>',
+        f'      <p class="lede" id="answer">{html.escape(answer)}</p>',
+        f'      <p class="muted">{description} Updated {updated_time(generated_at)}.</p>',
+        how_to_line("../"),
         "    </section>",
     ]
     # Issues opened in the last 7 days, so returning visitors see what changed.
-    week_ago = (iso_to_datetime(generated_at) - dt.timedelta(days=7)).date().isoformat()
+    today = iso_to_datetime(generated_at).date()
     per_repo: dict[str, int] = {}
     fresh = []
     for i in sorted(
-        (i for i in beginner if i.get("created", "") >= week_ago and i.get("url")),
+        (
+            i
+            for i in beginner
+            if i.get("created") and i.get("url") and scope.opened_in_last(scope.age_days(i["created"], today), 7)
+        ),
         key=lambda i: i["created"],
         reverse=True,
     ):
@@ -1973,7 +3305,7 @@ def render_beginner_hub(
         page += [section_heading("new", "New this week"), "    <ul>"]
         page += [
             f'      <li><a href="{html.escape(i["url"], quote=True)}">{_title_html(_short_title(i["title"]))}</a> '
-            f'<span class="muted">{repo_link(i["repo"])}, opened {i["created"]}</span></li>'
+            f'<span class="muted">{new_week_link(i["repo"])}, opened {i["created"]}</span></li>'
             for i in fresh
         ]
         page += ["    </ul>"]
@@ -2001,10 +3333,15 @@ def render_beginner_hub(
             *links([("gsoc/", "Projects from recent GSoC orgs", gsoc_count)]),
             "    </ul>",
         ]
+        if programs:
+            page.append(
+                "    <p>GSoC dates, and other programs that pay or mentor contributors: "
+                '<a href="../programs/">Programs and deadlines</a></p>'
+            )
     page += [
-        f"    <p>{radar_releases_link()}</p>",
-        f'    <p class="muted">{radar_star_link()}</p>',
+        chrome.marker("next", "    ", kind="beginner-hub"),
         "  </main>",
+        chrome.marker("footer"),
         *STALE_NOTE_SCRIPT,
         *AGE_HINT_SCRIPT,
         "</body>",
@@ -2020,7 +3357,51 @@ STATS_MIN_EXTERNAL_PRS = 10
 STATS_TABLE_LIMIT = 15
 
 
-def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]], generated_at: str) -> bool:
+def issues_dataset(generated_at: str) -> dict[str, Any]:
+    """Radar's data as a schema.org Dataset (on /stats/), so dataset search and assistants see who made it.
+
+    Every field is stated on the site or in docs/data.md: what is listed, how often, the files.
+    """
+    return {
+        "@type": "Dataset",
+        "@id": f"{SITE_URL}stats/#data",
+        "name": "Open Source Radar: open, unclaimed beginner issues on GitHub",
+        "description": (
+            "Open GitHub issues with newcomer or help wanted labels that nobody is assigned to and no pull request "
+            "is linked to, from active public projects, with each project's CLA, DCO and AI policy and how fast it "
+            "merges outside pull requests. Refreshed twice a day. Issue titles, descriptions and project metadata "
+            "belong to their projects."
+        ),
+        "url": f"{SITE_URL}stats/",
+        # No license: the issue text belongs to each project (README, License), so Radar's MIT can't cover it.
+        # The report's Dataset (/report/2026/) is Radar's own aggregate numbers and does carry MIT.
+        "isAccessibleForFree": True,
+        "creator": {"@id": page_common.MAKER["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "dateModified": generated_at,
+        "keywords": ["good first issue", "open source", "GitHub issues", "new contributors"],
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "distribution": [
+            {
+                "@type": "DataDownload",
+                "encodingFormat": "application/json",
+                "contentUrl": f"{SITE_URL}data/issues.json",
+            },
+            {
+                "@type": "DataDownload",
+                "encodingFormat": "application/json",
+                "contentUrl": f"{SITE_URL}stats/stats.json",
+            },
+        ],
+    }
+
+
+def render_stats_page(
+    repositories: dict[str, Any],
+    issues: list[dict[str, Any]],
+    generated_at: str,
+    numbers: Mapping[str, Any] | None = None,
+) -> bool:
     """Write site/stats/index.html: a plain, linkable snapshot of the beginner issues Radar tracks.
 
     Everything comes from the current scan. Issue ages are for issues that are still open and
@@ -2028,9 +3409,12 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
     use the external_prs window: PRs from people outside the repo team, not first-timers only.
     Returns False when there are no beginner issues, so no page is written.
     """
-    beginner = [i for i in issues if i["level"] == "beginner" and i["repo"] in repositories]
+    beginner = free_beginner_issues(repositories, issues)
     if not beginner:
         return False
+    if numbers is None:
+        numbers = headline_numbers(repositories, issues, generated_at)
+    picture = scope.build(beginner, repositories, generated_at)
     today = iso_to_datetime(generated_at).date()
 
     def age(issue: dict[str, Any]) -> int:
@@ -2056,7 +3440,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
     welcoming.sort(key=lambda row: (-row[2]["merge_rate"], row[2]["median_time_to_merge_hours"], row[0].lower()))
     welcoming = welcoming[:STATS_TABLE_LIMIT]
     replied = sum(bool(i.get("maintainer_replied")) for i in beginner)
-    fresh = sum(a <= 30 for a in ages)
+    fresh = sum(scope.opened_in_last(a, 30) for a in ages)
     median_age = round(statistics.median(ages)) if ages else 0
 
     def cell(text: Any) -> str:
@@ -2071,63 +3455,82 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
     month = today.strftime("%B %Y")
     title = f"State of beginner issues, {month}"
     description = (
-        f"{len(beginner)} open, unclaimed beginner issues across {len(beginner_counts)} projects: "
+        f"{numbers['beginner']:,} free beginner issues in {numbers['beginner_projects']:,} projects: "
         "which languages have the most, how old they are, and which projects merge outside PRs."
     )
     top = f" Most are in {languages[0][0]}." if languages else ""
     summary = (
-        f"{len(beginner)} free beginner issues in {len(by_language)} languages. "
+        f"{numbers['beginner']:,} free beginner issues in {len(by_language)} languages. "
         f"Half are older than {median_age} days, {fresh} opened in the last 30 days.{top}"
+    )
+    preview = headline_sentence(numbers, when="day")
+    # The live page; /stats/<month>/ keeps the "State of beginner issues, <month>" title for its snapshot.
+    head_title = "Beginner issue stats, updated twice a day"
+    structured = page_common.ld_json(
+        page_common.page_node(
+            url,
+            f"{head_title} | Open Source Radar",
+            description,
+            breadcrumbs=[("Open Source Radar", SITE_URL), ("Stats", url)],
+            extra={"dateModified": generated_at, "mainEntity": {"@id": f"{url}#data"}},
+        ),
+        issues_dataset(generated_at),
+        *SITE_NODES,
     )
 
     page = [
         "<!doctype html>",
-        '<html lang="en">',
+        '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
-        f"  <title>{html.escape(title)} | Open Source Radar</title>",
+        f"  <title>{html.escape(head_title)} | Open Source Radar</title>",
         f'  <meta property="article:modified_time" content="{html.escape(generated_at, quote=True)}">',
         '  <meta name="twitter:card" content="summary_large_image">',
-        f'  <meta name="twitter:title" content="{html.escape(title, quote=True)}">',
+        f'  <meta name="twitter:title" content="{html.escape(preview, quote=True)}">',
         f'  <meta name="twitter:description" content="{html.escape(summary, quote=True)}">',
         f'  <meta name="description" content="{html.escape(description, quote=True)}">',
         f'  <link rel="canonical" href="{url}">',
-        f'  <meta property="og:title" content="{html.escape(title, quote=True)}">',
+        f'  <meta property="og:title" content="{html.escape(preview, quote=True)}">',
         f'  <meta property="og:description" content="{html.escape(summary, quote=True)}">',
         '  <meta property="og:type" content="article">',
         f'  <meta property="og:url" content="{url}">',
-        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
-        *OG_IMAGE_META,
+        *OG_SCOPE_META,
         '  <link rel="alternate" type="application/json" href="stats.json">',
         '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
-        '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-        '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-        '  <link rel="manifest" href="../manifest.webmanifest">',
-        *FONT_LINKS,
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
         '  <link rel="stylesheet" href="../assets/style.css">',
-        "  <script>",
-        '    try { const t = localStorage.getItem("radar-theme"); '
-        "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-        "  </script>",
+        '  <link rel="stylesheet" href="../assets/css/scope.css">',
+        f"  {structured}",
+        chrome.marker("head"),
         "</head>",
         "<body>",
-        '  <a class="skip" href="#main">Skip to content</a>',
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="stats"),
         '  <main class="wrap" id="main">',
         '    <section class="hero">',
         f"      <h1>{html.escape(title)}</h1>",
         f'      <p class="lede">{html.escape(description)}</p>',
         f'      <p class="muted">Last updated {updated_time(generated_at)}. '
         "Radar rescans twice a day, so the numbers move.</p>",
-        '      <p><a href="../">Search the issues</a> · <a href="../beginner/">By language and topic</a></p>',
         "    </section>",
         section_heading("short-version", "The short version"),
         "    <ul>",
-        f"      <li>{len(beginner)} beginner issues are open with nobody assigned, "
+        f"      <li>{numbers['beginner']:,} free beginner issues (open, nobody assigned) "
         f"in {len(by_language)} languages.</li>",
         f"      <li>Half of them are older than {median_age} days. {fresh} were opened in the last 30 days.</li>",
         f"      <li>A maintainer has replied on {round(100 * replied / len(beginner))}% of them.</li>",
         "    </ul>",
+        section_heading("scope", "Every free beginner issue on one dial"),
+        *scope.figure(
+            picture,
+            beginner_projects=numbers["beginner_projects"],
+            link=lambda sector: scope.link(sector, "../"),
+            id_prefix="stats-scope",
+            indent="    ",
+            lead=False,
+        ),
         section_heading("languages", "Languages with the most free beginner issues"),
         '    <div class="table-scroll"><table>',
         "      <tr><th>Language</th><th>Issues</th><th>Median age</th><th>Opened in last 30 days</th></tr>",
@@ -2138,7 +3541,7 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
             + cell(language)
             + cell(len(language_ages))
             + cell(f"{round(statistics.median(language_ages))} days")
-            + cell(sum(a <= 30 for a in language_ages))
+            + cell(sum(scope.opened_in_last(a, 30) for a in language_ages))
             + "</tr>"
         )
     page.append("    </table></div>")
@@ -2147,6 +3550,13 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
             section_heading("welcoming-projects", "Projects that merge outside contributors"),
             f"    <p>Projects with free beginner issues and at least {STATS_MIN_EXTERNAL_PRS} PRs from people "
             "outside the team in the last 90 days, sorted by how many of those got merged.</p>",
+        ]
+        if any(repo.get("welcome") for repo in repositories.values()):
+            page.append(
+                "    <p>For a score per project and a top list per language, see "
+                '<a href="../welcoming/">welcoming projects</a>.</p>'
+            )
+        page += [
             '    <div class="table-scroll"><table>',
             "      <tr><th>Project</th><th>Merged</th><th>Median time to merge</th><th>Free beginner issues</th></tr>",
         ]
@@ -2180,8 +3590,17 @@ def render_stats_page(repositories: dict[str, Any], issues: list[dict[str, Any]]
         "still open today, so they say how long the current ones have waited, not how fast issues get picked up. "
         "Merge numbers cover the last 100 PRs at most, from authors who are not owners, members or collaborators. "
         'The same numbers are in <a href="stats.json">stats.json</a> if you want to chart or quote them.</p>',
-        f'    <p class="muted">{radar_star_link()}</p>',
+        *(
+            [
+                f'    <p><a href="../{page_report.SLUG}/">{html.escape(page_report.TITLE)}</a>: the yearly edition, '
+                "with charts you can download and the method in full.</p>"
+            ]
+            if page_report.will_render(ROOT, today)
+            else []
+        ),
+        chrome.marker("next", "    ", kind="stats"),
         "  </main>",
+        chrome.marker("footer"),
         *AGE_HINT_SCRIPT,
         "</body>",
         "</html>",
@@ -2221,7 +3640,7 @@ def build_stats_snapshot(
                 "language": language,
                 "issues": len(language_ages),
                 "median_age_days": round(statistics.median(language_ages)),
-                "opened_last_30_days": sum(a <= 30 for a in language_ages),
+                "opened_last_30_days": sum(scope.opened_in_last(a, 30) for a in language_ages),
             }
             for language, language_ages in languages
         ],
@@ -2280,6 +3699,550 @@ def save_stats_snapshot(snapshot: dict[str, Any]) -> list[str]:
     return stats_archive_months()
 
 
+# --------------------------------------------------------------------------- #
+# Welcoming projects: the /welcoming/ leaderboard and per-project README badges
+# --------------------------------------------------------------------------- #
+
+WELCOMING_TOP = 20
+WELCOMING_PER_LANGUAGE = 15
+WELCOME_PART_LABELS = {
+    "merge_rate": "Merge rate",
+    "merge_speed": "Merge speed",
+    "replies": "Maintainer replies",
+    "recent_commit": "Commits in the last 30 days",
+    "contributing": "Contributing guide",
+}
+BADGES_DIR = "badges"
+BADGE_LABEL = "Open Source Radar"
+BADGE_FONT = "Verdana,Geneva,DejaVu Sans,sans-serif"
+# Verdana advance widths at 11px (shields.io's badge font), from the font's hmtx table. Badges are sized
+# from these and pinned with textLength, so they look the same where Verdana is missing.
+_VERDANA_11 = {
+    **dict.fromkeys("0123456789", 6.99),
+    " ": 3.87,
+    "/": 5.0,
+    "-": 5.0,
+    ".": 4.0,
+    "O": 8.66,
+    "R": 7.65,
+    "S": 7.52,
+    "a": 6.61,
+    "b": 6.85,
+    "c": 5.73,
+    "d": 6.85,
+    "e": 6.55,
+    "f": 3.87,
+    "g": 6.85,
+    "h": 6.96,
+    "i": 3.02,
+    "j": 3.79,
+    "k": 6.51,
+    "l": 3.02,
+    "m": 10.7,
+    "n": 6.96,
+    "o": 6.68,
+    "p": 6.85,
+    "q": 6.85,
+    "r": 4.69,
+    "s": 5.73,
+    "t": 4.33,
+    "u": 6.96,
+    "v": 6.51,
+    "w": 9.0,
+    "x": 6.51,
+    "y": 6.51,
+    "z": 5.78,
+}
+
+
+def badge_text_width(text: str) -> float:
+    return round(sum(_VERDANA_11.get(char, 7.0) for char in text), 1)
+
+
+# A project that leaves the list keeps its badge with this text, so a README that has it never shows
+# a broken image. It shows the score again when the project is back.
+BADGE_NOT_LISTED = "not listed now"
+BADGE_NAME = re.compile(r"[a-z0-9-]+/[a-z0-9._-]+")
+
+
+def badge_value(welcome: dict[str, Any] | None) -> str:
+    """Right-hand text of a listed project's badge: the score when there is one, else "listed"."""
+    return f"welcoming {welcome['score']}" if welcome else "listed"
+
+
+def badge_svg_name(value: str) -> str:
+    """The badge's accessible name: "Open Source Radar welcomeness score: 87 of 100" or "Open Source Radar: listed"."""
+    if value.startswith("welcoming "):
+        return f"{BADGE_LABEL} welcomeness score: {value.split()[1]} of 100"
+    return f"{BADGE_LABEL}: {value}"
+
+
+def badge_svg(value: str) -> str:
+    """A flat 20px README badge in Radar's colours: the radar mark and name, then ``value``.
+
+    Same height and font as shields.io badges so it lines up with them in a README; no gradients,
+    no scripts, a <title> and role="img" for screen readers, under 1 KB. The left half is a lighter
+    slate than the site's ink so the badge still stands out on GitHub's dark theme.
+    site/assets/listed.svg is this badge with "listed", for READMEs that added it before.
+    """
+    label_width = badge_text_width(BADGE_LABEL)
+    value_width = badge_text_width(value)
+    left = round(5 + 14 + 4 + label_width + 6)
+    right = round(6 + value_width + 6)
+    total = left + right
+    name = badge_svg_name(value)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total}" height="20" role="img" aria-label="{name}">'
+        f"<title>{name}</title>"
+        f'<clipPath id="r"><rect width="{total}" height="20" rx="3"/></clipPath>'
+        f'<g clip-path="url(#r)"><rect width="{left}" height="20" fill="#3A4D61"/>'
+        f'<rect x="{left}" width="{right}" height="20" fill="#0E7C72"/></g>'
+        '<g fill="none" stroke="#4FD1C1" stroke-width="1.5"><circle cx="12" cy="10" r="5.75"/>'
+        '<circle cx="12" cy="10" r="2.75"/></g><circle cx="12" cy="10" r="1.25" fill="#F0A94B"/>'
+        f'<g fill="#fff" font-family="{BADGE_FONT}" font-size="11">'
+        f'<text x="23" y="14" textLength="{label_width}">{BADGE_LABEL}</text>'
+        f'<text x="{left + 6}" y="14" textLength="{value_width}">{html.escape(value)}</text></g></svg>\n'
+    )
+
+
+def badge_file(full_name: str) -> str | None:
+    """Path of a project's badge under site/, or None for a name GitHub wouldn't allow.
+
+    Lowercased, so the URL survives a change of case on GitHub. A repository name can start with a dot
+    (owner/.github), but Pages leaves out files whose names do, so those get a "~" in front: GitHub
+    names can't contain one, so it can't clash. badgeUrl() in site/assets/badge.js does the same.
+    """
+    name = full_name.lower()
+    if not BADGE_NAME.fullmatch(name) or name.split("/")[1] in (".", ".."):
+        return None
+    owner, repo = name.split("/")
+    return f"{BADGES_DIR}/{owner}/{'~' if repo.startswith('.') else ''}{repo}.svg"
+
+
+def badge_names(repositories: dict[str, Any], generated_at: str, config: dict[str, Any]) -> dict[str, str]:
+    """The text of every badge to serve, keyed by lowercased owner/repo.
+
+    Listed projects show their score (or "listed"). Every project that ever had a badge keeps one,
+    from data/badges.json, with BADGE_NOT_LISTED, and so do projects listed in the last
+    KNOWN_FORGET_DAYS (from data/known_repos.json), which covers the ones that dropped off between
+    a deploy and the refresh that records them. Projects that asked to be left out get none.
+    """
+    values = {name.lower(): badge_value(repo.get("welcome")) for name, repo in repositories.items()}
+    earlier = read_json(ROOT / "data" / "badges.json", [])
+    cutoff = (iso_to_datetime(generated_at).date() - dt.timedelta(days=KNOWN_FORGET_DAYS)).isoformat()
+    known = load_known(ROOT / "data" / "known_repos.json")
+    recent = [name for name, entry in known.items() if (entry.get("listed") or "") >= cutoff]
+    for name in [*(earlier if isinstance(earlier, list) else []), *recent]:
+        if isinstance(name, str) and not is_excluded(name, config):
+            values.setdefault(name.lower(), BADGE_NOT_LISTED)
+    return values
+
+
+def render_badges(values: dict[str, str]) -> int:
+    """Write site/badges/<owner>/<repo>.svg for every project in ``values`` and record the names in
+    data/badges.json, which the refresh commits, so later deploys keep serving them. Returns how many."""
+    folder = ROOT / "site" / BADGES_DIR
+    if folder.exists():
+        shutil.rmtree(folder)
+    written = []
+    for name, value in sorted(values.items()):
+        path = badge_file(name)
+        if not path:
+            continue
+        target = ROOT / "site" / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(badge_svg(value), encoding="utf-8")
+        written.append(name)
+    (ROOT / "data").mkdir(parents=True, exist_ok=True)
+    (ROOT / "data" / "badges.json").write_text(json.dumps(written, indent=1) + "\n", encoding="utf-8")
+    return len(written)
+
+
+def merge_time_words(hours: float | None) -> str:
+    """The median time to merge an outside PR in plain words. Same wording as mergeWords() in welcoming.js."""
+    if hours is None:
+        return ""
+    if hours < 1:
+        return "in under an hour"
+    # Rounded half up like Math.round, not with round(): that makes 2.5 into 2 but 3.5 into 4.
+    if hours < 23.5:
+        count = int(hours + 0.5)
+        return f"in about {count} hour{'s' if count != 1 else ''}"
+    days = int(hours / 24 + 0.5)
+    return f"in about {days} day{'s' if days != 1 else ''}"
+
+
+def _issue_counts(issues: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    counts: dict[str, dict[str, int]] = {}
+    for issue in issues:
+        entry = counts.setdefault(issue["repo"], {"beginner": 0, "help-wanted": 0})
+        entry[issue["level"]] = entry.get(issue["level"], 0) + 1
+    return counts
+
+
+def _issues_words(beginner: int, help_wanted: int) -> str:
+    """ "2 beginner issues, 3 help wanted", "1 help wanted issue". Same wording as issuesWords() in welcoming.js."""
+    if beginner and help_wanted:
+        return f"{beginner} beginner issue{'s' if beginner != 1 else ''}, {help_wanted} help wanted"
+    if beginner:
+        return f"{beginner} beginner issue{'s' if beginner != 1 else ''}"
+    if help_wanted:
+        return f"{help_wanted} help wanted issue{'s' if help_wanted != 1 else ''}"
+    return "no open issues"
+
+
+def welcoming_ranking(repositories: dict[str, Any]) -> list[str]:
+    """Scored projects, best first. Ties go to the project with more merged outside PRs (more evidence)."""
+    scored = [name for name, repo in repositories.items() if repo.get("welcome")]
+    return sorted(
+        scored,
+        key=lambda name: (
+            -repositories[name]["welcome"]["score"],
+            -((repositories[name].get("external_prs") or {}).get("merged_in_window") or 0),
+            name.lower(),
+        ),
+    )
+
+
+def welcoming_index(repositories: dict[str, Any], issues: list[dict[str, Any]], generated_at: str) -> dict[str, Any]:
+    """site/welcoming/projects.json: one small record per listed project, keyed by lowercased owner/repo.
+
+    The /welcoming/?repo= panel and the /badge/ lookup read it instead of the full issues.json.
+    """
+    counts = _issue_counts(issues)
+    ranking = welcoming_ranking(repositories)
+    ranks: dict[str, int] = {}
+    seen: dict[str, int] = {}
+    for name in ranking:
+        language = repositories[name].get("language") or "Other"
+        seen[language] = seen.get(language, 0) + 1
+        ranks[name] = seen[language]
+    projects = {}
+    for name in sorted(repositories, key=str.lower):
+        repo = repositories[name]
+        welcome = repo.get("welcome")
+        reason = None if welcome else welcome_gap(repo) or "no_data"
+        # Numbers counted under older rules may include bots and maintainers, so they aren't shown.
+        stats = {} if reason == "pending" else repo.get("external_prs") or {}
+        policy = repo.get("policy") or {}
+        record = {
+            "name": name,
+            "language": repo.get("language"),
+            "score": welcome["score"] if welcome else None,
+            "parts": welcome["parts"] if welcome else None,
+            "reason": reason,
+            "rank": ranks.get(name),
+            "ranked": seen.get(repo.get("language") or "Other", 0),
+            "prs": stats.get("created_in_window") if stats else None,
+            "merged": stats.get("merged_in_window"),
+            "hours": stats.get("median_time_to_merge_hours"),
+            "capped": bool(stats.get("capped")),
+            "beginner": counts.get(name, {}).get("beginner", 0),
+            "help_wanted": counts.get(name, {}).get("help-wanted", 0),
+        }
+        if policy.get("ai") in ("restricted", "disclose", "policy"):
+            record["ai"] = policy["ai"]
+        if policy.get("cla"):
+            record["cla"] = True
+        if policy.get("dco"):
+            record["dco"] = True
+        projects[name.lower()] = record
+    return {
+        "generated_at": generated_at,
+        "weights": WELCOME_WEIGHTS,
+        "min_prs": STATS_MIN_EXTERNAL_PRS,
+        "projects": projects,
+    }
+
+
+def _welcoming_row(rank: int, name: str, repo: dict[str, Any], counts: dict[str, int]) -> list[str]:
+    welcome = repo["welcome"]
+    stats = repo.get("external_prs") or {}
+    radar_view = "../?" + urllib.parse.urlencode({"repo": name})
+    merged = stats.get("merged_in_window") or 0
+    facts = []
+    speed = merge_time_words(stats.get("median_time_to_merge_hours"))
+    facts.append(f"Merges outside PRs {speed}" if speed else "No outside PRs merged in 90 days")
+    facts.append(f"Merged {merged} of the {stats.get('created_in_window') or 0} opened in 90 days")
+    issues_link = (
+        f'<a href="{html.escape(radar_view, quote=True)}">'
+        f"{_issues_words(counts.get('beginner', 0), counts.get('help-wanted', 0))}</a>"
+    )
+    # Its page on Radar, which every project with a free beginner issue gets (scripts/pages/projects.py).
+    project_slug = page_projects.page_slug(name) if counts.get("beginner", 0) else None
+    if project_slug:
+        # The space between flex items doesn't show, but keeps the two links apart in plain text.
+        issues_link += f' <a href="../{html.escape(project_slug, quote=True)}/">Project page and README card</a>'
+
+    rules = []
+    policy = repo.get("policy") or {}
+    ai_names = {"restricted": "AI restricted", "disclose": "Disclose AI use", "policy": "AI policy"}
+    if policy.get("ai") in ai_names:
+        css = ' class="ai-restricted"' if policy["ai"] == "restricted" else ""
+        label = ai_names[policy["ai"]]
+        if policy.get("ai_file") and repo.get("url"):
+            href = html.escape(f"{repo['url']}/blob/HEAD/{policy['ai_file']}", quote=True)
+            label = f'<a href="{href}">{label}</a>'
+        else:
+            label = f"<span>{label}</span>"
+        rules.append(f"<li{css}>{label}</li>")
+    if policy.get("cla"):
+        rules.append("<li><span>CLA</span></li>")
+    if policy.get("dco"):
+        rules.append("<li><span>DCO</span></li>")
+    parts = "".join(
+        f"<li>{WELCOME_PART_LABELS[part]} <span>{points}/{WELCOME_WEIGHTS[part]}</span></li>"
+        for part, points in welcome["parts"].items()
+    )
+    description = shorten(repo.get("description") or "", 140)
+    return [
+        f'      <li class="board-row" data-repo="{html.escape(name.lower(), quote=True)}">',
+        f'        <span class="board-rank">{rank}</span>',
+        '        <div class="board-main">',
+        f'          <p class="board-name">{repo_link(name)}</p>',
+        *([f'          <p class="board-desc">{html.escape(description)}</p>'] if description else []),
+        '          <div class="board-facts">'
+        + " ".join(f"<span>{html.escape(fact)}</span>" for fact in facts)
+        + " "
+        + issues_link
+        + ('<ul class="badges board-rules" aria-label="Project rules">' + "".join(rules) + "</ul>" if rules else "")
+        + f'<details class="board-why"><summary>How {welcome["score"]} adds up</summary>'
+        f'<ul class="board-parts">{parts}</ul></details>' + "</div>",
+        "        </div>",
+        f'        <p class="board-score"><span class="board-number">{welcome["score"]}</span>'
+        '<span class="board-of">of 100</span></p>',
+        "      </li>",
+    ]
+
+
+def render_welcoming_page(
+    repositories: dict[str, Any],
+    issues: list[dict[str, Any]],
+    generated_at: str,
+    languages: dict[str, str],
+) -> bool:
+    """Write site/welcoming/index.html and projects.json: the projects that merge outside PRs, per language.
+
+    ``languages`` maps configured language names to slugs, used for section anchors. Returns how many
+    projects are ranked. With none (data from before the current OUTSIDE_PR_RULES, say), the page
+    still explains the score and says when the ranking shows up, so links to it keep working.
+    """
+    ranking = welcoming_ranking(repositories)
+    folder = ROOT / "site" / "welcoming"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "projects.json").write_text(
+        json.dumps(welcoming_index(repositories, issues, generated_at), ensure_ascii=False, separators=(",", ":"))
+        + "\n",
+        encoding="utf-8",
+    )
+    counts = _issue_counts(issues)
+    by_language: dict[str, list[str]] = {}
+    for name in ranking:
+        by_language.setdefault(repositories[name].get("language") or "Other", []).append(name)
+    ordered = sorted(by_language.items(), key=lambda item: (-len(item[1]), item[0].lower()))
+
+    def anchor(language: str) -> str:
+        slug = languages.get(language) or re.sub(r"[^a-z0-9]+", "-", language.lower()).strip("-") or "other"
+        return f"lang-{slug}"
+
+    url = f"{SITE_URL}welcoming/"
+    title = "Open source projects that merge outside contributors' pull requests"
+    description = (
+        f"{len(ranking)} active open source projects that merge pull requests from people outside the team, "
+        "ranked by the share that gets merged, how fast, and whether maintainers reply. Updated twice a day."
+    )
+    # "Which projects merge newcomers' pull requests fast?": the answer from the same numbers, first.
+    hours = [(repositories[name].get("external_prs") or {}).get("median_time_to_merge_hours") for name in ranking]
+    within_day = sum(1 for h in hours if h is not None and h <= 24)
+    within_week = sum(1 for h in hours if h is not None and h <= 24 * 7)
+    answer = (
+        f"In {within_week:,} of these {len(ranking):,} projects, the typical (median) merged pull request from "
+        f"someone outside the team was merged within a week, and in {within_day:,} within a day."
+        if ranking
+        else ""
+    )
+    structured = page_common.ld_json(
+        page_common.page_node(
+            url,
+            f"Welcoming projects{f': {len(ranking)} that merge outside PRs' if ranking else ''} | Open Source Radar",
+            description,
+            page_type="CollectionPage",
+            breadcrumbs=[("Open Source Radar", SITE_URL), ("Welcoming projects", url)],
+            extra={"dateModified": generated_at},
+        ),
+        *SITE_NODES,
+    )
+    weights = WELCOME_WEIGHTS
+    options = [f'          <option value="">All languages ({len(ranking)})</option>'] + [
+        f'          <option value="{html.escape(language, quote=True)}">{html.escape(language)} ({len(names)})</option>'
+        for language, names in sorted(by_language.items(), key=lambda item: item[0].lower())
+    ]
+    sample_file = (badge_file(ranking[0]) if ranking else None) or "assets/listed.svg"
+    sample_name = badge_svg_name(badge_value(repositories[ranking[0]]["welcome"]) if ranking else "listed")
+    page = [
+        "<!doctype html>",
+        '<html lang="en" data-i18n-fragments>',
+        "<head>",
+        '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"  <title>Welcoming projects{f': {len(ranking)} that merge outside PRs' if ranking else ''}"
+        " | Open Source Radar</title>",
+        f'  <meta name="description" content="{html.escape(description, quote=True)}">',
+        f'  <link rel="canonical" href="{url}">',
+        f'  <meta property="og:title" content="{html.escape(title, quote=True)}">',
+        f'  <meta property="og:description" content="{html.escape(description, quote=True)}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:url" content="{url}">',
+        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
+        '  <meta name="twitter:card" content="summary_large_image">',
+        # With no scores yet the page is an empty state: keep it out of search, like it's kept out of the sitemap.
+        *([] if ranking else ['  <meta name="robots" content="noindex">']),
+        '  <link rel="alternate" type="application/json" href="projects.json">',
+        '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
+        '  <link rel="stylesheet" href="../assets/style.css">',
+        # Theme, site.js and i18n.js (before welcoming.js), shared with every page (scripts/chrome.py).
+        chrome.marker("head"),
+        '  <script src="../assets/welcoming.js" defer></script>',
+        f"  {structured}",
+        "</head>",
+        "<body>",
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="welcoming"),
+        '  <main class="wrap welcoming" id="main">',
+        '    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Open Source Radar</a> '
+        '<span aria-hidden="true">›</span> <span aria-current="page">Welcoming projects</span></nav>',
+        '    <section class="hero">',
+        "      <h1>Projects that welcome new contributors</h1>",
+        f'      <p class="lede">{len(ranking)} projects that merge pull requests from people outside the team, '
+        "ranked by what happened to the ones opened in the last 90 days: the share that got merged, how fast, "
+        f"and whether maintainers reply on newcomer issues. Updated {updated_time(generated_at)}. "
+        f'<span id="answer">{answer}</span></p>'
+        if ranking
+        else '      <p class="lede">Projects ranked by what happened to pull requests from people outside the '
+        "team in the last 90 days: the share that got merged, how fast, and whether maintainers reply on "
+        f"newcomer issues. Updated {updated_time(generated_at)}.</p>",
+        '      <p><a href="#how">How the score works</a> · <a href="#maintainers">For maintainers: get your badge</a>'
+        "</p>",
+        "    </section>",
+        *(
+            []
+            if ranking
+            else [
+                '    <p class="board-note">No project has a score right now. Radar counts outside pull requests '
+                "again on every refresh, twice a day, and the ranking shows up here after the next one.</p>"
+            ]
+        ),
+        *(
+            [
+                '    <form class="board-controls" hidden>',
+                '      <label class="field"><span>Language</span>',
+                '        <select id="board-language" name="language">',
+                *options,
+                "        </select>",
+                "      </label>",
+                "    </form>",
+            ]
+            if ranking
+            else []
+        ),
+        '    <div class="board-project" id="board-project" hidden></div>',
+    ]
+    if ranking:
+        page += [
+            '    <section class="board" id="all" data-language="" aria-labelledby="board-all">',
+            f'      <h2 id="board-all">Top {min(WELCOMING_TOP, len(ranking))}, all languages</h2>',
+            '      <ol class="board-list">',
+        ]
+        for rank, name in enumerate(ranking[:WELCOMING_TOP], 1):
+            page += _welcoming_row(rank, name, repositories[name], counts.get(name, {}))
+        page += ["      </ol>", "    </section>"]
+    for language, names in ordered:
+        section_id = anchor(language)
+        shown = names[:WELCOMING_PER_LANGUAGE]
+        note = (
+            f"Top {len(shown)} of {len(names)} scored projects."
+            if len(names) > len(shown)
+            else f"{len(names)} scored project{'s' if len(names) != 1 else ''}."
+        )
+        page += [
+            f'    <section class="board" id="{section_id}" data-language="{html.escape(language, quote=True)}" '
+            f'aria-labelledby="{section_id}-title">',
+            f'      <h2 id="{section_id}-title">{html.escape(language)}</h2>',
+            f'      <p class="board-note">{note}</p>',
+            '      <ol class="board-list">',
+        ]
+        for rank, name in enumerate(shown, 1):
+            page += _welcoming_row(rank, name, repositories[name], counts.get(name, {}))
+        page += ["      </ol>", "    </section>"]
+    page += [
+        section_heading("how", "How the score works"),
+        '    <div class="board-text">',
+        "      <p>Every listed project gets up to 100 points from five things Radar checks on each refresh:</p>",
+        "      <ul>",
+        f"        <li><strong>{weights['merge_rate']} points</strong> for the merge rate: the share of pull "
+        "requests outside contributors opened in the last 90 days that have been merged. Outside means anyone "
+        "but the project's owners, members and collaborators, people who merge their own pull requests, and "
+        "bots.</li>",
+        f"        <li><strong>{weights['merge_speed']} points</strong> for how fast those got merged: full points "
+        f"for a median of {WELCOME_FAST_DAYS} days or less, none at {WELCOME_SLOW_DAYS} days or more, multiplied by "
+        "the merge rate. Merging 1 of 30 within a day doesn't earn them all.</li>",
+        f"        <li><strong>{weights['replies']} points</strong> for the share of the project's listed issues "
+        "where a maintainer replied.</li>",
+        f"        <li><strong>{weights['recent_commit']} points</strong> if the default branch got a commit in the "
+        f"last {WELCOME_COMMIT_DAYS} days. Pushes to other branches don't count.</li>",
+        f"        <li><strong>{weights['contributing']} points</strong> for a contributing guide: a CONTRIBUTING "
+        "file in the repository, or the default one its owner set up for all their projects.</li>",
+        "      </ul>",
+        f"      <p>A project needs at least {STATS_MIN_EXTERNAL_PRS} pull requests from outside contributors in "
+        "those 90 days to get a score, and at least one of them merged. One that merged none isn't ranked, "
+        "whatever else it does well. Very busy projects get no score either: Radar reads the latest 100 pull "
+        "requests per project, and for them that's only a few weeks, which makes the merge rate look worse "
+        "than it is. For those, no score means not enough data, not a bad project. Rules like a CLA or an AI "
+        "policy are shown next to each project but don't change the score.</p>",
+        "      <p>It's a hint for choosing where to start, not a verdict. More in the <a href=\"https://github.com/"
+        'TanbirRamim/open-source-radar/blob/main/guide/faq.md#what-does-the-welcomeness-score-mean">FAQ</a> '
+        'and the <a href="https://github.com/TanbirRamim/open-source-radar#how-the-welcomeness-score-works">'
+        "README</a>.</p>",
+        "    </div>",
+        section_heading("maintainers", "For maintainers: get your badge"),
+        '    <div class="board-text">',
+        "      <p>Every listed project has a badge that shows its score, or “listed” while it has none, and "
+        "updates twice a day. If the project leaves the list, the badge stays and says “not listed now”, so "
+        "it never turns into a broken image. It links back here, so people reading your README can see how "
+        "you treat outside pull requests.</p>",
+        f'      <p class="board-badge-sample"><img src="../{html.escape(sample_file, quote=True)}" '
+        f'alt="{html.escape(sample_name, quote=True)}" '
+        'height="20" loading="lazy"> <a href="../badge/">Get the badge for your project</a></p>',
+        "      <p>What raises the score, in the order it counts:</p>",
+        "      <ul>",
+        "        <li><strong>Review and merge outside pull requests.</strong> The merge rate is worth the most "
+        "points.</li>",
+        f"        <li><strong>Merge within days.</strong> A median of {WELCOME_FAST_DAYS} days or less earns the speed "
+        "points, multiplied by the merge rate.</li>",
+        "        <li><strong>Reply on your beginner issues.</strong> A maintainer comment tells newcomers the issue "
+        "is real and still wanted.</li>",
+        "        <li><strong>Add a CONTRIBUTING.md</strong> with how to set up, test and claim an issue.</li>",
+        "        <li><strong>Label beginner issues</strong> <code>good first issue</code> or <code>help wanted</code>. "
+        "Radar only scores projects it lists, and it lists projects with open, unclaimed issues like these.</li>",
+        "      </ul>",
+        "    </div>",
+        '    <p class="muted">Data: <a href="projects.json">projects.json</a></p>',
+        chrome.marker("next", "    ", kind="welcoming"),
+        "  </main>",
+        chrome.marker("footer"),
+        *STALE_NOTE_SCRIPT,
+        *AGE_HINT_SCRIPT,
+        "</body>",
+        "</html>",
+        "",
+    ]
+    (folder / "index.html").write_text("\n".join(page), encoding="utf-8")
+    return len(ranking)
+
+
 def render_stats_archive() -> dict[str, str]:
     """Write site/stats/<YYYY-MM>/index.html for every archived month, with the change since the month before.
 
@@ -2323,7 +4286,7 @@ def render_stats_archive() -> dict[str, str]:
 
         page = [
             "<!doctype html>",
-            '<html lang="en">',
+            '<html lang="en" data-i18n-fragments>',
             "<head>",
             '  <meta charset="utf-8">',
             '  <meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -2338,24 +4301,34 @@ def render_stats_archive() -> dict[str, str]:
             *OG_IMAGE_META,
             '  <meta name="twitter:card" content="summary_large_image">',
             '  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">',
-            '  <meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">',
-            '  <meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">',
-            '  <link rel="manifest" href="../../manifest.webmanifest">',
-            *FONT_LINKS,
+            '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+            '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
             '  <link rel="stylesheet" href="../../assets/style.css">',
-            "  <script>",
-            '    try { const t = localStorage.getItem("radar-theme"); '
-            "if (t) document.documentElement.dataset.theme = t; } catch (e) {}",
-            "  </script>",
+            "  "
+            + page_common.ld_json(
+                page_common.page_node(
+                    url,
+                    f"{title} | Open Source Radar",
+                    summary,
+                    breadcrumbs=[
+                        ("Open Source Radar", SITE_URL),
+                        ("Stats", f"{SITE_URL}stats/"),
+                        (title, url),
+                    ],
+                    extra={"datePublished": snap["generated_at"]},
+                ),
+                *SITE_NODES,
+            ),
+            chrome.marker("head"),
             "</head>",
             "<body>",
-            '  <a class="skip" href="#main">Skip to content</a>',
+            '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+            chrome.marker("header", section="stats"),
             '  <main class="wrap" id="main">',
             '    <section class="hero">',
             f"      <h1>{html.escape(title)}</h1>",
             f'      <p class="lede">The {html.escape(label)} snapshot, kept as it was.</p>',
             f'      <p class="muted">Taken {updated_time(snap["generated_at"])}.</p>',
-            '      <p><a href="../">Latest numbers</a> · <a href="../../">Search the issues</a></p>',
             *([f"      {archive_nav}"] if archive_nav else []),
             "    </section>",
             "    <ul>",
@@ -2394,8 +4367,10 @@ def render_stats_archive() -> dict[str, str]:
             page.append("    </table></div>")
         page += [
             f'    <p class="muted">Raw numbers: <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/'
-            f'data/stats/{month}.json">data/stats/{month}.json</a> · {radar_star_link()}</p>',
+            f'data/stats/{month}.json">data/stats/{month}.json</a></p>',
+            chrome.marker("next", "    ", kind="stats-month", prev=months[index - 1] if index > 0 else None),
             "  </main>",
+            chrome.marker("footer"),
             "</body>",
             "</html>",
             "",
@@ -2405,6 +4380,965 @@ def render_stats_archive() -> dict[str, str]:
         path.write_text("\n".join(page), encoding="utf-8")
         previous = snap
     return snapshot_dates
+
+
+# --------------------------------------------------------------------------- #
+# Programs and deadlines: data/programs.json is edited by hand, not generated
+# --------------------------------------------------------------------------- #
+
+PROGRAM_KINDS = ("mentorship", "internship", "funding", "event", "fellowship")
+# apply: you apply or sign up in this window (a single day is a deadline, open until that day).
+# event: the program runs in this window and you can join while it does.
+# info: milestones and periods you can't act on (orgs announced, coding period).
+# apply: a window you apply in, or one deadline day. event: something you join while it runs.
+# info: a milestone or period you can't act on. opens: the day applications open when no closing
+# day is published; it counts as open until the program's next date starts.
+PROGRAM_DATE_TYPES = ("apply", "event", "info", "opens")
+PROGRAM_OPEN_TO = ("students", "everyone", "underrepresented")
+PROGRAM_STATUSES = ("confirmed", "expected")
+# Radar pages a program can point to as "Prepare on Radar". The home banner has a translated
+# label for each (season.* keys in site/assets/i18n.js), so the list is closed.
+PROGRAM_RADAR_LINKS = {
+    "beginner/gsoc/": "beginner issues in past GSoC orgs",
+    "?level=beginner": "beginner issues you can start today",
+    "first-pr/": "your first PR, step by step",
+}
+PROGRAM_FIELDS: dict[str, tuple[type, bool]] = {
+    # field: (type, required)
+    "id": (str, True),
+    "name": (str, True),
+    "short": (str, False),
+    "edition": (str, False),
+    "url": (str, True),
+    "organiser": (str, True),
+    "kind": (str, True),
+    "summary": (str, True),
+    "paid": (bool, True),
+    "stipend": (str, True),
+    "who": (str, True),
+    "open_to": (list, True),
+    "remote": (bool, True),
+    "effort": (str, True),
+    "region": (str, True),
+    # Places a worldwide program leaves out, so "Where you live" can hide it there.
+    "not_open_in": (list, False),
+    "rolling": (bool, False),
+    "dates": (list, True),
+    "dates_note": (str, False),
+    "recurrence": (str, True),
+    "source": (str, True),
+    "checked": (str, True),
+    "radar_link": (str, False),
+    "banner": (bool, False),
+}
+PROGRAM_DATE_FIELDS: dict[str, tuple[type, bool]] = {
+    "label": (str, True),
+    "type": (str, True),
+    "start": (str, True),
+    "end": (str, False),
+    "status": (str, True),
+}
+PROGRAM_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+PROGRAM_SUMMARY_MAX = 140
+# Section anchors on /programs/; a program id can't take one of them.
+PROGRAM_SECTIONS = {
+    "open": "open-now",
+    "soon": "coming-up",
+    "later": "later",
+    "funding": "funding",
+    "closed": "closed",
+}
+PROGRAM_RESERVED_IDS = {*PROGRAM_SECTIONS.values(), "about", "main", "programs-filters"}
+# Entries checked longer ago than this say their dates may be out of date (scripts/check_programs.py
+# lists the same ones for the re-check issues).
+PROGRAM_STALE_DAYS = 120
+# "Coming up" is an application window or event that opens within this many days.
+PROGRAM_SOON_DAYS = 60
+# An open window that closes within this many days gets the warning diamond.
+PROGRAM_CLOSING_DAYS = 14
+PROGRAMS_PAGE_URL = f"{SITE_URL}programs/"
+PROGRAMS_CALENDAR_URL = f"{SITE_URL}feeds/programs.ics"
+# Prefilled "re-check these dates" issue for stale entries.
+PROGRAM_RECHECK_URL = f"{RADAR_REPO_URL}/issues/new"
+# Calendar UIDs must never change, or calendar apps show every deadline twice. They are kept apart
+# from SITE_URL on purpose, so moving the site to another domain keeps them the same.
+PROGRAM_UID_SUFFIX = "@programs.open-source-radar"
+
+
+def _iso_day(value: Any) -> dt.date | None:
+    """A strict YYYY-MM-DD date, or None. fromisoformat alone also takes 20270315 and 2027-W11."""
+    if not isinstance(value, str) or not ISO_DAY.match(value):
+        return None
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def check_program(program: Any, index: int = 0, today: dt.date | None = None) -> None:
+    """Raise ValueError("<id>: <field>: <problem>") for the first problem in one program entry."""
+    if not isinstance(program, dict):
+        raise ValueError(f"program #{index + 1}: should be an object")
+    raw_id = program.get("id")
+    name = raw_id if isinstance(raw_id, str) and raw_id else f"program #{index + 1}"
+
+    def fail(field: str, problem: str) -> None:
+        raise ValueError(f"{name}: {field}: {problem}")
+
+    def check_fields(entry: dict[str, Any], fields: dict[str, tuple[type, bool]], prefix: str = "") -> None:
+        for field in entry:
+            if field not in fields:
+                fail(prefix + field, "unknown field, check the spelling")
+        for field, (kind, required) in fields.items():
+            if field not in entry:
+                if required:
+                    fail(prefix + field, "missing")
+                continue
+            # bool is a subclass of int, so check it exactly: paid: 1 is a mistake, not a yes.
+            if type(entry[field]) is not kind:
+                fail(prefix + field, f"should be a {'boolean' if kind is bool else kind.__name__}")
+            if kind is str and not entry[field].strip() and field != "stipend":
+                fail(prefix + field, "is empty")
+
+    check_fields(program, PROGRAM_FIELDS)
+    if not PROGRAM_ID.match(program["id"]):
+        fail("id", "use lowercase letters, digits and single hyphens, like gsoc or lfx-mentorship")
+    if program["id"] in PROGRAM_RESERVED_IDS:
+        fail("id", "is a section name on the programs page, pick another")
+    for field in ("url", "source"):
+        if not program[field].startswith("https://"):
+            fail(field, "should start with https://")
+    if program["kind"] not in PROGRAM_KINDS:
+        fail("kind", f"should be one of {', '.join(PROGRAM_KINDS)}")
+    if len(program["summary"]) > PROGRAM_SUMMARY_MAX:
+        fail("summary", f"keep it to one line, {PROGRAM_SUMMARY_MAX} characters at most")
+    if program["paid"] and not program["stipend"].strip():
+        fail("stipend", "say what it pays, since paid is true")
+    open_to = program["open_to"]
+    if not open_to or any(value not in PROGRAM_OPEN_TO for value in open_to) or len(set(open_to)) != len(open_to):
+        fail("open_to", f"should list one or more of {', '.join(PROGRAM_OPEN_TO)}")
+    checked = _iso_day(program["checked"])
+    if checked is None:
+        fail("checked", "should be a date like 2026-12-25")
+    elif today is not None and checked > today:
+        fail("checked", "is in the future")
+    if "not_open_in" in program:
+        places = program["not_open_in"]
+        if not places or any(type(place) is not str or not place.strip() for place in places):
+            fail("not_open_in", "should list one or more place names, like India")
+        if len({place.lower() for place in places}) != len(places):
+            fail("not_open_in", "lists a place twice")
+        # The filter can only hide a program for the places it has an option for, so the card has to
+        # name them all: someone choosing "Somewhere else" still sees the program.
+        missing = [place for place in places if place.lower() not in program["who"].lower()]
+        if missing:
+            fail("not_open_in", f"name {', '.join(missing)} in who too, so the card says where it isn't open")
+    if "radar_link" in program and program["radar_link"] not in PROGRAM_RADAR_LINKS:
+        fail("radar_link", f"should be one of {', '.join(PROGRAM_RADAR_LINKS)}")
+    if not program["dates"] and not program.get("rolling"):
+        fail("dates", "add at least one date, or set rolling to true if you can apply any time")
+    labels = set()
+    for number, entry in enumerate(program["dates"], 1):
+        where = f"dates[{number}]"
+        if not isinstance(entry, dict):
+            fail(where, "should be an object")
+        check_fields(entry, PROGRAM_DATE_FIELDS, f"{where}.")
+        if entry["type"] not in PROGRAM_DATE_TYPES:
+            fail(f"{where}.type", f"should be one of {', '.join(PROGRAM_DATE_TYPES)}")
+        if entry["status"] not in PROGRAM_STATUSES:
+            fail(f"{where}.status", f"should be one of {', '.join(PROGRAM_STATUSES)}")
+        start = _iso_day(entry["start"])
+        if start is None:
+            fail(f"{where}.start", "should be a date like 2027-03-15")
+        if "end" in entry and entry["type"] == "opens":
+            fail(f"{where}.end", "leave it out: opens is only the day applications open")
+        if entry["type"] == "info" and entry["label"].lower().endswith(" open"):
+            fail(f"{where}.type", 'use "opens" for the day applications open, so the page shows them as open')
+        if "end" in entry:
+            end = _iso_day(entry["end"])
+            if end is None:
+                fail(f"{where}.end", "should be a date like 2027-03-31")
+            elif start is not None and end < start:
+                fail(f"{where}.end", "is before start")
+        if entry["label"] in labels:
+            fail(f"{where}.label", "two dates have the same label")
+        labels.add(entry["label"])
+    if any(entry["status"] == "expected" for entry in program["dates"]) and not program.get("dates_note"):
+        fail("dates_note", "say where the expected dates come from, like last year's timeline")
+
+
+def load_programs(path: Path, today: dt.date | None = None) -> list[dict[str, Any]]:
+    """Read and check data/programs.json. A missing file is an empty list.
+
+    Every problem raises ValueError naming the program id and the field, so whoever adds a
+    program sees what to fix. ``today`` (when given) also rejects ``checked`` dates in the future.
+    """
+    if not path.exists():
+        return []
+    try:
+        programs = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{path.name}: not valid JSON: {error}") from error
+    if not isinstance(programs, list):
+        raise ValueError(f"{path.name}: should be a JSON list of programs")
+    seen: set[str] = set()
+    for index, program in enumerate(programs):
+        check_program(program, index, today)
+        if program["id"] in seen:
+            raise ValueError(f"{program['id']}: id: two programs use it")
+        seen.add(program["id"])
+        fill_open_ends(program)
+    return programs
+
+
+def fill_open_ends(program: dict[str, Any]) -> None:
+    """An "opens" date has no published closing day, so it counts as open until the program's next
+    date starts. Sets entry["until"] to the day before that; the last date stays open-ended."""
+    for entry in program["dates"]:
+        if entry["type"] != "opens":
+            continue
+        later = [other["start"] for other in program["dates"] if other["start"] > entry["start"]]
+        if later:
+            entry["until"] = (dt.date.fromisoformat(min(later)) - dt.timedelta(days=1)).isoformat()
+        else:
+            entry.pop("until", None)
+
+
+def latest_check_day(generated_at: str, now: dt.datetime | None = None) -> dt.date:
+    """The latest ``checked`` date the build accepts: tomorrow by the real clock, or the day after the
+    issue data if that is later. A re-check merged before the next data refresh, or written in a time
+    zone ahead of UTC, mustn't break the deploy."""
+    day = (now or now_utc()).date()
+    return max(iso_to_datetime(generated_at).date(), day) + dt.timedelta(days=1)
+
+
+def program_title(program: dict[str, Any], *, short: bool = False) -> str:
+    """ "Google Summer of Code 2027", or "GSoC 2027" with short=True (banner, calendar)."""
+    name = program.get("short", program["name"]) if short else program["name"]
+    return f"{name} {program['edition']}" if program.get("edition") else name
+
+
+def date_bounds(entry: dict[str, Any]) -> tuple[dt.date, dt.date]:
+    start = dt.date.fromisoformat(entry["start"])
+    return start, dt.date.fromisoformat(entry["end"]) if entry.get("end") else start
+
+
+def date_state(entry: dict[str, Any], today: dt.date) -> str:
+    """'before', 'open' or 'after'. A one-day apply date is a deadline: open until that day."""
+    start, end = date_bounds(entry)
+    if entry["type"] == "apply" and "end" not in entry:
+        return "open" if today <= start else "after"
+    if today < start:
+        return "before"
+    if entry["type"] == "opens":
+        return "after" if entry.get("until") and today > dt.date.fromisoformat(entry["until"]) else "open"
+    return "open" if today <= end else "after"
+
+
+def _in_days(days: int) -> str:
+    """'today', 'tomorrow', 'in 9 days'; whole weeks from 60 days, whole months from 120.
+    Rounding down, so a far date never sounds further away than it is."""
+    if days <= 0:
+        return "today"
+    if days == 1:
+        return "tomorrow"
+    if days < 60:
+        return f"in {days} days"
+    if days < 120:
+        return f"in {days // 7} weeks"
+    return f"in {days // 30} months"
+
+
+def date_countdown(entry: dict[str, Any], today: dt.date) -> tuple[str, str]:
+    """Countdown for one date row, like ("Closes in 9 days", "good"). Tone is good, warn or ""."""
+    start, end = date_bounds(entry)
+    state = date_state(entry, today)
+    kind = entry["type"]
+    single = "end" not in entry
+
+    def closing(days: int, verb: str) -> tuple[str, str]:
+        tone = "warn" if days <= PROGRAM_CLOSING_DAYS else "good"
+        return f"{verb} {_in_days(days)}", tone
+
+    if kind == "opens":
+        if state == "open":
+            return "Open now", "good"
+        if state == "after":
+            return "Passed", ""
+        return _in_days((start - today).days).capitalize(), ""
+    if kind == "apply":
+        if state == "after":
+            return "Closed", ""
+        if single:
+            return closing((start - today).days, "Due")
+        if state == "before":
+            return f"Opens {_in_days((start - today).days)}", ""
+        return closing((end - today).days, "Closes")
+    if single:
+        days = (start - today).days
+        if days < 0:
+            return "Passed", ""
+        return _in_days(days).capitalize(), ""
+    if state == "before":
+        return f"Starts {_in_days((start - today).days)}", ""
+    if state == "open":
+        text, tone = closing((end - today).days, "Ends")
+        return text, tone if kind == "event" else ""
+    return "Ended", ""
+
+
+def date_sentence(entry: dict[str, Any], today: dt.date) -> str:
+    """The same countdown as a sentence led by the label: "Contributor applications close in 9 days".
+
+    Apply windows take a plural label ("Mentee applications"), events and periods a singular one
+    ("Coding period"); CONTRIBUTING says so for people adding programs.
+    """
+    start, end = date_bounds(entry)
+    state = date_state(entry, today)
+    label = entry["label"]
+    if entry["type"] == "opens" and state != "before":
+        return f"{label} now" if state == "open" else f"{label}: passed"
+    if entry["type"] == "apply" and "end" in entry:
+        if state == "before":
+            return f"{label} open {_in_days((start - today).days)}"
+        if state == "open":
+            return f"{label} close {_in_days((end - today).days)}"
+        return f"{label} closed"
+    if "end" not in entry:
+        days = (start - today).days
+        return f"{label} {_in_days(days)}" if days >= 0 else f"{label}: passed"
+    if state == "before":
+        return f"{label} starts {_in_days((start - today).days)}"
+    if state == "open":
+        return f"{label} ends {_in_days((end - today).days)}"
+    return f"{label} ended"
+
+
+def _actionable(program: dict[str, Any]) -> list[dict[str, Any]]:
+    return [entry for entry in program["dates"] if entry["type"] in ("apply", "event", "opens")]
+
+
+def _open_until(entry: dict[str, Any]) -> dt.date:
+    """When an open date closes, for ordering. An "opens" date has no closing day, so it goes last."""
+    return dt.date.max if entry["type"] == "opens" else date_bounds(entry)[1]
+
+
+def program_next(program: dict[str, Any], today: dt.date) -> dict[str, Any] | None:
+    """The date to act on next: the open window closing soonest, else the next one to open,
+    else the next milestone. None when nothing is ahead (and for rolling programs without dates)."""
+    actionable = _actionable(program)
+    open_now = [entry for entry in actionable if date_state(entry, today) == "open"]
+    if open_now:
+        return min(open_now, key=lambda entry: (_open_until(entry), entry["label"]))
+    upcoming = [entry for entry in actionable if date_state(entry, today) == "before"]
+    if upcoming:
+        return min(upcoming, key=lambda entry: (date_bounds(entry)[0], entry["label"]))
+    ahead = [entry for entry in program["dates"] if entry["type"] == "info" and date_bounds(entry)[1] >= today]
+    return min(ahead, key=lambda entry: (date_bounds(entry)[0], entry["label"])) if ahead else None
+
+
+def program_section(program: dict[str, Any], today: dt.date) -> str:
+    """open, soon, later, funding or closed: where the program goes on /programs/ on ``today``."""
+    if program["kind"] == "funding":
+        return "funding"
+    actionable = _actionable(program)
+    if program.get("rolling") or any(date_state(entry, today) == "open" for entry in actionable):
+        return "open"
+    # Programs that only publish milestones (like the day applications open, with no closing day)
+    # are placed by their next milestone instead.
+    pool = actionable or program["dates"]
+    starts = [date_bounds(entry)[0] for entry in pool if date_state(entry, today) == "before"]
+    if not starts:
+        return "closed"
+    return "soon" if (min(starts) - today).days <= PROGRAM_SOON_DAYS else "later"
+
+
+def program_sort_key(program: dict[str, Any], today: dt.date) -> tuple[int, dt.date, str]:
+    """Soonest deadline (or opening) first; programs with no date ahead, like rolling ones, last."""
+    entry = program_next(program, today)
+    if entry is None:
+        return (1, dt.date.max, program["name"].lower())
+    start = date_bounds(entry)[0]
+    return (0, _open_until(entry) if date_state(entry, today) == "open" else start, program["name"].lower())
+
+
+def bucket_programs(programs: list[dict[str, Any]], today: dt.date) -> dict[str, list[dict[str, Any]]]:
+    """Programs per section, each sorted by program_sort_key. Every section key is present."""
+    sections: dict[str, list[dict[str, Any]]] = {key: [] for key in PROGRAM_SECTIONS}
+    for program in programs:
+        sections[program_section(program, today)].append(program)
+    for items in sections.values():
+        items.sort(key=lambda program: program_sort_key(program, today))
+    return sections
+
+
+def later_heading(programs: list[dict[str, Any]], today: dt.date) -> str:
+    """ "Later in 2027" when every later program next opens in one year, else "Later"."""
+    years = set()
+    for program in programs:
+        entry = program_next(program, today)
+        if entry is not None:
+            years.add(date_bounds(entry)[0].year)
+    return f"Later in {years.pop()}" if len(years) == 1 else "Later"
+
+
+def program_is_stale(program: dict[str, Any], today: dt.date) -> bool:
+    return (today - dt.date.fromisoformat(program["checked"])).days > PROGRAM_STALE_DAYS
+
+
+def program_dates_passed(program: dict[str, Any], today: dt.date) -> bool:
+    """True when every date is behind us, so the next cycle's dates need adding."""
+    return not program.get("rolling") and all(date_bounds(entry)[1] < today for entry in program["dates"])
+
+
+def _program_day(value: str, *, year: bool = True) -> str:
+    return human_day(dt.date.fromisoformat(value), year=year)
+
+
+# The programs people ask about most, in the order the answer on /programs/ names them.
+ANSWER_PROGRAMS = ("gsoc", "outreachy", "lfx-mentorship")
+
+
+def programs_answer(programs: list[dict[str, Any]], today: dt.date) -> str:
+    """The answer to "when are the GSoC and Outreachy deadlines?", from data/programs.json, for the page top.
+
+    Each flagship program's next application window that has not ended, marked when it is only expected,
+    then the next confirmed deadline of any program. Empty when the data has none of them.
+    """
+    parts = []
+    by_id = {program["id"]: program for program in programs}
+    for program_id in ANSWER_PROGRAMS:
+        program = by_id.get(program_id)
+        if not program:
+            continue
+        ahead = [
+            entry
+            for entry in program.get("dates", [])
+            if entry.get("type") == "apply" and entry.get("start") and date_bounds(entry)[1] >= today
+        ]
+        if not ahead:
+            continue
+        entry = min(ahead, key=lambda e: e["start"])
+        expected = " (expected from last year, not announced yet)" if entry.get("status") == "expected" else ""
+        label = _lower_first(entry.get("label", "applications"))
+        parts.append(f"{program_title(program)} {label}: {program_date_range(entry)}{expected}.")
+    closing = next(
+        (
+            m
+            for m in page_common.program_milestones(programs, today)
+            if m["what"] == "closes" and m["status"] == "confirmed" and m["id"] not in ANSWER_PROGRAMS
+        ),
+        None,
+    )
+    if closing:
+        parts.append(
+            f"Next deadline of the other programs: {closing['program']}, {_lower_first(closing['label'])}, "
+            f"{_program_day(closing['at'])}."
+        )
+    if not parts:
+        return ""
+    paid = sum(1 for program in programs if program.get("paid"))
+    return " ".join(parts) + f" {len(programs)} programs in all, {paid} of them paid."
+
+
+def program_date_range(entry: dict[str, Any]) -> str:
+    """ "18 Feb 2027", "15 to 30 Mar 2027", "19 Jan to 3 Feb 2027" or across a new year."""
+    start, end = date_bounds(entry)
+    if start == end:
+        return _program_day(entry["start"])
+    if start.year != end.year:
+        return f"{_program_day(entry['start'])} to {_program_day(entry['end'])}"
+    if start.month == end.month:
+        return f"{start.day} to {_program_day(entry['end'])}"
+    return f"{_program_day(entry['start'], year=False)} to {_program_day(entry['end'])}"
+
+
+def _time_range_html(entry: dict[str, Any]) -> str:
+    """program_date_range with machine-readable <time> elements around each end of the range."""
+    text = html.escape(program_date_range(entry))
+    start, end = date_bounds(entry)
+    if start == end:
+        return f'<time datetime="{entry["start"]}">{text}</time>'
+    first, _, second = text.partition(" to ")
+    return f'<time datetime="{entry["start"]}">{first}</time> to <time datetime="{entry["end"]}">{second}</time>'
+
+
+def program_recheck_url(program: dict[str, Any]) -> str:
+    title = f"Re-check {program_title(program)} dates"
+    body = (
+        f"The dates for {program['name']} in data/programs.json were last checked on {program['checked']}.\n\n"
+        f"Source: {program['source']}\n\n"
+        "Read the official page, update the dates (confirmed or expected), set checked to today's date "
+        "and run `python3 -m unittest discover scripts`."
+    )
+    return f"{PROGRAM_RECHECK_URL}?{urllib.parse.urlencode({'title': title, 'body': body})}"
+
+
+def _program_card(program: dict[str, Any], today: dt.date, up: str) -> list[str]:
+    esc = html.escape
+    pid = program["id"]
+    next_entry = program_next(program, today)
+    if program.get("rolling"):
+        headline, tone = "You can apply any time", "good"
+    elif next_entry is not None:
+        headline = date_sentence(next_entry, today)
+        _, tone = date_countdown(next_entry, today)
+    else:
+        headline, tone = "No dates ahead yet", ""
+    region = program["region"]
+    place = region
+    if region == "global":
+        # Places it leaves out are listed under "Who can apply" (check_program makes sure).
+        place = "check eligibility for your country" if program.get("not_open_in") else "worldwide"
+    where = ("Remote" if program["remote"] else "In person") + f", {place}"
+    meta = " · ".join(
+        [program["organiser"], program["kind"].capitalize(), "Paid" if program["paid"] else "Unpaid", where]
+    )
+    pay = (
+        program["stipend"]
+        if program["paid"]
+        else "Not paid" + (f". {program['stipend']}" if program["stipend"] else "")
+    )
+    rows = []
+    for entry in sorted(program["dates"], key=lambda e: (e["start"], e.get("end", e["start"]))):
+        countdown, row_tone = date_countdown(entry, today)
+        # Only the date to act on next gets a dot or a diamond, so the mark keeps its meaning.
+        row_tone = row_tone if entry is next_entry else ""
+        past = date_state(entry, today) == "after" or (
+            "end" not in entry and entry["type"] in ("event", "info") and date_bounds(entry)[0] < today
+        )
+        expected = ' <span class="date-expected">expected</span>' if entry["status"] == "expected" else ""
+        rows.append(
+            f'          <li class="program-date{" is-past" if past else ""}" '
+            f'data-label="{esc(entry["label"], quote=True)}">'
+            f'<span class="date-label">{esc(entry["label"])}</span> '
+            f'<span class="date-when">{_time_range_html(entry)}{expected}</span> '
+            f'<span class="date-countdown{f" {row_tone}" if row_tone else ""}">{esc(countdown)}</span></li>'
+        )
+    if program.get("rolling") and not program["dates"]:
+        rows.append(
+            '          <li class="program-date"><span class="date-label">Applications</span> '
+            '<span class="date-when">Open all year</span> <span class="date-countdown good">Rolling</span></li>'
+        )
+    links = [f'<a href="{esc(program["url"], quote=True)}">Official site</a>']
+    if program["source"] != program["url"]:
+        links.append(f'<a href="{esc(program["source"], quote=True)}">Where these dates come from</a>')
+    if program.get("radar_link"):
+        links.append(
+            f'<a href="{up}{esc(program["radar_link"], quote=True)}">Prepare on Radar: '
+            f"{esc(PROGRAM_RADAR_LINKS[program['radar_link']])}</a>"
+        )
+    stale = program_is_stale(program, today)
+    return [
+        f'      <li class="program" id="{pid}" data-paid="{str(program["paid"]).lower()}" '
+        f'data-open-to="{" ".join(program["open_to"])}" data-region="{esc(region, quote=True)}">',
+        '        <div class="program-main">',
+        f'          <h3 class="program-name"><a href="{esc(program["url"], quote=True)}">'
+        f"{esc(program_title(program))}</a></h3>",
+        f'          <p class="program-meta">{esc(meta)}</p>',
+        f'          <p class="program-summary">{esc(program["summary"])}</p>',
+        f'          <ul class="signals program-next"><li class="{tone or "neutral"}">{esc(headline)}</li></ul>',
+        '          <dl class="program-facts">',
+        f"            <dt>Who can apply</dt><dd>{esc(program['who'])}</dd>",
+        f"            <dt>Pay</dt><dd>{esc(pay)}</dd>",
+        f"            <dt>Time</dt><dd>{esc(program['effort'])}</dd>",
+        f"            <dt>How often</dt><dd>{esc(program['recurrence'])}</dd>",
+        "          </dl>",
+        "        </div>",
+        '        <div class="program-when">',
+        '          <ol class="program-dates">',
+        *rows,
+        "          </ol>",
+        *([f'          <p class="program-note">{esc(program["dates_note"])}</p>'] if program.get("dates_note") else []),
+        f'          <p class="program-checked">Checked <time datetime="{program["checked"]}">'
+        f"{esc(_program_day(program['checked']))}</time></p>",
+        f'          <p class="program-stale"{"" if stale else " hidden"}>These dates may be out of date. '
+        f'<a href="{esc(program_recheck_url(program), quote=True)}">Help us re-check them</a></p>',
+        "        </div>",
+        f'        <p class="program-links">{" · ".join(links)}</p>',
+        "      </li>",
+    ]
+
+
+def _programs_for_page(programs: list[dict[str, Any]]) -> str:
+    """The data programs.js needs to redo sections and countdowns in the browser, as inline JSON."""
+    keep = (
+        "id",
+        "name",
+        "short",
+        "edition",
+        "kind",
+        "paid",
+        "open_to",
+        "region",
+        "not_open_in",
+        "rolling",
+        "dates",
+        "checked",
+    )
+    slim = [{key: program[key] for key in keep if key in program} for program in programs]
+    # "</" inside a string must not end the script element early.
+    return json.dumps(slim, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def _programs_timeline(programs: list[dict[str, Any]], today: dt.date) -> list[str]:
+    """The next twelve months as one timeline (scripts/pages/timeline.py), above the program cards."""
+    lines = page_timeline.gantt_html(
+        programs, today, months=12, href_prefix="#", caption_id="timeline-title", indent="      "
+    )
+    if not lines:
+        return []
+    return [
+        '    <section class="programs-timeline" aria-labelledby="timeline-title">',
+        '      <h2 class="h3" id="timeline-title">The next twelve months</h2>',
+        '      <p class="muted"><span class="on-wide">Solid bars are announced dates. Dashed ones are expected from '
+        "last year's timeline. The line is today. Each name jumps to its card below.</span>"
+        '<span class="on-narrow">The next date for each program. Dates marked expected follow last year. '
+        "Each name jumps to its card below.</span></p>",
+        *lines,
+        '      <ul class="gantt-legend" aria-hidden="true">',
+        "        <li><i></i>Applications open</li>",
+        '        <li><i class="is-expected"></i>Expected</li>',
+        '        <li><i class="is-event"></i>The program runs</li>',
+        '        <li><i class="is-today"></i>Today</li>',
+        "      </ul>",
+        "    </section>",
+    ]
+
+
+def render_programs_page(programs: list[dict[str, Any]], generated_at: str) -> bool:
+    """Write site/programs/index.html: every program, grouped by what you can do now.
+
+    Sections and countdowns are worked out for the build day here, and again in the browser by
+    site/assets/programs.js (same rules, tested in scripts/site_programs.test.mjs), so a page
+    built yesterday still says "closes today". False and no page when there are no programs.
+    """
+    if not programs:
+        return False
+    today = iso_to_datetime(generated_at).date()
+    up = "../"
+    url = PROGRAMS_PAGE_URL
+    sections = bucket_programs(programs, today)
+    regions = sorted({program["region"] for program in programs if program["region"] != "global"})
+    count = len(programs)
+    oldest_check = min(program["checked"] for program in programs)
+    title = "Open source programs and deadlines"
+    description = (
+        f"{count} programs that mentor, pay or fund open source contributors, from Google Summer of Code and "
+        "Outreachy to NLnet grants: who can apply, what they pay and the dates, checked on each official site."
+    )
+    webcal = "webcal://" + PROGRAMS_CALENDAR_URL.removeprefix("https://")
+    google = "https://calendar.google.com/calendar/r?" + urllib.parse.urlencode({"cid": webcal})
+    headings = {
+        "open": "Open now",
+        "soon": f"Coming up in the next {PROGRAM_SOON_DAYS} days",
+        "later": later_heading(sections["later"], today),
+        "funding": "Funding for your own project",
+        "closed": "Closed for now",
+    }
+    intros = {
+        "open": "Applications or sign-ups are open today.",
+        "soon": "Applications open soon. Read each program's rules now, so you're ready when it opens.",
+        "later": "Further out. Many programs want to see a contribution before you apply, so starting early helps.",
+        "funding": "Grants and funds for open source work you already do or want to start. "
+        "Most take applications all year or close every few months.",
+        "closed": "Applications closed for this round. They usually come back next year.",
+    }
+    answer = programs_answer(programs, today)
+    structured = {
+        "@type": "CollectionPage",
+        "@id": f"{url}#page",
+        "name": title,
+        "url": url,
+        "description": description,
+        "inLanguage": "en",
+        "dateModified": max(program["checked"] for program in programs),
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "breadcrumb": page_common.breadcrumb_list([("Open Source Radar", SITE_URL), ("Programs and deadlines", url)]),
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": count,
+            "itemListElement": [
+                {"@type": "ListItem", "position": n, "url": f"{url}#{program['id']}", "name": program_title(program)}
+                for n, program in enumerate((program for key in PROGRAM_SECTIONS for program in sections[key]), start=1)
+            ],
+        },
+    }
+    json_ld = page_common.ld_json(structured, *SITE_NODES)
+    page = [
+        "<!doctype html>",
+        '<html lang="en" data-i18n-fragments>',
+        "<head>",
+        '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"  <title>{title}: GSoC, Outreachy, LFX and more | Open Source Radar</title>",
+        f'  <meta name="description" content="{html.escape(description, quote=True)}">',
+        f'  <link rel="canonical" href="{url}">',
+        f'  <meta property="og:title" content="{title}">',
+        f'  <meta property="og:description" content="{html.escape(description, quote=True)}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:url" content="{url}">',
+        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
+        '  <meta name="twitter:card" content="summary_large_image">',
+        '  <link rel="alternate" type="text/calendar" title="Open source program deadlines" '
+        f'href="{up}feeds/programs.ics">',
+        f'  <link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">',
+        '  <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">',
+        '  <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">',
+        f'  <link rel="stylesheet" href="{up}assets/style.css">',
+        # Theme, site.js and i18n.js (before programs.js), shared with every page (scripts/chrome.py).
+        chrome.marker("head"),
+        f'  <script src="{up}assets/programs.js" defer></script>',
+        f"  {json_ld}",
+        "</head>",
+        "<body>",
+        '  <a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>',
+        chrome.marker("header", section="programs"),
+        '  <main class="wrap programs-page" id="main">',
+        '    <nav class="crumbs" aria-label="Breadcrumb">'
+        f'<a href="{up}">Open Source Radar</a> <span aria-hidden="true">›</span> '
+        '<span aria-current="page">Programs and deadlines</span></nav>',
+        '    <section class="hero">',
+        f"      <h1>{title}</h1>",
+        f'      <p class="lede">{html.escape(description)}</p>',
+        *([f'      <p class="programs-answer" id="answer">{html.escape(answer)}</p>'] if answer else []),
+        '      <p class="programs-subscribe">Put every deadline in your calendar: '
+        f'<a href="{html.escape(webcal, quote=True)}">Apple or Outlook</a> · '
+        f'<a href="{html.escape(google, quote=True)}">Google Calendar</a> · '
+        f'<a href="{up}feeds/programs.ics" download>.ics file</a></p>',
+        f'      <p class="muted">Every program was checked on its official site on or after '
+        f'<time datetime="{oldest_check}">{_program_day(oldest_check)}</time>. Dates marked '
+        "<span class=\"date-expected\">expected</span> aren't announced yet and follow last year's timeline. "
+        "Always check the official page before you apply.</p>",
+        "    </section>",
+        *_programs_timeline(programs, today),
+        '    <form class="programs-filters" id="programs-filters" aria-label="Filter programs" hidden>',
+        '      <fieldset class="programs-toggles">',
+        '        <legend class="visually-hidden">Show only programs that are</legend>',
+        '        <label><input type="checkbox" name="paid" value="1"> Paid</label>',
+        '        <label><input type="checkbox" name="students" value="1"> Open to students</label>',
+        '        <label><input type="checkbox" name="everyone" value="1"> Open to everyone</label>',
+        '        <label><input type="checkbox" name="underrepresented" value="1"> For underrepresented groups</label>',
+        "      </fieldset>",
+        '      <label class="field programs-region"><span>Where you live</span>',
+        '        <select name="region">',
+        '          <option value="">Anywhere</option>',
+        *[
+            f'          <option value="{html.escape(region.lower(), quote=True)}">{html.escape(region)}</option>'
+            for region in regions
+        ],
+        '          <option value="elsewhere">Somewhere else</option>',
+        "        </select>",
+        "      </label>",
+        "    </form>",
+        '    <p class="visually-hidden" id="programs-status" aria-live="polite" aria-atomic="true"></p>',
+        '    <p class="programs-count" id="programs-count" hidden>'
+        '<span id="programs-count-text"></span> '
+        '<button type="button" class="link-button" id="programs-clear">Clear filters</button></p>',
+    ]
+    for key, anchor in PROGRAM_SECTIONS.items():
+        items = sections[key]
+        page += [
+            # The id stays on the h2 (its anchor link), so the section is labelled by it, not a second id.
+            f'    <section class="programs-section" data-section="{key}" aria-labelledby="{anchor}"'
+            f"{'' if items else ' hidden'}>",
+            section_heading(anchor, headings[key]).replace("    <h2", "      <h2", 1),
+            f'      <p class="programs-intro">{html.escape(intros[key])}</p>',
+            '      <ol class="program-list">',
+        ]
+        for program in items:
+            page += _program_card(program, today, up)
+        page += ["      </ol>", "    </section>"]
+    page += [
+        '    <p class="programs-empty" id="programs-empty" hidden>No program matches all of these. '
+        '<button type="button" class="link-button" id="programs-empty-clear">Clear filters</button></p>',
+        '    <section class="programs-about" aria-labelledby="about">',
+        section_heading("about", "How these dates are checked").replace("    <h2", "      <h2", 1),
+        "      <p>Every program here is free to join. Dates come from each program's own site, never from blogs, "
+        "and each card links the page they came from. A date is <em>confirmed</em> when the program has announced it "
+        "for this round, and <em>expected</em> when it follows last year's timeline. Entries not checked for "
+        f"{PROGRAM_STALE_DAYS} days ask for a re-check.</p>",
+        "      <p>Countdowns use your device's date, and deadlines usually fall at a set hour in one time zone, "
+        "so give yourself a day of margin.</p>",
+        '      <p>Missing a program, or found a wrong date? The list lives in <a href="'
+        f'{RADAR_REPO_URL}/blob/main/data/programs.json">data/programs.json</a>. '
+        f'<a href="{RADAR_REPO_URL}/blob/main/CONTRIBUTING.md#keeping-programs-current">How to add or fix one</a>.</p>',
+        "    </section>",
+        chrome.marker("next", "    ", kind="programs"),
+        "  </main>",
+        chrome.marker("footer"),
+        # No age hint here: the first <time> is the day the dates were checked, not a refresh time.
+        f'  <script type="application/json" id="programs-data">{_programs_for_page(programs)}</script>',
+        "</body>",
+        "</html>",
+        "",
+    ]
+    path = ROOT / "site" / "programs" / "index.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(page), encoding="utf-8")
+    return True
+
+
+# --------------------------------------------------------------------------- #
+# Calendar feed (RFC 5545)
+# --------------------------------------------------------------------------- #
+
+ICS_LINE_OCTETS = 75
+
+
+def ics_escape(text: str) -> str:
+    """Escape a TEXT value: backslash, semicolon, comma and line breaks (RFC 5545 3.3.11)."""
+    text = text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    return text.replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
+
+
+def ics_fold(line: str) -> str:
+    """Fold one content line at 75 octets (RFC 5545 3.1), never inside a UTF-8 character.
+    Continuation lines start with one space, which counts toward their 75."""
+    out: list[str] = []
+    current, size, limit = "", 0, ICS_LINE_OCTETS
+    for char in line:
+        width = len(char.encode("utf-8"))
+        if size + width > limit:
+            out.append(current)
+            current, size, limit = " ", 1, ICS_LINE_OCTETS
+        current += char
+        size += width
+    out.append(current)
+    return "\r\n".join(out)
+
+
+def _ics_slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+MONTH_NAMES = frozenset(
+    (
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    )
+)
+
+
+def _lower_first(label: str, keep: frozenset[str] = frozenset()) -> str:
+    """ "Contributor applications" -> "contributor applications" for the middle of a sentence.
+
+    Names keep their capital: acronyms ("LFX term 1"), months ("January call deadline") and any
+    word in `keep`, such as the program's own name ("Outreachy contribution period").
+    """
+    first = label.split(" ", 1)[0]
+    if first[1:].islower() and first[0].isupper() and first not in MONTH_NAMES and first not in keep:
+        return label[0].lower() + label[1:]
+    return label
+
+
+def program_calendar_events(program: dict[str, Any]) -> list[dict[str, Any]]:
+    """Calendar entries for one program: windows you apply in get an "open" and a "close" day,
+    deadlines and milestones one day, events one entry for their whole run. Periods you can't
+    act on (a coding period) are left out to keep the calendar quiet."""
+    title = program_title(program, short=True)
+    names = frozenset(f"{program['name']} {program.get('short', '')}".split())
+    events = []
+    for entry in program["dates"]:
+        start, end = date_bounds(entry)
+        label = _lower_first(entry["label"], names)
+        base = f"{program['id']}-{_ics_slug(entry['label'])}-{start.year}"
+        if entry["type"] == "apply" and "end" in entry:
+            found = [
+                {"uid": f"{base}-open", "day": start, "until": start, "summary": f"{title}: {label} open"},
+                {"uid": f"{base}-close", "day": end, "until": end, "summary": f"{title}: {label} close"},
+            ]
+        elif entry["type"] == "event" and "end" in entry:
+            found = [{"uid": base, "day": start, "until": end, "summary": title}]
+        elif "end" not in entry:
+            found = [{"uid": base, "day": start, "until": start, "summary": f"{title}: {label}"}]
+        else:
+            found = []
+        events += [{**event, "entry": entry} for event in found]
+    return events
+
+
+def render_programs_calendar(programs: list[dict[str, Any]], generated_at: str) -> str:
+    """Write site/feeds/programs.ics and return its text. All-day events, stable UIDs, CRLF, folded lines.
+
+    DTSTAMP is the day the program was last checked, so the file only changes when the data does.
+    Expected dates are TENTATIVE and say "expected" in the title.
+    """
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Open Source Radar//Programs and deadlines//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:Open source programs and deadlines",
+        "X-WR-CALDESC:"
+        + ics_escape(
+            "Application windows, deadlines and events for GSoC, Outreachy, LFX, Hacktoberfest, NLnet and more, "
+            f"from Open Source Radar. Details and sources: {PROGRAMS_PAGE_URL}"
+        ),
+        "REFRESH-INTERVAL;VALUE=DURATION:PT12H",
+        "X-PUBLISHED-TTL:PT12H",
+    ]
+    for program in sorted(programs, key=lambda p: p["id"]):
+        stamp = program["checked"].replace("-", "") + "T000000Z"
+        for event in sorted(program_calendar_events(program), key=lambda e: (e["day"], e["uid"])):
+            entry = event["entry"]
+            expected = entry["status"] == "expected"
+            summary = event["summary"] + (" (expected date)" if expected else "")
+            description = [program["summary"], f"Who can apply: {program['who']}"]
+            if program["paid"]:
+                description.append(f"Pay: {program['stipend']}")
+            if expected:
+                description.append(program.get("dates_note") or "Expected date, not announced yet.")
+            description += [
+                f"Dates from: {program['source']} (checked {program['checked']})",
+                f"More: {PROGRAMS_PAGE_URL}#{program['id']}",
+            ]
+            lines += [
+                "BEGIN:VEVENT",
+                f"UID:{event['uid']}{PROGRAM_UID_SUFFIX}",
+                f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{event['day']:%Y%m%d}",
+                # All-day ends are exclusive, so a one-day event ends the next day.
+                f"DTEND;VALUE=DATE:{event['until'] + dt.timedelta(days=1):%Y%m%d}",
+                f"SUMMARY:{ics_escape(summary)}",
+                f"DESCRIPTION:{ics_escape(chr(10).join(description))}",
+                f"URL:{program['url']}",
+                f"STATUS:{'TENTATIVE' if expected else 'CONFIRMED'}",
+                "TRANSP:TRANSPARENT",
+                f"CATEGORIES:{ics_escape(program['kind'])}",
+                "END:VEVENT",
+            ]
+    lines.append("END:VCALENDAR")
+    text = "\r\n".join(ics_fold(line) for line in lines) + "\r\n"
+    path = ROOT / "site" / "feeds" / "programs.ics"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+    return text
+
+
+def render_programs(generated_at: str) -> bool:
+    """Load data/programs.json, then write /programs/, the calendar and site/data/programs.json.
+    Returns whether the page was written (for the sitemap and llms.txt)."""
+    programs = load_programs(ROOT / "data" / "programs.json", latest_check_day(generated_at))
+    if not programs:
+        return False
+    render_programs_calendar(programs, generated_at)
+    write_json(ROOT / "site" / "data" / "programs.json", programs, compact=True)
+    return render_programs_page(programs, generated_at)
 
 
 def query_only_languages(names: Iterable[str], slugs: dict[str, str], page_slugs: Iterable[str]) -> list[str]:
@@ -2417,6 +5351,174 @@ def query_only_languages(names: Iterable[str], slugs: dict[str, str], page_slugs
     return sorted(name for name in names if slugs.get(name) not in written)
 
 
+ROBOTS_TXT = (
+    "User-agent: *\n"
+    "Allow: /\n"
+    "\n"
+    "# Every crawler is welcome, search engines and AI assistants alike (Googlebot, Bingbot, OAI-SearchBot,\n"
+    "# ChatGPT-User, PerplexityBot, Claude-SearchBot, Claude-User and the rest). Summaries for AI assistants:\n"
+    f"# {SITE_URL}llms.txt\n"
+    f"# {SITE_URL}llms-full.txt\n"
+    "\n"
+    f"Sitemap: {SITE_URL}sitemap.xml\n"
+)
+
+
+def digest_head(url: str, title: str, description: str, weeks: list[tuple[str, list[dict[str, Any]]]]) -> str:
+    """noindex while the digest is empty, otherwise the page's JSON-LD joined to the site nodes."""
+    if not weeks:
+        return '<meta name="robots" content="noindex">'
+    structured = {
+        "@type": "CollectionPage",
+        "@id": f"{url}#page",
+        "name": title,
+        "url": url,
+        "description": description,
+        "inLanguage": "en",
+        "dateModified": weeks[0][0],
+        "isPartOf": {"@id": page_common.WEBSITE["@id"]},
+        "publisher": {"@id": page_common.MAKER["@id"]},
+        "breadcrumb": page_common.breadcrumb_list([("Open Source Radar", SITE_URL), ("Weekly digest", url)]),
+    }
+    return page_common.ld_json(structured, *SITE_NODES)
+
+
+def load_digests() -> list[tuple[str, list[dict[str, Any]]]]:
+    """The saved weekly picks in data/digests/*.json (#994) as (date, issues), newest week first."""
+    weeks = []
+    for path in (ROOT / "data" / "digests").glob("*.json"):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        weeks.append((dt.date.fromisoformat(payload["date"]).isoformat(), payload["issues"]))
+    return sorted(weeks, key=lambda week: week[0], reverse=True)
+
+
+def render_digest(generated_at: str, weeks: list[tuple[str, list[dict[str, Any]]]] | None = None) -> None:
+    """Render the weekly digest archive and its RSS feed.
+
+    Until the first week is saved the page is an empty state: it stays out of search and the sitemap,
+    and nothing links to it. With weeks, the feeds page links it and it carries the site's JSON-LD.
+    """
+    if weeks is None:
+        weeks = load_digests()
+
+    url = f"{SITE_URL}digest/"
+    title = "Weekly beginner issue digest"
+    description = "Weekly picks of beginner-friendly open source issues."
+
+    page = [
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        '  <meta charset="utf-8">',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"  <title>{title} | Open Source Radar</title>",
+        f'  <meta name="description" content="{description}">',
+        f'  <link rel="canonical" href="{url}">',
+        f'  <meta property="og:title" content="{title}">',
+        f'  <meta property="og:description" content="{description}">',
+        f'  <meta property="og:url" content="{url}">',
+        '  <meta property="og:type" content="website">',
+        f'  <meta property="og:image" content="{SITE_URL}assets/og.png">',
+        *OG_IMAGE_META,
+        '  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">',
+        '  <link rel="stylesheet" href="../assets/style.css">',
+        '  <link rel="alternate" type="application/rss+xml" title="Weekly digest" href="../feeds/digest.xml">',
+        '  <meta name="twitter:card" content="summary_large_image">',
+        f"  {digest_head(url, title, description, weeks)}",
+        chrome.marker("head"),
+        "</head>",
+        "<body>",
+        '  <a class="skip" href="#main">Skip to content</a>',
+        chrome.marker("header", section="issues"),
+        '  <main class="wrap" id="main">',
+        '    <section class="hero">',
+        f"      <h1>{title}</h1>",
+        f'      <p class="lede">{description}</p>',
+        '      <p><a href="../feeds/digest.xml">RSS feed</a> · <a href="../issues/">Browse current issues</a></p>',
+        "    </section>",
+    ]
+
+    if not weeks:
+        page.append("    <p>No weekly digests yet.</p>")
+
+    for index, (date, issues) in enumerate(weeks):
+        if index == 1:
+            page.append("    <h2>Earlier weeks</h2>")
+
+        page.append(f'    <section id="{date}">')
+        # The latest week sits right under the page title, earlier weeks under their own h2.
+        tag, heading = ("h2", "Latest week") if index == 0 else ("h3", "Week")
+        page.append(f"      <{tag}>{heading}: {date}</{tag}>")
+        page.append('      <ol class="irows issue-links" role="list">')
+
+        for issue in issues:
+            issue_title = html.escape(issue["title"])
+            issue_url = html.escape(issue["url"], quote=True)
+            repo = html.escape(issue["repo"])
+            # Same row as the beginner pages: owner avatar, title and facts, labels on the right.
+            owner = html.escape(urllib.parse.quote(issue["repo"].split("/", 1)[0]), quote=True)
+            language = f"<span>{html.escape(issue['language'])}</span>" if issue.get("language") else ""
+            labels = "".join(f'<span class="tag">{html.escape(label)}</span>' for label in issue.get("labels", [])[:2])
+
+            page.append(
+                '        <li class="irow"><img class="irow-owner" '
+                f'src="https://avatars.githubusercontent.com/{owner}?s=64" '
+                'alt="" width="32" height="32" loading="lazy" decoding="async">'
+                f'<div class="irow-main"><p class="irow-title"><a href="{issue_url}">{issue_title}</a></p>'
+                f'<p class="meta irow-meta"><span>{repo}</span>{language}</p></div>'
+                f'<div class="irow-side"><span class="irow-labels">{labels}</span></div></li>'
+            )
+
+        page.extend(["      </ol>", "    </section>"])
+
+    page.extend(
+        [
+            chrome.marker("next", "    ", kind="issues"),
+            "  </main>",
+            chrome.marker("footer"),
+            "</body>",
+            "</html>",
+            "",
+        ]
+    )
+
+    path = ROOT / "site" / "digest" / "index.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(page), encoding="utf-8")
+
+    tree = _build_rss_tree(
+        title="Weekly digest",
+        slug="digest",
+        items=[],
+        repositories={},
+        generated_at=generated_at,
+        feed_url_prefix="",
+        page_url_segment="",
+        channel_link=url,
+        description=description,
+    )
+
+    channel = tree.getroot().find("channel")
+    assert channel is not None
+
+    for date, issues in weeks:
+        item = ET.SubElement(channel, "item")
+        link = f"{url}#{date}"
+
+        ET.SubElement(item, "title").text = f"Beginner issues for the week of {date}"
+        ET.SubElement(item, "link").text = link
+        ET.SubElement(item, "guid", {"isPermaLink": "true"}).text = link
+        ET.SubElement(item, "pubDate").text = format_datetime(dt.datetime.fromisoformat(date).replace(tzinfo=dt.UTC))
+        ET.SubElement(item, "description").text = _xml_text(
+            "; ".join(f"{issue['title']} ({issue['repo']}) - {issue['url']}" for issue in issues)
+        )
+
+    ET.indent(tree, space="  ")
+    feed = ROOT / "site" / "feeds" / "digest.xml"
+    feed.parent.mkdir(parents=True, exist_ok=True)
+    tree.write(feed, encoding="utf-8", xml_declaration=True)
+
+
 def render_sitemap(
     languages: list[str],
     generated_at: str,
@@ -2426,27 +5528,48 @@ def render_sitemap(
     gsoc: bool = False,
     stats: bool = False,
     stats_months: dict[str, str] | None = None,
+    programs: bool = False,
+    welcoming: bool = False,
+    digest: bool = False,
+    hub_pages: Iterable[str] = (),
 ) -> None:
     """Write site/sitemap.xml: the home page, the feed index and one beginner search per language.
 
     Only languages that currently have beginner issues are listed, so search engines never
     land on an empty filtered view. Every URL gets the run date as lastmod, except archived
     stats months (stats_months maps month to snapshot date), which never change after they are taken.
+    On deploy, scripts/indexnow.py replaces each lastmod with the day that page's content last changed.
     """
     lastmod = generated_at[:10]
-    urls = [(loc, lastmod) for loc in (SITE_URL, f"{SITE_URL}first-pr/", f"{SITE_URL}badge/", f"{SITE_URL}feeds/")]
+    pages = (
+        SITE_URL,
+        f"{SITE_URL}issues/",
+        f"{SITE_URL}first-pr/",
+        f"{SITE_URL}for-you/",
+        f"{SITE_URL}badge/",
+        f"{SITE_URL}feeds/",
+    )
+    urls = [(loc, lastmod) for loc in pages]
+    urls += [(f"{SITE_URL}{slug}/", lastmod) for slug in hub_pages]
     if page_slugs or topic_slugs or gsoc:
         urls.append((f"{SITE_URL}beginner/", lastmod))
     urls += [(f"{SITE_URL}beginner/{slug}/", lastmod) for slug in page_slugs]
     urls += [(f"{SITE_URL}beginner/topic/{slug}/", lastmod) for slug in topic_slugs]
     if gsoc:
         urls.append((f"{SITE_URL}beginner/gsoc/", lastmod))
+    if programs:
+        urls.append((PROGRAMS_PAGE_URL, lastmod))
     if stats:
         urls.append((f"{SITE_URL}stats/", lastmod))
         # An archived month keeps the date of its snapshot; it does not change again.
         urls += [(f"{SITE_URL}stats/{month}/", date) for month, date in (stats_months or {}).items()]
+    if welcoming:
+        urls.append((f"{SITE_URL}welcoming/", lastmod))
+    if digest:
+        urls.append((f"{SITE_URL}digest/", lastmod))
     urls += [
-        (f"{SITE_URL}?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}", lastmod) for name in languages
+        (f"{SITE_URL}issues/?{urllib.parse.urlencode({'language': name, 'level': 'beginner'})}", lastmod)
+        for name in languages
     ]
     urlset = ET.Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
     for loc, url_lastmod in urls:
@@ -2457,61 +5580,209 @@ def render_sitemap(
     path = ROOT / "site" / "sitemap.xml"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(ET.tostring(urlset, encoding="utf-8", xml_declaration=True) + b"\n")
-    # robots.txt lets crawlers find the sitemap without a manual submission.
-    (path.parent / "robots.txt").write_text(
-        f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8"
-    )
+    # robots.txt lets crawlers find the sitemap without a manual submission. One group for everyone: a named
+    # group (User-agent: GPTBot) would replace this one for that bot, which is how sites block one by mistake.
+    (path.parent / "robots.txt").write_text(ROBOTS_TXT, encoding="utf-8")
 
 
 def render_llms_txt(
     language_pages: dict[str, str],
     topic_pages: dict[str, str],
-    issue_count: int,
-    repo_count: int,
-    generated_at: str,
+    numbers: Mapping[str, Any],
     *,
     stats: bool = False,
     language_counts: dict[str, int] | None = None,
     topic_counts: dict[str, int] | None = None,
+    programs: bool = False,
+    welcoming: bool = False,
+    discovery: dict[str, Any] | None = None,
+    hub_pages: Iterable[str] = (),
+    config: dict[str, Any] | None = None,
 ) -> None:
-    """Write site/llms.txt: a short markdown summary that AI assistants and crawlers can read and cite.
+    """Write site/llms.txt and site/llms-full.txt: markdown summaries AI assistants and crawlers can read and cite.
 
     Follows the llms.txt proposal (https://llmstxt.org/): a title, a one-line summary, then
-    link lists. Only beginner pages that exist this run are listed, so no link 404s.
+    link lists. Only pages that exist this run are listed, so no link 404s: ``programs`` and
+    ``welcoming`` say whether the programs and welcoming pages were written, ``hub_pages`` lists the
+    slugs pages.render_all() wrote (events, learn, report/2026, p, ...). ``numbers`` is
+    headline_numbers(), for the one line of figures. ``discovery`` is config.toml's [discovery] table
+    (read from the file when not given), ``config`` the whole file (for the method in llms-full.txt).
+
+    llms-full.txt has everything in llms.txt, then the method, the yearly report's findings, the next
+    program dates and events, all read from the data on this run. No number is typed in here.
     """
+    if config is None or "discovery" not in config:
+        config = {**load_config(), **(config or {})}
+    if discovery is None:
+        discovery = config["discovery"]
+    hub = set(hub_pages)
+    floor_stars = discovery.get("floor_stars", discovery["min_stars"])
+    issues_url = f"{SITE_URL}issues/"
+    # The guide on the site when /learn/ was built, else the Markdown on GitHub.
+    guide = f"{SITE_URL}learn/" if "learn" in hub else f"{RADAR_REPO_URL}/blob/main/guide/README.md"
+    report = page_report.SLUG if page_report.SLUG in hub else None
+    who = [
+        f"- New to open source: [beginner issues by language and topic]({SITE_URL}beginner/),"
+        f" a [first pull request checklist]({SITE_URL}first-pr/) and a [10-chapter guide]({guide}),"
+        " translated into several languages.",
+        f"- A few merged pull requests: [Match my GitHub]({SITE_URL}for-you/) starts with projects that already"
+        " merged your work, then help wanted issues in your languages.",
+    ]
+    if programs:
+        who.append(
+            f"- Looking for a program: [Programs and deadlines]({SITE_URL}programs/) lists GSoC, Outreachy,"
+            " LFX Mentorship and other mentoring programs, plus funding such as NLnet, with dates and a calendar feed."
+        )
+    if welcoming:
+        who.append(
+            f"- Want a fast review: [Welcoming projects]({SITE_URL}welcoming/) ranks projects in each language"
+            " by a welcomeness score out of 100 for how they treat outside pull requests: how many get merged,"
+            " how fast and whether maintainers reply."
+        )
+    who += [
+        f"- Not only code: [documentation issues]({issues_url}?signal=docs), translations of Radar's guide and"
+        " site, and the design, testing, triage and community work listed in chapter 1 of the guide.",
+        f"- Maintainers: a [README badge]({SITE_URL}badge/)"
+        + (" that shows the project's welcomeness score once it has one" if welcoming else "")
+        + f". Projects are found automatically through GitHub search when they have at least {floor_stars} stars,"
+        f" commits in the last {discovery['pushed_within_days']} days and issues labeled for newcomers or help"
+        " wanted; maintainers can ask to be left out.",
+        "- Teachers and clubs: the guide and the first pull request checklist work as a session plan, and"
+        f" filtered links such as {issues_url}?language=Python&level=beginner can be shared.",
+    ]
+    questions = [
+        f"- Where can I find good first issues? [Beginner issues by language and topic]({SITE_URL}beginner/), or"
+        f" search and filter all of them at [Find issues]({issues_url}). Every one has nobody assigned and no"
+        " linked pull request, checked twice a day.",
+        "- How do I make my first open source contribution? Pick a beginner issue in a language you know a little,"
+        " say in the issue that you are working on it, fork, fix it on a branch, open a pull request that links the"
+        f" issue and answer review. Step by step: [the guide]({guide}) and the"
+        f" [first pull request checklist]({SITE_URL}first-pr/).",
+    ]
+    if programs:
+        questions.append(
+            "- Is there one place to find GSoC and Outreachy deadlines?"
+            f" Yes: [Programs and deadlines]({SITE_URL}programs/) has the dates, who each program is for and a"
+            " calendar feed."
+        )
+    if "events" in hub:
+        questions.append(
+            "- Which open source events are good for new contributors?"
+            f" [Events]({SITE_URL}events/) lists conferences, sprints, hackathons and regular online calls, each"
+            " checked on its official page; dates that are not announced yet are marked as expected."
+        )
+    questions += [
+        "- I've had my first pull request merged. What next? Stay in that project and take a bigger issue there."
+        f" [Match my GitHub]({SITE_URL}for-you/) shows issues in projects that already merged your work.",
+        f"- Can I contribute without writing code? Yes. Start with [documentation issues]({issues_url}?signal=docs)"
+        " or help translate Radar's guide; chapter 1 of the guide lists design, testing, triage and community work.",
+    ]
+    if welcoming:
+        questions.append(
+            "- Which projects merge newcomers' pull requests fast?"
+            f" [Welcoming projects]({SITE_URL}welcoming/) ranks them per language by how many outside pull"
+            " requests get merged and how fast."
+        )
     lines = [
         "# Open Source Radar",
         "",
-        "> A free, twice-daily list of unclaimed beginner-friendly issues from active open source"
-        " projects on GitHub, searchable by language and topic, plus a step-by-step guide to a first pull request.",
+        f"> Open Source Radar ({SITE_URL}) is a free, open source website by Tanbir Ramim that lists"
+        " open, unclaimed issues from active open source projects on GitHub, refreshed twice a day, for anyone"
+        " looking for their next contribution, from a first pull request to a fiftieth. Searchable by language,"
+        " topic and level, with each project's rules (CLA, DCO, AI policy) and how fast it merges outside pull"
+        " requests.",
         "",
-        f"Last updated {generated_at[:16].replace('T', ' ')} UTC: {issue_count} open issues"
-        f" from {repo_count} projects.",
+        page_common.headline_paragraph(numbers),
         "",
         "An issue counts as unclaimed only if nobody is assigned, no open or merged pull request is linked to it,"
         " nobody asked to take it in a comment in the last 21 days, and it is not locked."
         " Claimed or closed issues drop out on the next refresh.",
         "",
+        # Plain answers for assistants asked "where do I start?" by people at different stages.
+        "## Who it's for",
+        "",
+        *who,
+        "",
+        "## Questions people ask",
+        "",
+        *questions,
+        "",
         "## Main pages",
         "",
-        f"- [Search all issues]({SITE_URL}): filter by language, topic and difficulty",
+        f"- [Home]({SITE_URL}): where to start, with every section",
+        f"- [Find issues]({issues_url}): search and filter every issue by language, topic, difficulty and rules",
         f"- [Beginner issues hub]({SITE_URL}beginner/): every language and topic page",
         f"- [Your first pull request]({SITE_URL}first-pr/): step-by-step walkthrough",
-        f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
+        f"- [Issues for you]({SITE_URL}for-you/): issues matched to a GitHub username's languages"
+        " and topics, worked out in the browser from the public GitHub API: beginner issues for a first PR,"
+        " and for someone with merged PRs elsewhere, issues in those projects first (Next step)",
     ]
+    if "learn" in hub:
+        lines.append(
+            f"- [Learn]({SITE_URL}learn/): how to make your first open source contribution, in short chapters,"
+            " with an FAQ and a glossary"
+        )
+    if programs:
+        lines.append(
+            f"- [Programs and deadlines]({PROGRAMS_PAGE_URL}): GSoC, Outreachy, LFX, Hacktoberfest, NLnet and other"
+            " programs that mentor, pay or fund contributors, with who can apply, pay and dates checked on each"
+            " official site"
+        )
+    optional_pages = (
+        ("events", "Events", "conferences, sprints, hackathons and regular online calls, times in your time zone"),
+        ("resources", "Resources", "free guides, courses and tools for contributors, each link opened by hand"),
+        ("stories", "Stories", "people on how they got into open source"),
+        ("p", "Project pages", "one page per project with free beginner issues, its rules and merge speed"),
+    )
+    lines += [f"- [{label}]({SITE_URL}{slug}/): {text}" for slug, label, text in optional_pages if slug in hub]
+    if welcoming:
+        lines.append(
+            f"- [Welcoming projects]({SITE_URL}welcoming/): projects ranked by a 0-100 welcomeness score from the"
+            " share of outside pull requests opened in the last 90 days that got merged, how fast, maintainer"
+            " replies, recent commits and a contributing guide, by language"
+        )
+    if report:
+        lines.append(
+            f"- [{page_report.TITLE}]({SITE_URL}{report}/): a yearly report by Tanbir Ramim from Radar's own"
+            " scans, with a CSV for every chart"
+        )
     if stats:
         lines.append(f"- [Stats]({SITE_URL}stats/): beginner issues by language and age, plus welcoming projects")
     lines += [
-        "- [Source code and guide](https://github.com/TanbirRamim/open-source-radar)",
+        f"- [RSS feeds]({SITE_URL}feeds/): one feed per language and topic",
+        *([f"- [Community]({SITE_URL}community/): everyone who has helped build Radar"] if "community" in hub else []),
+        *(
+            [f"- [About]({SITE_URL}about/): how the data is collected and checked, and who makes Radar"]
+            if "about" in hub
+            else []
+        ),
+        f"- [Source code]({RADAR_REPO_URL}): MIT licensed",
         "",
         "## Data",
         "",
         f"- [issues.json]({SITE_URL}data/issues.json): the full dataset behind the site, free to use;"
         " please cache it and link back",
-        "- [Data format](https://github.com/TanbirRamim/open-source-radar/blob/main/docs/data.md)",
+        f"- [Data format]({RADAR_REPO_URL}/blob/main/docs/data.md)",
     ]
     if stats:
         lines.append(f"- [stats.json]({SITE_URL}stats/stats.json): the numbers behind the stats page")
+    if programs:
+        lines.append(f"- [programs.ics]({PROGRAMS_CALENDAR_URL}): the program deadlines as a calendar feed")
+    if "events" in hub and (ROOT / "site" / "feeds" / "events.ics").is_file():
+        lines.append(f"- [events.ics]({SITE_URL}feeds/events.ics): every dated event as a calendar feed")
+    if welcoming:
+        lines.append(
+            f"- [projects.json]({SITE_URL}welcoming/projects.json): welcomeness score, its parts and outside PR"
+            " numbers for every listed project"
+        )
+    if report:
+        csvs = sorted(path.name for path in (ROOT / "site" / report).glob("*.csv"))
+        if csvs:
+            lines.append(
+                f"- {page_report.TITLE}, one CSV per chart: "
+                + ", ".join(f"[{name}]({SITE_URL}{report}/{name})" for name in csvs)
+            )
+    lines += ["", "## Who makes it", "", maker_paragraph()]
 
     def format_page_link(href: str, label: str, count: int | None) -> str:
         if count is None:
@@ -2539,9 +5810,94 @@ def render_llms_txt(
             )
             for slug, title in sorted(topic_pages.items(), key=lambda item: item[1].lower())
         ]
+    lines += [
+        "",
+        "## Optional",
+        "",
+        f"- [llms-full.txt]({SITE_URL}llms-full.txt): the same at full length, with how the data is checked, the"
+        " yearly report's findings and the next dates",
+    ]
     path = ROOT / "site" / "llms.txt"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    full = lines[: lines.index("## Optional") - 1]
+    full += llms_full_sections(numbers, config, programs=programs, events="events" in hub, report=report)
+    (ROOT / "site" / "llms-full.txt").write_text("\n".join(full) + "\n", encoding="utf-8")
+
+
+LLMS_FULL_ROWS = 12
+
+
+def maker_paragraph() -> str:
+    """Who makes Radar, for llms.txt: the counts from data/community.json, as in the maker block."""
+    stats = read_json(ROOT / "data" / "community.json", {}).get("stats", {})
+    started = page_common.STARTED
+    text = (
+        "Open Source Radar is made and maintained by Tanbir Ramim (Tanbir Hossain Ramim), "
+        f"{page_common.MAKER_URL}. He started it in {started.strftime('%B')} {started.year}. It is MIT licensed"
+        " and built in the open"
+    )
+    as_of = page_common.iso(stats.get("as_of"))
+    if stats.get("outside_merged_prs") and stats.get("outside_contributors") and as_of:
+        text += (
+            f": {stats['outside_merged_prs']:,} pull requests from {stats['outside_contributors']:,} other people"
+            f" had been merged by {human_day(as_of)}"
+        )
+    return text + "."
+
+
+def llms_full_sections(
+    numbers: Mapping[str, Any], config: dict[str, Any], *, programs: bool, events: bool, report: str | None
+) -> list[str]:
+    """The extra sections of llms-full.txt, each from this run's data or config, skipped when it has none."""
+    issue_rules, discovery = config.get("issues", {}), config.get("discovery", {})
+    today = iso_to_datetime(numbers["checked"]).date() if numbers.get("checked") else now_utc().date()
+    out = [
+        "",
+        "## How the data is checked",
+        "",
+        "- Twice a day Radar searches GitHub for active public projects in"
+        f" {len(config.get('languages', {}))} languages and checks up to"
+        f" {int(discovery.get('max_repos', 0)):,} of them a run through the GitHub API, reading their open"
+        " beginner and help wanted issues.",
+        "- An issue is listed when it is open, nobody is assigned, no open or merged pull request is linked, nobody"
+        f" claimed it in a comment in the last {issue_rules.get('claim_within_days', 21)} days, it is not locked,"
+        f" it was updated in the last {issue_rules.get('updated_within_days', 180)} days and its project was pushed"
+        f" in the last {discovery.get('pushed_within_days', 60)} days.",
+        "- Each project's rules (CLA, DCO sign-off, AI contribution policy, contributing guide) are read from its"
+        " own files, and the AI policy badge links the file it was found in.",
+        "- Programs and events are added by hand. Each links the official page it was checked on, with the date.",
+        f"- Wrong listing? Report it: {RADAR_REPO_URL}/issues/new?template=wrong-listing.yml",
+    ]
+    if report:
+        frozen = read_json(ROOT / "data" / "reports" / f"{page_report.YEAR}.json", None)
+        found = page_report.summary_lines(frozen) if isinstance(frozen, dict) else []
+        if found:
+            out += ["", f"## Findings from {page_report.TITLE}", "", *found, f"Source: {SITE_URL}{report}/"]
+    if programs:
+        milestones = page_common.program_milestones(load_programs(ROOT / "data" / "programs.json", today), today)
+        if milestones:
+            out += ["", "## Next program dates", ""]
+            out += [
+                f"- {human_day(dt.date.fromisoformat(m['at']))}: {m['program']}: {m['label']} ({m['what']},"
+                f" {m['status']})"
+                for m in milestones[:LLMS_FULL_ROWS]
+            ]
+            out.append(f"Source: {PROGRAMS_PAGE_URL}")
+    if events:
+        dated = []
+        for event in read_json(ROOT / "data" / "events.json", []) or []:
+            start, end = page_common.event_dates(event)
+            if start and (end or start) >= today:
+                dated.append((start, event))
+        dated.sort(key=lambda pair: (pair[0], pair[1]["name"]))
+        if dated:
+            out += ["", "## Next events", ""]
+            for start, event in dated[:LLMS_FULL_ROWS]:
+                where = pages.events.place(event)
+                out.append(f"- {human_day(start)}: {event['name']}, {where} ({event.get('status', 'confirmed')})")
+            out.append(f"Source: {SITE_URL}events/")
+    return out
 
 
 def render_projects(
@@ -2613,32 +5969,63 @@ def render_projects(
     target.write_text("\n".join(lines), encoding="utf-8")
 
 
-def update_readme_stats(
-    issue_count: int,
-    repo_count: int,
-    beginner_count: int,
+README_SCOPE_WIDTH = 880
+
+
+def readme_scope_block(numbers: Mapping[str, Any]) -> str:
+    """The README hero: the scope in the reader's theme, and the headline under it."""
+    alt = (
+        f"The Radar scope: one dot for each of the {headline_sentence(numbers, when='')}, grouped by language "
+        f"and placed by age. Checked {numbers['checked_text']}."
+    )
+    return (
+        "<!-- RADAR:SCOPE:START -->\n"
+        f'<a href="{SITE_URL}"><picture><source media="(prefers-color-scheme: dark)" srcset="site/scope-dark.svg">'
+        f'<img src="site/scope.svg" width="{README_SCOPE_WIDTH}" alt="{html.escape(alt, quote=True)}">'
+        "</picture></a>\n\n"
+        f"**{numbers['beginner']:,}** free beginner issues in **{numbers['beginner_projects']:,}** projects · "
+        f"checked {numbers['checked_text']}\n"
+        "<!-- RADAR:SCOPE:END -->"
+    )
+
+
+def readme_stats_block(
+    numbers: Mapping[str, Any],
     language_rows: list[tuple[str, str, int, int, int]],
     topic_rows: list[tuple[str, str, int, int, int]],
-    generated_at: str,
-) -> None:
-    readme = ROOT / "README.md"
-    if not readme.exists():
-        return
+) -> str:
     top_languages = " · ".join(
         f"[{name}](issues/by-language/{slug}.md) ({count})" for name, slug, count, _, _ in language_rows[:12]
     )
     top_topics = " · ".join(f"[{name}](issues/by-topic/{slug}.md) ({count})" for name, slug, count, _, _ in topic_rows)
-    block = (
+    return (
         "<!-- RADAR:STATS:START -->\n"
-        f"**{issue_count:,}** open issues · **{beginner_count:,}** labeled for beginners · "
-        f"**{repo_count:,}** active projects · updated {generated_at[:16].replace('T', ' ')} UTC\n\n"
-        f"**Languages:** {top_languages} · [all languages](issues/README.md#by-language)\n\n"
-        f"**Topics:** {top_topics}\n"
+        f"{page_common.headline_paragraph(numbers, bold=True)}\n\n"
+        f"**All open issues by language (beginner and help wanted):** {top_languages} · "
+        "[all languages](issues/README.md#by-language)\n\n"
+        f"**By topic:** {top_topics}\n"
         "<!-- RADAR:STATS:END -->"
     )
+
+
+def update_readme_stats(
+    numbers: Mapping[str, Any],
+    language_rows: list[tuple[str, str, int, int, int]],
+    topic_rows: list[tuple[str, str, int, int, int]],
+) -> None:
+    """Rewrite the two generated blocks of README.md (the hero and "Right now on the radar") from ``numbers``."""
+    readme = ROOT / "README.md"
+    if not readme.exists():
+        return
     text = readme.read_text(encoding="utf-8")
-    updated = re.sub(r"<!-- RADAR:STATS:START -->.*?<!-- RADAR:STATS:END -->", lambda _: block, text, flags=re.DOTALL)
-    readme.write_text(updated, encoding="utf-8")
+    for name, block in (
+        ("STATS", readme_stats_block(numbers, language_rows, topic_rows)),
+        ("SCOPE", readme_scope_block(numbers)),
+    ):
+        text = re.sub(
+            rf"<!-- RADAR:{name}:START -->.*?<!-- RADAR:{name}:END -->", lambda _, b=block: b, text, flags=re.DOTALL
+        )
+    readme.write_text(text, encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #
@@ -2674,14 +6061,46 @@ def select_languages(languages: dict[str, str], selection: str) -> tuple[dict[st
     return {name: slug for name, slug in languages.items() if name in wanted}, unknown
 
 
+def run_chrome(*, check: bool = False, stars: bool = False) -> int:
+    """Stamp the header, What next and footer into every page under site/ (see scripts/chrome.py)."""
+    count = None
+    if stars:
+        count = (read_json(ISSUES_PATH, {}) or {}).get("radar_stars")
+        count = count if isinstance(count, int) and not isinstance(count, bool) else None
+    try:
+        changed = chrome.stamp_site(ROOT / "site", check=check, stars=count)
+    except chrome.ChromeError as error:
+        print(f"Chrome markers are broken: {error}", file=sys.stderr)
+        return 1
+    if check and changed:
+        print("Chrome is out of date. Run: python scripts/radar.py chrome", file=sys.stderr)
+        print(f"{len(changed)} page(s) differ, first: site/{changed[0][0]}", file=sys.stderr)
+        print(chrome.first_diff(changed), file=sys.stderr)
+        return 1
+    log(f"chrome: {len(changed)} page(s) {'differ' if check else 'updated'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["discover", "fetch", "render", "all"])
+    parser.add_argument("command", choices=["discover", "fetch", "render", "all", "chrome", "og-scope"])
     parser.add_argument("--languages", help="comma-separated subset of configured languages (for local testing)")
     parser.add_argument(
         "--force", action="store_true", help="write results even if far fewer issues were found than last time"
     )
+    parser.add_argument(
+        "--check", action="store_true", help="chrome: exit 1 if a page's header, What next or footer is out of date"
+    )
+    parser.add_argument(
+        "--stars", action="store_true", help="chrome: write the star count from data/issues.json (deploy only)"
+    )
     args = parser.parse_args(argv)
+
+    if args.command == "chrome":
+        return run_chrome(check=args.check, stars=args.stars)
+    if args.command == "og-scope":
+        scope_og_png()
+        return 0
 
     config = load_config()
     if args.languages:
@@ -2698,6 +6117,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in ("fetch", "all"):
         # A language subset is an explicit test run, so a smaller result is expected.
         fetch(GitHub(token), config, force=args.force or bool(args.languages))
+        if not args.languages:
+            safe_daily_snapshot(config)
     if args.command in ("render", "all"):
         render(config)
     return 0

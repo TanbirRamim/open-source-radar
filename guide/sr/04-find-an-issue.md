@@ -4,7 +4,7 @@ Dobar prvi issue je mali, jasno opisan, može da se reprodukuje i niko drugi ve�
 
 ## Gde da tražiš
 
-- **[Indeks issue-a](../../issues/README.md) ovog repozitorijuma** (na engleskom) i [veb-sajt](https://tanbirramim.github.io/open-source-radar/): otvoreni issue-i sa oznakama za nove saradnike, već filtrirani tako da isključuju one koji imaju dodeljenu osobu (assignee) ili povezani otvoreni pull request.
+- **[Indeks issue-a](../../issues/README.md) ovog repozitorijuma** (na engleskom) i [veb-sajt](https://radar.tanbirramim.com/): otvoreni issue-i sa oznakama za nove saradnike, već filtrirani tako da isključuju one koji imaju dodeljenu osobu (assignee) ili povezani otvoreni pull request.
 - **Issue tracker samog projekta**, filtriran po njegovim oznakama za nove saradnike.
 - **GitHub pretraga**, na primer:
 

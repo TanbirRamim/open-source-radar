@@ -1,0 +1,15 @@
+/* /about/ (scripts/pages/about.py). Shared parts come from assets/style.css; this file holds only the
+   reading column and the gaps between the short sections. See DESIGN.md, "Adding or building a page". */
+
+.ab-section, .page-about .maker { padding-top: var(--space-12); }
+.ab-section > :not(h2) { max-width: 40rem; }
+.ab-section > p { margin: var(--space-4) 0 0; color: var(--ink-2); line-height: 1.65; }
+.ab-section > p + p { margin-top: var(--space-3); }
+.ab-section > .ab-sections-label { margin-top: var(--space-6); color: var(--ink-3); font-size: var(--step--1); }
+.ab-sections { margin-top: var(--space-3); }
+
+.ab-list { margin: var(--space-4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.ab-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); color: var(--ink-2); line-height: 1.6; }
+.ab-section > .ab-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-top: var(--space-5); }
+
+.page-about .ab-everyone { max-width: 40rem; margin: var(--space-6) 0 0; color: var(--ink-2); }

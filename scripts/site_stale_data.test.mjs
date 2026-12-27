@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { i18nSource } from "./i18n_source.mjs";
 
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
-const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+const i18n = i18nSource();
 
 function loadIsStale() {
   const source = app.match(/  const STALE_AFTER_MS = [^\n]+\n  function isStale\([\s\S]*?\n  \}\n/)?.[0];

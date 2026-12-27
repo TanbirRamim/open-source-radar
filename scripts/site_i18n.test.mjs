@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource, localeSources, pageDictionarySources } from "./i18n_source.mjs";
 
-const i18nSource = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
-const indexSource = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const i18nText = i18nSource();
+const indexSource = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 
 function loadI18n(
   requestedLocale,
@@ -33,7 +34,7 @@ function loadI18n(
         (selector.includes("[data-i18n-html]") && element.dataset.i18nHtml)),
     },
   };
-  vm.runInNewContext(i18nSource, context);
+  vm.runInNewContext(i18nText, context);
   return context.window.RadarI18n;
 }
 
@@ -56,6 +57,7 @@ const dynamicKeys = [
   "issue.oneComment", "hidden.unhidden", "issue.onlyAria", "issue.unhideAria", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
   "pick.quiet", "pick.stalls", "issue.searchLabel", "load.error", "more", "query.copied",
   "repo.forks", "repo.guide", "repo.openMany", "repo.openOne", "repo.showAll", "repo.stars",
+  "season.all", "season.beginner", "season.firstPr", "season.closes", "season.gsoc", "season.opens", "season.starts", "season.until",
   "summary.match", "summary.matchProject", "time.days", "time.months", "time.openedPrefix", "time.pushedPrefix", "time.today",
   "time.updatedPrefix", "time.year", "time.years", "time.yesterday", "title.issue", "title.issues",
 ];
@@ -113,22 +115,21 @@ test("messages interpolate values", () => {
   assert.equal(loadI18n("fr").t("repo.stars", { count: "25" }), "25 étoiles");
 });
 
-test("every locale has the same keys as English", () => {
+test("no locale has keys that English lacks", () => {
   // Loops over every locale in messages, so a new locale is checked without touching this test.
+  // The site is English first: a locale may lack keys (that string, or the whole page, falls back to
+  // English), but a key English doesn't have could never show.
   const { messages } = loadI18n("en");
-  // The first-pr/ page is translated locale by locale (see the first-pr tests below), so leave its keys out here.
-  const en = Object.keys(messages.en).filter((key) => !key.startsWith("firstPr.")).sort();
+  // The first-pr/ and for-you/ pages are translated locale by locale (see their tests below), so leave
+  // their keys out here.
+  const pageOnly = (key) => key.startsWith("firstPr.") || key.startsWith("forYou.") || key.startsWith("session.");
+  const en = Object.keys(messages.en).filter((key) => !pageOnly(key)).sort();
   for (const [locale, table] of Object.entries(messages)) {
-    const keys = Object.keys(table).filter((key) => !key.startsWith("firstPr."));
+    const keys = Object.keys(table).filter((key) => !pageOnly(key));
     assert.deepEqual(
       keys.filter((key) => !en.includes(key)),
       [],
       `keys only in ${locale}`,
-    );
-    assert.deepEqual(
-      en.filter((key) => !keys.includes(key)),
-      [],
-      `keys missing in ${locale}`,
     );
   }
 });
@@ -235,52 +236,47 @@ test("every plural message has an other form", () => {
 });
 
 test("i18n.js keeps one locale table per line and no trailing spaces", () => {
-  i18nSource.split("\n").forEach((line, index) => {
+  i18nText.split("\n").forEach((line, index) => {
     assert.doesNotMatch(line, /\s+$/, `trailing whitespace on line ${index + 1}`);
     assert.doesNotMatch(line, /\},\s*[a-z]{2}(-[A-Za-z]+)?: \{/, `locale table shares line ${index + 1}`);
   });
 });
 
 test("no locale table defines the same key twice", () => {
-  let inMessages = false;
-  let locale = null;
   const seenLocales = [];
-  let seenKeys = null;
   const duplicates = [];
   const keysByLocale = {};
-
-  i18nSource.split("\n").forEach((line, index) => {
-    if (!inMessages) {
-      if (/^\s*const messages = \{$/.test(line)) inMessages = true;
-      return;
-    }
-    if (/^  \};$/.test(line)) {
-      inMessages = false;
-      locale = null;
-      return;
-    }
-    const localeStart = line.match(/^    (?:"([^"]+)"|([a-z]{2}(?:-[A-Za-z]+)?)): \{$/);
-    if (localeStart) {
-      locale = localeStart[1] ?? localeStart[2];
-      seenLocales.push(locale);
-      seenKeys = new Map();
-      keysByLocale[locale] = seenKeys;
-      return;
-    }
-    if (/^    \},?$/.test(line)) {
-      locale = null;
-      return;
-    }
-    if (!locale) return;
-    const keyMatch = line.match(/^      (?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_$-]+)):/);
-    if (!keyMatch) return;
-    const key = keyMatch[1] ?? keyMatch[2] ?? keyMatch[3];
-    if (seenKeys.has(key)) {
-      duplicates.push(`${locale} defines "${key}" twice (lines ${seenKeys.get(key)} and ${index + 1})`);
-    } else {
-      seenKeys.set(key, index + 1);
-    }
-  });
+  // English sits in i18n.js (indented 6); every other locale is its own file in assets/i18n/ (indented 2).
+  const tables = [];
+  const runtime = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const en = runtime.match(/\n    en: \{\n([\s\S]*?)\n    \},?\n/);
+  assert.ok(en, "i18n.js has the English table");
+  tables.push(["en", en[1], "      "]);
+  for (const source of localeSources()) {
+    const match = source.match(/\.RadarLocales \|\| \{\}\)\.([a-z]{2}(?:-[A-Za-z]+)?) = \{\n([\s\S]*?)\n\};/);
+    assert.ok(match, "each locale file assigns one table");
+    tables.push([match[1], match[2], "  "]);
+  }
+  // Page dictionaries (assets/i18n/pages/<page>.js) hold one table per locale, indented 4; their keys
+  // count towards the same locale, so a page key can't shadow a core one either.
+  const pageTables = [];
+  for (const source of pageDictionarySources()) {
+    for (const match of source.matchAll(/\n  ([a-z]{2}(?:-[A-Za-z]+)?): \{\n([\s\S]*?)\n  \},/g)) pageTables.push([match[1], match[2], "    "]);
+  }
+  for (const [locale, body, indent] of [...tables, ...pageTables]) {
+    const page = pageTables.some((entry) => entry[1] === body);
+    if (!page) seenLocales.push(locale);
+    const seenKeys = keysByLocale[locale] ?? new Map();
+    keysByLocale[locale] = seenKeys;
+    body.split("\n").forEach((line, index) => {
+      if (!line.startsWith(indent) || line.startsWith(`${indent} `)) return;
+      const keyMatch = line.slice(indent.length).match(/^(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_$-]+)):/);
+      if (!keyMatch) return;
+      const key = keyMatch[1] ?? keyMatch[2] ?? keyMatch[3];
+      if (seenKeys.has(key)) duplicates.push(`${locale} defines "${key}" twice (lines ${seenKeys.get(key)} and ${index + 1})`);
+      else seenKeys.set(key, index + 1);
+    });
+  }
 
   const { messages } = loadI18n("en");
   assert.deepEqual(seenLocales.sort(), Object.keys(messages).sort(), "checked every locale table");
@@ -299,12 +295,24 @@ test("every localized guide folder has a README.md", () => {
   }
 });
 
-test("the 24 Pull Requests banner keeps both links in every locale", () => {
+test("the season banner sentences keep the program name and the date in every locale", () => {
+  // site/assets/app.js turns {name} into a link to the program's card, so every sentence needs it.
   for (const locale of Object.keys(loadI18n("en").messages)) {
-    const html = loadI18n(locale).t("season.24pr");
-    assert.match(html, /href="https:\/\/24pullrequests\.com"/, `${locale} links 24 Pull Requests`);
-    assert.match(html, /href="\?level=beginner"/, `${locale} links the beginner filter`);
+    const { t } = loadI18n(locale);
+    for (const key of ["season.opens", "season.closes", "season.starts"]) {
+      assert.match(t(key), /\{name\}/, `${locale} ${key} has {name}`);
+      assert.match(t(key), /\{when\}/, `${locale} ${key} has {when}`);
+    }
+    assert.match(t("season.until"), /\{name\}.*\{date\}|\{date\}.*\{name\}/, `${locale} season.until`);
+    for (const key of ["season.gsoc", "season.beginner", "season.firstPr", "season.all"]) assert.doesNotMatch(t(key), /[<{]/, `${locale} ${key}`);
   }
+});
+
+test("the issue list has no hard-coded season left", () => {
+  // The next deadline now sits in the announcement bar every page shares (scripts/chrome.py, site.js).
+  assert.doesNotMatch(indexSource, /season-banner/);
+  assert.doesNotMatch(indexSource, /24pullrequests\.com/);
+  assert.ok(!Object.hasOwn(loadI18n("en").messages.en, "season.24pr"));
 });
 
 const firstPrSource = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
@@ -396,13 +404,50 @@ test("an English fragment page gets no lang attributes on its links", () => {
   assert.equal(page.documentElement.lang, "en");
 });
 
-test("footer translate link lands on the guide's translation progress heading", () => {
-  const link = indexSource.match(/href="[^"]*guide\/README\.md#([\w-]+)"\s+data-i18n="footer\.translate"/);
-  assert.ok(link, "footer has a translate link into guide/README.md");
-  const guide = readFileSync(new URL("../guide/README.md", import.meta.url), "utf8");
-  const anchors = [...guide.matchAll(/^#{1,6} (.+)$/gm)]
-    .map((match) => match[1].trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-"));
-  assert.ok(anchors.includes(link[1]), `guide/README.md has no heading for #${link[1]}`);
-  const afterHeading = guide.slice(guide.indexOf("## Translations"));
-  assert.ok(afterHeading.indexOf("translation-progress:start") < 400, "progress table sits right under the heading");
+test("footer translate link lands on Radar's open translation issues", () => {
+  // The shared footer (scripts/chrome.py) sends translators to the open translation issues; the guide's
+  // progress table is one click from there.
+  const footer = indexSource.match(/<footer class="site-footer[\s\S]*?<\/footer>/)[0];
+  assert.match(
+    footer,
+    /<a href="https:\/\/github\.com\/TanbirRamim\/open-source-radar\/issues\?q=is%3Aissue\+is%3Aopen\+label%3Atranslation"><span (?:class="ext-label" )?data-i18n="footer\.translateRadar">/,
+  );
+  const { messages } = loadI18n("en");
+  for (const [locale, table] of Object.entries(messages)) {
+    assert.ok(table["footer.translateRadar"], `${locale} footer.translateRadar`);
+    if (locale !== "en") assert.notEqual(table["footer.translateRadar"], messages.en["footer.translateRadar"], locale);
+  }
+});
+
+const forYouSource = readFileSync(new URL("../site/for-you/index.html", import.meta.url), "utf8");
+const forYouScript = readFileSync(new URL("../site/assets/for-you.js", import.meta.url), "utf8");
+const forYouKeys = [...new Set([
+  ...[...forYouSource.matchAll(/data-i18n(?:-html|-content)?="([^"]+)"/g)].map((match) => match[1]),
+  ...[...forYouScript.matchAll(/["`](forYou\.[A-Za-z]+)["`]/g)].map((match) => match[1]),
+])].filter((key) => key.startsWith("forYou."));
+
+test("for-you locales are all or nothing, and English has every key the page uses", () => {
+  const { messages } = loadI18n("en");
+  assert.ok(forYouKeys.length > 30, "for-you page is wired to i18n");
+  assert.deepEqual(Object.keys(messages.en).filter((key) => key.startsWith("forYou.")).sort(), [...forYouKeys].sort());
+  for (const [locale, table] of Object.entries(messages)) {
+    const missing = forYouKeys.filter((key) => !Object.hasOwn(table, key));
+    assert.ok(missing.length === 0 || missing.length === forYouKeys.length, `${locale} has a partial for-you page: ${missing}`);
+  }
+});
+
+test("the for-you HTML matches the English messages", () => {
+  const { messages } = loadI18n("en");
+  for (const match of forYouSource.matchAll(/<(\w+)[^>]*data-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
+    assert.equal(match[3].replace(/\s+/g, " ").trim(), messages.en[match[2]], match[2]);
+  }
+});
+
+test("the issue list links to for-you in the site map and the hero, in every locale", () => {
+  assert.match(indexSource, /<li><a href="\.\.\/for-you\/" data-user><span data-i18n="nav.forYou">/);
+  assert.match(indexSource, /<a class="strong-link" href="\.\.\/for-you\/" data-i18n="hero.forYou">/);
+  for (const locale of Object.keys(loadI18n("en").messages)) {
+    const i18n = loadI18n(locale);
+    for (const key of ["nav.forYou", "hero.forYou"]) assert.ok(Object.hasOwn(i18n.messages[locale], key), `${locale} is missing ${key}`);
+  }
 });

@@ -3,11 +3,15 @@
   "use strict";
 
   const { locale, t } = window.RadarI18n;
+  // The list lives at /issues/, one folder down; <html data-root="../"> says how far the site root is,
+  // so data files and links to other pages resolve the same from any folder.
+  const ROOT = (typeof document !== "undefined" && document.documentElement?.dataset?.root) || "";
+  const fromRoot = (href) => (/^(?:[a-z]+:|\/|\?|#)/i.test(href) ? href : ROOT + href);
   // Glossary in the visitor's language when the guide has one, else English.
   const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pl: "pl", pt: "pt-BR" };
   const GLOSSARY_URL = "https://github.com/TanbirRamim/open-source-radar/blob/main/guide/" +
     (GLOSSARY_FOLDERS[locale] ? `${GLOSSARY_FOLDERS[locale]}/` : "") + "glossary.md";
-  const { signals: pickSignals, bestBets, byScore, demoteStalled, mergesFast, smallProject, mergeSpeed, isDocsIssue } = window.RadarPick;
+  const { signals: pickSignals, bestBets, byScore, byWelcoming, hasWelcomeScores, demoteStalled, mergesFast, isWelcoming, smallProject, mergeSpeed, isDocsIssue } = window.RadarPick;
   const PAGE_SIZE = 50;
   const CONTRIBUTING_PATHS = new Set([
     "CONTRIBUTING.md",
@@ -133,12 +137,22 @@
   let hiddenRepos = loadHidden(siteStorage());
   let savedIssues = loadSaved(siteStorage());
   let trackedIssues = tracker ? tracker.load(siteStorage()) : {};
+  // Each card's track controls redraw when another tab (like /first-pr/) changes the list.
+  const trackRenderers = new WeakMap();
+  if (tracker) {
+    window.addEventListener("storage", (event) => {
+      if (event.key !== null && event.key !== tracker.KEY) return;
+      trackedIssues = tracker.load(siteStorage());
+      document.querySelectorAll(".track-controls").forEach((node) => trackRenderers.get(node)?.());
+    });
+  }
 
   const TRACKER_STATUS_FALLBACKS = {
     claimed: "Claimed",
     forked: "Forked",
     pr: "PR opened",
     merged: "Merged",
+    done: "Done",
   };
   function trackerText(key, fallback, vars) {
     const translated = t(key, vars);
@@ -154,11 +168,28 @@
   // Beginners often don't know what to write to ask for an issue. Kept in English on purpose:
   // it's posted on the project's issue, where English is the common language.
   function claimComment(issue, repo) {
-    const lines = ["Hi! I'd like to work on this one. Could you assign it to me?"];
+    // The guide (07-communication.md, "Claiming an issue") says to show a plan, not to ask to be
+    // assigned, so the comment leaves room for one and asks whether anyone else is on it.
+    // The bracket is plainly unfinished, so nobody posts it as is; the "copied" note says to fill it in.
+    const lines = ["Hi! I'd like to work on this. My plan: [one line on what you'll change]."];
     const guide = repo && contributingPath(repo);
-    if (guide) lines.push(`I'll read ${guide} first and open a PR once it's ready.`);
-    else lines.push("I'll open a PR once it's ready.");
+    if (guide) lines.push(`I'll read ${guide} first.`);
+    lines.push("Is anyone else on it?");
     return lines.join(" ");
+  }
+
+  // Radar's own page for a project (scripts/pages/projects.py folder()): lowercase, and a "~" before a
+  // name that starts with a dot, since Pages leaves out dot files. Only projects with a free beginner
+  // issue have one.
+  function projectPagePath(name) {
+    const [owner, repo, extra] = String(name || "").toLowerCase().split("/");
+    if (extra !== undefined || !/^[a-z0-9-]+$/.test(owner || "") || !/^[a-z0-9._-]+$/.test(repo || "") || /^\.+$/.test(repo)) return null;
+    return `p/${owner}/${repo.startsWith(".") ? "~" : ""}${repo}/`;
+  }
+  let beginnerRepoSet = null;
+  function hasProjectPage(name) {
+    if (!beginnerRepoSet) beginnerRepoSet = new Set((data?.issues || []).filter((issue) => issue.level === "beginner").map((issue) => issue.repo));
+    return beginnerRepoSet.has(name) && projectPagePath(name) !== null;
   }
 
   // GitHub's fork page: the usual next step once a maintainer assigns the issue.
@@ -208,16 +239,7 @@
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   updateSavedOption();
 
-  // ---- Theme -------------------------------------------------------------------------------
-
-  document.querySelector(".theme-toggle").addEventListener("click", () => {
-    const root = document.documentElement;
-    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const current = root.dataset.theme || (systemDark ? "dark" : "light");
-    const next = current === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try { localStorage.setItem("radar-theme", next); } catch (e) { /* storage unavailable */ }
-  });
+  // The theme toggle, the phone menu and Back to top are in site.js, shared by every page.
 
   // ---- Star count in the header (best effort: hidden when the API is unavailable) ------------
 
@@ -228,14 +250,42 @@
     document.getElementById("repo-stars").textContent = compact.format(count);
   }
 
-  // ---- Seasonal banner: 24 Pull Requests (December 1-24), shown from November 24 ------------
+  // ---- Season banner: the most pressing program in data/programs.json -----------------------
 
-  const now = new Date();
-  const month = now.getMonth();
-  const day = now.getDate();
-  if ((month === 10 && day >= 24) || (month === 11 && day <= 24)) {
-    document.getElementById("season-banner").hidden = false;
+  // The render writes data/programs.json next to issues.json, and pickSeason in programs.js picks
+  // an open or soon-opening program marked banner: true, so a new season needs a data change, not
+  // a code change. Any failure, or nothing to show, leaves the banner hidden.
+  const NAME_MARK = "\uE001";
+  function seasonLink(href, text) {
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.textContent = text;
+    return anchor;
   }
+  async function showSeasonBanner() {
+    const banner = document.getElementById("season-banner");
+    const programs = window.RadarPrograms;
+    if (!banner || !programs) return;
+    let list;
+    try {
+      const response = await fetch(fromRoot("data/programs.json"), { cache: "no-cache" });
+      if (!response.ok) return;
+      list = await response.json();
+    } catch (error) {
+      return;
+    }
+    const pick = programs.pickSeason(Array.isArray(list) ? list : [], programs.todayNumber());
+    if (!pick) return;
+    const message = programs.seasonMessage(pick, locale);
+    // The program name becomes a link to its card, wherever the translation puts {name}.
+    const [before, ...after] = t(message.key, { ...message.values, name: NAME_MARK }).split(NAME_MARK);
+    const parts = [before, seasonLink(fromRoot(message.href), message.name), after.join(message.name), " "];
+    if (message.prepare) parts.push(seasonLink(fromRoot(message.prepare.href), t(message.prepare.key)), " · ");
+    parts.push(seasonLink(fromRoot("programs/"), t("season.all")));
+    banner.replaceChildren(...parts);
+    banner.hidden = false;
+  }
+  showSeasonBanner();
 
   // ---- Helpers -----------------------------------------------------------------------------
 
@@ -254,7 +304,8 @@
 
   // Exact day for the tooltip on relative dates ("3 days ago" -> "Nov 29, 2026").
   function exactDate(isoDate) {
-    return new Date(isoDate + "T00:00:00Z").toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
+    const loc = /^en\b/i.test(locale) ? "en-GB" : locale;
+    return new Date(isoDate + "T00:00:00Z").toLocaleDateString(loc, { dateStyle: "medium", timeZone: "UTC" });
   }
 
   function setAgo(element, isoDate, text) {
@@ -479,6 +530,7 @@
     if (signal === "maintainer-replied") return issue.maintainer_replied === true;
     if (signal === "no-closed-pr") return !issue.closed_pr;
     if (signal === "merges-fast") return mergesFast(repo);
+    if (signal === "welcoming-only") return isWelcoming(repo);
     if (signal === "small") return smallProject(repo);
     if (signal === "docs") return isDocsIssue(issue);
     if (signal === "saved") return savedIssues.has(issue.url);
@@ -519,6 +571,7 @@
     filtered = data.issues.filter((issue) => matches(issue));
 
     const bestOrder = byScore(repos);
+    const welcomingOrder = byWelcoming(repos);
     const sorters = {
       updated: (a, b) => b.updated.localeCompare(a.updated) || repos[b.repo].stars - repos[a.repo].stars,
       new: (a, b) => b.created.localeCompare(a.created),
@@ -530,6 +583,8 @@
       merges: (a, b) => mergeSpeed(repos[a.repo]) - mergeSpeed(repos[b.repo]) || b.updated.localeCompare(a.updated),
       // Same score as the "New here?" picks, applied to every issue that matches the filters.
       best: (a, b) => bestOrder(a, b),
+      // Projects with no welcomeness score yet go after every scored project.
+      welcoming: (a, b) => welcomingOrder(a, b) || b.updated.localeCompare(a.updated),
     };
     filtered.sort(sorters[values.sort] || sorters.updated);
     filtered = demoteStalled(filtered, repos);
@@ -576,7 +631,7 @@
     languageFeed.hidden = !languageSlug && !quickstartSlug;
     languageFeedLink.hidden = !languageSlug;
     if (languageSlug) {
-      languageFeedLink.href = `feeds/${languageSlug}.xml`;
+      languageFeedLink.href = fromRoot(`feeds/${languageSlug}.xml`);
       languageFeedLink.textContent = t("feed.language", { name: values.language });
     }
     languageQuickstart.hidden = !quickstartSlug;
@@ -591,7 +646,7 @@
     topicFeed.hidden = !hasTopicFeed;
 
     if (hasTopicFeed) {
-      topicFeedLink.href = `feeds/topics/${values.topic}.xml`;
+      topicFeedLink.href = fromRoot(`feeds/topics/${values.topic}.xml`);
       topicFeedLink.textContent = t("feed.topic", { name: topicTitle(values.topic) });
     }
     // Only count hidden projects that still have issues in this data, so the note never says "3" for nothing.
@@ -685,6 +740,14 @@
       span.textContent = text;
       facts.append(span);
     }
+    const welcome = welcomeScore(repo);
+    if (welcome !== null) {
+      // Same page the chip's "How the score works" opens, with this project's breakdown on top.
+      const link = document.createElement("a");
+      link.href = welcomeLink(name);
+      link.textContent = t("welcome.repoFact", { score: numberFormat.format(welcome) });
+      facts.append(link);
+    }
     const guide = contributingPath(repo);
     if (guide) {
       const link = document.createElement("a");
@@ -729,6 +792,67 @@
       listElement.append(item);
     }
     if (!listElement.children.length) listElement.remove();
+  }
+
+  // Welcomeness score (#987): "Welcoming · 87" leads the card's signals, with a good dot from 60.
+  // The chip is a disclosure button: its title shows the five parts on hover, and a click (or
+  // Enter) opens the same breakdown under the signals for keyboard and screen reader users.
+  const { welcomeScore, welcomeTone, welcomeParts } = window.RadarPick;
+  let welcomePanels = 0;
+
+  function welcomeLink(name) {
+    return fromRoot(`welcoming/?repo=${encodeURIComponent(name)}`);
+  }
+
+  function renderWelcome(listElement, issue, repo) {
+    const score = welcomeScore(repo);
+    if (score === null) return;
+    const parts = welcomeParts(repo.welcome, data.welcome_weights).map((part) => ({
+      label: t(`welcome.part.${part.key}`),
+      points: `${numberFormat.format(part.points)}/${numberFormat.format(part.max)}`,
+    }));
+    const id = `welcome-why-${++welcomePanels}`;
+
+    const item = document.createElement("li");
+    item.className = `welcome ${welcomeTone(score)}`;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "welcome-chip";
+    chip.textContent = t("welcome.chip", { score: numberFormat.format(score) });
+    chip.title = `${t("welcome.why")}: ${parts.map((part) => `${part.label} ${part.points}`).join(" · ")}`;
+    chip.setAttribute("aria-expanded", "false");
+    chip.setAttribute("aria-controls", id);
+    item.append(chip);
+    listElement.prepend(item);
+
+    const panel = document.createElement("div");
+    panel.className = "welcome-why";
+    panel.id = id;
+    panel.hidden = true;
+    const lead = document.createElement("p");
+    lead.className = "welcome-why-lead";
+    lead.textContent = t("welcome.why");
+    const list = document.createElement("ul");
+    for (const part of parts) {
+      const row = document.createElement("li");
+      const points = document.createElement("span");
+      points.className = "welcome-points";
+      points.textContent = part.points;
+      row.append(`${part.label} `, points);
+      list.append(row);
+    }
+    // "How the score works" opens the explanation; the repo fact link opens this project's own breakdown.
+    const how = document.createElement("a");
+    how.href = fromRoot("welcoming/#how");
+    how.textContent = t("welcome.how");
+    panel.append(lead, list, how);
+    listElement.after(panel);
+
+    chip.addEventListener("click", () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      chip.setAttribute("aria-expanded", String(open));
+    });
   }
 
   // ---- Start here: five best bets for a language and comfort level ---------------------------
@@ -815,6 +939,26 @@
     startEmpty.hidden = picks.length > 0;
   }
 
+  // The parts of a row that look the same on /for-you/: owner avatar, language dot, the More menu.
+  function rowChrome(node, issue, repo) {
+    const owner = node.querySelector(".issue-owner");
+    if (owner) owner.src = `https://avatars.githubusercontent.com/${encodeURIComponent(issue.repo.split("/")[0])}?s=64`;
+    const lang = node.querySelector(".lang");
+    lang.textContent = repo.language || "";
+    if (repo.language) {
+      const dot = document.createElement("span");
+      dot.className = "lang-dot";
+      dot.dataset.lang = repo.language;
+      dot.setAttribute("aria-hidden", "true");
+      lang.prepend(dot);
+    }
+    const more = node.querySelector(".row-more summary");
+    if (more) {
+      more.textContent = t("issue.more");
+      more.title = t("issue.moreTitle", { name: issue.repo });
+    }
+  }
+
   function renderIssue(issue) {
     const repo = data.repositories[issue.repo];
     const node = template.content.firstElementChild.cloneNode(true);
@@ -829,8 +973,16 @@
     title.title = `${displayTitle(issue.title)} #${issue.number}`;
 
     const repoLink = node.querySelector(".repo");
-    repoLink.href = repo.url;
     repoLink.textContent = issue.repo;
+    // The project's page on Radar (its free beginner issues, merge speed and rules) when it has one.
+    if (hasProjectPage(issue.repo)) {
+      repoLink.href = fromRoot(projectPagePath(issue.repo));
+      repoLink.removeAttribute("target");
+      repoLink.removeAttribute("rel");
+    } else {
+      repoLink.href = repo.url;
+    }
+    rowChrome(node, issue, repo);
     const onlyRepo = node.querySelector(".only-repo");
     onlyRepo.textContent = t("issue.onlyProject");
     // Keep the visible text as the accessible name (WCAG 2.5.3); the repo goes in the tooltip.
@@ -870,7 +1022,7 @@
       }
       claim.textContent = t("issue.claimCopied");
       queryCopyStatus.textContent = t("issue.claimCopied");
-      setTimeout(() => { claim.textContent = t("issue.claimCopy"); }, 2000);
+      setTimeout(() => { claim.textContent = t("issue.claimCopy"); }, 4000);
     });
     const fork = node.querySelector(".fork-repo");
     fork.href = forkUrl(repo);
@@ -898,10 +1050,11 @@
         trackButton.hidden = true;
         trackButton.setAttribute("aria-pressed", "true");
         trackControls.hidden = false;
-        const currentLabel = trackerStatusLabel(entry.status);
-        trackStatus.textContent = currentLabel;
-        trackStatus.dataset.status = entry.status;
-        const next = tracker.nextStatus(entry.status);
+        // Marked done on /first-pr/: done by your own say-so, not a merge, and nothing comes next.
+        const shown = entry.done ? "done" : entry.status;
+        trackStatus.textContent = trackerStatusLabel(shown);
+        trackStatus.dataset.status = shown;
+        const next = entry.done ? null : tracker.nextStatus(entry.status);
         if (next) {
           const nextLabel = trackerStatusLabel(next);
           const nextText = trackerText("tracker.next", `Next: ${nextLabel}`, { status: nextLabel });
@@ -919,37 +1072,42 @@
         trackStop.setAttribute("aria-label", `${stopLabel}: ${issueTitle}`);
       };
       renderTrack();
+      trackRenderers.set(trackControls, renderTrack);
+      // Every write starts from what is stored now, so a change made in another tab isn't undone.
       trackButton.addEventListener("click", () => {
-        trackedIssues = tracker.track(trackedIssues, { url: issue.url, repo: issue.repo, title: issueTitle }, tracker.today());
-        tracker.save(siteStorage(), trackedIssues);
+        trackedIssues = tracker.update(siteStorage(), (fresh) => tracker.track(fresh, { url: issue.url, repo: issue.repo, title: issueTitle }, tracker.today()), trackedIssues);
         renderTrack();
+        trackButton.closest("details")?.removeAttribute("open");
         (trackNext.hidden ? trackStop : trackNext).focus();
       });
       trackNext.addEventListener("click", () => {
-        const entry = trackedIssues[issue.url];
-        const next = entry && tracker.nextStatus(entry.status);
-        if (!next) return;
-        trackedIssues = tracker.setStatus(trackedIssues, issue.url, next, tracker.today());
-        tracker.save(siteStorage(), trackedIssues);
+        let next = null;
+        trackedIssues = tracker.update(siteStorage(), (fresh) => {
+          const entry = fresh[issue.url];
+          next = entry && !entry.done ? tracker.nextStatus(entry.status) : null;
+          return next ? tracker.setStatus(fresh, issue.url, next, tracker.today()) : fresh;
+        }, trackedIssues);
         renderTrack();
+        if (!next) return;
         if (next === "forked") window.open(forkUrl(repo), "_blank", "noopener");
         if (!tracker.nextStatus(next)) trackStop.focus();
       });
       trackStop.addEventListener("click", () => {
-        trackedIssues = tracker.untrack(trackedIssues, issue.url);
-        tracker.save(siteStorage(), trackedIssues);
+        trackedIssues = tracker.update(siteStorage(), (fresh) => tracker.untrack(fresh, issue.url), trackedIssues);
         renderTrack();
         trackButton.focus();
       });
     }
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
-    node.querySelector(".lang").textContent = repo.language || "";
     node.querySelector(".license").textContent = licenseName(repo);
     setAgo(node.querySelector(".updated"), issue.updated, daysAgo(issue.updated));
     setAgo(node.querySelector(".opened"), issue.created,
       daysAgo(issue.created).replace(t("time.updatedPrefix"), t("time.openedPrefix")));
     node.querySelector(".repo-desc").textContent = repo.description || "";
-    renderSignals(node.querySelector(".signals"), issue, repo);
+    const signalsList = node.querySelector(".signals");
+    // The chip goes in first: renderSignals drops the list when it ends up empty.
+    renderWelcome(signalsList, issue, repo);
+    renderSignals(signalsList, issue, repo);
 
     const labels = node.querySelector(".labels");
     labels.setAttribute("aria-label", t("issue.labels"));
@@ -1059,7 +1217,7 @@
 
   async function boot() {
     try {
-      const response = await fetch("data/issues.json", { cache: "no-cache" });
+      const response = await fetch(fromRoot("data/issues.json"), { cache: "no-cache" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
       showRepoStars(data.radar_stars);
@@ -1070,6 +1228,10 @@
       loadFailed.hidden = false;
       return;
     }
+    // A locale file that is still loading would rewrite [data-i18n] text after the list is drawn
+    // (back to "Loading issues..."), so wait for it first. Never more than a few seconds.
+    const i18nReady = window.RadarI18n?.ready;
+    if (i18nReady) await Promise.race([i18nReady, new Promise((resolve) => setTimeout(resolve, 4000))]);
 
     const repos = data.repositories;
     const languageCounts = new Map();
@@ -1120,7 +1282,17 @@
       updated.append(" ", note);
     }
 
+    // Hide "Most welcoming project" and "Welcoming projects only" until the pipeline has scored a
+    // project, so neither option looks broken (the filter would empty the list). A shared
+    // ?sort=welcoming then falls back to "Recently updated", ?signal=welcoming-only to no signal.
+    if (!hasWelcomeScores(repos)) {
+      form.elements.sort.querySelector('option[value="welcoming"]')?.remove();
+      form.elements.signal.querySelector('option[value="welcoming-only"]')?.remove();
+    }
+
     restoreFromUrl();
+    if (form.elements.sort.selectedIndex < 0) form.elements.sort.value = "updated";
+    if (form.elements.signal.selectedIndex < 0) form.elements.signal.value = "";
     previousQueryTerms = new Set();
     applyFilters();
 
@@ -1342,18 +1514,27 @@
     }, 1500);
   });
 
-  // Long lists get tall after "Show more"; give a quick way back to the filters.
-  const backToTop = document.getElementById("back-to-top");
-  if (backToTop) {
-    const toggleBackToTop = () => { backToTop.hidden = window.scrollY < 1200; };
-    window.addEventListener("scroll", toggleBackToTop, { passive: true });
-    backToTop.addEventListener("click", (event) => {
-      event.preventDefault();
-      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
-      document.querySelector(".filters select")?.focus({ preventScroll: true });
+  // On phones the Start here strip scrolls sideways. Chrome only scrolls a focused link into view
+  // when most of it is hidden, so a door could take keyboard focus half off screen. Line it up at
+  // the start of the row instead, which is also where the strip snaps. Keyboard focus only: a click
+  // or tap focuses the link too, and moving the row under the pointer would swallow the click.
+  // On desktop the row never overflows, so nothing moves.
+  const pathsList = document.querySelector(".paths-list");
+  const keyboardFocus = (element) => {
+    try {
+      return element.matches(":focus-visible");
+    } catch (error) {
+      return false; // No :focus-visible support: leave focus scrolling to the browser.
+    }
+  };
+  if (pathsList) {
+    pathsList.addEventListener("focusin", (event) => {
+      const door = event.target.closest("li");
+      if (!door || !keyboardFocus(event.target)) return;
+      const box = door.getBoundingClientRect();
+      const view = pathsList.getBoundingClientRect();
+      if (box.left < view.left || box.right > view.right) door.scrollIntoView({ inline: "start", block: "nearest" });
     });
-    toggleBackToTop();
   }
 
   boot();

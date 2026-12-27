@@ -15,14 +15,13 @@ import json
 import os
 import re
 
-from radar import ISSUES_PATH, GitHub
+from radar import ISSUES_PATH, SITE_URL, GitHub
 
 PICKS = 10
 MAX_COMMENTS = 2
 MIN_MERGE_RATE = 0.3
 REPOSITORY_ID = "R_kgDOUYgCkQ"
 CATEGORY_ID = "DIC_kwDOUYgCkc4DFgJx"  # Announcements
-SITE = "https://tanbirramim.github.io/open-source-radar/"
 # Titles bots and empty templates leave behind; they make a poor first impression in a digest.
 BOT_TITLES = re.compile(r"link checker report|dependency dashboard|renovate|broken links?", re.IGNORECASE)
 
@@ -112,7 +111,7 @@ def render(picks: list[dict], payload: dict, today: dt.date) -> tuple[str, str]:
         )
     lines += [
         "",
-        f"Check the issue is still free before you start. More on the [website]({SITE}), filtered by "
+        f"Check the issue is still free before you start. More on the [website]({SITE_URL}), filtered by "
         "language and topic. Watch this repository (Custom → Discussions) to get this list every Monday.",
     ]
     return title, "\n".join(lines)

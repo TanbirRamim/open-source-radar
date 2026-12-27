@@ -4,7 +4,7 @@ Una buona issue da affrontare per la prima volta è piccola, descritta chiaramen
 
 ## Dove cercare
 
-- **L'[indice delle issue](../../issues/README.md)** e il [sito web](https://tanbirramim.github.io/open-source-radar/) di questo repository: apri le issue contrassegnate come adatte ai nuovi contributori, già filtrate per escludere quelle assegnate a qualcuno o collegate a una pull request aperta.
+- **L'[indice delle issue](../../issues/README.md)** e il [sito web](https://radar.tanbirramim.com/) di questo repository: apri le issue contrassegnate come adatte ai nuovi contributori, già filtrate per escludere quelle assegnate a qualcuno o collegate a una pull request aperta.
 - **Il sistema di gestione delle issue del progetto**, filtrando per le etichette dedicate ai nuovi contributori.
 - **La ricerca di GitHub**, ad esempio:
 

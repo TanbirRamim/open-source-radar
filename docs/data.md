@@ -3,10 +3,12 @@
 Everything behind the website is published as one JSON file that anyone can use in their own tools, bots, newsletters or dashboards:
 
 ```text
-https://tanbirramim.github.io/open-source-radar/data/issues.json
+https://radar.tanbirramim.com/data/issues.json
 ```
 
 It is refreshed twice a day. The same data, without the website extras, is committed at [`data/issues.json`](../data/issues.json). Please cache it rather than downloading it on every request, and link back to this project when you publish something built on it.
+
+The site used to live at `tanbirramim.github.io/open-source-radar`. Old links redirect here with a 301, but `curl` without `-L` doesn't follow redirects, so point scripts at the new address.
 
 ## Shape
 
@@ -22,18 +24,25 @@ It is refreshed twice a day. The same data, without the website extras, is commi
       "forks": 678,
       "language": "Rust",                        // primary language
       "license": "MIT",                          // SPDX id, or null
-      "pushed": "2026-09-12",                    // last push date
+      "pushed": "2026-09-12",                    // last push date, to any branch
+      "committed": "2026-09-10",                 // date of the default branch's last commit, or null
       "topics": ["cli", "terminal"],             // GitHub topics
       "buckets": ["devtools"],                   // Open Source Radar topic slugs (see scripts/config.toml)
       "contributing": "CONTRIBUTING.md",          // detected contributing guide path, or null
+      "guide": "https://github.com/owner/repo/blob/HEAD/CONTRIBUTING.md", // any guide GitHub shows, or null
       "open_count": 4,                           // listed issues in this project
       "external_prs": {
+        "rules": 2,                              // which counting rules produced these numbers (OUTSIDE_PR_RULES)
         "capped": false,                        // true if the search returned its 100-PR limit
         "created_in_window": 12,                  // non-team human PRs created in the configured window
         "merged_in_window": 3,                   // those PRs currently merged
         "open_in_window": 4,                     // those PRs still open
         "merge_rate": 0.25,                      // merged_in_window / created_in_window
         "median_time_to_merge_hours": 36.5
+      },
+      "welcome": {                               // welcomeness score, or null when there isn't enough data
+        "score": 87,                             // 0-100, the sum of the parts
+        "parts": {"merge_rate": 33, "merge_speed": 17, "replies": 12, "recent_commit": 15, "contributing": 10}
       },
       "policy": {
         "ai": "none",                            // none | policy | disclose | restricted (detected, may be wrong)
@@ -77,16 +86,39 @@ The site links to the detected path on GitHub and offers a **Has a contributing
 guide** filter. The policy-file cache may be stale, and detecting a guide does
 not guarantee that its advice is current or helpful.
 
+`repositories[repo].guide` is the URL of the contributing guide GitHub would show for the project,
+or `null`. It finds more than `contributing`: a file named `CONTRIBUTING` in any case and with any
+extension (`contributing.md`, `CONTRIBUTING.adoc`, ...) in the root, `.github` or `docs` folder, and
+otherwise the owner's default guide in its public `.github` repository. The welcomeness score uses it.
+Policy-cache entries from before this field are scanned again on the next refresh.
+
+`repositories[repo].committed` is the date of the last commit on the default branch, or `null`
+for an empty repository. Unlike `pushed`, a push to another branch (a bot's update branch, say)
+doesn't change it.
+
 `repositories[repo].external_prs` is a recent non-maintainer contribution signal. The pipeline
 runs one GitHub PR search per displayed repository for PRs created in the configured window,
 ordered by recent updates. It includes GitHub users who are not an `OWNER`, `MEMBER`, or
-`COLLABORATOR`, and excludes bots. `merged_in_window` counts PRs created in the window that have
+`COLLABORATOR`, and excludes bots. It also leaves out service accounts that GitHub lists as users (`weblate`, logins ending in `bot`) and anyone who merged one of their own PRs in the sample: only people with write access can, and GitHub reports a maintainer with a private org membership as a plain contributor. `merged_in_window` counts PRs created in the window that have
 since merged; it does not include PRs created earlier and merged during this window. `merge_rate` is the share of those PRs
 that are currently merged. `median_time_to_merge_hours` is the median time between
 opening and merging them. Results are bounded to the first 100 search results per repository, so
 counts and rates are recent-sample signals rather than full-window totals when `capped` is true.
 The flag is set when the search returns 100 PRs, before filtering out team members and bots.
-`external_prs` is `null` when the search for that repository failed in the last run.
+`external_prs` is `null` when the search for that repository failed in the last run. `rules` says
+which counting rules produced the numbers: 2 leaves out bots and people who merge their own PRs. Data
+without it was counted under older rules.
+
+`repositories[repo].welcome` is the welcomeness score, computed by `welcomeness()` in
+[`scripts/radar.py`](../scripts/radar.py) from the fields above. Each part is whole points out of the
+weights in `WELCOME_WEIGHTS`: merge rate (40), merge speed (20, full at a median of 3 days or less, none at
+30 days or more, multiplied by the merge rate), the share of the project's listed issues with
+`maintainer_replied` (15), a commit on the default branch (`committed`) in the last 30 days (15) and a
+contributing guide (`guide`, 10). It is `null` when `external_prs` is missing or capped, has fewer than 10
+PRs in the window, was counted under older `rules`, or has none merged: a project that merges no outside
+PRs isn't welcoming, whatever else it does. Otherwise no score means not enough data, never a low score.
+CLA, DCO and AI rules don't change it. The site recomputes it at deploy, so older datasets without the
+field get one too, except for numbers counted under older `rules`, which wait for the next refresh.
 
 ## Extra fields in the website copy
 
@@ -97,11 +129,26 @@ The copy published for the website (`site/data/issues.json`, built as `site_payl
 - `quickstart_slugs`: object mapping tracked language names to their quickstart guide slug (only for languages with a guide under `languages/`); absent from `data/issues.json`. The slug is the guide's file name, which can differ from the language slug: HTML and CSS both point to `html-css` (see `QUICKSTART_ALIASES`).
 - `topic_feed_slugs`: sorted list of topic slugs that have a generated RSS feed in the current run; absent from `data/issues.json`, and empty if no topic has beginner issues.
 - `topic_titles`: object mapping every configured topic slug to its display title from [`scripts/config.toml`](../scripts/config.toml) (for example `"web": "Web development"`); absent from `data/issues.json`.
+- `welcome_weights`: the most points each welcomeness part can earn (`WELCOME_WEIGHTS`), so the site can show "17/20"; absent from `data/issues.json`.
+- `headline`: the figures Radar quotes everywhere, from `headline_numbers` in [`scripts/radar.py`](../scripts/radar.py): `beginner` (free beginner issues), `beginner_projects` (projects with at least one), `issues` (every listed issue, help wanted included), `projects` (projects with at least one listed issue) and `checked` (the scan time). The headline counts in the README, on the website, in `llms.txt`, the feeds and link previews all come from here; absent from `data/issues.json`.
+
+The render also draws the Radar scope, one dot per free beginner issue, as [`scope.svg`](https://radar.tanbirramim.com/scope.svg) and [`scope-dark.svg`](https://radar.tanbirramim.com/scope-dark.svg) (1200×630, committed in `site/` with each data refresh). Rings are the issue's age (7 days, 30 days, 90 days, a year, older), slices are the ten languages with the most free beginner issues plus one for the rest, and larger green dots have a maintainer reply. A dot's place comes from a hash of the issue URL and its age, so the same data always draws the same picture. Between refreshes a dot moves outward as its issue ages, and a little sideways when its slice grows or shrinks. You can embed either file:
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://radar.tanbirramim.com/scope-dark.svg">
+  <img src="https://radar.tanbirramim.com/scope.svg" width="600" alt="Free beginner issues on Open Source Radar">
+</picture>
+```
+
+The deploy also writes [`welcoming/projects.json`](https://radar.tanbirramim.com/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, why it has no score (`reason`: `few`, `capped`, `none_merged`, `pending` or `no_data`), its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`; empty while `pending`), its open `beginner` and `help_wanted` counts and its rules. The `/welcoming/` and `/badge/` pages read it.
+
+Each listed project also gets a README badge at `badges/<owner>/<name>.svg` (lowercase; a name that starts with a dot gets a `~` in front, since Pages leaves out dot files) showing its score, or "listed" when it has none. `data/badges.json` remembers every project that ever had one, so a project that leaves the list, or is renamed, keeps a badge that says "not listed now" instead of a broken image. Projects that ask to be left out lose theirs.
 
 ## Example: five newest beginner issues in Go
 
 ```bash
-curl -s https://tanbirramim.github.io/open-source-radar/data/issues.json \
+curl -s https://radar.tanbirramim.com/data/issues.json \
   | jq -r '.repositories as $r | [.issues[] | select(.level == "beginner" and $r[.repo].language == "Go")]
            | sort_by(.created) | reverse | .[:5][] | "\(.title)\n  \(.url)"'
 ```
@@ -112,13 +159,37 @@ A snapshot of this data is also published as a dataset on Hugging Face: [TanbirR
 
 Every language and topic has an RSS feed of beginner issues, so you can follow new ones in any feed reader.
 
-- Feed index: https://tanbirramim.github.io/open-source-radar/feeds/
-- One language: `https://tanbirramim.github.io/open-source-radar/feeds/<slug>.xml`, for example [python.xml](https://tanbirramim.github.io/open-source-radar/feeds/python.xml). The slugs are in `language_slugs` in `issues.json` (`cpp`, `csharp`, `go`, ...).
-- One topic: `https://tanbirramim.github.io/open-source-radar/feeds/topics/<slug>.xml`, for example [ai-ml.xml](https://tanbirramim.github.io/open-source-radar/feeds/topics/ai-ml.xml). The slugs are in `topic_feed_slugs`.
+- Feed index: https://radar.tanbirramim.com/feeds/
+- One language: `https://radar.tanbirramim.com/feeds/<slug>.xml`, for example [python.xml](https://radar.tanbirramim.com/feeds/python.xml). The slugs are in `language_slugs` in `issues.json` (`cpp`, `csharp`, `go`, ...).
+- One topic: `https://radar.tanbirramim.com/feeds/topics/<slug>.xml`, for example [ai-ml.xml](https://radar.tanbirramim.com/feeds/topics/ai-ml.xml). The slugs are in `topic_feed_slugs`.
+
+## Weekly digest archive
+
+`data/digests/<date>.json` holds one week of digest picks, saved by the weekly digest (#994). The render reads every file there for `/digest/` and `feeds/digest.xml`, newest week first:
+
+```json
+{
+  "date": "2026-12-21",
+  "issues": [
+    {"repo": "owner/name", "number": 42, "title": "...", "url": "https://github.com/owner/name/issues/42",
+     "language": "Python", "labels": ["good first issue"]}
+  ]
+}
+```
+
+`date` is the day the digest ran (a Monday), as an ISO date. `language` and `labels` can be left out. Until the first file exists, `/digest/` is an empty page that stays out of search, the sitemap and the feeds index.
 
 ## llms.txt
 
-[llms.txt](https://tanbirramim.github.io/open-source-radar/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
+[llms.txt](https://radar.tanbirramim.com/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
+
+[llms-full.txt](https://radar.tanbirramim.com/llms-full.txt) is the same summary plus how the data is checked, the findings of the yearly report, the next program deadlines and the next events. Both files are built from the data on every refresh; neither has a number typed in by hand.
+
+## Search engines
+
+- `sitemap.xml` lists every page search engines may index. A project page with only one free beginner issue is left out and marked `noindex` (it stays linked for readers): it is thin, and it is often gone a day later. Each `lastmod` is the day that page's content last changed, not the day of the build: `scripts/indexnow.py prepare` hashes each page (without the dates, asset stamps and star counts that change on every build, and without a project page's list of neighbours) and compares it with `indexnow.json`, which the live site serves next to the sitemap. `/issues/` is hashed together with `data/issues.json`, since that file fills in its list.
+- After a deploy, `scripts/indexnow.py submit` sends the changed URLs to [IndexNow](https://www.indexnow.org/) (Bing and the other engines that take part). The key is public by design and served at the site root. Both steps print what happened and never fail a workflow.
+- Every page carries one schema.org JSON-LD graph: the page, the site (`#website`, with a search action to `/issues/?q=`) and its maker (`https://tanbirramim.com/#person`). The events page adds an `Event` for each confirmed, dated event (not the month-long programs such as GSoC, whose dates are an application window or a term); the stats page and the yearly report add a `Dataset`. Guide chapters name Tanbir as publisher, not author, since contributors wrote some of them. `scripts/site_structured_data.test.mjs` checks them after render.
 
 ## Python example
 
@@ -128,7 +199,7 @@ Standard library only. It downloads `issues.json`, looks up each issue's reposit
 import json
 import urllib.request
 
-DATA_URL = "https://tanbirramim.github.io/open-source-radar/data/issues.json"
+DATA_URL = "https://radar.tanbirramim.com/data/issues.json"
 LANGUAGE = "Python"
 
 with urllib.request.urlopen(DATA_URL, timeout=30) as response:

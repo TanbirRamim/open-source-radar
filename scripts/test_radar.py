@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unicodedata
 import unittest
 import xml.etree.ElementTree as ET
@@ -17,6 +18,7 @@ from unittest.mock import call, patch
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote
 
+import chrome
 import radar
 
 
@@ -355,6 +357,32 @@ class AvailabilityTests(unittest.TestCase):
         self.assertFalse(radar.issue_is_available(issue(updatedAt="2025-01-01T00:00:00Z"), SINCE))
         self.assertFalse(radar.issue_is_available(issue(locked=True), SINCE))
 
+    def test_issues_opened_by_apps_or_scanners_are_not_listed(self):
+        # GraphQL reports GitHub Apps (github-actions, dependabot) as Bot, without the [bot] suffix.
+        for author in (
+            {"login": "github-actions", "__typename": "Bot"},
+            {"login": "renovate[bot]", "__typename": "User"},
+            {"login": "snyk-bot", "__typename": "User"},
+            {"login": "Snyk-Bot"},
+        ):
+            with self.subTest(author=author):
+                self.assertFalse(radar.issue_is_available(issue(author=author), SINCE))
+
+    def test_issues_from_people_and_project_bot_accounts_stay(self):
+        # Projects file real tasks from their own accounts: symfony's carsonbot, stdlib-bot, gvisor-bot.
+        for author in (
+            None,
+            {"login": "octocat", "__typename": "User"},
+            {"login": "carsonbot", "__typename": "User"},
+            {"login": "stdlib-bot", "__typename": "User"},
+        ):
+            with self.subTest(author=author):
+                self.assertTrue(radar.issue_is_available(issue(author=author), SINCE))
+
+    def test_issue_query_asks_who_opened_each_issue(self):
+        query = radar.build_repo_query(["owner/repo"], ["good first issue"], 5)
+        self.assertIn("updatedAt locked author { login __typename }", query)
+
 
 class RecentlyClaimedTests(unittest.TestCase):
     def test_no_comments_is_not_claimed(self):
@@ -660,7 +688,59 @@ class PolicyRefreshTests(unittest.TestCase):
     def test_fresh_policy_does_not_need_refresh(self):
         for scanned_at in ("2026-10-15T00:00:00Z", "2026-10-16T01:00:00+02:00"):
             with self.subTest(scanned_at=scanned_at):
-                self.assertFalse(radar.policy_needs_refresh({"scanned_at": scanned_at}, self.cutoff))
+                self.assertFalse(radar.policy_needs_refresh({"scanned_at": scanned_at, "guide": None}, self.cutoff))
+
+    def test_policy_scanned_before_guide_detection_needs_refresh(self):
+        self.assertTrue(radar.policy_needs_refresh({"scanned_at": "2026-10-15T00:00:00Z"}, self.cutoff))
+
+
+class GuideTests(unittest.TestCase):
+    @staticmethod
+    def tree(*names, kind="blob"):
+        return {"entries": [{"name": name, "type": kind} for name in names]}
+
+    def test_a_guide_radar_read_comes_first(self):
+        repo = {"url": "https://github.com/o/r", "g0": self.tree("contributing.rst")}
+        self.assertEqual(
+            radar.find_guide(repo, ["CONTRIBUTING.md"]), "https://github.com/o/r/blob/HEAD/CONTRIBUTING.md"
+        )
+
+    def test_any_case_and_extension_in_root_github_or_docs(self):
+        # Guides GitHub shows that the fixed paths missed on 2026-12-25 (directus, BizHawk, datasette, ...).
+        for folder, name, path in [
+            (0, "contributing.md", "contributing.md"),
+            (0, "Contributing.md", "Contributing.md"),
+            (0, "CONTRIBUTING.MD", "CONTRIBUTING.MD"),
+            (0, "CONTRIBUTING.adoc", "CONTRIBUTING.adoc"),
+            (0, "CONTRIBUTING", "CONTRIBUTING"),
+            (1, "contributing.md", ".github/contributing.md"),
+            (2, "contributing.rst", "docs/contributing.rst"),
+        ]:
+            with self.subTest(path=path):
+                repo = {"url": "https://github.com/o/r", f"g{folder}": self.tree("README.md", name)}
+                self.assertEqual(radar.find_guide(repo, []), f"https://github.com/o/r/blob/HEAD/{path}")
+
+    def test_not_a_guide(self):
+        for entries in (
+            self.tree("CONTRIBUTORS.md", "contributing.zh-CN.md", "contributing-guide.md"),
+            self.tree("CONTRIBUTING.md", kind="tree"),
+        ):
+            self.assertIsNone(radar.find_guide({"url": "https://github.com/o/r", "g0": entries}, []))
+
+    def test_root_comes_before_github_and_docs(self):
+        repo = {"url": "https://github.com/o/r", "g0": self.tree("contributing.md"), "g2": self.tree("CONTRIBUTING.md")}
+        self.assertEqual(radar.find_guide(repo, []), "https://github.com/o/r/blob/HEAD/contributing.md")
+
+    def test_the_owners_public_default_guide_counts(self):
+        # GitHub shows FalkorDB/.github's CONTRIBUTING.md on FalkorDB/FalkorDB, which has none of its own.
+        defaults = {"url": "https://github.com/FalkorDB/.github", "isPrivate": False}
+        defaults["g0"] = self.tree("CONTRIBUTING.md")
+        repo = {"url": "https://github.com/FalkorDB/FalkorDB", "g0": self.tree("README.md")}
+        repo["owner"] = {"repository": defaults}
+        self.assertEqual(radar.find_guide(repo, []), "https://github.com/FalkorDB/.github/blob/HEAD/CONTRIBUTING.md")
+        defaults["isPrivate"] = True
+        self.assertIsNone(radar.find_guide(repo, []))
+        self.assertIsNone(radar.find_guide({"url": "https://github.com/o/r", "owner": {"repository": None}}, []))
 
 
 class PolicyTests(unittest.TestCase):
@@ -1256,7 +1336,7 @@ class QuickstartLinkTests(unittest.TestCase):
         readme = (radar.ROOT / "README.md").read_text(encoding="utf-8")
         quickstarts = [p for p in (radar.ROOT / "languages").glob("*.md") if p.name != "README.md"]
         tracked = len(radar.load_config()["languages"])
-        for phrase in (f"quickstarts for {len(quickstarts)} languages", f"repositories in {tracked} languages"):
+        for phrase in (f"quickstarts for {len(quickstarts)} languages", f"GitHub search in {tracked} languages"):
             self.assertTrue(phrase in readme, f"README.md should say {phrase!r}")
 
 
@@ -1297,7 +1377,8 @@ class UpdatedTimeTests(unittest.TestCase):
                 self.assertEqual(value, generated_at)
                 # Must stay valid ISO 8601 with an offset, or the attribute means nothing to a parser.
                 self.assertIsNotNone(dt.datetime.fromisoformat(value).tzinfo)
-                self.assertTrue(stamp.endswith(f">{generated_at[:10]} {generated_at[11:16]} UTC</time>"))
+                self.assertTrue(stamp.endswith(f">{radar.human_time(generated_at)}</time>"))
+                self.assertRegex(radar.human_time(generated_at), r"^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} UTC$")
 
 
 class RenderableMonthTests(unittest.TestCase):
@@ -1394,7 +1475,7 @@ class DisplayTitleTests(unittest.TestCase):
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         match = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)
         self.assertIsNotNone(match)
-        data = json.loads(match.group(1))
+        data = json.loads(match.group(1))["@graph"][0]
         names = [item["name"] for item in data["mainEntity"]["itemListElement"]]
         self.assertEqual(names, ["Fix docs", "Escape </script> in titles"])
         # A title with "</script>" must not close the JSON-LD block early.
@@ -1434,6 +1515,22 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(radar.is_excluded("whole-org-fork/x", self.config))
         self.assertFalse(radar.is_excluded("a/b", {}))
 
+    def test_practice_repos_and_issue_farms_are_excluded_with_a_reason(self):
+        config = radar.load_config()
+        for name in (
+            "lingdojo/kana-dojo",
+            "fork-commit-merge/fork-commit-merge",
+            "practical-tutorials/project-based-learning",
+        ):
+            with self.subTest(name=name):
+                self.assertTrue(radar.is_excluded(name, config))
+        text = (Path(radar.__file__).parent / "config.toml").read_text(encoding="utf-8")
+        section = text.split("[exclude]", 1)[1].split("\n[", 1)[0]
+        entries = [line for line in section.splitlines() if line.strip().startswith('"')]
+        self.assertTrue(entries)
+        for line in entries:
+            self.assertRegex(line, r'^\s*"[^"]+",\s*#\s*\S', "give every excluded project a one-line reason")
+
     def test_shrink_guard(self):
         radar.check_not_shrunk(0, 5, 0.6)  # first run
         radar.check_not_shrunk(1000, 700, 0.6)  # normal churn
@@ -1466,7 +1563,15 @@ class QueryTests(unittest.TestCase):
     def test_policy_query_requests_all_configured_files(self):
         query = radar.build_policy_query(["owner/repo"])
         self.assertIn('expression: "HEAD:AGENTS.md"', query)
-        self.assertEqual(query.count("object(expression:"), len(radar.POLICY_FILES))
+        self.assertEqual(len(re.findall(r"p\d+: object\(expression:", query)), len(radar.POLICY_FILES))
+
+    def test_policy_query_lists_guide_folders_here_and_in_the_owners_github_repo(self):
+        query = radar.build_policy_query(["owner/repo"])
+        for index, folder in enumerate(radar.GUIDE_FOLDERS):
+            listing = f'g{index}: object(expression: "HEAD:{folder}") {{ ... on Tree {{ entries {{ name type }} }} }}'
+            self.assertEqual(query.count(listing), 2, folder)
+        self.assertIn('owner { repository(name: ".github") {', query)
+        self.assertIn("url isPrivate", query)
 
     def test_external_merge_query_has_one_shallow_search_per_repository(self):
         query = radar.build_external_merge_query(["owner/one", "other/two"], dt.date(2026, 7, 15))
@@ -1474,7 +1579,9 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(query.count(": search(type: ISSUE, first: 100"), 2)
         self.assertIn("repo:owner/one is:pr created:>=2026-07-15 sort:updated-desc", query)
         self.assertIn("repo:other/two is:pr created:>=2026-07-15 sort:updated-desc", query)
-        self.assertIn("createdAt mergedAt state authorAssociation author { __typename }", query)
+        self.assertIn(
+            "createdAt mergedAt state authorAssociation author { __typename login } mergedBy { login }", query
+        )
 
 
 class ExternalMergeStatsTests(unittest.TestCase):
@@ -1559,6 +1666,7 @@ class ExternalMergeStatsTests(unittest.TestCase):
         self.assertEqual(
             radar.external_merge_stats(search, self.since),
             {
+                "rules": radar.OUTSIDE_PR_RULES,
                 "capped": False,
                 "created_in_window": 5,
                 "merged_in_window": 4,
@@ -1584,6 +1692,7 @@ class ExternalMergeStatsTests(unittest.TestCase):
         self.assertEqual(
             radar.external_merge_stats(None, self.since),
             {
+                "rules": radar.OUTSIDE_PR_RULES,
                 "capped": False,
                 "created_in_window": 0,
                 "merged_in_window": 0,
@@ -1745,6 +1854,630 @@ class DiscoverTests(unittest.TestCase):
             self.assertFalse(repos_path.exists())
 
 
+class WiderDiscoverySettingsTests(unittest.TestCase):
+    def test_missing_settings_switch_the_extra_searches_off(self):
+        settings = radar.discovery_settings({"discovery": {"min_stars": 500}})
+        self.assertEqual(settings["star_bands"], [])
+        self.assertEqual(settings["new_issue_labels"], [])
+        self.assertEqual(settings["keep_days"], 0)
+        self.assertEqual(settings["max_repos"], 0)
+        self.assertEqual(settings["floor_stars"], 500)
+
+    def test_shipped_config_parses_and_stays_within_the_api_budget(self):
+        settings = radar.discovery_settings(radar.load_config())
+        self.assertTrue(settings["star_bands"])
+        self.assertIn("good first issue", settings["new_issue_labels"])
+        self.assertGreater(settings["keep_days"], settings["rest_days"])
+        self.assertTrue(0 < settings["reserve_percent"] < 100)
+        # About 1 GraphQL point per project checked, out of 5,000 an hour.
+        self.assertTrue(0 < settings["max_repos"] <= 4000)
+        # 30 searches a minute, so 300 is ten minutes at most.
+        self.assertTrue(0 < settings["max_searches"] <= 300)
+
+    def test_bad_values_stop_the_run_with_a_clear_message(self):
+        for discovery in (
+            {"star_bands": ["200-499"]},
+            {"star_bands": "200..499"},
+            {"new_issue_labels": ["good first issue", ""]},
+            {"keep_days": -1},
+            {"max_repos": "3000"},
+            {"max_searches": True},
+            {"reserve_percent": 101},
+        ):
+            with self.subTest(discovery=discovery), self.assertRaises(SystemExit) as raised:
+                radar.discovery_settings({"discovery": {"min_stars": 500, **discovery}})
+            self.assertIn("config.toml", str(raised.exception))
+
+
+class StarBandTests(unittest.TestCase):
+    bands: ClassVar[list] = ["200..499", "500..1999", "2000..9999", ">=10000"]
+
+    def test_consecutive_runs_take_every_band_once(self):
+        for first in (0, 1, 2, 3, 41):
+            with self.subTest(first=first):
+                picked = [radar.star_band_for_run(self.bands, run) for run in range(first, first + 4)]
+                self.assertEqual(sorted(picked), sorted(self.bands))
+
+    def test_no_bands_means_no_band_search(self):
+        self.assertIsNone(radar.star_band_for_run([], 7))
+
+
+class RunNumberTests(unittest.TestCase):
+    """Each refresh gets the next number. The old slot came from the clock, and with GitHub starting the
+    05:17 and 17:17 crons hours late, both daily runs landed after noon UTC and took the same band."""
+
+    noon = dt.datetime(2026, 12, 25, 12, 15, tzinfo=dt.UTC)
+
+    def test_counts_on_from_the_saved_number(self):
+        self.assertEqual(radar.next_run(41, {"GITHUB_RUN_NUMBER": "900"}, self.noon), 42)
+
+    def test_without_a_saved_number_uses_the_workflow_run_number(self):
+        self.assertEqual(radar.next_run(None, {"GITHUB_RUN_NUMBER": "900"}, self.noon), 900)
+
+    def test_local_run_without_either_falls_back_to_the_date(self):
+        morning = dt.datetime(2026, 12, 25, 5, tzinfo=dt.UTC)
+        self.assertEqual(radar.next_run(None, {}, self.noon), radar.next_run(None, {}, morning) + 1)
+
+    def test_bad_saved_values_are_ignored(self):
+        for value in (True, -3, "41", 4.5):
+            with self.subTest(value=value):
+                self.assertEqual(radar.next_run(value, {"GITHUB_RUN_NUMBER": "900"}, self.noon), 900)
+        self.assertEqual(
+            radar.next_run(None, {"GITHUB_RUN_NUMBER": "x"}, self.noon), radar.next_run(None, {}, self.noon)
+        )
+
+    def discover_runs(self, times, known=None, env=None):
+        """discover() once per start time, sharing one data dir. Returns the band each run searched."""
+
+        class FakeGitHub:
+            def __init__(self):
+                self.bands = []
+
+            def search_repositories(self, query, page, sort="stars"):
+                if sort == "updated":
+                    band = re.search(r"stars:(\S+)", query).group(1)
+                    if band not in self.bands:
+                        self.bands.append(band)
+                    return {"items": []}
+                return {"items": [{"full_name": "big/top", "stargazers_count": 40000}]}
+
+        config = {
+            "discovery": {
+                "min_stars": 500,
+                "pushed_within_days": 60,
+                "repos_per_language": 10,
+                "pages_per_query": 1,
+                "star_bands": StarBandTests.bands,
+                "keep_days": 14,
+                "rest_days": 3,
+            },
+            "languages": {"Python": "python"},
+            "exclude": {"repositories": []},
+        }
+        picked = []
+        with tempfile.TemporaryDirectory() as tmp:
+            known_path = Path(tmp) / "known_repos.json"
+            if known is not None:
+                known_path.write_text(json.dumps(known), encoding="utf-8")
+            for when in times:
+                github = FakeGitHub()
+                with (
+                    patch.multiple(
+                        radar,
+                        REPOS_PATH=Path(tmp) / "repos.json",
+                        ISSUES_PATH=Path(tmp) / "issues.json",
+                        KNOWN_PATH=known_path,
+                    ),
+                    patch.object(radar, "now_utc", return_value=when),
+                    patch.dict(radar.os.environ, env or {}, clear=True),
+                    patch.object(radar, "log"),
+                ):
+                    radar.discover(github, config)
+                picked.extend(github.bands)
+            saved = json.loads(known_path.read_text(encoding="utf-8"))
+        return picked, saved
+
+    # When the refresh really ran: GitHub starts the twice-daily cron 7+ hours late.
+    delayed: ClassVar[list] = [
+        dt.datetime(2026, 12, 24, 12, 28, tzinfo=dt.UTC),
+        dt.datetime(2026, 12, 24, 21, 59, tzinfo=dt.UTC),
+        dt.datetime(2026, 12, 25, 12, 15, tzinfo=dt.UTC),
+        dt.datetime(2026, 12, 25, 13, 11, tzinfo=dt.UTC),  # a manual dispatch counts as a run too
+    ]
+
+    def test_four_late_runs_search_four_different_bands(self):
+        picked, saved = self.discover_runs(self.delayed)
+        self.assertEqual(len(picked), 4)
+        self.assertEqual(sorted(picked), sorted(StarBandTests.bands))
+        self.assertIsInstance(saved[radar.RUN_KEY], int)
+
+    def test_a_workflow_run_number_starts_the_count_and_the_saved_number_carries_on(self):
+        picked, saved = self.discover_runs(self.delayed[:2], env={"GITHUB_RUN_NUMBER": "602"})
+        self.assertEqual(picked, [StarBandTests.bands[602 % 4], StarBandTests.bands[603 % 4]])
+        self.assertEqual(saved[radar.RUN_KEY], 603)
+
+    def test_a_known_repos_file_without_the_number_still_loads(self):
+        old_file = {"owner/kept": {"language": "Go", "stars": 900, "checked": "2026-12-24", "listed": "2026-12-24"}}
+        picked, saved = self.discover_runs(self.delayed[:1], known=old_file)
+        self.assertEqual(len(picked), 1)
+        self.assertEqual(saved["owner/kept"], old_file["owner/kept"])
+        self.assertIn(radar.RUN_KEY, saved)
+
+    def test_band_queries_swap_the_star_floor_for_the_band(self):
+        config = {"discovery": {"min_stars": 500, "pushed_within_days": 60}}
+        queries = radar.band_queries("Go", "200..499", config, dt.date(2026, 10, 1))
+        self.assertEqual(len(queries), 2)
+        for query in queries:
+            self.assertIn("stars:200..499", query)
+            self.assertNotIn("stars:>=500", query)
+            self.assertIn('language:"Go"', query)
+
+    def test_open_ended_band_covers_projects_past_the_top_of_the_list(self):
+        config = {"discovery": {"min_stars": 500, "pushed_within_days": 60}}
+        for query in radar.band_queries("TypeScript", ">=10000", config, dt.date(2026, 10, 1)):
+            self.assertIn("stars:>=10000", query)
+            self.assertNotIn("stars:>=500", query)
+
+    def test_new_issue_query_lists_labels_and_window(self):
+        query = radar.new_issue_query("C#", ["good first issue", "beginner"], 2, dt.date(2026, 12, 25))
+        self.assertEqual(
+            query,
+            'label:"good first issue","beginner" is:issue is:open no:assignee archived:false '
+            'created:>=2026-12-23 language:"C#"',
+        )
+
+
+class KnownReposTests(unittest.TestCase):
+    previous_repos: ClassVar[dict] = {
+        "discovered_at": "2026-12-20T05:20:00+00:00",
+        "repos": {
+            "owner/listed": {"language": "Go", "stars": 900},
+            "owner/empty": {"language": "Go", "stars": 800},
+        },
+    }
+    previous_issues: ClassVar[dict] = {
+        "generated_at": "2026-12-20T05:50:00+00:00",
+        "repositories": {"owner/listed": {"stars": 910, "pushed": "2026-12-19", "open_count": 3}},
+    }
+
+    def test_update_known_records_checked_and_listed_days(self):
+        known = radar.update_known({}, self.previous_repos, self.previous_issues)
+        self.assertEqual(
+            known["owner/listed"],
+            {
+                "language": "Go",
+                "stars": 910,
+                "checked": "2026-12-20",
+                "listed": "2026-12-20",
+                "pushed": "2026-12-19",
+                "open": 3,
+            },
+        )
+        self.assertEqual(known["owner/empty"], {"language": "Go", "stars": 800, "checked": "2026-12-20"})
+
+    def test_update_known_keeps_an_older_listed_day(self):
+        known = {"owner/empty": {"language": "Go", "listed": "2026-12-12", "pushed": "2026-12-10"}}
+        known = radar.update_known(known, self.previous_repos, self.previous_issues)
+        self.assertEqual(known["owner/empty"]["listed"], "2026-12-12")
+        self.assertEqual(known["owner/empty"]["checked"], "2026-12-20")
+
+    def test_update_known_ignores_a_fetch_that_never_finished(self):
+        stale = {**self.previous_issues, "generated_at": "2026-12-19T17:50:00+00:00"}
+        self.assertEqual(radar.update_known({}, self.previous_repos, stale), {})
+        self.assertEqual(radar.update_known({}, None, self.previous_issues), {})
+
+    def test_update_known_skips_projects_that_did_not_answer_and_follows_renames(self):
+        previous = {
+            **self.previous_repos,
+            "repos": {**self.previous_repos["repos"], "owner/failed": {"language": "Go", "stars": 700}},
+            "fetched": {"owner/listed": "new-owner/listed", "owner/empty": "owner/empty"},
+        }
+        issues = {**self.previous_issues, "repositories": {"new-owner/listed": {"stars": 910, "pushed": "2026-12-19"}}}
+        known = radar.update_known({"owner/listed": {"checked": "2026-12-01"}}, previous, issues)
+        self.assertEqual(sorted(known), ["new-owner/listed", "owner/empty"])
+        self.assertEqual(known["new-owner/listed"]["listed"], "2026-12-20")
+
+    def test_load_known_survives_a_broken_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "known_repos.json"
+            for text in ('{"owner/a": {"checked": "2026-12', "[]", "null", '"text"'):
+                path.write_text(text, encoding="utf-8")
+                with self.subTest(text=text), patch.object(radar, "log") as logged:
+                    self.assertEqual(radar.load_known(path), {})
+                    logged.assert_called_once()
+            self.assertEqual(radar.load_known(Path(tmp) / "missing.json"), {})
+
+    def test_load_known_leaves_out_the_run_number_quietly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "known_repos.json"
+            path.write_text(json.dumps({radar.RUN_KEY: 7, "owner/a": {"checked": "2026-12-20"}}), encoding="utf-8")
+            with patch.object(radar, "log") as logged:
+                self.assertEqual(radar.load_known(path), {"owner/a": {"checked": "2026-12-20"}})
+            logged.assert_not_called()
+            self.assertEqual(radar.saved_run(path), 7)
+            self.assertIsNone(radar.saved_run(Path(tmp) / "missing.json"))
+            path.write_text("[]", encoding="utf-8")
+            self.assertIsNone(radar.saved_run(path))
+
+    def test_load_known_drops_bad_entries_and_fields(self):
+        payload = {
+            "owner/good": {"language": "Go", "stars": 900, "checked": "2026-12-20", "extra": 1},
+            "owner/null": None,
+            "owner/list": [],
+            "not-a-repo": {"checked": "2026-12-20"},
+            "owner/bad-types": {"stars": "900", "checked": 20261220, "listed": True, "language": "Go"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "known_repos.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with patch.object(radar, "log"):
+                known = radar.load_known(path)
+        self.assertEqual(
+            known,
+            {
+                "owner/good": {"language": "Go", "stars": 900, "checked": "2026-12-20"},
+                "owner/bad-types": {"language": "Go"},
+            },
+        )
+        # And the rest of discovery copes with what is left.
+        radar.select_repos(
+            {},
+            radar.forget_old(known, dt.date(2026, 12, 25)),
+            {"discovery": {"pushed_within_days": 60}, "languages": {"Go": "go"}, "exclude": {}},
+            {"keep_days": 14, "rest_days": 3, "max_repos": 0},
+            dt.date(2026, 12, 25),
+        )
+
+    def test_forget_old_drops_entries_after_thirty_quiet_days(self):
+        known = {
+            "owner/old": {"checked": "2026-11-20"},
+            "owner/listed-long-ago": {"checked": "2026-11-01", "listed": "2026-11-26"},
+            "owner/recent": {"checked": "2026-12-20"},
+        }
+        kept = radar.forget_old(known, dt.date(2026, 12, 25))
+        self.assertEqual(sorted(kept), ["owner/listed-long-ago", "owner/recent"])
+
+
+class SelectReposTests(unittest.TestCase):
+    today = dt.date(2026, 12, 25)
+    config: ClassVar[dict] = {
+        "discovery": {"pushed_within_days": 60},
+        "languages": {"Go": "go", "Rust": "rust"},
+        "exclude": {"repositories": ["owner/excluded"]},
+    }
+
+    def settings(self, **overrides):
+        return {"keep_days": 14, "rest_days": 3, "max_repos": 0, **overrides}
+
+    def test_projects_with_recent_issues_are_kept_even_when_search_misses_them(self):
+        known = {
+            "owner/kept": {"language": "Go", "stars": 300, "listed": "2026-12-15", "pushed": "2026-12-14"},
+            "owner/expired": {"language": "Go", "stars": 300, "listed": "2026-12-10", "pushed": "2026-12-09"},
+            "owner/inactive": {"language": "Go", "stars": 300, "listed": "2026-12-24", "pushed": "2026-09-01"},
+            "owner/excluded": {"language": "Go", "stars": 300, "listed": "2026-12-24", "pushed": "2026-12-24"},
+            "owner/other-language": {"language": "Lua", "stars": 300, "listed": "2026-12-24", "pushed": "2026-12-24"},
+        }
+        chosen, counts = radar.select_repos({}, known, self.config, self.settings(), self.today)
+        self.assertEqual(chosen, {"owner/kept": {"language": "Go", "stars": 300, "source": "kept"}})
+        self.assertEqual(counts["listed"], 1)
+
+    def test_empty_projects_rest_unless_a_new_issue_shows_up(self):
+        candidates = {
+            "owner/resting": {"language": "Go", "stars": 5000},
+            "owner/due": {"language": "Go", "stars": 4000},
+            "owner/fresh": {"language": "Go", "stars": 3000, "source": "new-issue"},
+        }
+        known = {
+            "owner/resting": {"checked": "2026-12-24"},
+            "owner/due": {"checked": "2026-12-20"},
+            "owner/fresh": {"checked": "2026-12-24"},
+        }
+        chosen, counts = radar.select_repos(candidates, known, self.config, self.settings(), self.today)
+        self.assertEqual(list(chosen), ["owner/fresh", "owner/due"])
+        self.assertEqual(counts["resting"], 1)
+        self.assertEqual(counts["recheck"], 1)
+
+    def test_cap_keeps_the_best_bets_first(self):
+        candidates = {
+            "owner/top-stars": {"language": "Go", "stars": 90000},
+            "owner/recheck": {"language": "Go", "stars": 80000},
+            "owner/new-issue": {"language": "Rust", "stars": 250, "source": "new-issue"},
+            "owner/band": {"language": "Rust", "stars": 400, "source": "band"},
+        }
+        known = {
+            "owner/top-stars": {"checked": "2026-12-24", "listed": "2026-12-24", "pushed": "2026-12-24"},
+            "owner/recheck": {"checked": "2026-12-01"},
+            "owner/listed": {"language": "Go", "stars": 600, "listed": "2026-12-20", "pushed": "2026-12-20"},
+        }
+        chosen, counts = radar.select_repos(candidates, known, self.config, self.settings(max_repos=4), self.today)
+        self.assertEqual(list(chosen), ["owner/new-issue", "owner/top-stars", "owner/listed", "owner/band"])
+        self.assertEqual(counts["over_cap"], 1)
+        self.assertEqual(counts["new"], 1)
+
+    def test_rechecks_go_longest_unchecked_first_not_by_stars(self):
+        candidates = {
+            "owner/big": {"language": "Go", "stars": 90000},
+            "owner/small": {"language": "Go", "stars": 300},
+        }
+        known = {"owner/big": {"checked": "2026-12-20"}, "owner/small": {"checked": "2026-12-10"}}
+        chosen, _ = radar.select_repos(candidates, known, self.config, self.settings(max_repos=1), self.today)
+        self.assertEqual(list(chosen), ["owner/small"])
+
+    def test_listed_projects_with_more_issues_win_when_the_list_is_full(self):
+        known = {
+            "owner/many": {"language": "Go", "stars": 300, "listed": "2026-12-24", "pushed": "2026-12-24", "open": 9},
+            "owner/few": {"language": "Go", "stars": 90000, "listed": "2026-12-24", "pushed": "2026-12-24", "open": 1},
+        }
+        chosen, _ = radar.select_repos({}, known, self.config, self.settings(max_repos=1), self.today)
+        self.assertEqual(list(chosen), ["owner/many"])
+
+    def test_reserve_keeps_room_for_new_and_rechecks_when_the_list_is_full(self):
+        known = {
+            f"owner/listed{n}": {"language": "Go", "stars": 1000, "listed": "2026-12-24", "pushed": "2026-12-24"}
+            for n in range(10)
+        }
+        known.update({f"owner/due{n}": {"checked": "2026-12-01"} for n in range(5)})
+        candidates = {f"owner/due{n}": {"language": "Go", "stars": 600} for n in range(5)}
+        candidates["owner/band"] = {"language": "Go", "stars": 400, "source": "band"}
+        settings = self.settings(max_repos=10, reserve_percent=30)
+        _, counts = radar.select_repos(candidates, known, self.config, settings, self.today)
+        self.assertEqual((counts["listed"], counts["new"], counts["recheck"]), (7, 1, 2))
+        # With nothing new or due, listed projects get the whole cap back.
+        _, counts = radar.select_repos({}, known, self.config, settings, self.today)
+        self.assertEqual(counts["listed"], 10)
+
+    def test_every_due_recheck_gets_a_turn_within_a_few_runs(self):
+        # 40 listed projects, 100 empty ones all due at once, 60 new finds every run, room for 80.
+        # Ranking new finds above rechecks would leave no room for rechecks at all.
+        known = {
+            f"owner/listed{n}": {
+                "language": "Go",
+                "stars": 5000 - n,
+                "checked": "2026-12-20",
+                "listed": "2026-12-20",
+                "pushed": "2026-12-20",
+            }
+            for n in range(40)
+        }
+        due = {f"owner/empty{n}" for n in range(100)}
+        known.update(
+            {name: {"language": "Go", "stars": 200 + n, "checked": "2026-12-20"} for n, name in enumerate(due)}
+        )
+        settings = self.settings(max_repos=80, reserve_percent=30)
+        rechecked: set[str] = set()
+        now = dt.datetime(2026, 12, 25, 5, 17, tzinfo=dt.UTC)
+        # 40 slots left per run, shared half and half with new finds: 20 rechecks a run, 5 runs for all 100.
+        for run in range(5):
+            today = now.date()
+            candidates = {name: {"language": "Go", "stars": known[name]["stars"]} for name in due}
+            candidates.update(
+                {f"owner/band{run}-{n}": {"language": "Go", "stars": 9000, "source": "band"} for n in range(60)}
+            )
+            chosen, counts = radar.select_repos(candidates, known, self.config, settings, today)
+            self.assertLessEqual(len(chosen), 80)
+            self.assertEqual(counts["listed"], 40)
+            # Fetch checks everything chosen; nothing new turns up listable.
+            for name in chosen:
+                entry = known.setdefault(name, {"language": "Go", "stars": 9000})
+                entry["checked"] = today.isoformat()
+                if "listed" in entry:
+                    entry["listed"] = today.isoformat()
+            rechecked |= due & set(chosen)
+            now += dt.timedelta(hours=12)
+        self.assertEqual(rechecked, due)
+
+
+class WiderDiscoverTests(unittest.TestCase):
+    """discover() with the extra searches on: results merge, and fetch gets one ranked list."""
+
+    def run_discover(self, known, previous_repos, previous_issues):
+        class FakeGitHub:
+            def __init__(self):
+                self.searches = []
+                self.checked = []
+
+            def search_repositories(self, query, page, sort="stars"):
+                self.searches.append(("repositories", sort, query))
+                if sort == "stars":
+                    return {"items": [{"full_name": "big/top", "stargazers_count": 40000}]}
+                return {
+                    "items": [
+                        {"full_name": "big/top", "stargazers_count": 40000},
+                        {"full_name": "mid/band", "stargazers_count": 300},
+                    ]
+                }
+
+            def search_issues(self, query, page):
+                self.searches.append(("issues", "created", query))
+                return {
+                    "items": [
+                        {"repository_url": "https://api.github.com/repos/small/fresh"},
+                        {"repository_url": "https://api.github.com/repos/tiny/toy"},
+                        {"repository_url": "https://api.github.com/repos/big/top"},
+                    ]
+                }
+
+            def graphql(self, query):
+                self.checked.append(query)
+                repo = {"isArchived": False, "isFork": False, "isPrivate": False, "pushedAt": "2026-12-24T10:00:00Z"}
+                return {
+                    "data": {
+                        "r0": {**repo, "nameWithOwner": "big/top", "stargazerCount": 40000},
+                        "r1": {**repo, "nameWithOwner": "small/fresh", "stargazerCount": 250},
+                        "r2": {**repo, "nameWithOwner": "tiny/toy", "stargazerCount": 12},
+                    }
+                }
+
+        github = FakeGitHub()
+        config = {
+            "discovery": {
+                "min_stars": 500,
+                "pushed_within_days": 60,
+                "repos_per_language": 10,
+                "pages_per_query": 1,
+                "floor_stars": 200,
+                "star_bands": ["200..499"],
+                "new_issue_labels": ["good first issue"],
+                "new_issue_pages": 1,
+                "keep_days": 14,
+                "rest_days": 3,
+                "max_repos": 10,
+                "max_searches": 50,
+            },
+            "languages": {"Python": "python"},
+            "exclude": {"repositories": []},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {name: Path(tmp) / f"{name}.json" for name in ("repos", "issues", "known")}
+            for name, payload in (("repos", previous_repos), ("issues", previous_issues), ("known", known)):
+                if payload is not None:
+                    paths[name].write_text(json.dumps(payload), encoding="utf-8")
+            with (
+                patch.object(radar, "REPOS_PATH", paths["repos"]),
+                patch.object(radar, "ISSUES_PATH", paths["issues"]),
+                patch.object(radar, "KNOWN_PATH", paths["known"]),
+                patch.object(radar, "now_utc", return_value=dt.datetime(2026, 12, 25, 5, 17, tzinfo=dt.UTC)),
+            ):
+                result = radar.discover(github, config)
+                saved_known = json.loads(paths["known"].read_text(encoding="utf-8"))
+        return github, result, saved_known
+
+    def test_new_issue_and_band_finds_join_the_top_by_stars_list(self):
+        github, result, _ = self.run_discover({}, None, None)
+        self.assertEqual(
+            result["repos"],
+            {
+                "big/top": {"language": "Python", "stars": 40000, "source": "new-issue"},
+                "small/fresh": {"language": "Python", "stars": 250, "source": "new-issue"},
+                "mid/band": {"language": "Python", "stars": 300, "source": "band"},
+            },
+        )
+        kinds = [(kind, sort) for kind, sort, _ in github.searches]
+        # Bands run before the new-issue search, so a spent budget cuts the cheaper-to-lose one.
+        self.assertEqual(kinds.index(("issues", "created")), len(kinds) - 1)
+        self.assertEqual(kinds.count(("repositories", "stars")), 2)
+        self.assertEqual(kinds.count(("issues", "created")), 1)
+        self.assertEqual(kinds.count(("repositories", "updated")), 2)
+        self.assertEqual(len(github.checked), 1)
+
+    def test_last_run_results_carry_over_and_empty_projects_rest(self):
+        previous_repos = {
+            "discovered_at": "2026-12-24T17:17:00+00:00",
+            "repos": {
+                "old/listed": {"language": "Python", "stars": 700},
+                "mid/band": {"language": "Python", "stars": 300},
+            },
+        }
+        previous_issues = {
+            "generated_at": "2026-12-24T17:50:00+00:00",
+            "repositories": {"old/listed": {"stars": 700, "pushed": "2026-12-23"}},
+        }
+        _, result, known = self.run_discover({}, previous_repos, previous_issues)
+        self.assertIn("old/listed", result["repos"])
+        self.assertEqual(result["repos"]["old/listed"]["source"], "kept")
+        self.assertNotIn("mid/band", result["repos"])
+        self.assertEqual(known["mid/band"]["checked"], "2026-12-24")
+        self.assertEqual(known["old/listed"]["listed"], "2026-12-24")
+
+    def test_a_failing_extra_search_is_logged_and_skipped(self):
+        class FlakyGitHub:
+            def search_repositories(self, query, page, sort="stars"):
+                if sort == "updated":
+                    raise RuntimeError("GET search failed: 502")
+                return {"items": [{"full_name": "big/top", "stargazers_count": 40000}]}
+
+            def search_issues(self, query, page):
+                raise RuntimeError("GET search failed: 502")
+
+            def graphql(self, query):
+                return {"data": {}}
+
+        config = {
+            "discovery": {
+                "min_stars": 500,
+                "pushed_within_days": 60,
+                "repos_per_language": 10,
+                "pages_per_query": 1,
+                "star_bands": ["200..499"],
+                "new_issue_labels": ["good first issue"],
+            },
+            "languages": {"Python": "python"},
+            "exclude": {"repositories": []},
+        }
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(radar, "REPOS_PATH", Path(tmp) / "repos.json"),
+            patch.object(radar, "log") as logged,
+        ):
+            result = radar.discover(FlakyGitHub(), config)
+        self.assertEqual(result["repos"], {"big/top": {"language": "Python", "stars": 40000}})
+        messages = " ".join(str(entry.args[0]) for entry in logged.call_args_list)
+        self.assertIn("star band search stopped early", messages)
+        self.assertIn("new-issue search stopped early", messages)
+
+    def test_nothing_selected_keeps_the_previous_list(self):
+        # Everything found is resting and nothing is listed: fetch should not get an empty list.
+        previous_repos = {
+            "discovered_at": "2026-12-24T17:17:00+00:00",
+            "repos": {"big/top": {"language": "Python", "stars": 40000}},
+        }
+        previous_issues = {"generated_at": "2026-12-24T17:50:00+00:00", "repositories": {}}
+
+        class TopOnly:
+            def search_repositories(self, query, page, sort="stars"):
+                return {"items": [{"full_name": "big/top", "stargazers_count": 40000}]}
+
+        config = {
+            "discovery": {
+                "min_stars": 500,
+                "pushed_within_days": 60,
+                "repos_per_language": 10,
+                "pages_per_query": 1,
+                "keep_days": 14,
+                "rest_days": 3,
+            },
+            "languages": {"Python": "python"},
+            "exclude": {"repositories": []},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            repos_path = Path(tmp) / "repos.json"
+            issues_path = Path(tmp) / "issues.json"
+            repos_path.write_text(json.dumps(previous_repos), encoding="utf-8")
+            issues_path.write_text(json.dumps(previous_issues), encoding="utf-8")
+            with (
+                patch.multiple(radar, REPOS_PATH=repos_path, ISSUES_PATH=issues_path, KNOWN_PATH=Path(tmp) / "k.json"),
+                patch.object(radar, "now_utc", return_value=dt.datetime(2026, 12, 25, 5, 17, tzinfo=dt.UTC)),
+            ):
+                result = radar.discover(TopOnly(), config)
+            self.assertEqual(result, previous_repos)
+            self.assertEqual(json.loads(repos_path.read_text(encoding="utf-8")), previous_repos)
+
+    def test_search_budget_stops_further_searches(self):
+        class CountingGitHub:
+            calls = 0
+
+            def search_repositories(self, query, page, sort="stars"):
+                CountingGitHub.calls += 1
+                return {"items": [{"full_name": f"owner/r{CountingGitHub.calls}", "stargazers_count": 900}]}
+
+        config = {
+            "discovery": {
+                "min_stars": 500,
+                "pushed_within_days": 60,
+                "repos_per_language": 10,
+                "pages_per_query": 1,
+                "star_bands": ["200..499"],
+                "max_searches": 3,
+            },
+            "languages": {"Python": "python", "Go": "go"},
+            "exclude": {"repositories": []},
+        }
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "REPOS_PATH", Path(tmp) / "repos.json"):
+            result = radar.discover(CountingGitHub(), config)
+        self.assertEqual(CountingGitHub.calls, 3)
+        self.assertEqual(len(result["repos"]), 3)
+
+
 class ChunkedTests(unittest.TestCase):
     def test_chunked_empty_list(self):
         self.assertEqual(list(radar.chunked([], 3)), [])
@@ -1844,11 +2577,16 @@ class ContributingFetchTests(unittest.TestCase):
             ("refresh", {}, "CONTRIBUTING.md", True),
             (
                 "cached",
-                {"files": ["docs/CONTRIBUTING.md"], "scanned_at": "2026-10-09T00:00:00+00:00"},
+                {
+                    "files": ["docs/CONTRIBUTING.md"],
+                    "guide": "https://github.com/owner/repo/blob/HEAD/docs/CONTRIBUTING.md",
+                    "scanned_at": "2026-10-09T00:00:00+00:00",
+                },
                 "docs/CONTRIBUTING.md",
                 False,
             ),
-            ("legacy", {"scanned_at": "2026-10-09T00:00:00+00:00"}, None, False),
+            # Scanned before Radar looked for guides by folder listing, so it's scanned again.
+            ("legacy", {"files": [], "scanned_at": "2026-10-09T00:00:00+00:00"}, "CONTRIBUTING.md", True),
         ]
         for name, policy, expected, refresh in cases:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
@@ -1935,6 +2673,9 @@ class ContributingFetchTests(unittest.TestCase):
                 self.assertEqual(site_data["repositories"]["owner/repo"]["contributing"], expected)
                 self.assertNotIn("contributing", site_data["issues"][0])
                 self.assertEqual(any("HEAD:CONTRIBUTING.md" in query for query in github.queries), refresh)
+                self.assertEqual(
+                    result["repositories"]["owner/repo"]["guide"], f"https://github.com/owner/repo/blob/HEAD/{expected}"
+                )
 
 
 class MaintainerReplyFetchTests(unittest.TestCase):
@@ -1998,6 +2739,664 @@ class MaintainerReplyFetchTests(unittest.TestCase):
                     [item["maintainer_replied"] for item in payload["issues"]],
                     [True, False, False, False],
                 )
+
+    def test_fetch_skips_null_issue_nodes(self):
+        # GraphQL sends null for issues it can't return; one of those used to crash the whole run.
+        graph_repo = {
+            "nameWithOwner": "owner/repo",
+            "url": "https://github.com/owner/repo",
+            "description": "",
+            "stargazerCount": 300,
+            "forkCount": 1,
+            "pushedAt": "2026-10-12T00:00:00Z",
+            "primaryLanguage": {"name": "Python"},
+            "repositoryTopics": {"nodes": []},
+            "issues": {
+                "nodes": [
+                    None,
+                    issue(
+                        url="https://github.com/owner/repo/issues/1",
+                        createdAt="2026-09-01T00:00:00Z",
+                        labels={"nodes": [{"name": "good first issue"}]},
+                        comments={"totalCount": 0, "nodes": []},
+                    ),
+                ]
+            },
+        }
+
+        class FakeGitHub:
+            def graphql(self, query):
+                return {"data": {"r0": graph_repo, "rateLimit": {"remaining": 4000}}}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repos_path = root / "data" / "repos.json"
+            radar.write_json(repos_path, {"repos": {"owner/repo": {"language": "Python"}}})
+            with (
+                patch.multiple(
+                    radar,
+                    ROOT=root,
+                    REPOS_PATH=repos_path,
+                    POLICY_PATH=root / "data" / "policies.json",
+                    ISSUES_PATH=root / "data" / "issues.json",
+                ),
+                patch.object(radar, "now_utc", return_value=dt.datetime(2026, 10, 13, tzinfo=dt.UTC)),
+            ):
+                result = radar.fetch(FakeGitHub(), radar.load_config(), force=True)
+            saved = json.loads(repos_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(result["issues"]), 1)
+        # Discovery reads this next run to know which projects were really checked.
+        self.assertEqual(saved["fetched"], {"owner/repo": "owner/repo"})
+
+
+def graph_issue(number, repo="owner/repo", **overrides):
+    """One issue node as the fetch query returns it."""
+    fields = {
+        "number": number,
+        "title": f"Task {number}",
+        "url": f"https://github.com/{repo}/issues/{number}",
+        "createdAt": "2026-10-01T00:00:00Z",
+        "updatedAt": "2026-10-10T00:00:00Z",
+        "labels": {"nodes": [{"name": "good first issue"}]},
+        "comments": {"totalCount": 0, "nodes": []},
+    }
+    fields.update(overrides)
+    return issue(**fields)
+
+
+def graph_repo(name, issues, **overrides):
+    base = {
+        "nameWithOwner": name,
+        "url": f"https://github.com/{name}",
+        "description": "A project",
+        "stargazerCount": 900,
+        "forkCount": 10,
+        "isArchived": False,
+        "pushedAt": "2026-10-12T00:00:00Z",
+        "primaryLanguage": {"name": "Python"},
+        "licenseInfo": {"spdxId": "MIT"},
+        "repositoryTopics": {"nodes": []},
+        "issues": {"nodes": issues},
+    }
+    base.update(overrides)
+    return base
+
+
+def run_fetch(github, names):
+    """fetch() against a fake GitHub in a temp dir; returns (result, saved repos.json)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        repos_path = root / "data" / "repos.json"
+        radar.write_json(repos_path, {"repos": {name: {"language": "Python"} for name in names}})
+        with (
+            patch.multiple(
+                radar,
+                ROOT=root,
+                REPOS_PATH=repos_path,
+                POLICY_PATH=root / "data" / "policies.json",
+                ISSUES_PATH=root / "data" / "issues.json",
+            ),
+            patch.object(radar, "now_utc", return_value=dt.datetime(2026, 10, 13, tzinfo=dt.UTC)),
+            patch.object(radar, "log"),
+        ):
+            result = radar.fetch(github, radar.load_config(), force=True)
+        return result, json.loads(repos_path.read_text(encoding="utf-8"))
+
+
+RESOURCE_LIMIT = {"type": "RESOURCE_LIMITS_EXCEEDED", "message": "Resource limits for this query exceeded."}
+
+
+class PartialGraphQLDataTests(unittest.TestCase):
+    """GitHub answers a heavy batch with HTTP 200, partial data and RESOURCE_LIMITS_EXCEEDED errors.
+    The fields it gave up on come back null, which hid claim comments and linked pull requests."""
+
+    claim = comment("I'd like to work on this.", createdAt="2026-10-10T00:00:00Z")
+
+    def test_repositories_with_errors_are_fetched_again_on_their_own(self):
+        full = graph_repo(
+            "owner/b", [graph_issue(1, repo="owner/b", comments={"totalCount": 1, "nodes": [self.claim]})]
+        )
+        partial = graph_repo("owner/b", [graph_issue(1, repo="owner/b", comments={"totalCount": 1, "nodes": [None]})])
+
+        class FakeGitHub:
+            def __init__(self):
+                self.queries = []
+
+            def graphql(self, query):
+                self.queries.append(query)
+                if "r1: repository(" in query:
+                    error = {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 0, "comments", "nodes", 0]}
+                    return {"data": {"r0": graph_repo("owner/a", [graph_issue(1)]), "r1": partial}, "errors": [error]}
+                return {"data": {"r0": full}}
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b"])
+        issue_queries = [query for query in github.queries if "issues(states: OPEN" in query]
+        self.assertEqual(len(issue_queries), 2)  # the batch, then owner/b alone
+        self.assertIn('name: "b"', issue_queries[1])
+        self.assertEqual([item["repo"] for item in result["issues"]], ["owner/a"])  # owner/b's issue is claimed
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a", "owner/b": "owner/b"})
+
+    def test_issues_still_incomplete_after_the_retry_are_skipped(self):
+        nodes = [graph_issue(1, timelineItems={"nodes": [{"source": None}]}), graph_issue(2)]
+
+        class FakeGitHub:
+            def graphql(self, query):
+                error = {**RESOURCE_LIMIT, "path": ["r0", "issues", "nodes", 0, "timelineItems", "nodes", 0, "source"]}
+                return {"data": {"r0": graph_repo("owner/repo", nodes)}, "errors": [error]}
+
+        result, _ = run_fetch(FakeGitHub(), ["owner/repo"])
+        self.assertEqual([item["number"] for item in result["issues"]], [2])
+
+    def test_a_repository_with_errors_outside_its_issues_is_skipped_and_not_marked_checked(self):
+        class FakeGitHub:
+            def graphql(self, query):
+                broken = graph_repo("owner/repo", [graph_issue(1)], repositoryTopics=None)
+                error = {**RESOURCE_LIMIT, "path": ["r0", "repositoryTopics"]}
+                return {"data": {"r0": broken}, "errors": [error]}
+
+        result, saved = run_fetch(FakeGitHub(), ["owner/repo"])
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(saved["fetched"], {})  # unknown, so discovery must not treat it as empty
+
+    def test_errors_without_a_path_retry_the_whole_batch(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.queries += 1
+                if "r1: repository(" in query:
+                    return {"data": None, "errors": [{"message": "Something went wrong"}]}
+                name = "owner/a" if 'name: "a"' in query else "owner/b"
+                return {"data": {"r0": graph_repo(name, [graph_issue(1, repo=name)])}}
+
+        github = FakeGitHub()
+        result, _ = run_fetch(github, ["owner/a", "owner/b"])
+        self.assertEqual(github.queries, 3)
+        self.assertEqual(sorted(item["repo"] for item in result["issues"]), ["owner/a", "owner/b"])
+
+    def test_graphql_errors_are_mapped_to_repositories_and_issue_positions(self):
+        response = {
+            "errors": [
+                {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 4, "comments", "nodes", 1]},
+                {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 7, "timelineItems"]},
+                {**RESOURCE_LIMIT, "path": ["r2", "issues"]},
+                {"message": "rate limit field", "path": ["rateLimit"]},
+                {"type": "NOT_FOUND", "path": ["r0"], "message": "Could not resolve to a Repository"},
+            ]
+        }
+        self.assertEqual(radar.graphql_gaps(response, 3), {1: {4, 7}, 2: None})
+        self.assertEqual(radar.graphql_gaps({"errors": [{"message": "boom"}]}, 2), {0: None, 1: None})
+        self.assertEqual(radar.graphql_gaps({"data": {}}, 2), {})
+
+    def test_a_repository_level_error_wins_over_issue_errors_in_either_order(self):
+        whole = {**RESOURCE_LIMIT, "path": ["r0", "repositoryTopics"]}
+        one_issue = {**RESOURCE_LIMIT, "path": ["r0", "issues", "nodes", 3, "comments"]}
+        for errors in ([whole, one_issue], [one_issue, whole]):
+            with self.subTest(first=errors[0]["path"][1]):
+                self.assertEqual(radar.graphql_gaps({"errors": errors}, 1), {0: None})
+
+    def test_a_rate_limited_batch_is_not_asked_again_one_repository_at_a_time(self):
+        names = [f"owner/repo{index}" for index in range(8)]  # two batches
+
+        class FakeGitHub:
+            def __init__(self, error):
+                self.error = error
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                return {"data": None, "errors": [self.error]}
+
+        for error in (
+            {"type": "RATE_LIMITED", "message": "API rate limit already exceeded for user ID 1."},
+            {"message": "You have exceeded a secondary rate limit. Please wait a few minutes before you try again."},
+        ):
+            with self.subTest(error=error["message"]):
+                github = FakeGitHub(error)
+                result, saved = run_fetch(github, names)
+                self.assertEqual(github.issue_queries, 2)  # one per batch, as on main
+                self.assertEqual(result["issues"], [])
+                self.assertEqual(saved["fetched"], {})  # not checked, so discovery doesn't rest them
+
+    def test_a_rate_limit_during_the_retries_stops_them(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = []
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries.append(query)
+                if "r1: repository(" in query:
+                    errors = [{**RESOURCE_LIMIT, "path": [f"r{index}", "issues"]} for index in range(3)]
+                    return {"data": {}, "errors": errors}
+                return {"data": None, "errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}]}
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b", "owner/c"])
+        self.assertEqual(len(github.issue_queries), 2)  # the batch, then one retry that hit the limit
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(saved["fetched"], {})
+
+    def test_a_missing_repository_is_not_asked_for_again(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                error = {
+                    "type": "NOT_FOUND",
+                    "path": ["r1"],
+                    "message": "Could not resolve to a Repository with the name 'owner/gone'.",
+                }
+                return {
+                    "data": {"r0": graph_repo("owner/a", [graph_issue(1, repo="owner/a")]), "r1": None},
+                    "errors": [error],
+                }
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/gone"])
+        self.assertEqual(github.issue_queries, 1)
+        self.assertEqual([item["repo"] for item in result["issues"]], ["owner/a"])
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a"})
+
+    def test_a_partial_repository_whose_retry_fails_is_dropped(self):
+        partial = graph_repo("owner/b", [graph_issue(1, repo="owner/b", comments={"totalCount": 1, "nodes": [None]})])
+
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                if "r1: repository(" in query:
+                    error = {**RESOURCE_LIMIT, "path": ["r1", "issues", "nodes", 0, "comments", "nodes", 0]}
+                    return {
+                        "data": {"r0": graph_repo("owner/a", [graph_issue(1, repo="owner/a")]), "r1": partial},
+                        "errors": [error],
+                    }
+                raise RuntimeError("POST graphql failed: 502")
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b"])
+        self.assertEqual(github.issue_queries, 2)
+        self.assertEqual([item["repo"] for item in result["issues"]], ["owner/a"])  # not owner/b's partial issue
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a"})
+
+    def test_a_failed_batch_is_asked_again_one_repository_at_a_time(self):
+        class FakeGitHub:
+            def __init__(self):
+                self.issue_queries = 0
+
+            def graphql(self, query):
+                if "issues(states: OPEN" not in query:
+                    return {"data": {}}
+                self.issue_queries += 1
+                if "r1: repository(" in query:
+                    raise RuntimeError("POST graphql failed: 502")
+                name = "owner/a" if 'name: "a"' in query else "owner/b"
+                return {"data": {"r0": graph_repo(name, [graph_issue(1, repo=name)])}}
+
+        github = FakeGitHub()
+        result, saved = run_fetch(github, ["owner/a", "owner/b"])
+        self.assertEqual(github.issue_queries, 3)  # the batch, then each repository alone
+        self.assertEqual(sorted(item["repo"] for item in result["issues"]), ["owner/a", "owner/b"])
+        self.assertEqual(saved["fetched"], {"owner/a": "owner/a", "owner/b": "owner/b"})
+
+
+class ClaimFollowUpTests(unittest.TestCase):
+    def claimed(self, *bodies):
+        nodes = [
+            comment(body, createdAt=f"2026-09-{10 + index:02d}T00:00:00Z", authorAssociation=association)
+            for index, (body, association) in enumerate(bodies)
+        ]
+        return radar.recently_claimed(issue(comments={"nodes": nodes}), CLAIM_SINCE)
+
+    def test_a_go_ahead_after_a_claim_keeps_the_claim(self):
+        for reply in (
+            "Go for it.",
+            "Sure, go ahead @newcomer!",
+            "@newcomer go for it!",
+            "Assigned to you, thanks!",
+            "It's all yours.",
+            "Sounds good to me, thanks for taking this on.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertTrue(self.claimed(("Hi, I'd like to take this one.", "NONE"), (reply, "MEMBER")))
+
+    def test_a_handover_from_another_contributor_keeps_the_claim(self):
+        self.assertTrue(self.claimed(("Can I pick this up?", "NONE"), ("Go for it, I won't get to it.", "NONE")))
+
+    def test_other_replies_after_a_claim_still_clear_it(self):
+        for reply in (
+            "No need to ask, just open a PR.",
+            "We don't assign issues, anyone is welcome to send a PR.",
+            "Please don't go ahead until we agree on the API.",
+            "Please do not go ahead until the API is settled.",
+            "Please don't go for it yet, we haven't agreed on the design.",
+            "I haven't assigned you because we don't assign issues; just send a PR.",
+            "Thanks! This is meant for people, not for bots.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertFalse(self.claimed(("I'd like to work on this.", "NONE"), (reply, "OWNER")))
+
+    def test_a_go_ahead_with_nothing_before_it_is_not_a_claim(self):
+        lone = [comment("Go for it!", authorAssociation="OWNER")]
+        self.assertFalse(radar.recently_claimed(issue(comments={"nodes": lone}), CLAIM_SINCE))
+        after_a_bot = [comment("I'd like to work on this.", author={"login": "stale[bot]"}), *lone]
+        self.assertFalse(radar.recently_claimed(issue(comments={"nodes": after_a_bot}), CLAIM_SINCE))
+
+    def test_a_no_after_a_claim_is_not_a_go_ahead(self):
+        for reply in (
+            "No, not yet. Go ahead once #12 lands.",
+            "Please don't, it sounds good in theory but this module is going away.",
+            "@newcomer no, that would be great later but not now.",
+            "Not yet, sorry. Sounds good otherwise.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertFalse(self.claimed(("I'd like to work on this.", "NONE"), (reply, "OWNER")))
+
+    def test_a_friendly_no_or_dont_in_a_go_ahead_still_counts(self):
+        for reply in (
+            "Go for it! Please don't hesitate to ask if you get stuck.",
+            "No problem, go ahead!",
+            "Sounds good. Please don't change the public API though.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertTrue(self.claimed(("Can I take this?", "NONE"), (reply, "OWNER")))
+
+    def test_a_go_ahead_without_a_claim_before_it_is_not_a_claim(self):
+        self.assertFalse(self.claimed(("Is this still a problem on main?", "NONE"), ("Go ahead and check.", "OWNER")))
+
+    def test_an_old_go_ahead_has_expired(self):
+        nodes = [
+            comment("Can I work on this?", createdAt="2026-07-01T00:00:00Z"),
+            comment("Go for it!", createdAt="2026-07-02T00:00:00Z", authorAssociation="OWNER"),
+        ]
+        self.assertFalse(radar.recently_claimed(issue(comments={"nodes": nodes}), CLAIM_SINCE))
+
+
+class MoreClaimPhrasesTests(unittest.TestCase):
+    def test_claims_seen_on_listed_issues(self):
+        for body in (
+            "Hi, I'm new to Rizin and would like to work on this. Is it still wanted?",
+            "hello! i'm a new contributor and would like to work on this.",
+            "Working on this one. Before I write code I'd like to check the direction.",
+            "Working on it!",
+            "I am still working on it and will report by the end of the year.",
+            "I'm now working on this.",
+            "I'd like to give this a try. I'd start by reusing TimeSeriesCallback.",
+            "Hey, I'd like to give it a try.",
+            "I'd like to implement this. I'd add an optional learning rate for the critic.",
+            "Claimed 60 days ago with no PR, so I'm picking it up now and will send a PR.",
+            "I've created a branch and started on this, just so others don't duplicate efforts.",
+            "I have started working on this.",
+            "Hi @maintainer, I'd like to be assigned this one, if it's still free.",
+            "/assign",
+            "Thanks!\n/assign",
+            "I'm very interested in working on this. Could I take it on?",
+            "Hi @Swati89923 , I'm working on this issue right now, will finish it and submit it.",
+            "I'm working on this together with #4645, since both are in the dynamic patterns demo.",
+            "Is this still up for grabs? I'm new to the repo and would love to take a shot at it.",
+            "Working on this\nWill open a PR soon",
+        ):
+            with self.subTest(body=body):
+                self.assertTrue(radar.recently_claimed(issue(comments={"nodes": [comment(body)]}), CLAIM_SINCE), body)
+
+    def test_similar_sentences_that_are_not_claims(self):
+        for body in (
+            "Anyone who would like to work on this is welcome to open a PR.",
+            "Would you like to work on this?",
+            "We would like to work on this next quarter.",
+            "I'm new here and would like to see this fixed.",
+            "Working on this requires the new parser, so it is blocked.",
+            "You could give it a try.",
+            "Can someone give this a try on Windows?",
+            "I started looking at the docs and got confused.",
+            "/unassign",
+            "Run /assign to get assigned automatically.",
+            "I'm very interested in this issue.",
+            "Hi! I just started on this project and I'm a bit lost, how do I run the tests?",
+            "I've read the guide and started on this codebase last week.",
+            "I'm working on this project for a client and hit the same error.",
+            "I'm on Windows and would like to try this feature, but the installer fails.",
+            "Nobody is working on this, feel free to open a PR.",
+            "If you want it, just comment /assign",
+        ):
+            with self.subTest(body=body):
+                self.assertFalse(radar.recently_claimed(issue(comments={"nodes": [comment(body)]}), CLAIM_SINCE), body)
+
+    def test_long_odd_comments_are_quick(self):
+        """Comment bodies are untrusted, so no pattern may backtrack badly on them."""
+        for body in ("\n" * 65536 + "x", "\n " * 32768 + "x", "@" * 65536 + " go for it"):
+            with self.subTest(body=body[:2]):
+                started = time.perf_counter()
+                text = radar.comment_text({"body": body})
+                for pattern in (radar.CLAIM_PATTERN, radar.GO_AHEAD, radar.REFUSAL):
+                    pattern.search(text)
+                self.assertLess(time.perf_counter() - started, 1.0)
+
+
+class NotATaskTests(unittest.TestCase):
+    """Issues that carry a newcomer label but are not a task someone can pick up today."""
+
+    def test_status_labels_that_mean_not_available(self):
+        for label in (
+            ":construction: work in progress",
+            "Status: WIP",
+            "status-in progress",
+            "in progress",
+            "blocked",
+            "Blocked by dependency",
+            "on-hold",
+            "waiting",
+            "waiting for feedback",
+            "waiting-for-feedback",
+            "Status: Waiting feedback",
+            "Waiting for PM",
+            "awaiting info",
+            "needs-info",
+            "triage/needs-info",
+            "need more info",
+            "status:need more info",
+            "needs author reply",
+            "needs: response",
+            "status/need-feedback",
+            "feature request: needs more info",
+            "4 - need data",
+            "more info needed",
+            "status: info-needed",
+            "wait on user",
+            "agent-fix-inprogress",
+            "hold",
+            "wontfix",
+            "won't fix",
+            ":no_entry_sign: wontfix",
+            "invalid",
+            ":x: invalid",
+            "duplicate",
+            "tracking",
+            "tracker",
+            "tracking-issue",
+            "Epic",
+            "umbrella",
+        ):
+            with self.subTest(label=label):
+                self.assertIsNotNone(radar.not_a_task("Fix the parser", ["help wanted", label]), label)
+
+    def test_underscores_dashes_and_spaces_count_the_same(self):
+        for label in ("needs_info", "in_progress", "wont_fix", "status_blocked", "on_hold", "Needs-Info"):
+            with self.subTest(label=label):
+                self.assertIsNotNone(radar.not_a_task("Fix the parser", ["help wanted", label]), label)
+        self.assertEqual(radar.label_key("Status:_Waiting-for_feedback"), "status waiting for feedback")
+
+    def test_labels_that_look_similar_but_keep_the_issue(self):
+        for label in (
+            "Maintainer: Not Planned",
+            "currently not planned",
+            "needs-triage",
+            "status/awaiting-triage",
+            "needs-repro",
+            "needs reproduction",
+            "needs-evidence",
+            "priority/awaiting-more-evidence",
+            "status: waiting for contributor",
+            "awaiting-pr",
+            "area/tracking",
+            "progress",
+            "development blocker",
+            "not blocked",
+            "O-support",
+            "language support",
+            "needs design",
+            "meta",
+            "kind:meta",
+            "roadmap",
+            "stale",
+            "Team:Delivery (obsolete)",
+            "blocker",
+            "priority: high",
+            "question",
+            "discussion",
+        ):
+            with self.subTest(label=label):
+                self.assertIsNone(radar.not_a_task("Fix the parser", ["good first issue", label]), label)
+
+    def test_question_and_discussion_titles_without_a_work_label(self):
+        for title in (
+            "[Question] How do I see the app version?",
+            "[Help] catch-all now needs an email worker, what do I do?",
+            "[HELP] Cannot create folder on WebDAV behind a proxy",
+            "[Support]: Cookie refresh behaviour",
+            "[Discussion]: How do I delete an agent?",
+            "[DISCUSSION] Inclusion in the default F-Droid repo",
+            "Discussion: Should Multica be the unified SDLC standard?",
+            "Question: is the v2 API stable?",
+            "[讨论]: 数据库自动备份",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNotNone(radar.not_a_task(title, ["help wanted"]), title)
+        self.assertIsNotNone(radar.not_a_task("Tablet not working on macOS", ["help wanted", "support request"]))
+
+    def test_question_titles_with_a_work_label_stay(self):
+        for title, labels in (
+            ("[Discussion]: WebDAV max backups setting has no effect", ["bug", "help wanted", "discussion"]),
+            ("[QUESTION]: Speed up converting numpy arrays to std::vector", ["enhancement", "help wanted"]),
+            ("[Question] Add monitoring grouping", ["help wanted", "question", "new feature"]),
+            ("[question] No tracing data when proxies are not instrumented", ["help wanted", "documentation"]),
+            ("Audit log to a file", ["kind/support", "kind/bug", "help wanted"]),
+        ):
+            with self.subTest(title=title):
+                self.assertIsNone(radar.not_a_task(title, labels), title)
+
+    def test_tracker_titles(self):
+        for title in (
+            "[TRACKER] Community contributors tasks",
+            "[Tracking] Add validity checks for licenses",
+            "[Tracking Issue] Integration with the big data ecosystem",
+            "Tracking issue: Rust gRPC",
+            "Tracking Issue: Local Capture Mode",
+            "Clang/LLVM tracking issue",
+            "[Epic] Requested 3D formats",
+            "[EPIC] Reduce duplication hotspots",
+            "[Roadmap] Pairs and spread trading foundation",
+            "[Roadmap P1] Add speaker diarization",
+            "[Meta] Plugin API v2",
+            "Meta: track the 2.0 migration",
+            "META issue: flaky tests on Windows",
+            "Hacktoberfest Umbrella Issue",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNotNone(radar.not_a_task(title, ["help wanted", "enhancement"]), title)
+
+    def test_titles_that_stay(self):
+        for title in (
+            "[Help Wanted] Support Qdrant and Milvus backends",
+            "[RFC]: Add C implementation for `@stdlib/stats/base/dists/beta/median`",
+            "[FR] [Roadmap] Support 'OR' filtering in search",
+            "[Proposal] DataFrame arithmetic API",
+            "[idea] Docker 13/14: refuse a CUDA image with no GPU",
+            "Add support for linking tracking issues in Jira",
+            "Show the tracking issue link in the sidebar",
+            "Questions page renders twice",
+            "Crash when a meta issue link is opened from the sidebar",
+            "Dual class testing meta issue",
+            "Meta issue for 'failed to create symbolic link'",
+            "Support Discussions in the GitHub importer",
+            "kew roadmap: 'Project Joy'",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNone(radar.not_a_task(title, ["help wanted"]), title)
+
+    def test_fetch_leaves_out_issues_that_are_not_tasks(self):
+        nodes = [
+            graph_issue(1, title="Fix the parser"),
+            graph_issue(2, title="[Question] How do I configure X?"),
+            graph_issue(3, title="Port the CLI", labels={"nodes": [{"name": "help wanted"}, {"name": "blocked"}]}),
+        ]
+
+        class FakeGitHub:
+            def graphql(self, query):
+                return {"data": {"r0": graph_repo("owner/repo", nodes)}}
+
+        result, _ = run_fetch(FakeGitHub(), ["owner/repo"])
+        self.assertEqual([item["number"] for item in result["issues"]], [1])
+        self.assertEqual(result["repositories"]["owner/repo"]["open_count"], 1)
+
+
+class LegacyProjectTests(unittest.TestCase):
+    def test_descriptions_that_say_the_project_is_legacy(self):
+        for description in (
+            "(Legacy) Native version of Open Food Facts on Android - Coders & Decoders welcome",
+            "[DEPRECATED] Use the new client instead",
+            "Deprecated: moved to example/new",
+            "UNMAINTAINED - see the fork",
+            "This project is no longer maintained.",
+            "A YAML parser. No longer maintained, use ruamel.",
+            "This library is deprecated in favour of x.",
+            "Project is no longer maintained, see the fork.",
+            "This repository has been deprecated.",
+        ):
+            with self.subTest(description=description):
+                self.assertTrue(radar.is_legacy_project(description), description)
+
+    def test_descriptions_that_only_mention_those_words(self):
+        for description in (
+            "",
+            "Find deprecated API usage in your codebase",
+            "Run legacy DOS games in the browser",
+            "Migrate legacy Java EE apps to Quarkus",
+            "Detects unmaintained dependencies in your lockfile",
+            "The new Open Food Facts mobile application for Android and iOS",
+            "Legacy Fabric API for old Minecraft versions",
+            "Drop-in replacement for libfoo, which is no longer maintained",
+            "Maintained fork of oldlib, since the original is no longer supported.",
+            "Python 2 support is deprecated; use 3.10 or newer",
+            "Solutions for CMU 15-445. The C++/BusTub track is deprecated.",
+        ):
+            with self.subTest(description=description):
+                self.assertFalse(radar.is_legacy_project(description), description)
+
+    def test_fetch_skips_legacy_projects(self):
+        class FakeGitHub:
+            def graphql(self, query):
+                repo = graph_repo("owner/repo", [graph_issue(1)], description="(Legacy) The old Android app")
+                return {"data": {"r0": repo}}
+
+        result, saved = run_fetch(FakeGitHub(), ["owner/repo"])
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(saved["fetched"], {"owner/repo": "owner/repo"})  # checked, nothing to list
 
 
 class RenderSmokeTests(unittest.TestCase):
@@ -2100,7 +3499,8 @@ class RenderSmokeTests(unittest.TestCase):
                     page = (root / "site" / "beginner" / rel).read_text(encoding="utf-8")
                     self.assertRegex(
                         page,
-                        r'<ul class="issue-links">\s*<li><a href="https://github\.com/owner/repo/issues/1">',
+                        r'<ol class="irows issue-links" role="list">\s*<li class="irow">.*?<p class="irow-title">'
+                        r'<a href="https://github\.com/owner/repo/issues/1">',
                     )
 
             generated_pages = sorted((root / "site").rglob("*.html"))
@@ -2109,7 +3509,11 @@ class RenderSmokeTests(unittest.TestCase):
                 with self.subTest(page=page.relative_to(root).as_posix()):
                     match = re.search(r"<title>(.*?)</title>", page.read_text(encoding="utf-8"))
                     self.assertIsNotNone(match)
-                    self.assertTrue(match.group(1).endswith(" | Open Source Radar"), match.group(1))
+                    # The home page leads with the name; every other page ends with it.
+                    title = match.group(1)
+                    self.assertTrue(
+                        title.endswith(" | Open Source Radar") or title.startswith("Open Source Radar: "), title
+                    )
             self.assertTrue((root / "issues" / "by-topic" / "ai.md").exists())
             site_data = json.loads(site_data_path.read_text(encoding="utf-8"))
             self.assertEqual(site_data["repositories"]["owner/repo"]["contributing"], ".github/CONTRIBUTING.md")
@@ -2186,7 +3590,7 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual(
                     atom_link.attrib,
                     {
-                        "href": "https://tanbirramim.github.io/open-source-radar/feeds/python.xml",
+                        "href": "https://radar.tanbirramim.com/feeds/python.xml",
                         "rel": "self",
                         "type": "application/rss+xml",
                     },
@@ -2221,7 +3625,7 @@ class LanguageFeedTests(unittest.TestCase):
                 # Feeds with issues link to their static beginner page; empty ones fall back to GitHub.
                 self.assertEqual(
                     root.findtext("./channel/link"),
-                    "https://tanbirramim.github.io/open-source-radar/beginner/python/",
+                    "https://radar.tanbirramim.com/beginner/python/",
                 )
                 erlang = ET.parse(Path(tmp) / "site" / "feeds" / "erlang.xml").getroot()
                 self.assertEqual(
@@ -2244,26 +3648,24 @@ class LanguageFeedTests(unittest.TestCase):
                     '<link rel="stylesheet" href="../assets/style.css">',
                     index_html,
                 )
-                self.assertIn('localStorage.getItem("radar-theme")', index_html)
+                self.assertIn("<!-- chrome:head --><!-- /chrome:head -->", index_html)
                 # A shared /feeds/ link gets a real preview, not just the page title.
                 feed_count = index_html.count('rel="alternate" type="application/rss+xml"')
                 self.assertGreater(feed_count, 0)
-                self.assertIn(
-                    '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/feeds/">', index_html
-                )
+                self.assertIn('<link rel="canonical" href="https://radar.tanbirramim.com/feeds/">', index_html)
                 self.assertIn(
                     f'<meta property="og:description" content="{feed_count} RSS feeds of beginner-friendly',
                     index_html,
                 )
                 self.assertIn(
-                    '<meta property="og:url" content="https://tanbirramim.github.io/open-source-radar/feeds/">',
+                    '<meta property="og:url" content="https://radar.tanbirramim.com/feeds/">',
                     index_html,
                 )
                 self.assertIn('<meta name="twitter:card" content="summary_large_image">', index_html)
                 # The index shows the same build time as the feeds' lastBuildDate.
                 # The time carries the full generated_at, so it is machine readable like the rest of the site.
                 self.assertIn(
-                    '<p>Updated <time datetime="2026-10-04T12:00:00+00:00">2026-10-04 12:00 UTC</time>.</p>',
+                    '<p>Updated <time datetime="2026-10-04T12:00:00+00:00">4 Oct 2026, 12:00 UTC</time>.</p>',
                     index_html,
                 )
                 # Languages with beginner issues get a link with a count.
@@ -2368,13 +3770,16 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual(root.findtext("./channel/ttl"), "720")
                 self.assertEqual(ET.parse(feeds / "javascript.xml").getroot().findtext("./channel/ttl"), "720")
                 index = (feeds / "index.html").read_text(encoding="utf-8")
-                self.assertIn('<a href="all.xml">All beginner issues (2)</a>', index)
+                self.assertIn('<a href="all.xml">All beginner issues</a>, every language.', index)
+                # all.xml holds the newest FEED_ITEMS, so the page says so instead of promising every issue.
+                self.assertIn(f"each feed holds the newest {radar.FEED_ITEMS}", index)
                 self.assertIn('href="all.xml"', index.split("</head>")[0])
             finally:
                 radar.ROOT = original_root
-        home = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('type="application/rss+xml"', home.split("</head>")[0])
-        self.assertIn('href="feeds/all.xml"', home)
+        # The issue list (committed, so this holds before a render) links the feed from its <head>.
+        issues = (Path(__file__).resolve().parent.parent / "site" / "issues" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('type="application/rss+xml"', issues.split("</head>")[0])
+        self.assertIn('href="../feeds/all.xml"', issues)
 
     def test_render_topic_feeds_in_index(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2425,11 +3830,11 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual(channel.findtext("title"), "AI and machine learning beginner issues")
                 self.assertEqual(
                     channel.find(f"{{{radar.ATOM_NAMESPACE}}}link").get("href"),
-                    "https://tanbirramim.github.io/open-source-radar/feeds/topics/ai-ml.xml",
+                    "https://radar.tanbirramim.com/feeds/topics/ai-ml.xml",
                 )
                 self.assertEqual(
                     channel.findtext("link"),
-                    "https://tanbirramim.github.io/open-source-radar/beginner/topic/ai-ml/",
+                    "https://radar.tanbirramim.com/beginner/topic/ai-ml/",
                 )
                 self.assertEqual(channel.findtext("language"), "en")
                 self.assertEqual(channel.findtext("lastBuildDate"), "Sun, 04 Oct 2026 12:00:00 +0000")
@@ -2526,31 +3931,15 @@ class FeedIndexStaleNoteTests(StaleScriptHarness, unittest.TestCase):
     def test_index_is_the_same_for_the_same_generated_at(self):
         self.assertEqual(self.render_index(), self.render_index())
 
-    def star_line(self, index_html: str) -> str:
-        """The closing line of the page: the back link and the star link, inside <main>."""
-        main = index_html.split('<main class="wrap" id="main">', 1)[1].split("</main>", 1)[0]
-        lines = [line.strip() for line in main.splitlines() if "star-link" in line]
-        self.assertEqual(len(lines), 1, "the star link should appear exactly once")
-        return lines[0]
-
-    def test_index_shows_the_star_count_when_known(self):
+    def test_index_leaves_the_star_and_way_back_to_the_shared_chrome(self):
+        # The header (with the star count, stamped at deploy) and the footer replace the old closing line.
         with patch.object(radar, "RADAR_STARS", 1234):
             index_html = self.render_index()
-            expected = radar.radar_star_link()
-
-        self.assertIn("Star on GitHub (1.2k)", expected)
-        self.assertEqual(
-            self.star_line(index_html),
-            f'<p><a href="../">← Back to Open Source Radar</a> · {expected}</p>',
-        )
-
-    def test_index_shows_the_star_link_without_a_count_when_unknown(self):
-        with patch.object(radar, "RADAR_STARS", None):
-            index_html = self.render_index()
-
-        line = self.star_line(index_html)
-        self.assertIn('aria-label="Star Open Source Radar on GitHub">Star on GitHub</a></p>', line)
-        self.assertNotIn("(", line)
+        self.assertNotIn("star-link", index_html)
+        self.assertNotIn("Back to Open Source Radar", index_html)
+        main = index_html.split('<main class="wrap" id="main">', 1)[1].split("</main>", 1)[0]
+        self.assertTrue(main.rstrip().endswith("<!-- chrome:next kind=feeds --><!-- /chrome:next -->"))
+        self.assertIn("<!-- chrome:footer --><!-- /chrome:footer -->", index_html)
 
     def test_script_reads_the_limit_and_note_from_the_constants(self):
         script = self.stale_script(self.render_index())
@@ -2603,10 +3992,15 @@ class UpdateReadmeStatsTests(unittest.TestCase):
             readme = root / "README.md"
             if readme_text is not None:
                 readme.write_text(readme_text, encoding="utf-8")
+            numbers = {
+                **radar.headline_numbers({}, [], generated_at),
+                "issues": issue_count,
+                "projects": repo_count,
+                "beginner": beginner_count,
+                "beginner_projects": repo_count // 2,
+            }
             with patch.object(radar, "ROOT", root):
-                radar.update_readme_stats(
-                    issue_count, repo_count, beginner_count, language_rows, topic_rows, generated_at
-                )
+                radar.update_readme_stats(numbers, list(language_rows), list(topic_rows))
             self.last_readme_exists = readme.exists()
             self.last_dir_contents = list(root.iterdir())
             return readme.read_text(encoding="utf-8") if readme.exists() else None
@@ -2629,14 +4023,31 @@ class UpdateReadmeStatsTests(unittest.TestCase):
         self.assertTrue(updated.endswith(footer))
         expected_block = (
             "<!-- RADAR:STATS:START -->\n"
-            "**3,321** open issues · **500** labeled for beginners · "
-            "**42** active projects · updated 2026-10-11 12:00 UTC\n\n"
-            "**Languages:** [Python](issues/by-language/python.md) (150) · "
+            "**500** free beginner issues in **21** projects. Counting help wanted too, **3,321** open, unclaimed "
+            "issues in **42** projects. Checked 11 Oct 2026, 12:00 UTC.\n\n"
+            "**All open issues by language (beginner and help wanted):** "
+            "[Python](issues/by-language/python.md) (150) · "
             "[all languages](issues/README.md#by-language)\n\n"
-            "**Topics:** [Command Line](issues/by-topic/cli.md) (80)\n"
+            "**By topic:** [Command Line](issues/by-topic/cli.md) (80)\n"
             "<!-- RADAR:STATS:END -->"
         )
         self.assertEqual(updated, f"{header}{expected_block}{footer}")
+
+    def test_scope_block_carries_the_picture_and_the_headline(self):
+        updated = self._run(
+            "# Radar\n\n<!-- RADAR:SCOPE:START -->\nold\n<!-- RADAR:SCOPE:END -->\n\nRest.\n",
+            issue_count=3321,
+            repo_count=42,
+            beginner_count=500,
+        )
+        self.assertTrue(updated.startswith("# Radar\n\n<!-- RADAR:SCOPE:START -->\n<a href="))
+        self.assertIn('<source media="(prefers-color-scheme: dark)" srcset="site/scope-dark.svg">', updated)
+        self.assertIn(
+            '<img src="site/scope.svg" width="880" alt="The Radar scope: one dot for each of the 500 free', updated
+        )
+        self.assertIn("**500** free beginner issues in **21** projects · checked 11 Oct 2026, 12:00 UTC\n", updated)
+        self.assertTrue(updated.endswith("<!-- RADAR:SCOPE:END -->\n\nRest.\n"))
+        self.assertNotIn("old", updated)
 
     def test_language_list_capped_at_twelve(self):
         rows = [(f"Lang-{i:02d}", f"lang-{i:02d}", 100 - i, 0, 0) for i in range(15)]
@@ -2978,6 +4389,9 @@ class SiteStylesheetTests(unittest.TestCase):
         css = (Path(__file__).resolve().parent.parent / "site" / "assets" / "style.css").read_text(encoding="utf-8")
         used = set(re.findall(r"var\((--[\w-]+)", css))
         defined = set(re.findall(r"(--[\w-]+)\s*:", css))
+        # Set per element in style="" by the page renderers: the timeline's bar start/end and today
+        # line (scripts/pages/timeline.py) and a language's colour dot (scripts/pages/home.py).
+        defined |= {"--s", "--e", "--t", "--today", "--dot"}
         self.assertEqual(sorted(used - defined), [])
 
 
@@ -2985,7 +4399,7 @@ class StartHereLiveRegionTests(unittest.TestCase):
     """The start-here empty message sits inside the live region, so screen readers hear it."""
 
     def test_start_empty_is_announced(self):
-        html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+        html = (Path(__file__).resolve().parent.parent / "site" / "issues" / "index.html").read_text(encoding="utf-8")
         block = re.search(r'<div class="start-picks"([^>]*)>(.*?)</div>', html, re.S)
         self.assertIsNotNone(block)
         self.assertIn('aria-live="polite"', block.group(1))
@@ -3254,6 +4668,119 @@ class TopicRssFeedTests(unittest.TestCase):
         self.assertIn("/by-language/python.md", channel.find("link").text)
 
 
+class DigestPageTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from unittest.mock import patch
+
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        patcher = patch.object(radar, "ROOT", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write_week(self, date, title):
+        import json
+
+        folder = self.root / "data" / "digests"
+        folder.mkdir(parents=True, exist_ok=True)
+
+        payload = {
+            "date": date,
+            "issues": [
+                {
+                    "repo": "example/project",
+                    "number": 42,
+                    "title": title,
+                    "url": "https://github.com/example/project/issues/42",
+                    "language": "Python",
+                    "labels": ["good first issue"],
+                }
+            ],
+        }
+
+        (folder / f"{date}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    def render_digest(self):
+        import xml.etree.ElementTree as ET
+
+        radar.render_digest("2026-12-26T12:00:00Z")
+
+        page = (self.root / "site" / "digest" / "index.html").read_text(encoding="utf-8")
+
+        feed = ET.parse(self.root / "site" / "feeds" / "digest.xml")
+
+        return page, feed
+
+    def test_empty_digest(self):
+        page, feed = self.render_digest()
+
+        self.assertIn("No weekly digests yet", page)
+        self.assertEqual(feed.findall("./channel/item"), [])
+
+    def test_single_week(self):
+        self.write_week("2026-12-21", "Fix documentation")
+        page, feed = self.render_digest()
+
+        self.assertIn("Fix documentation", page)
+        self.assertIn("example/project", page)
+        self.assertIn("Python", page)
+        self.assertIn("good first issue", page)
+        self.assertEqual(len(feed.findall("./channel/item")), 1)
+
+    def test_multiple_weeks_newest_first(self):
+        self.write_week("2026-12-07", "Older issue")
+        self.write_week("2026-12-21", "Newest issue")
+        self.write_week("2026-12-14", "Middle issue")
+
+        page, feed = self.render_digest()
+
+        self.assertLess(page.index("Newest issue"), page.index("Middle issue"))
+        self.assertLess(page.index("Middle issue"), page.index("Older issue"))
+
+        titles = [item.findtext("title") for item in feed.findall("./channel/item")]
+
+        self.assertEqual(
+            titles,
+            [
+                "Beginner issues for the week of 2026-12-21",
+                "Beginner issues for the week of 2026-12-14",
+                "Beginner issues for the week of 2026-12-07",
+            ],
+        )
+
+    def test_empty_digest_stays_out_of_search(self):
+        page, _feed = self.render_digest()
+        self.assertIn('<meta name="robots" content="noindex">', page)
+        self.assertNotIn("application/ld+json", page)
+
+    def test_digest_with_weeks_is_indexed_and_joined_to_the_site(self):
+        import json
+
+        self.write_week("2026-12-21", "Fix documentation")
+        page, _feed = self.render_digest()
+        self.assertNotIn("noindex", page)
+        raw = page.split('<script type="application/ld+json">')[1].split("</script>")[0]
+        graph = json.loads(raw)["@graph"]
+        node = next(item for item in graph if item.get("@type") == "CollectionPage")
+        self.assertEqual(node["url"], radar.SITE_URL + "digest/")
+        self.assertEqual(node["dateModified"], "2026-12-21")
+        self.assertEqual(node["isPartOf"], {"@id": radar.page_common.WEBSITE["@id"]})
+
+    def test_load_digests_is_newest_first(self):
+        self.write_week("2026-12-07", "Older")
+        self.write_week("2026-12-21", "Newer")
+        self.assertEqual([date for date, _issues in radar.load_digests()], ["2026-12-21", "2026-12-07"])
+
+    def test_html_escaping(self):
+        self.write_week("2026-12-21", "<b>Fix & improve</b>")
+        page, _feed = self.render_digest()
+
+        self.assertIn("&lt;b&gt;Fix &amp; improve&lt;/b&gt;", page)
+        self.assertNotIn("<b>Fix & improve</b>", page)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -3269,41 +4796,68 @@ class SitemapTests(unittest.TestCase):
             locs,
             [
                 radar.SITE_URL,
+                radar.SITE_URL + "issues/",
                 radar.SITE_URL + "first-pr/",
+                radar.SITE_URL + "for-you/",
                 radar.SITE_URL + "badge/",
                 radar.SITE_URL + "feeds/",
-                radar.SITE_URL + "?language=C%2B%2B&level=beginner",
-                radar.SITE_URL + "?language=Python&level=beginner",
+                radar.SITE_URL + "issues/?language=C%2B%2B&level=beginner",
+                radar.SITE_URL + "issues/?language=Python&level=beginner",
             ],
         )
         self.assertEqual({el.text for el in root.findall("s:url/s:lastmod", ns)}, {"2026-11-06"})
+
+    def test_lists_the_hub_pages_that_were_built(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_sitemap(["Go"], "2026-11-06T10:00:00Z", hub_pages=["events", "stories"])
+            root = ET.parse(Path(tmp) / "site" / "sitemap.xml").getroot()
+        locs = [el.text for el in root.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+        self.assertIn(radar.SITE_URL + "events/", locs)
+        self.assertIn(radar.SITE_URL + "stories/", locs)
+        self.assertNotIn(radar.SITE_URL + "learn/", locs)
 
     def test_writes_llms_txt_with_pages_and_data_url(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_llms_txt(
                 {"python": "Python", "cpp": "C++"},
                 {"web": "Web development"},
-                120,
-                40,
-                "2026-12-13T08:30:00Z",
+                {
+                    **radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"),
+                    "beginner": 50,
+                    "beginner_projects": 12,
+                    "issues": 120,
+                    "projects": 40,
+                },
                 language_counts={"python": 42, "cpp": 1},
                 topic_counts={"web": 15},
             )
             text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# Open Source Radar\n\n> "))
-        self.assertIn("Last updated 2026-12-13 08:30 UTC: 120 open issues from 40 projects.", text)
-        self.assertIn("https://tanbirramim.github.io/open-source-radar/data/issues.json", text)
-        self.assertIn("- [C++](https://tanbirramim.github.io/open-source-radar/beginner/cpp/): 1 beginner issue", text)
         self.assertIn(
-            "- [Python](https://tanbirramim.github.io/open-source-radar/beginner/python/): 42 beginner issues", text
+            "50 free beginner issues in 12 projects. Counting help wanted too, 120 open, unclaimed issues in 40 "
+            "projects. Checked 13 Dec 2026, 08:30 UTC.",
+            text,
         )
+        self.assertIn("https://radar.tanbirramim.com/data/issues.json", text)
+        self.assertIn("- [C++](https://radar.tanbirramim.com/beginner/cpp/): 1 beginner issue", text)
+        self.assertIn("- [Python](https://radar.tanbirramim.com/beginner/python/): 42 beginner issues", text)
         self.assertLess(text.index("[C++]"), text.index("[Python]"))
         self.assertIn(
-            "- [Web development](https://tanbirramim.github.io/open-source-radar/beginner/topic/web/)"
-            ": 15 beginner issues",
+            "- [Web development](https://radar.tanbirramim.com/beginner/topic/web/): 15 beginner issues",
             text,
         )
         self.assertIn("unclaimed only if nobody is assigned", text)
+        self.assertIn("- [Issues for you](https://radar.tanbirramim.com/for-you/): ", text)
+        self.assertLess(text.index("first-pr/"), text.index("for-you/"))
+
+    def test_for_you_page_is_a_real_page_with_its_own_title(self):
+        # The sitemap and llms.txt point at site/for-you/, so the committed page has to exist
+        # and follow the same head conventions as the other hand-written pages.
+        page = (Path(__file__).parent.parent / "site" / "for-you" / "index.html").read_text(encoding="utf-8")
+        self.assertRegex(page, r"<title[^>]*>[^<]+ \| Open Source Radar</title>")
+        self.assertIn('<link rel="canonical" href="https://radar.tanbirramim.com/for-you/">', page)
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', page)
+        self.assertNotIn("fonts.googleapis.com", page)  # fonts are self-hosted
 
     def test_beginner_page_counts_skip_help_wanted_and_unknown_repos(self):
         repositories = {"a/b": {"language": "Go", "buckets": ["web"]}, "c/d": {"language": "Rust", "buckets": []}}
@@ -3329,9 +4883,7 @@ class SitemapTests(unittest.TestCase):
             radar.render_llms_txt(
                 {"go": "Go"},
                 {"web": "Web"},
-                len(issues),
-                1,
-                "2026-12-13T08:30:00Z",
+                radar.headline_numbers(repositories, issues, "2026-12-13T08:30:00Z"),
                 language_counts=languages,
                 topic_counts=topics,
             )
@@ -3343,15 +4895,68 @@ class SitemapTests(unittest.TestCase):
 
     def test_llms_txt_skips_empty_page_sections(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"))
             text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertNotIn("## Beginner issues by", text)
 
+    def test_llms_txt_says_who_radar_is_for_and_answers_common_questions(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt(
+                {}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), programs=True, welcoming=True
+            )
+            text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        who = text[text.index("## Who it's for") : text.index("## Questions people ask")]
+        for audience in (
+            "New to open source",
+            "A few merged pull requests",
+            "Looking for a program",
+            "Not only code",
+            "Maintainers",
+            "Teachers and clubs",
+        ):
+            self.assertIn(f"- {audience}: ", who)
+        for page in ("first-pr/", "for-you/", "programs/", "welcoming/", "badge/", "issues/?signal=docs"):
+            self.assertIn(f"]({radar.SITE_URL}{page})", text)
+        questions = text[text.index("## Questions people ask") : text.index("## Main pages")]
+        self.assertIn("GSoC and Outreachy deadlines?", questions)
+        self.assertIn("first pull request merged. What next?", questions)
+        self.assertIn("without writing code?", questions)
+        # Both sections come before the page list, so pages added to "Main pages" don't touch them.
+        self.assertLess(text.index("## Who it's for"), text.index("## Main pages"))
+        self.assertIn("GSoC and Outreachy deadlines?", questions)
+        self.assertIn("merge newcomers' pull requests fast?", questions)
+        self.assertIn("welcomeness score", who)
+
+    def test_llms_txt_only_links_programs_and_welcoming_when_those_pages_exist(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"))
+            neither = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), programs=True)
+            programs_only = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), welcoming=True)
+            welcoming_only = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        self.assertNotIn("programs", neither)
+        self.assertNotIn("deadlines", neither)
+        self.assertNotIn(f"{radar.SITE_URL}welcoming/", neither)
+        self.assertNotIn("welcomeness", neither)
+        self.assertIn("- Maintainers: a [README badge]", neither)
+        self.assertIn(f"]({radar.SITE_URL}programs/)", programs_only)
+        self.assertNotIn(f"{radar.SITE_URL}welcoming/", programs_only)
+        self.assertIn(f"]({radar.SITE_URL}welcoming/)", welcoming_only)
+        self.assertNotIn("programs", welcoming_only)
+
+    def test_llms_txt_states_the_discovery_rules_from_config(self):
+        discovery = {"min_stars": 500, "floor_stars": 123, "pushed_within_days": 45}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), discovery=discovery)
+            text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn("at least 123 stars, commits in the last 45 days", text)
+
     def test_llms_txt_lists_stats_page_only_when_stats_exist(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z", stats=True)
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"), stats=True)
             with_stats = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
-            radar.render_llms_txt({}, {}, 0, 0, "2026-12-13T08:30:00Z")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"))
             without_stats = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
         self.assertIn(f"- [Stats]({radar.SITE_URL}stats/):", with_stats)
         self.assertIn(f"- [stats.json]({radar.SITE_URL}stats/stats.json):", with_stats)
@@ -3364,7 +4969,7 @@ class SitemapTests(unittest.TestCase):
             radar.render_sitemap([], "2026-11-06T10:00:00Z")
             lines = (Path(tmp) / "site" / "robots.txt").read_text(encoding="utf-8").splitlines()
         self.assertEqual(lines[:2], ["User-agent: *", "Allow: /"])
-        self.assertIn("Sitemap: https://tanbirramim.github.io/open-source-radar/sitemap.xml", lines)
+        self.assertIn("Sitemap: https://radar.tanbirramim.com/sitemap.xml", lines)
 
 
 class TopicPageTests(unittest.TestCase):
@@ -3403,13 +5008,16 @@ class TopicPageTests(unittest.TestCase):
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(slugs, ["web"])
         self.assertIn("<h1>Beginner Web issues</h1>", page)
-        self.assertIn("<title>1 beginner-friendly Web issue nobody has claimed yet | Open Source Radar</title>", page)
-        self.assertIn('href="https://tanbirramim.github.io/open-source-radar/beginner/topic/web/"', page)
+        self.assertIn("<title>Web good first issues: 1 unclaimed | Open Source Radar</title>", page)
+        self.assertIn('href="https://radar.tanbirramim.com/beginner/topic/web/"', page)
         self.assertIn('href="../../../feeds/topics/web.xml"', page)
         self.assertIn('href="../../../assets/style.css"', page)
-        self.assertIn("?topic=web&amp;level=beginner", page)
+        # Relative, so the link works on the custom domain and under a github.io project folder.
+        self.assertIn(
+            '<a href="../../../issues/?topic=web&amp;level=beginner">Filter these on the issue list</a>', page
+        )
         self.assertNotIn("Hard one", page)
-        self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/topic/web/</loc>", sitemap)
+        self.assertIn("<loc>https://radar.tanbirramim.com/beginner/topic/web/</loc>", sitemap)
 
 
 class StatsPageTests(unittest.TestCase):
@@ -3438,7 +5046,9 @@ class StatsPageTests(unittest.TestCase):
             radar.render_sitemap([], "2026-11-08T10:00:00Z", stats=True)
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("State of beginner issues, November 2026", page)
-        self.assertIn("5 beginner issues are open with nobody assigned, in 3 languages.", page)
+        self.assertIn("5 free beginner issues (open, nobody assigned) in 3 languages.", page)
+        # The dial's caption does not repeat the total the lede just gave.
+        self.assertIn('<p class="scope-sum">One dot for each issue.', page)
         self.assertIn("A maintainer has replied on 20% of them.", page)
         self.assertIn("<tr><td>Go</td><td>3</td><td>9 days</td><td>2</td></tr>", page)
         self.assertLess(page.index(">a/b</a>"), page.index(">e/f</a>"))
@@ -3446,10 +5056,10 @@ class StatsPageTests(unittest.TestCase):
         self.assertIn("<td>90% of 20</td><td>30 h</td><td>2</td>", page)
         self.assertIn("<td>4 days</td>", page)
         self.assertIn("<td>under 1 h</td>", page)
-        self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/stats/</loc>", sitemap)
+        self.assertIn("<loc>https://radar.tanbirramim.com/stats/</loc>", sitemap)
         self.assertIn('<h2 id="languages">', page)
         self.assertIn('href="#welcoming-projects"', page)
-        self.assertIn('<time datetime="2026-11-08T10:00:00Z">2026-11-08 10:00 UTC</time>', page)
+        self.assertIn('<time datetime="2026-11-08T10:00:00Z">8 Nov 2026, 10:00 UTC</time>', page)
         self.assertIn('content="5 free beginner issues in 3 languages. Half are older than', page)
         self.assertIn("Most are in Go.", page)
         self.assertEqual(page.count("<table>"), page.count('<div class="table-scroll"><table>'))
@@ -3543,7 +5153,7 @@ class StatsArchiveTests(unittest.TestCase):
         self.assertEqual(list(months), ["2026-12", "2027-01"])
         self.assertIn("State of beginner issues, January 2027", page)
         self.assertIn("2 free beginner issues (+1 since December 2026)", page)
-        self.assertIn('Taken <time datetime="2027-01-03T10:00:00Z">2027-01-03 10:00 UTC</time>.', page)
+        self.assertIn('Taken <time datetime="2027-01-03T10:00:00Z">3 Jan 2027, 10:00 UTC</time>.', page)
         self.assertLess(latest.index("2027-01/"), latest.index("2026-12/"))
 
     def test_month_is_written_once_and_compared_with_the_month_before(self):
@@ -3570,16 +5180,16 @@ class StatsArchiveTests(unittest.TestCase):
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(list(months), ["2026-10", "2026-11"])
         self.assertEqual(archived["beginner_issues"], 2)
-        self.assertEqual(archived["url"], "https://tanbirramim.github.io/open-source-radar/stats/2026-11/")
+        self.assertEqual(archived["url"], "https://radar.tanbirramim.com/stats/2026-11/")
         self.assertIn("State of beginner issues, November 2026", page)
         self.assertIn("2 free beginner issues (+1 since October 2026)", page)
         # the stamp is the first scan of the month, not the later one that left the archive alone
-        self.assertIn('Taken <time datetime="2026-11-03T10:00:00Z">2026-11-03 10:00 UTC</time>.', page)
+        self.assertIn('Taken <time datetime="2026-11-03T10:00:00Z">3 Nov 2026, 10:00 UTC</time>.', page)
         self.assertNotIn("2026-11-20", page)
-        self.assertIn('rel="canonical" href="https://tanbirramim.github.io/open-source-radar/stats/2026-11/"', page)
+        self.assertIn('rel="canonical" href="https://radar.tanbirramim.com/stats/2026-11/"', page)
         self.assertIn('<li><a href="2026-11/">November 2026</a></li>', latest)
         self.assertLess(latest.index("2026-11/"), latest.index("2026-10/"))
-        self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/stats/2026-10/</loc>", sitemap)
+        self.assertIn("<loc>https://radar.tanbirramim.com/stats/2026-10/</loc>", sitemap)
 
     def test_sitemap_dates_an_archived_month_from_its_snapshot(self):
         repositories = {"a/b": {"language": "Go"}}
@@ -3636,7 +5246,7 @@ class StatsArchiveTests(unittest.TestCase):
             self.assertEqual(radar.save_stats_snapshot(first), ["2026-11"])
             self.assertEqual(
                 json.loads(path.read_text(encoding="utf-8")),
-                {**first, "url": "https://tanbirramim.github.io/open-source-radar/stats/2026-11/"},
+                {**first, "url": "https://radar.tanbirramim.com/stats/2026-11/"},
             )
             saved = path.read_text(encoding="utf-8")
             # the archive is committed, so keep it diff-friendly and leave the caller's dict alone
@@ -3660,7 +5270,8 @@ class SectionHeadingTests(unittest.TestCase):
     def test_quotes_in_the_text_cannot_break_out_of_the_aria_label(self):
         heading = radar.section_heading("quotes", 'Say "hi"')
         self.assertIn('aria-label="Link to the Say &quot;hi&quot; section"', heading)
-        self.assertEqual(heading.count('"'), 8)
+        self.assertNotIn('"hi"', heading)
+        self.assertEqual(heading.count("&quot;"), 4)  # twice in the label, twice in the visible text
 
 
 class BeginnerAgeHintTests(unittest.TestCase):
@@ -3719,7 +5330,7 @@ class BeginnerAgeHintTests(unittest.TestCase):
             page = (Path(tmp) / "site" / "beginner" / "python" / "index.html").read_text(encoding="utf-8")
 
         self.assertIn("1 documentation issue</a>", page)
-        self.assertIn("language=python&amp;signal=docs", page)
+        self.assertIn('<a href="../../issues/?language=python&amp;signal=docs">1 documentation issue</a>', page)
 
     def test_docs_label_matching_follows_pick_js(self):
         for label in ("documentation", "docs", "Docs", "kind/documentation", "type: docs", "area/doc"):
@@ -3771,16 +5382,14 @@ class BeginnerHubTests(unittest.TestCase):
             radar.render_beginner_hub(
                 {"go": "Go"}, {}, {"a/b": {"language": "Go", "buckets": []}}, [issue], "2026-11-08T10:00:00Z"
             )
-            for page, up in (
-                ("beginner/index.html", "../"),
-                ("beginner/go/index.html", "../../"),
-                ("beginner/topic/web/index.html", "../../../"),
-            ):
+            for page in ("beginner/index.html", "beginner/go/index.html", "beginner/topic/web/index.html"):
                 with self.subTest(page=page):
                     text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
                     self.assertIn('<html lang="en" data-i18n-fragments>', text)
-                    self.assertIn(f'<script src="{up}assets/i18n.js" defer></script>', text)
-                    self.assertIn(radar.radar_releases_link(), text)
+                    # i18n.js, site.js and the release notes link now come from the shared chrome.
+                    self.assertIn("<!-- chrome:head --><!-- /chrome:head -->", text)
+                    self.assertIn("<!-- chrome:footer --><!-- /chrome:footer -->", text)
+                    self.assertNotIn(radar.radar_releases_link(), text)
 
     def test_language_with_only_help_wanted_issues_gets_no_page_or_sibling_link(self):
         repositories = {"a/b": {"language": "Go", "buckets": []}, "c/d": {"language": "Rust", "buckets": []}}
@@ -3819,13 +5428,20 @@ class BeginnerHubTests(unittest.TestCase):
             radar.render_sitemap([], "2026-11-08T10:00:00Z", ["go"], ["web"])
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn('<a href="go/">Go <span class="muted">2 issues</span></a>', hub)
-        self.assertIn("<title>3 good first issues by language and topic, unclaimed right now |", hub)
+        self.assertIn("<title>Good first issues by language: 3 unclaimed | Open Source Radar</title>", hub)
+        # The answer comes first: the headline figures, then the languages with the most.
+        self.assertIn('<p class="lede" id="answer">3 free beginner issues in 2 projects, checked ', hub)
+        self.assertIn("The most are in Go (2) and C++ (1).", hub)
         self.assertIn('<a href="cpp/">C++ <span class="muted">1 issue</span></a>', hub)
         self.assertIn('<a href="topic/web/">Web development <span class="muted">2 issues</span></a>', hub)
         self.assertLess(hub.index('href="cpp/"'), hub.index('href="go/"'))
         self.assertIn('<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">', hub)
-        self.assertIn(radar.radar_releases_link(), hub)
-        self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/</loc>", sitemap)
+        self.assertIn("<loc>https://radar.tanbirramim.com/beginner/</loc>", sitemap)
+        self.assertIn("<loc>https://radar.tanbirramim.com/for-you/</loc>", sitemap)
+        # The hero link row is gone: the shared header and footer link For you, feeds and stats.
+        self.assertNotIn("Search everything on the live site", hub)
+        self.assertIn('How to take one: <a href="../first-pr/">Your first PR, step by step</a>', hub)
+        self.assertIn("<!-- chrome:next kind=beginner-hub --><!-- /chrome:next -->", hub)
 
     def test_beginner_hub_headings_have_anchor_links(self):
         import re
@@ -3901,8 +5517,9 @@ class BeginnerHubTests(unittest.TestCase):
         self.assertIn(">Use <code>--json</code> output</a>", hub)
         self.assertNotIn(":sparkles:", hub)
         # The hub's stamp is a <time> like the language and topic pages it links to.
-        self.assertIn('Updated <time datetime="2026-11-08T10:00:00Z">2026-11-08 10:00 UTC</time>.</p>', hub)
-        self.assertIn('<a href="https://github.com/a/b">a/b</a>, opened', hub)
+        self.assertIn('Updated <time datetime="2026-11-08T10:00:00Z">8 Nov 2026, 10:00 UTC</time>.</p>', hub)
+        # The project's own page on Radar, so every project page is linked from the beginner pages.
+        self.assertIn('<a href="../p/a/b/">a/b</a>, opened', hub)
 
     def test_new_this_week_repo_link_is_escaped(self):
         repo = 'a/"b<x>'
@@ -4061,7 +5678,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertIn("in 1 active Rust project. Updated", busy)
         self.assertNotIn("no comments yet.", busy)
 
-    def test_issues_from_the_last_week_are_tagged_new(self):
+    def test_recent_issues_say_their_age_and_fold_under_their_project(self):
         import tempfile
 
         repositories = {"a/b": {"language": "Rust", "buckets": []}}
@@ -4072,11 +5689,12 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
-        rows = {line for line in page.splitlines() if "<li><a" in line}
+        rows = {line for line in page.splitlines() if 'class="irow-title"' in line}
         fresh = next(row for row in rows if "Fresh one" in row)
         old = next(row for row in rows if "Old one" in row)
-        self.assertIn('<span class="new-tag">new</span>', fresh)
-        self.assertNotIn("new-tag", old)
+        # The age says how new it is ("opened 2 days ago"); there is no separate "new" pill any more.
+        self.assertNotIn("new-tag", page)
+        self.assertIn("+1 more from this project", page)
         self.assertIn("in 1 active Rust project, 2 with no comments yet, 1 opened in the last 7 days. Updated", page)
         self.assertIn('opened <time datetime="2026-11-28" title="2026-11-28">2 days ago</time>', fresh)
         self.assertIn('opened <time datetime="2026-11-10" title="2026-11-10">2 weeks ago</time>', old)
@@ -4091,7 +5709,7 @@ class LanguagePageTests(unittest.TestCase):
             radar.render_topic_pages({"cli": "CLI tools"}, repositories, issues, "2026-12-01T08:32:13+00:00")
             rust = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
             cli = (Path(tmp) / "site" / "beginner" / "topic" / "cli" / "index.html").read_text(encoding="utf-8")
-        stamp = '. Updated <time datetime="2026-12-01T08:32:13+00:00">2026-12-01 08:32 UTC</time>.</p>'
+        stamp = '. Updated <time datetime="2026-12-01T08:32:13+00:00">1 Dec 2026, 08:32 UTC</time>.</p>'
         self.assertIn(stamp, rust)
         self.assertIn(stamp, cli)
 
@@ -4156,10 +5774,12 @@ class LanguagePageTests(unittest.TestCase):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         rows = {t: next(line for line in page.splitlines() if f">{t}</a>" in line) for t in ("Quiet", "Single", "Busy")}
-        self.assertIn("</time>, no comments yet</span>", rows["Quiet"])
-        self.assertIn("</time>, 1 comment</span>", rows["Single"])
-        self.assertIn("</time>, 7 comments</span>", rows["Busy"])
-        self.assertIn('<span class="muted"><a href="https://github.com/a/b">a/b</a>, opened', rows["Quiet"])
+        self.assertIn("</time></span><span>no comments yet</span>", rows["Quiet"])
+        self.assertIn("</time></span><span>1 comment</span>", rows["Single"])
+        self.assertIn("</time></span><span>7 comments</span>", rows["Busy"])
+        self.assertIn(
+            '<p class="meta irow-meta"><span><a href="../../p/a/b/">a/b</a></span><span>opened', rows["Quiet"]
+        )
 
     def test_rows_show_repo_stars(self):
         import tempfile
@@ -4184,8 +5804,8 @@ class LanguagePageTests(unittest.TestCase):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         rows = {t: next(line for line in page.splitlines() if f">{t}</a>" in line) for t in ("Starred", "Unknown")}
-        self.assertIn(">a/b</a>, 28.1k stars, opened <time", rows["Starred"])
-        self.assertIn(">c/d</a>, opened <time", rows["Unknown"])
+        self.assertIn(">a/b</a></span><span>28.1k stars</span><span>opened <time", rows["Starred"])
+        self.assertIn(">c/d</a></span><span>opened <time", rows["Unknown"])
 
     def test_truncated_page_says_how_many_are_shown(self):
         import tempfile
@@ -4203,7 +5823,8 @@ class LanguagePageTests(unittest.TestCase):
 
         page = render(radar.LANGUAGE_PAGE_LIMIT + 13)
         self.assertIn(f"Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {radar.LANGUAGE_PAGE_LIMIT + 13}.", page)
-        self.assertIn(f">See all {radar.LANGUAGE_PAGE_LIMIT + 13} on the live site</a>", page)
+        live = '<a href="../../issues/?language=Rust&amp;level=beginner">'
+        self.assertIn(f"{live}See all {radar.LANGUAGE_PAGE_LIMIT + 13} on the issue list</a>", page)
         self.assertLess(page.index("</ul>"), page.index("Showing the newest"))
         self.assertNotIn("Showing the newest", render(3))
 
@@ -4216,7 +5837,8 @@ class LanguagePageTests(unittest.TestCase):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         body = page.split("<body>", 1)[1].lstrip()
-        self.assertTrue(body.startswith('<a class="skip" href="#main">Skip to content</a>'))
+        self.assertTrue(body.startswith('<a class="skip" href="#main" data-i18n="skipContent">Skip to content</a>'))
+        self.assertIn("<!-- chrome:header section=issues --><!-- /chrome:header -->", body.split("<main", 1)[0])
         self.assertIn('<main class="wrap" id="main">', page)
 
     def test_static_pages_carry_theme_color_and_manifest(self):
@@ -4227,9 +5849,11 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<meta name="theme-color" content="#0D1822" media="(prefers-color-scheme: dark)">', page)
-        self.assertIn('<meta name="theme-color" content="#EAF0F5" media="(prefers-color-scheme: light)">', page)
-        self.assertIn('<link rel="manifest" href="../../manifest.webmanifest">', page)
+        self.assertIn('<meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">', page)
+        self.assertIn('<meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">', page)
+        # The manifest link comes with the shared head block (scripts/chrome.py head_html).
+        self.assertIn("<!-- chrome:head --><!-- /chrome:head -->", page)
+        self.assertIn('<link rel="manifest" href="../../manifest.webmanifest">', "\n".join(chrome.head_html("../../")))
 
     def test_static_pages_describe_the_share_image(self):
         import tempfile
@@ -4239,9 +5863,14 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<meta property="og:image:width" content="1280">', page)
-        self.assertIn('<meta property="og:image:height" content="640">', page)
-        self.assertIn('<meta property="og:image:alt" content="Open Source Radar:', page)
+        # The declared size has to be the real size of assets/og.png, on these pages and the home page.
+        header = (radar.ROOT / "site" / "assets" / "og.png").read_bytes()[16:24]
+        width, height = int.from_bytes(header[:4], "big"), int.from_bytes(header[4:], "big")
+        home = (radar.ROOT / "site" / "issues" / "index.html").read_text(encoding="utf-8")
+        for html in (page, home):
+            self.assertIn(f'<meta property="og:image:width" content="{width}">', html)
+            self.assertIn(f'<meta property="og:image:height" content="{height}">', html)
+        self.assertIn('<meta property="og:image:alt" content="The Radar scope:', page)
         self.assertLess(page.index('property="og:image"'), page.index("og:image:width"))
 
     def test_breadcrumb_links_back_above_the_list(self):
@@ -4253,11 +5882,11 @@ class LanguagePageTests(unittest.TestCase):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
         crumbs = next(line for line in page.splitlines() if 'class="crumbs"' in line)
-        self.assertLess(page.index('class="crumbs"'), page.index('<ul class="issue-links">'))
+        self.assertLess(page.index('class="crumbs"'), page.index('<ol class="irows issue-links" role="list">'))
         self.assertIn('<a href="../../">Open Source Radar</a>', crumbs)
         self.assertIn('<a href="../../beginner/">Beginner issues</a>', crumbs)
         self.assertIn('<span aria-current="page">Rust</span>', crumbs)
-        self.assertIn('"position": 2, "name": "Beginner issues"', page)
+        self.assertIn('"position":2,"name":"Beginner issues"', page)
 
     def test_beginner_row_time_has_title_with_created_date(self):
         import tempfile
@@ -4277,9 +5906,9 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_topic_pages({"cli": "CLI tools"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "topic" / "cli" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('opened <time datetime="2026-11-10" title="2026-11-10">2 weeks ago</time>, ', page)
+        self.assertIn('opened <time datetime="2026-11-10" title="2026-11-10">2 weeks ago</time></span>', page)
 
-    def test_lede_count_matches_new_tags_past_the_row_limit(self):
+    def test_lede_counts_recent_issues_past_the_row_limit(self):
         import re
         import tempfile
 
@@ -4293,10 +5922,10 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
-        tags = page.count('<span class="new-tag">new</span>')
+        # The lede counts every recent issue, also those past the row limit.
         lede = re.search(r", (\d+) opened in the last 7 days\.", page)
         self.assertIsNotNone(lede)
-        self.assertEqual(int(lede.group(1)), tags)
+        self.assertEqual(int(lede.group(1)), 7)
 
     def test_long_titles_are_shortened_with_full_tooltip(self):
         import tempfile
@@ -4310,15 +5939,15 @@ class LanguagePageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
             radar.render_language_pages({"Rust": "rust"}, repositories, issues, "2026-11-30T10:00:00Z")
             page = (Path(tmp) / "site" / "beginner" / "rust" / "index.html").read_text(encoding="utf-8")
-        rows = [line for line in page.splitlines() if "<li><a" in line]
+        rows = [line for line in page.splitlines() if 'class="irow-title"' in line]
         long_row = next(row for row in rows if "custom" in row)
         short_row = next(row for row in rows if "Short one" in row)
-        shown = long_row.split('">', 1)[1].split("</a>", 1)[0]
+        shown = long_row.split('class="irow-title">', 1)[1].split('">', 1)[1].split("</a>", 1)[0]
         self.assertTrue(shown.endswith("…"))
         self.assertLessEqual(len(radar.html.unescape(shown)), radar.BEGINNER_TITLE_MAX)
         self.assertIn(f'title="{radar.html.escape(" ".join(long.split()), quote=True)}"', long_row)
         self.assertNotIn("title=", short_row.split("</a>", 1)[0])
-        self.assertIn('"name": "Support <custom> renderers and more', page)
+        self.assertIn('"name":"Support <custom> renderers and more', page)
 
     def test_age_words_reads_plainly(self):
         today = radar.dt.date(2026, 11, 30)
@@ -4365,24 +5994,28 @@ class LanguagePageTests(unittest.TestCase):
             sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
         self.assertEqual(slugs, ["cpp"])
         self.assertIn('<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">', page)
-        self.assertIn("<title>1 beginner-friendly C++ issue nobody has claimed yet | Open Source Radar</title>", page)
-        self.assertIn('<meta property="og:title" content="1 beginner-friendly C++ issue nobody has claimed yet">', page)
+        self.assertIn("<title>C++ good first issues: 1 unclaimed | Open Source Radar</title>", page)
+        # Link previews carry the live count and the day it was checked.
+        self.assertIn('<meta property="og:title" content="1 free beginner issue in C++, checked 6 Nov">', page)
+        self.assertIn('<link rel="canonical" href="https://radar.tanbirramim.com/beginner/cpp/">', page)
+        self.assertIn('name="description" content="1 open, unclaimed good first issue from 1 active C++ project.', page)
         self.assertIn(
-            '<link rel="canonical" href="https://tanbirramim.github.io/open-source-radar/beginner/cpp/">', page
-        )
-        self.assertIn(
-            'property="og:description" content="1 open, unclaimed good first issue from 1 active C++ project.', page
+            'property="og:description" content="From 1 project, with 1 issue opened in the last 7 days.', page
         )
         self.assertIn("newcomers in 1 active C++ project, 1 with no comments yet, 1 opened in the last 7 days.", page)
         self.assertIn("Fix &lt;docs&gt;", page)
         self.assertNotIn("Hard one", page)
-        data = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])
+        graph = json.loads(page.split('<script type="application/ld+json">')[1].split("</script>")[0])["@graph"]
+        data = graph[0]
         self.assertEqual(data["@type"], "CollectionPage")
+        # Joined to the same site and maker nodes as every other page.
+        self.assertEqual(data["isPartOf"], {"@id": radar.SITE_URL + "#website"})
+        self.assertEqual({node["@type"] for node in graph[1:]}, {"WebSite", "Person"})
         self.assertEqual(data["mainEntity"]["numberOfItems"], 1)
         self.assertEqual(data["mainEntity"]["itemListElement"][0]["url"], "https://github.com/a/b/issues/1")
         self.assertEqual(data["mainEntity"]["itemListElement"][0]["name"], "Fix <docs>")
         self.assertEqual(data["breadcrumb"]["itemListElement"][-1]["item"], data["url"])
-        self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/cpp/</loc>", sitemap)
+        self.assertIn("<loc>https://radar.tanbirramim.com/beginner/cpp/</loc>", sitemap)
 
 
 class GsocPageTests(unittest.TestCase):
@@ -4412,7 +6045,7 @@ class GsocPageTests(unittest.TestCase):
         self.assertIn("<h1>Beginner Google Summer of Code issues</h1>", page)
         self.assertIn("good first issue from 1 active Google Summer of Code project.", page)
         self.assertIn('<a href="gsoc/">Projects from recent GSoC orgs <span class="muted">1 issue</span></a>', hub)
-        self.assertIn("<loc>https://tanbirramim.github.io/open-source-radar/beginner/gsoc/</loc>", sitemap)
+        self.assertIn("<loc>https://radar.tanbirramim.com/beginner/gsoc/</loc>", sitemap)
         self.assertIn(f"<loc>{radar.SITE_URL}beginner/</loc>", sitemap)
 
     def test_gsoc_page_names_its_orgs_by_issue_count(self):
@@ -4463,7 +6096,8 @@ class GsocPageTests(unittest.TestCase):
         self.assertNotIn('?level=beginner"', page)
         self.assertNotIn("Filter these on the live site", page)
         self.assertIn(f'<p class="muted">Showing the newest {radar.LANGUAGE_PAGE_LIMIT} of {total}.</p>', page)
-        self.assertIn('<p><a href="https://github.com/TanbirRamim/open-source-radar/tree/main/guide">', page)
+        self.assertIn('<p><a class="guide-link" href="../../learn/">', page)
+        self.assertIn("<!-- chrome:next kind=beginner-gsoc --><!-- /chrome:next -->", page)
 
     def test_no_gsoc_page_without_matches(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
@@ -4555,11 +6189,23 @@ class ReadmeFactsTests(unittest.TestCase):
         config = tomllib.loads((root / "scripts" / "config.toml").read_text(encoding="utf-8"))
         readme = (root / "README.md").read_text(encoding="utf-8")
         discovery = config["discovery"]
-        self.assertIn(
-            f"in {len(config['languages'])} languages with at least {discovery['min_stars']} stars, "
+        for phrase in (
+            f"GitHub search in {len(config['languages'])} languages",
             f"commits in the last {discovery['pushed_within_days']} days",
-            readme,
-        )
+            f"the most-starred projects ({discovery['min_stars']}+ stars)",
+            f"projects with {discovery['floor_stars']}+ stars that opened an unassigned beginner issue",
+            f"stays on the list for {discovery['keep_days']} days",
+            f"sits out for {discovery['rest_days']} days",
+            f"keeps {discovery['reserve_percent']}% of that for new projects and re-checks",
+            f"checks at most {discovery['max_repos']:,} projects",
+        ):
+            self.assertIn(phrase, readme)
+        for band in discovery["star_bands"]:
+            if band.startswith(">="):
+                self.assertIn(f"{int(band[2:]):,} and up", readme)
+            else:
+                low, high = (int(part) for part in band.split(".."))
+                self.assertIn(f"{low:,} to {high:,}", readme)
         quickstarts = [p for p in (root / "languages").glob("*.md") if p.name != "README.md"]
         self.assertIn(f"[quickstarts for {len(quickstarts)} languages](languages/README.md)", readme)
 
@@ -4619,6 +6265,8 @@ class ReadmeFactsTests(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         i18n = (root / "site" / "assets" / "i18n.js").read_text(encoding="utf-8")
         locales = set(re.findall(r"^    ([a-z]{2}(?:-[A-Z]{2})?): \{", i18n, re.MULTILINE))
+        # Every other locale is its own file, site/assets/i18n/<code>.js, loaded only for its readers.
+        locales |= {path.stem for path in (root / "site" / "assets" / "i18n").glob("*.js")}
         self.assertIn("en", locales)
         for lang in ("de", "tr"):
             self.assertTrue((root / f"README.{lang}.md").exists(), f"README.{lang}.md is missing")
@@ -4675,7 +6323,9 @@ class RadarStarLinkTests(unittest.TestCase):
         self.assertIn(">Star on GitHub</a>", link)
         self.assertNotIn("stars", link)
 
-    def test_beginner_pages_carry_the_star_link(self):
+    def test_generated_pages_leave_the_star_link_to_the_shared_header(self):
+        # The header's Star link carries the count (stamped at deploy by `radar.py chrome --stars`),
+        # so generated pages no longer write their own star line.
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch.object(radar, "ROOT", Path(tmp)),
@@ -4685,34 +6335,20 @@ class RadarStarLinkTests(unittest.TestCase):
             radar.render_beginner_hub(
                 {"go": "Go"}, {}, {"a/b": {"language": "Go", "buckets": []}}, [dict(self.ISSUE)], "2026-11-08T10:00:00Z"
             )
-            for page in ("beginner/go/index.html", "beginner/index.html"):
-                text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
-                self.assertIn("Star on GitHub (66)</a>", text, page)
-
-    def test_stats_pages_carry_the_star_link(self):
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            patch.object(radar, "ROOT", Path(tmp)),
-            patch.object(radar, "RADAR_STARS", 66),
-        ):
-            radar.render_stats_page(
-                {"a/b": {"language": "Go"}},
-                [dict(self.ISSUE)],
-                "2026-11-08T10:00:00Z",
-            )
+            radar.render_stats_page({"a/b": {"language": "Go"}}, [dict(self.ISSUE)], "2026-11-08T10:00:00Z")
             radar.render_stats_archive()
             for page in (
+                "beginner/go/index.html",
+                "beginner/index.html",
                 "stats/index.html",
                 "stats/2026-11/index.html",
             ):
                 text = (Path(tmp) / "site" / page).read_text(encoding="utf-8")
-                self.assertEqual(text.count('class="star-link"'), 1, page)
-                self.assertIn("Star on GitHub (66)</a>", text, page)
-            # Without a build-time count the link still renders, just without the number.
-            with patch.object(radar, "RADAR_STARS", None):
-                radar.render_stats_archive()
-            text = (Path(tmp) / "site" / "stats" / "2026-11" / "index.html").read_text(encoding="utf-8")
-            self.assertIn(">Star on GitHub</a>", text)
+                self.assertNotIn('class="star-link"', text, page)
+                self.assertRegex(text, r"<!-- chrome:header section=(issues|stats) --><!-- /chrome:header -->", page)
+            chrome.stamp_site(Path(tmp) / "site", stars=1234)
+            text = (Path(tmp) / "site" / "stats" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<span class="repo-stars" id="repo-stars">1.2K</span>', text)
 
     def test_fetch_radar_stars_returns_none_for_missing_or_invalid_count(self):
         class Missing:

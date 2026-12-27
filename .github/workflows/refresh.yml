@@ -53,6 +53,18 @@ jobs:
             python scripts/radar.py all $FORCE
           fi
 
+      # Radar's own contributors, merged pull requests and good first issues for /community/. Keeps the
+      # committed data/community.json if the API can't be reached, so it never blocks the refresh.
+      - name: Refresh the community page data
+        if: ${{ !inputs.languages }}
+        # The API client waits out rate limits, and the issue scan just used most of the budget. Cap it,
+        # and keep going with the committed data/community.json if it runs out of time.
+        timeout-minutes: 10
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
+        run: python scripts/community.py
+
       - name: Summary
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -66,19 +78,46 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md issues projects data
+          # site/scope*.svg is the Radar scope (the README hero and the embeddable image), drawn by render.
+          # data covers the daily free-issue snapshots (data/snapshots/) and the yearly report's numbers
+          # (data/reports/), here and in the re-add below.
+          git add README.md issues projects data site/scope.svg site/scope-dark.svg
           if git diff --cached --quiet; then
             echo "No changes."
           else
-            git commit -m "data: refresh issues $(date -u +'%Y-%m-%d %H:%M UTC')"
+            message="data: refresh issues $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git commit -m "$message"
+            refresh=$(git rev-parse HEAD)
             # GitHub sometimes answers a push with a 500 (it failed the 2026-11-03 run), so retry.
             for attempt in 1 2 3 4; do
-              git pull --rebase --autostash && git push && exit 0
+              if ! git pull --rebase --autostash; then
+                # A merge during the run changed the same generated lines (the README blocks, issues/,
+                # the scope SVGs). Start again from main with this run's data and render them from it.
+                git rebase --abort || true
+                git reset --hard '@{upstream}'
+                git checkout "$refresh" -- data
+                python scripts/radar.py render
+                git add README.md issues projects data site/scope.svg site/scope-dark.svg
+                git diff --cached --quiet || git commit -m "$message"
+              fi
+              git push && exit 0
               echo "Push attempt $attempt failed, retrying in $((attempt * 15))s."
               sleep $((attempt * 15))
             done
             exit 1
           fi
+
+      # The collect step rendered site/ with the radar.py this run started on, and the pull above only
+      # updates tracked files, so the gitignored output (sitemap, robots.txt, feeds, beginner and stats
+      # pages) would still be the old render. Render again so the deploy matches HEAD, not a radar.py
+      # that a merge during the run has since replaced (a site URL change, say).
+      - name: Render the site from HEAD
+        if: ${{ !inputs.languages }}
+        run: python scripts/radar.py render
+      # Same as pages.yml: the header's Star count, stamped for the deploy only (not committed).
+      - name: Star count in the header
+        if: ${{ !inputs.languages }}
+        run: python scripts/radar.py chrome --stars
 
       # Same cache-busting as pages.yml: stamp every asset link with the commit so a refresh deploy
       # doesn't overwrite the versioned pages with plain assets/*.js links (#977).
@@ -88,7 +127,13 @@ jobs:
         if: ${{ !inputs.languages }}
         run: |
           v=$(git rev-parse HEAD | cut -c1-8)
-          find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9]+\.(js|css))\"#\1?v=$v\"#g" {} +
+          find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9/-]+\.(js|css))\"#\1?v=$v\"#g" {} +
+      # Same as pages.yml: which pages changed since the live build, and real lastmod dates in the sitemap.
+      - name: IndexNow, find changed pages
+        if: ${{ !inputs.languages }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python scripts/indexnow.py prepare "$RUNNER_TEMP/indexnow.txt"
 
       - uses: actions/configure-pages@v6
         if: ${{ !inputs.languages }}
@@ -98,3 +143,13 @@ jobs:
           path: site
       - uses: actions/deploy-pages@v5
         if: ${{ !inputs.languages }}
+      # Tell Bing and the other IndexNow engines which pages changed. The Pages CDN caches for up to 10
+      # minutes, but IndexNow only queues the URLs; the crawl comes later. Never fails the run.
+      - name: IndexNow, submit changed pages
+        if: ${{ success() && !inputs.languages }}
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          [ -f "$RUNNER_TEMP/indexnow.txt" ] || exit 0
+          sleep 60
+          python scripts/indexnow.py submit "$RUNNER_TEMP/indexnow.txt"

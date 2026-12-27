@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
-const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
 
 function loadHelpers() {
@@ -248,7 +249,7 @@ test("re-rendering the hidden list does not duplicate items", () => {
 });
 
 test("every locale translates the unhide label and announcement", () => {
-  const i18n = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
+  const i18n = i18nSource();
   for (const key of ["issue.unhideAria", "hidden.unhidden"]) {
     const values = [...i18n.matchAll(new RegExp(`"${key.replace(".", "\\.")}": "([^"]*)"`, "g"))].map((m) => m[1]);
     assert.equal(values.length, 17, key);

@@ -32,3 +32,11 @@ test("print hides controls and keeps issue links readable", () => {
   }
   assert.match(block, /\.issue-title::after\s*{[^}]*attr\(href\)/);
 });
+
+test("print drops the site chrome's controls but keeps the brand and the footer meta line", () => {
+  const block = printBlock();
+  for (const sel of [".menu-toggle", ".nav-tools", ".site-nav", "nav.next", ".footer-map", ".untranslated"]) {
+    assert.ok(block.includes(sel), `hides ${sel}`);
+  }
+  for (const sel of [".brand", ".footer-meta", ".site-footer"]) assert.ok(!block.includes(sel), `keeps ${sel}`);
+});
