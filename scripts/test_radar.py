@@ -6436,3 +6436,14 @@ class FeedIndexAgeHintTests(unittest.TestCase):
 
     def test_the_age_is_recomputed_so_an_open_tab_does_not_go_stale(self):
         self.assertIn("setInterval(write, 60000)", self.age_script(self.render_index()))
+
+
+class IssueCheckLabelsInSyncTests(unittest.TestCase):
+    """The badge page's newcomer check uses the same labels as the pipeline."""
+
+    def test_the_js_labels_match_config_toml(self):
+        script = (radar.ROOT / "site" / "assets" / "issue-check.js").read_text(encoding="utf-8")
+        match = re.search(r"const NEWCOMER_LABELS = \[([\s\S]*?)\];", script)
+        self.assertIsNotNone(match, "issue-check.js defines NEWCOMER_LABELS")
+        js_labels = re.findall(r'"([^"]+)"', match.group(1))
+        self.assertEqual(js_labels, radar.load_config()["issues"]["labels"])

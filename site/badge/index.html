@@ -121,6 +121,17 @@
     <p data-i18n-html="listed.how">Radar lists projects that have open issues labeled for newcomers, like <code>good first issue</code>, and refreshes twice a day. Not listed yet? <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/CONTRIBUTING.md">Suggest your project</a>.</p>
 
     <!-- English for now; the page around it may be translated. -->
+    <section class="badge-check" lang="en" aria-labelledby="issue-check-title">
+      <h2 id="issue-check-title">Is this issue ready for a newcomer?</h2>
+      <p>Paste a GitHub issue URL to see what a newcomer would need. For the full advice, see <a href="https://github.com/TanbirRamim/open-source-radar/blob/main/docs/writing-issues.md">how to write an issue a newcomer can finish</a>.</p>
+      <label for="issue-check-url">GitHub issue URL</label>
+      <input id="issue-check-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo/issues/123">
+      <button type="button" class="badge-copy" id="issue-check-run">Check</button>
+      <p id="issue-check-status" class="badge-hint" aria-live="polite" hidden></p>
+      <ul id="issue-check-list" class="issue-check-list" role="list" hidden></ul>
+    </section>
+
+    <!-- English for now; the page around it may be translated. -->
     <section class="badge-cards" lang="en" aria-labelledby="badge-cards-title">
       <h2 id="badge-cards-title">A bigger card, with your open issues</h2>
       <p>Every project with a free beginner issue also has a page on Radar and a card for its README. The card
@@ -230,6 +241,7 @@
   </footer>
   <!-- /chrome:footer -->
   <script src="../assets/badge.js" defer></script>
+  <script src="../assets/issue-check.js" defer></script>
 </body>
 
 </html>

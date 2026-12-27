@@ -1721,6 +1721,18 @@ main li code {
 .badge-cards > p { max-width: 40rem; }
 .badge-page .badge-copy { margin-top: 0.5rem; font: inherit; font-weight: 600; cursor: pointer; padding: 0.5rem 1rem; border: 1px solid var(--ink-soft); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 .badge-page .badge-copy:hover { border-color: var(--ink); background: var(--paper); }
+.badge-check { margin-top: var(--space-12); }
+.badge-check > p { max-width: 40rem; }
+.badge-check .badge-copy:disabled { opacity: 0.6; cursor: default; }
+.issue-check-list { margin: var(--space-4) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.issue-check-row { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--space-2); align-items: start; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.issue-check-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; }
+.issue-check-icon svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.issue-check-row.is-ok .issue-check-icon { color: var(--accent); }
+.issue-check-row.is-tip .issue-check-icon { color: var(--time); }
+.issue-check-body { display: grid; gap: 0.15rem; min-width: 0; }
+.issue-check-name { font-weight: 600; }
+.issue-check-tip { color: var(--ink-2); font-size: var(--step--1); line-height: 1.5; }
 
 /* For you: beginner issues matched to a GitHub username (/for-you/). */
 .hero-for-you { margin: -0.75rem 0 0; }
