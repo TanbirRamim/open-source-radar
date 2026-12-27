@@ -62,6 +62,12 @@ test("a stalled project scores below a responsive one", () => {
   assert.ok(score(issue({ comments: 0 }), repo(), NOW) > score(issue({ comments: 10 }), repo(), NOW));
 });
 
+test("documentation issues get a small recommendation boost", () => {
+  const ordinary = score(issue({ labels: ["bug"] }), repo(), NOW);
+  const docs = score(issue({ labels: ["documentation"] }), repo(), NOW);
+  assert.equal(docs, ordinary + 2);
+});
+
 test("best bets honour language and comfort, and take one issue per project", () => {
   const issues = [
     issue({ repo: "a/one", number: 1 }),
