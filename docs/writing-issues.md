@@ -22,6 +22,14 @@ and a way to tell others they're working on it.
 > Comment “I'm working on this” before starting. If someone has already claimed
 > it, please pick another issue.
 
+## So Radar lists it
+
+- Add `good first issue`, or another newcomer label from [`scripts/config.toml`](../scripts/config.toml).
+- Leave it unassigned and without a linked pull request until someone starts.
+- Once someone claims it in a comment, Radar hides it for 21 days so nobody else picks it up.
+
+The full rules are in [how issues are selected](../README.md#how-issues-are-selected).
+
 ## Copy this template
 
 ```markdown
