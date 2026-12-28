@@ -37,7 +37,7 @@ gh auth login          # 选择 GitHub.com、HTTPS，并用浏览器登录
 gh auth setup-git      # 让 git push 通过 HTTPS 时复用这次登录
 ```
 
-或者，[添加一个 SSH 密钥](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)，然后使用 `git@github.com:` 形式的 URL 克隆仓库。
+或者，[添加一个 SSH 密钥](https://docs.github.com/zh/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)，然后使用 `git@github.com:` 形式的 URL 克隆仓库。
 
 ## 编辑器
 
@@ -63,7 +63,7 @@ gh auth setup-git      # 让 git push 通过 HTTPS 时复用这次登录
 | `git log --oneline -10` | 查看最近的提交 |
 | `git diff` | 查看尚未暂存的改动（已暂存的用 `git diff --staged`） |
 
-如果你从来没使用过 Git，先花 30 分钟过一遍 [Learn Git Branching](https://learngitbranching.js.org)。它是交互式的，涵盖的正是你需要的内容。
+如果你从来没使用过 Git，先花 30 分钟过一遍 [Learn Git Branching](https://learngitbranching.js.org/?locale=zh_CN)。它是交互式的，涵盖的正是你需要的内容。
 
 ## 各语言的工具链
 
