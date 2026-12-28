@@ -37,7 +37,7 @@ git switch -c fix-empty-username upstream/main   # use the project's default bra
 
 ## 3. בנו והריצו את הבדיקות לפני שמשנים משהו
 
-פעלו לפי `CONTRIBUTING.md` או `DEVELOPMENT.md` של הפרויקט. [המדריכים המהירים לשפות](../../languages/README.md) (באנגלית) מציגים את הפקודות הנפוצות. הריצו קודם את הבדיקות על הקוד המקורי:
+פעלו לפי `CONTRIBUTING.md` או `DEVELOPMENT.md` של הפרויקט. [המדריכים המהירים לשפות](../../languages/README.md) מציגים את הפקודות הנפוצות. הריצו קודם את הבדיקות על הקוד המקורי:
 
 - אם הן עוברות, יש לכם נקודת פתיחה תקינה.
 - אם חלק מהן כבר נכשלות, רשמו אילו. הכשלים האלה אינם שלכם, וכדאי להזכיר אותם ב-PR אם הם רלוונטיים.
@@ -91,7 +91,7 @@ Fixes #1234
 - שורה ראשונה: סיכום קצר, לעיתים קרובות עם תחילית של האזור או סוג לפי [Conventional Commits](https://www.conventionalcommits.org) כמו `fix:` או `docs:`.
 - גוף ההודעה: מה היה לא תקין ולמה השינוי הזה מתקן את זה.
 - `Fixes #1234` סוגר את ה-issue אוטומטית כשה-PR עובר merge.
-- אם הפרויקט דורש חתימת DCO, השתמשו ב-`git commit -s` ([פרק 6](../06-rules-before-you-start.md), באנגלית).
+- אם הפרויקט דורש חתימת DCO, השתמשו ב-`git commit -s` ([פרק 6](06-rules-before-you-start.md), באנגלית).
 
 ## 9. דחפו ופתחו את ה-pull request
 
@@ -100,7 +100,7 @@ git push -u origin fix-empty-username
 gh pr create --repo OWNER/REPO --fill   # or open the link git prints, in your browser
 ```
 
-מלאו את תבנית ה-pull request של הפרויקט אם יש כזו. [פרק 7](../07-communication.md) (באנגלית) מסביר איך נראה תיאור טוב. בקצרה: מה היה לא תקין, מה שיניתם, איך בדקתם את זה ואיזה issue זה מתקן.
+מלאו את תבנית ה-pull request של הפרויקט אם יש כזו. [פרק 7](../07-communication.md) מסביר איך נראה תיאור טוב. בקצרה: מה היה לא תקין, מה שיניתם, איך בדקתם את זה ואיזה issue זה מתקן.
 
 ## 10. שמרו על ה-branch שלכם מעודכן
 
@@ -136,4 +136,4 @@ git push --force-with-lease
 - [ ] הודעת ה-commit עוקבת אחר מוסכמות הפרויקט ומקשרת ל-issue.
 - [ ] מילאתי את תבנית ה-PR.
 
-הפרק הבא: [כללים לבדוק לפני שמתחילים](../06-rules-before-you-start.md) (באנגלית)
+הפרק הבא: [כללים לבדוק לפני שמתחילים](06-rules-before-you-start.md)
