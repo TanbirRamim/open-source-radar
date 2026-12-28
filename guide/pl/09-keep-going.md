@@ -114,7 +114,7 @@ Gdy publikujesz coś własnego, zastosuj zasady, dzięki którym inne projekty b
 
 
 
-Wstecz: \[Indeks przewodnika](../../README.md) · Znajdź kolejne zadanie w \[indeksie zgłoszeń](../../issues/README.md).
+Wstecz: \[Indeks przewodnika](README.md) · Znajdź kolejne zadanie w \[indeksie zgłoszeń](../../issues/README.md).
 
 
 
