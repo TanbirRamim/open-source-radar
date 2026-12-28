@@ -21,8 +21,6 @@ from urllib.parse import unquote
 import chrome
 import radar
 
-FAQ_BEHIND = {"ar", "bn", "es", "hi", "id", "it", "pt-BR", "vi"}
-
 
 class ClockTests(unittest.TestCase):
     def test_now_utc_returns_a_timezone_aware_utc_datetime(self):
@@ -4281,42 +4279,49 @@ class GuideGlossaryTranslationTests(unittest.TestCase):
                 self.assertEqual(terms(glossary), english)
 
 
+def _faq_question_count(text: str) -> int:
+    """Count the "### " question headings in a FAQ, skipping fenced code blocks."""
+    count = 0
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+        elif not in_fence and re.match(r"^###\s", line):
+            count += 1
+    return count
+
+
 class GuideFAQTranslationTests(unittest.TestCase):
-    """Test that translated FAQs don't fall behind English."""
+    """Translated FAQs shouldn't fall behind the English one (#939)."""
+
+    # Translations that are known to be missing answers. The test fails when one catches up,
+    # so the set gets trimmed in the same PR that adds the missing answers.
+    FAQ_BEHIND = frozenset({"ar", "bn", "es", "hi", "id", "it", "pt-BR", "vi"})
 
     def test_translated_faqs_do_not_fall_behind_english(self):
         guide_dir = Path(__file__).resolve().parent.parent / "guide"
-        english_count = len(
-            re.findall(
-                r"^### ",
-                (guide_dir / "faq.md").read_text(encoding="utf-8"),
-                re.MULTILINE,
-            )
-        )
-
+        english = _faq_question_count((guide_dir / "faq.md").read_text(encoding="utf-8"))
         for faq in sorted(guide_dir.glob("*/faq.md")):
             lang = faq.parent.name
-            translated_count = len(
-                re.findall(
-                    r"^### ",
-                    faq.read_text(encoding="utf-8"),
-                    re.MULTILINE,
-                )
-            )
-
+            count = _faq_question_count(faq.read_text(encoding="utf-8"))
             with self.subTest(language=lang):
-                if lang in FAQ_BEHIND:
+                if lang in self.FAQ_BEHIND:
                     self.assertLess(
-                        translated_count,
-                        english_count,
-                        f"{lang} has caught up. Remove it from FAQ_BEHIND.",
+                        count,
+                        english,
+                        f"guide/{lang}/faq.md has caught up ({count} questions). Remove {lang} from FAQ_BEHIND.",
                     )
                 else:
                     self.assertGreaterEqual(
-                        translated_count,
-                        english_count,
-                        f"{lang} FAQ has fewer questions than English.",
+                        count,
+                        english,
+                        f"guide/{lang}/faq.md has {count} questions, English has {english}. Translate the new answers"
+                        f" or add {lang} to FAQ_BEHIND.",
                     )
+
+    def test_the_count_skips_headings_inside_code_blocks(self):
+        text = "### One?\n\nAnswer.\n\n```markdown\n### Not a question\n```\n\n### Two?\n#### A sub-heading\n"
+        self.assertEqual(_faq_question_count(text), 2)
 
 
 class GuideTranslationLinkTests(unittest.TestCase):
