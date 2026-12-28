@@ -15,7 +15,7 @@ Praktyczna droga od „Chcę wnieść swój wkład” do „Mój pull request zo
 | 6 | [Zasady, które należy sprawdzić przed rozpoczęciem](06-rules-before-you-start.md) |
 | 7 | [Rozmowy z opiekunami projektu](07-communication.md) |
 | 8 | [Recenzje, opinie i odrzucenie zmian](08-reviews.md) |
-| 9 | [Kontynuuj swoją przygodę](../09-keep-going.md) (English) |
+| 9 | [Kontynuuj swoją przygodę](09-keep-going.md) |
 | 10 | [Poznawanie bazy kodu](../10-reading-a-codebase.md) (English) |
 
 Przydatne materiały:

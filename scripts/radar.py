@@ -351,9 +351,16 @@ def check_new_repos(
     passed: dict[str, dict[str, Any]] = {}
     for batch in chunked(names, 50):
         try:
-            data = github.graphql(build_repo_check_query(batch)).get("data") or {}
+            response = github.graphql(build_repo_check_query(batch))
         except RuntimeError as error:
             log(f"skipping {len(batch)} new-issue projects, repository check failed: {error}")
+            continue
+        data = response.get("data") or {}
+        if not data and response.get("errors"):
+            # A rate limit or a server error comes back as 200 with no data; say so instead of
+            # dropping the whole batch silently.
+            message = (response.get("errors") or [{}])[0].get("message", "")
+            log(f"skipping {len(batch)} new-issue projects, repository check returned no data: {message}")
             continue
         for index, name in enumerate(batch):
             repo = data.get(f"r{index}")

@@ -64,4 +64,4 @@ Zamknięty pull request z uprzejmą, konstruktywną odpowiedzią nadal zostawia 
 - [ ] Utrzymałem/utrzymałam mały zakres pull requesta.
 - [ ] Przypominałem/przypominałam się uprzejmie, najwyżej raz w tygodniu.
 
-Wstecz: [Rozmowy z opiekunami projektu](07-communication.md) · Dalej: [Kontynuuj swoją przygodę](../09-keep-going.md) (po angielsku)
+Wstecz: [Rozmowy z opiekunami projektu](07-communication.md) · Dalej: [Kontynuuj swoją przygodę](09-keep-going.md)

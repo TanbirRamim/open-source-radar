@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote
 
@@ -2267,6 +2267,93 @@ class SelectReposTests(unittest.TestCase):
         self.assertEqual(rechecked, due)
 
 
+class NewIssueRepositoryFilterTests(unittest.TestCase):
+    def setUp(self):
+        self.today = dt.date(2026, 12, 25)
+        self.config = {"discovery": {"pushed_within_days": 60}, "languages": {"Python": "python", "Go": "go"}}
+        self.settings = {"floor_stars": 200}
+
+    def test_issue_discovery_checks_repository_metadata(self):
+        # Issue search cannot filter on repository metadata; even a freshly opened issue
+        # must not bring an archived, stale, private or forked project into the radar.
+        defaults = {
+            "stargazerCount": 200,
+            "pushedAt": "2026-10-26T00:00:00Z",
+            "isArchived": False,
+            "isFork": False,
+            "isPrivate": False,
+        }
+        cases = {
+            "owner/archived": {"isArchived": True},
+            "owner/below-floor": {"stargazerCount": 199},
+            "owner/fork": {"isFork": True},
+            "owner/no-date": {"pushedAt": None},
+            "owner/no-language": {"primaryLanguage": None},
+            "owner/private": {"isPrivate": True},
+            "owner/stale": {"pushedAt": "2026-10-25T23:59:59Z"},
+            "owner/supported-language": {
+                "primaryLanguage": {"name": "Go"},
+                "nameWithOwner": "Owner/Supported-Language",
+            },
+            "owner/unsupported-language": {"primaryLanguage": {"name": "Rust"}, "stargazerCount": 201},
+        }
+        found = {name: "Python" for name in cases}
+        found["owner/missing"] = "Python"
+        data = {
+            f"r{index}": {**defaults, "nameWithOwner": name, **cases[name]} if name in cases else None
+            for index, name in enumerate(sorted(found))
+        }
+        github = Mock(spec=radar.GitHub)
+        github.graphql.return_value = {"data": data}
+
+        result = radar.check_new_repos(github, found, self.config, self.settings, self.today)
+
+        self.assertEqual(
+            result,
+            {
+                "owner/no-language": {"language": "Python", "stars": 200},
+                "Owner/Supported-Language": {"language": "Go", "stars": 200},
+                "owner/unsupported-language": {"language": "Python", "stars": 201},
+            },
+        )
+        self.assertEqual(github.graphql.call_count, 1)
+
+    def test_failed_repository_check_batch_does_not_drop_later_batches(self):
+        found = {f"owner/repo{index:02d}": "Python" for index in range(51)}
+        github = Mock(spec=radar.GitHub)
+        github.graphql.side_effect = [
+            RuntimeError("repository check failed"),
+            {
+                "data": {
+                    "r0": {"nameWithOwner": "owner/repo50", "stargazerCount": 250, "pushedAt": "2026-12-25T00:00:00Z"}
+                }
+            },
+        ]
+
+        with patch.object(radar, "log") as logged:
+            result = radar.check_new_repos(github, found, self.config, self.settings, self.today)
+
+        self.assertEqual(result, {"owner/repo50": {"language": "Python", "stars": 250}})
+        self.assertEqual([entry.args[0].count(": repository(") for entry in github.graphql.call_args_list], [50, 1])
+        self.assertIn("skipping 50 new-issue projects", logged.call_args.args[0])
+
+    def test_a_batch_that_comes_back_without_data_is_logged_and_skipped(self):
+        # GraphQL answers a rate limit with HTTP 200, no data and an errors list.
+        found = {"owner/repo": "Python"}
+        github = Mock(spec=radar.GitHub)
+        github.graphql.return_value = {
+            "data": None,
+            "errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}],
+        }
+
+        with patch.object(radar, "log") as logged:
+            result = radar.check_new_repos(github, found, self.config, self.settings, self.today)
+
+        self.assertEqual(result, {})
+        self.assertIn("skipping 1 new-issue projects", logged.call_args.args[0])
+        self.assertIn("API rate limit exceeded", logged.call_args.args[0])
+
+
 class WiderDiscoverTests(unittest.TestCase):
     """discover() with the extra searches on: results merge, and fetch gets one ranked list."""
 
@@ -4277,6 +4364,51 @@ class GuideGlossaryTranslationTests(unittest.TestCase):
         for glossary in sorted(guide_dir.glob("*/glossary.md")):
             with self.subTest(glossary=glossary.parent.name):
                 self.assertEqual(terms(glossary), english)
+
+
+def _faq_question_count(text: str) -> int:
+    """Count the "### " question headings in a FAQ, skipping fenced code blocks."""
+    count = 0
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+        elif not in_fence and re.match(r"^###\s", line):
+            count += 1
+    return count
+
+
+class GuideFAQTranslationTests(unittest.TestCase):
+    """Translated FAQs shouldn't fall behind the English one (#939)."""
+
+    # Translations that are known to be missing answers. The test fails when one catches up,
+    # so the set gets trimmed in the same PR that adds the missing answers.
+    FAQ_BEHIND = frozenset({"ar", "bn", "es", "hi", "id", "it", "pt-BR", "vi"})
+
+    def test_translated_faqs_do_not_fall_behind_english(self):
+        guide_dir = Path(__file__).resolve().parent.parent / "guide"
+        english = _faq_question_count((guide_dir / "faq.md").read_text(encoding="utf-8"))
+        for faq in sorted(guide_dir.glob("*/faq.md")):
+            lang = faq.parent.name
+            count = _faq_question_count(faq.read_text(encoding="utf-8"))
+            with self.subTest(language=lang):
+                if lang in self.FAQ_BEHIND:
+                    self.assertLess(
+                        count,
+                        english,
+                        f"guide/{lang}/faq.md has caught up ({count} questions). Remove {lang} from FAQ_BEHIND.",
+                    )
+                else:
+                    self.assertGreaterEqual(
+                        count,
+                        english,
+                        f"guide/{lang}/faq.md has {count} questions, English has {english}. Translate the new answers"
+                        f" or add {lang} to FAQ_BEHIND.",
+                    )
+
+    def test_the_count_skips_headings_inside_code_blocks(self):
+        text = "### One?\n\nAnswer.\n\n```markdown\n### Not a question\n```\n\n### Two?\n#### A sub-heading\n"
+        self.assertEqual(_faq_question_count(text), 2)
 
 
 class GuideTranslationLinkTests(unittest.TestCase):
