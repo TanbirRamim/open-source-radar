@@ -1657,70 +1657,70 @@ class ExternalMergeStatsTests(unittest.TestCase):
                     "mergedAt": "2026-08-01T00:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "NONE",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "alice"},
                 },
                 {
                     "createdAt": "2026-10-10T00:00:00Z",
                     "mergedAt": "2026-10-12T00:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "CONTRIBUTOR",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "bob"},
                 },
                 {
                     "createdAt": "2026-10-12T12:00:00Z",
                     "mergedAt": "2026-10-13T00:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "FIRST_TIMER",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "carol"},
                 },
                 {
                     "createdAt": "2026-10-07T00:00:00Z",
                     "mergedAt": "2026-10-14T00:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "FIRST_TIME_CONTRIBUTOR",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "carol"},
                 },
                 {
                     "createdAt": "2026-10-14T00:00:00Z",
                     "mergedAt": "2026-10-15T00:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "MEMBER",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "maintainer"},
                 },
                 {
                     "createdAt": "2026-10-14T12:00:00Z",
                     "mergedAt": "2026-10-15T12:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "COLLABORATOR",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "collab"},
                 },
                 {
                     "createdAt": "2026-10-14T18:00:00Z",
                     "mergedAt": "2026-10-15T18:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "OWNER",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "owner"},
                 },
                 {
                     "createdAt": "2026-10-14T00:00:00Z",
                     "mergedAt": "2026-10-16T00:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "NONE",
-                    "author": {"__typename": "Bot"},
+                    "author": {"__typename": "Bot", "login": "dependabot[bot]"},
                 },
                 {
                     "createdAt": "2026-07-13T00:00:00Z",
                     "mergedAt": "2026-07-14T00:00:00Z",
                     "state": "MERGED",
                     "authorAssociation": "NONE",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "old-timer"},
                 },
                 {
                     "createdAt": "2026-10-15T00:00:00Z",
                     "mergedAt": None,
                     "state": "OPEN",
                     "authorAssociation": "NONE",
-                    "author": {"__typename": "User"},
+                    "author": {"__typename": "User", "login": "dana"},
                 },
             ]
         }
@@ -1732,9 +1732,169 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 "capped": False,
                 "created_in_window": 5,
                 "merged_in_window": 4,
+                "outside_authors": 3,
+                "returning_authors": 1,
                 "open_in_window": 1,
                 "merge_rate": 0.8,
                 "median_time_to_merge_hours": 48.0,
+            },
+        )
+
+    def test_same_outside_author_with_two_merged_prs_counts_once(self):
+        search = {
+            "nodes": [
+                {
+                    "createdAt": "2026-07-20T00:00:00Z",
+                    "mergedAt": "2026-07-21T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "NONE",
+                    "author": {"__typename": "User", "login": "alice"},
+                },
+                {
+                    "createdAt": "2026-08-01T00:00:00Z",
+                    "mergedAt": "2026-08-02T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "FIRST_TIME_CONTRIBUTOR",
+                    "author": {"__typename": "User", "login": "alice"},
+                },
+            ]
+        }
+
+        self.assertEqual(
+            radar.external_merge_stats(search, self.since),
+            {
+                "rules": radar.OUTSIDE_PR_RULES,
+                "capped": False,
+                "created_in_window": 2,
+                "merged_in_window": 2,
+                "outside_authors": 1,
+                "returning_authors": 1,
+                "open_in_window": 0,
+                "merge_rate": 1.0,
+                "median_time_to_merge_hours": 24.0,
+            },
+        )
+
+    def test_one_merged_and_one_open_pr_from_same_author_is_not_returning(self):
+        search = {
+            "nodes": [
+                {
+                    "createdAt": "2026-07-20T00:00:00Z",
+                    "mergedAt": "2026-07-21T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "NONE",
+                    "author": {"__typename": "User", "login": "bob"},
+                },
+                {
+                    "createdAt": "2026-08-01T00:00:00Z",
+                    "mergedAt": None,
+                    "state": "OPEN",
+                    "authorAssociation": "NONE",
+                    "author": {"__typename": "User", "login": "bob"},
+                },
+            ]
+        }
+
+        self.assertEqual(
+            radar.external_merge_stats(search, self.since),
+            {
+                "rules": radar.OUTSIDE_PR_RULES,
+                "capped": False,
+                "created_in_window": 2,
+                "merged_in_window": 1,
+                "outside_authors": 1,
+                "returning_authors": 0,
+                "open_in_window": 1,
+                "merge_rate": 0.5,
+                "median_time_to_merge_hours": 24.0,
+            },
+        )
+
+    def test_member_with_two_merged_prs_is_ignored(self):
+        search = {
+            "nodes": [
+                {
+                    "createdAt": "2026-07-20T00:00:00Z",
+                    "mergedAt": "2026-07-21T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "MEMBER",
+                    "author": {"__typename": "User", "login": "maintainer"},
+                    "mergedBy": {"login": "release-helper"},
+                },
+                {
+                    "createdAt": "2026-08-01T00:00:00Z",
+                    "mergedAt": "2026-08-02T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "MEMBER",
+                    "author": {"__typename": "User", "login": "maintainer"},
+                    "mergedBy": {"login": "release-helper"},
+                },
+            ]
+        }
+
+        self.assertEqual(
+            radar.external_merge_stats(search, self.since),
+            {
+                "rules": radar.OUTSIDE_PR_RULES,
+                "capped": False,
+                "created_in_window": 0,
+                "merged_in_window": 0,
+                "outside_authors": 0,
+                "returning_authors": 0,
+                "open_in_window": 0,
+                "merge_rate": None,
+                "median_time_to_merge_hours": None,
+            },
+        )
+
+    def test_automated_accounts_and_self_merging_authors_are_not_counted(self):
+        search = {
+            "nodes": [
+                {
+                    "createdAt": "2026-07-20T00:00:00Z",
+                    "mergedAt": "2026-07-21T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "NONE",
+                    "author": {"__typename": "User", "login": "weblate"},
+                    "mergedBy": {"login": "release-helper"},
+                },
+                {
+                    "createdAt": "2026-07-20T00:00:00Z",
+                    "mergedAt": "2026-07-21T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "NONE",
+                    "author": {"__typename": "User", "login": "prettier-bot"},
+                },
+                {
+                    "createdAt": "2026-07-20T00:00:00Z",
+                    "mergedAt": "2026-07-21T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "NONE",
+                    "author": {"__typename": "User", "login": "alice"},
+                    "mergedBy": {"login": "alice"},
+                },
+                {
+                    "createdAt": "2026-07-20T00:00:00Z",
+                    "mergedAt": "2026-07-21T00:00:00Z",
+                    "state": "MERGED",
+                    "authorAssociation": "NONE",
+                    "author": {"__typename": "User", "login": "bob"},
+                },
+            ]
+        }
+
+        self.assertEqual(
+            radar.external_merge_stats(search, self.since),
+            {
+                "rules": radar.OUTSIDE_PR_RULES,
+                "capped": False,
+                "created_in_window": 1,
+                "merged_in_window": 1,
+                "outside_authors": 1,
+                "returning_authors": 0,
+                "open_in_window": 0,
+                "merge_rate": 1.0,
+                "median_time_to_merge_hours": 24.0,
             },
         )
 
@@ -1758,6 +1918,8 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 "capped": False,
                 "created_in_window": 0,
                 "merged_in_window": 0,
+                "outside_authors": 0,
+                "returning_authors": 0,
                 "open_in_window": 0,
                 "merge_rate": None,
                 "median_time_to_merge_hours": None,

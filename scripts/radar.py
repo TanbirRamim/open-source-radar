@@ -1257,6 +1257,7 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
     external_open = 0
     external_merged = []
     external_merge_hours = []
+    outside_merged_authors: dict[str, int] = {}
     for pull in nodes:
         if not pull or not pull.get("createdAt"):
             continue
@@ -1278,11 +1279,15 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
         merged_at = iso_to_datetime(pull["mergedAt"])
         external_merged.append(merged_at)
         external_merge_hours.append((merged_at - created_at).total_seconds() / 3600)
+        if login:
+            outside_merged_authors[login] = outside_merged_authors.get(login, 0) + 1
     return {
         "rules": OUTSIDE_PR_RULES,
         "capped": len(nodes) >= 100,
         "created_in_window": external_created,
         "merged_in_window": len(external_merged),
+        "outside_authors": len(outside_merged_authors),
+        "returning_authors": sum(1 for count in outside_merged_authors.values() if count >= 2),
         "open_in_window": external_open,
         "merge_rate": round(len(external_merged) / external_created, 4) if external_created else None,
         "median_time_to_merge_hours": round(statistics.median(external_merge_hours), 1)
