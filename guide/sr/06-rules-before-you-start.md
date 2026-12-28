@@ -89,4 +89,4 @@ Nekoliko projekata traži da u pull request uključiš izjavu, na primer da si s
 - [ ] Proverio sam `.github/workflows/` da vidim postoji li automatizacija koja bi mogla da zatvori moj PR.
 - [ ] Ako mi je AI pomogao, znam da li i kako moram to da navedem.
 
-Nazad: [Tvoj prvi pull request, korak po korak](05-first-pull-request.md) · Dalje: [Komunikacija sa maintainer-ima](../07-communication.md) (na engleskom)
+Nazad: [Tvoj prvi pull request, korak po korak](05-first-pull-request.md) · Dalje: [Komunikacija sa maintainer-ima](07-communication.md)
