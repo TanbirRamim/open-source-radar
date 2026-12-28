@@ -2,11 +2,33 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const source = readFileSync(new URL("../site/assets/contributor.js", import.meta.url), "utf8");
-const context = { window: {} };
+
+// The English i18n the page loads in the browser, without the ready promise or DOM wiring.
+function englishI18n() {
+  const select = { value: "", addEventListener() {} };
+  const context = {
+    window: {},
+    navigator: { language: "en" },
+    localStorage: { getItem: () => null, setItem() {} },
+    location: { reload() {} },
+    document: {
+      documentElement: { dataset: {} },
+      getElementById: () => select,
+      querySelectorAll: () => [],
+    },
+  };
+  vm.runInNewContext(i18nSource(), context);
+  const { locale, t, messages } = context.window.RadarI18n;
+  return { locale, t, messages };
+}
+
+const i18n = englishI18n();
+const context = { window: { RadarI18n: i18n } };
 vm.runInNewContext(source, context);
-const { validUsername, groupByRepo, summaryText, formatRange } = context.window.RadarContributor;
+const { validUsername, groupByRepo, radarRepos, onRadar, summaryText, formatRange } = context.window.RadarContributor;
 // Values made inside the vm have their own Array/Object prototypes, so compare plain copies.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const item = (repo, number, closed, overrides = {}) => ({
@@ -88,6 +110,25 @@ test("grouping returns one project for a single PR and nothing for empty or malf
   }]);
 });
 
+test("radarRepos and onRadar match a listed project regardless of case and return Radar's spelling", () => {
+  const listing = radarRepos({ repositories: { "Big/Project": {}, "small/one": {} } });
+  assert.equal(onRadar("big/project", listing), "Big/Project");
+  assert.equal(onRadar("BIG/PROJECT", listing), "Big/Project");
+  assert.equal(onRadar("small/one", listing), "small/one");
+  assert.equal(onRadar("not/listed", listing), "");
+  for (const bad of ["", "no-slash", null, undefined, 42]) assert.equal(onRadar(bad, listing), "", String(bad));
+  assert.equal(onRadar("big/project", null), "");
+  assert.equal(onRadar("big/project", new Set(["big/project"])), "", "a plain Set is not a listing");
+
+  // Fixtures with only issues still count; duplicates collapse and malformed names are ignored.
+  const fromIssues = radarRepos({
+    issues: [{ repo: "x/one" }, { repo: "x/one" }, { repo: "y/two" }, { repo: "broken" }, null],
+  });
+  assert.deepEqual(plain([...fromIssues.keys()]), ["x/one", "y/two"]);
+  assert.equal(fromIssues.get("x/one"), "x/one");
+  for (const empty of [null, undefined, "text", [], { repositories: [] }]) assert.equal(radarRepos(empty).size, 0);
+});
+
 test("summary and date range use long month names", () => {
   const items = [
     item("a/four", 1, "2025-03-12T00:00:00Z"), item("a/four", 2, "2025-04-01T00:00:00Z"),
@@ -126,10 +167,33 @@ function page() {
   const ids = { "contributor-results": new El("section"), "contributor-summary": new El("p"), "contributor-projects": new El("ol") };
   ids["contributor-results"].hidden = true;
   const document = { getElementById: (id) => ids[id] || null, createElement: (tag) => new El(tag) };
-  const ctx = { window: {}, document, location: { search: "" }, URLSearchParams };
+  const ctx = { window: { RadarI18n: i18n }, document, location: { search: "" }, URLSearchParams };
   vm.runInNewContext(source, ctx);
   return { render: ctx.window.RadarContributor.render, ids };
 }
+
+test("render puts an On Radar chip on listed projects, linking to /?repo= with Radar's spelling", () => {
+  const { render, ids } = page();
+  const listing = radarRepos({ repositories: { "A/One": {} } });
+  render([
+    item("a/one", 1, "2026-01-05T00:00:00Z"),
+    item("b/two", 2, "2026-02-01T00:00:00Z"),
+  ], listing);
+  const list = ids["contributor-projects"];
+  const chips = list.all("a").filter((a) => String(a.className).includes("contributor-chip"));
+  assert.equal(chips.length, 1, "only the project Radar lists gets a chip");
+  assert.equal(chips[0].textContent, "On Radar");
+  assert.equal(chips[0].href, "../?repo=A%2FOne");
+  // Rows are sorted by PR count, then latest close: b/two is first and a/one is second.
+  const headFor = (repo) => list.children.find((row) => row.children[0].children[0].textContent === repo).children[0];
+  assert.deepEqual(headFor("a/one").children.map((child) => child.className || child.tag),
+    ["contributor-repo", "tag tag-online contributor-chip", "contributor-count", "contributor-range"]);
+  assert.equal(headFor("b/two").all("a").filter((a) => String(a.className).includes("contributor-chip")).length, 0);
+
+  // Without a listing (data/issues.json not loaded yet) no chips are drawn.
+  render([item("a/one", 1, "2026-01-05T00:00:00Z")]);
+  assert.equal(list.all("a").filter((a) => String(a.className).includes("contributor-chip")).length, 0);
+});
 
 test("render shows one row per project with safe links, and hides the section when there is nothing", () => {
   const { render, ids } = page();

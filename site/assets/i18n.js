@@ -610,6 +610,22 @@
       "load.browse": "Browse the lists on GitHub",
       "footer.updated": "Issues collected from the GitHub API on {date} UTC. The list refreshes every 12 hours.",
       "footer.stale": "This data may be out of date.",
+      // Contributor page (site/contributor/).
+      "contributor.metaTitle": "Contributor page | Open Source Radar",
+      "contributor.metaDescription": "Enter a GitHub username to see their open source work.",
+      "contributor.ogTitle": "Contributor page",
+      "contributor.ogDescription": "Enter a GitHub username to see their open source work.",
+      "contributor.title": "Contributor page",
+      "contributor.lede": "Enter a GitHub username to see their open source work.",
+      "contributor.label": "GitHub username",
+      "contributor.submit": "Show",
+      "contributor.resultsLabel": "Merged pull requests by project",
+      "contributor.onRadar": "On Radar",
+      "contributor.mergedCount": { one: "{count} merged PR", other: "{count} merged PRs" },
+      "contributor.projectCount": { one: "{count} project", other: "{count} projects" },
+      "contributor.summary": "{prs} in {projects} since {month}",
+      "contributor.prs": "Pull requests",
+      "contributor.prNumber": "Pull request #{number}",
     },
   };
 

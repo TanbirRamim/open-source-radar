@@ -2,7 +2,20 @@
 (() => {
   "use strict";
 
-  const MONTH_YEAR = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
+  // Interface strings come from assets/i18n.js (loaded before this script). Without it, keep the key
+  // so a missing i18n file never stops the list from rendering.
+  const t = (key, values = {}) => {
+    const i18n = window.RadarI18n;
+    return i18n ? i18n.t(key, values) : key.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? `{${name}}`);
+  };
+
+  const MONTH_FORMATS = new Map();
+  function monthFormat(locale) {
+    if (!MONTH_FORMATS.has(locale)) {
+      MONTH_FORMATS.set(locale, new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }));
+    }
+    return MONTH_FORMATS.get(locale);
+  }
 
   function validUsername(name) {
     return typeof name === "string" && name.length <= 39 &&
@@ -60,7 +73,9 @@
 
   function month(iso) {
     const time = Date.parse(iso);
-    return Number.isFinite(time) ? MONTH_YEAR.format(new Date(time)) : "";
+    if (!Number.isFinite(time)) return "";
+    const locale = (typeof window !== "undefined" && window.RadarI18n?.locale) || "en";
+    return monthFormat(locale).format(new Date(time));
   }
 
   function formatRange(first, last) {
@@ -77,21 +92,50 @@
     return { total, projects: groups.length, since };
   }
 
+  // Radar's listed projects, keyed by lowercase "owner/name": GitHub repository names are case-insensitive,
+  // and a contributor's repository_url may not match the case Radar stores. data/issues.json keeps the
+  // listed projects under "repositories" (issues are the open ones, so some listed projects have none today);
+  // the issues list is the fallback for fixtures with only "issues".
+  function radarRepos(data) {
+    const repositories = data && typeof data === "object" && data.repositories;
+    const names = repositories && typeof repositories === "object" && !Array.isArray(repositories)
+      ? Object.keys(repositories)
+      : [...new Set((Array.isArray(data?.issues) ? data.issues : [])
+        .map((issue) => issue?.repo)
+        .filter((name) => typeof name === "string" && name.includes("/")))];
+    return new Map(names.map((name) => [name.toLowerCase(), name]));
+  }
+
+  // The name to link to in /?repo= when Radar lists this repository, else "".
+  function onRadar(repo, listing) {
+    if (typeof repo !== "string" || !repo.includes("/") || !listing || typeof listing.get !== "function") return "";
+    return listing.get(repo.toLowerCase()) || "";
+  }
+
   function summaryText(items) {
     const { total, projects, since } = groupSummary(groupByRepo(items));
     if (!total) return "";
-    const pr = total === 1 ? "merged PR" : "merged PRs";
-    const project = projects === 1 ? "project" : "projects";
     const start = month(since);
-    return `${total} ${pr} in ${projects} ${project}${start ? ` since ${start}` : ""}`;
+    if (!start) return "";
+    return t("contributor.summary", {
+      prs: t("contributor.mergedCount", { count: total, n: total }),
+      projects: t("contributor.projectCount", { count: projects, n: projects }),
+      month: start,
+    });
   }
 
-  function render(items) {
+  // Once data/issues.json is in, its listed projects are here; render() reads this unless a caller passes
+  // its own listing (the tests do), and a list that was drawn before the data arrived is drawn again.
+  let radarListing = new Map();
+  let renderedItems = null;
+
+  function render(items, listing = radarListing) {
     if (typeof document === "undefined") return [];
     const results = document.getElementById("contributor-results");
     const summary = document.getElementById("contributor-summary");
     const list = document.getElementById("contributor-projects");
     if (!results || !summary || !list) return [];
+    renderedItems = items;
     const groups = groupByRepo(items);
     list.replaceChildren();
     if (!groups.length) {
@@ -114,23 +158,34 @@
       repo.textContent = group.repo;
       const count = document.createElement("span");
       count.className = "contributor-count";
-      count.textContent = `${group.count} merged ${group.count === 1 ? "PR" : "PRs"}`;
+      count.textContent = t("contributor.mergedCount", { count: group.count, n: group.count });
       const range = document.createElement("span");
       range.className = "contributor-range";
       range.textContent = formatRange(group.first, group.last);
-      head.append(repo, count, range);
+      const headParts = [repo];
+      const listed = onRadar(group.repo, listing);
+      if (listed) {
+        const chip = document.createElement("a");
+        chip.className = "tag tag-online contributor-chip";
+        // From /contributor/ this is /?repo=<owner/name>; relative so the site also works one folder down.
+        chip.href = `../?repo=${encodeURIComponent(listed)}`;
+        chip.textContent = t("contributor.onRadar");
+        headParts.push(chip);
+      }
+      headParts.push(count, range);
+      head.append(...headParts);
       row.append(head);
 
       const details = document.createElement("details");
       details.className = "contributor-prs";
       const toggle = document.createElement("summary");
-      toggle.textContent = "Pull requests";
+      toggle.textContent = t("contributor.prs");
       details.append(toggle);
       const prs = document.createElement("ul");
       prs.className = "contributor-pr-list";
       for (const pr of group.prs) {
         const li = document.createElement("li");
-        const label = pr.title || `Pull request #${pr.number}`;
+        const label = pr.title || t("contributor.prNumber", { number: pr.number });
         if (pr.url) {
           const link = document.createElement("a");
           link.href = pr.url;
@@ -159,10 +214,22 @@
     return groups;
   }
 
-  const api = { validUsername, groupByRepo, summaryText, formatRange, render };
+  const api = { validUsername, groupByRepo, radarRepos, onRadar, summaryText, formatRange, render };
   if (typeof window !== "undefined") window.RadarContributor = api;
   if (typeof document === "undefined") return;
   const input = document.getElementById("contributor-username");
   const fromUrl = new URLSearchParams(location.search).get("u");
   if (input && validUsername(fromUrl)) input.value = fromUrl;
+
+  // Which projects Radar lists, for the On Radar chips. A missing or slow data file only leaves the
+  // chips off; the list itself renders without them. Wait for the locale file so chip labels are in
+  // the reader's language when the list is drawn later.
+  const redraw = () => { if (renderedItems) render(renderedItems); };
+  window.RadarI18n?.ready?.then?.(redraw);
+  if (typeof fetch === "function") {
+    fetch("../data/issues.json", { cache: "no-cache" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { radarListing = radarRepos(data); redraw(); })
+      .catch(() => { /* no chips without the data file */ });
+  }
 })();

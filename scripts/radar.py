@@ -5628,6 +5628,7 @@ def render_sitemap(
         f"{SITE_URL}issues/",
         f"{SITE_URL}first-pr/",
         f"{SITE_URL}for-you/",
+        f"{SITE_URL}contributor/",
         f"{SITE_URL}badge/",
         f"{SITE_URL}feeds/",
     )
@@ -5798,6 +5799,8 @@ def render_llms_txt(
         f"- [Issues for you]({SITE_URL}for-you/): issues matched to a GitHub username's languages"
         " and topics, worked out in the browser from the public GitHub API: beginner issues for a first PR,"
         " and for someone with merged PRs elsewhere, issues in those projects first (Next step)",
+        f"- [Contributor page]({SITE_URL}contributor/): a GitHub username's merged pull requests in other"
+        " projects, grouped by project, with the projects Radar lists marked On Radar",
     ]
     if "learn" in hub:
         lines.append(

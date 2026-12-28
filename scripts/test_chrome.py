@@ -181,12 +181,13 @@ class SiteTests(unittest.TestCase):
             # The quiet "Tracked" link in the header tools (shown by CSS while the tracker has issues).
             self.assertIn('class="tracked-link" href="first-pr/#my-prs"', header)
 
-    def test_the_contributor_form_alone_does_not_turn_on_its_links(self):
-        # /contributor/ is a username form for now; the links wait for the page that shows merged PRs.
+    def test_the_contributor_page_turns_on_its_links_when_it_shows_merged_prs(self):
+        # A username form alone does not turn the links on; the page that shows merged PRs says so
+        # with <main data-contributor-ready>.
         with tempfile.TemporaryDirectory() as tmp:
             site = minimal_site(Path(tmp), 'contributor/index.html::<main class="wrap">')
             self.assertFalse(site.has("contributor"))
-        self.assertFalse(chrome.Site(SITE).has("contributor"), "the committed scaffold isn't linked")
+        self.assertTrue(chrome.Site(SITE).has("contributor"), "the committed contributor page is linked")
 
     def test_a_redirect_page_does_not_count_as_the_page(self):
         with tempfile.TemporaryDirectory() as tmp:

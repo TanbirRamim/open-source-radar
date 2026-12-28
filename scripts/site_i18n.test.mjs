@@ -6,6 +6,7 @@ import { i18nSource, localeSources, pageDictionarySources } from "./i18n_source.
 
 const i18nText = i18nSource();
 const indexSource = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+const contributorSource = readFileSync(new URL("../site/contributor/index.html", import.meta.url), "utf8");
 
 function loadI18n(
   requestedLocale,
@@ -40,7 +41,8 @@ function loadI18n(
 
 function staticKeys() {
   const pattern = /data-i18n(?:-html|-content|-aria-label|-title|-placeholder)?="([^"]+)"/g;
-  return [...indexSource.matchAll(pattern)].map((match) => match[1]);
+  // Every static string the issue list and the contributor page ask i18n for, attributes included.
+  return [indexSource, contributorSource].map((source) => [...source.matchAll(pattern)].map((match) => match[1])).flat();
 }
 
 function localeSelectValues() {
@@ -52,6 +54,8 @@ function localeSelectValues() {
 
 const dynamicKeys = [
   "badge.aiDisclose", "badge.aiPolicy", "badge.aiRestricted", "badge.closedPr", "badge.dco",
+  "contributor.mergedCount", "contributor.projectCount", "contributor.prNumber", "contributor.prs",
+  "contributor.onRadar", "contributor.summary",
   "badge.guide", "empty.drop", "feed.language", "feed.quickstart", "feed.topic", "footer.updated", "hidden.announcement", "issue.beginner", "issue.comments",
   "issue.helpWanted", "issue.maintainerReplied", "issue.maintainerRepliedTitle", "issue.moreLabels",
   "issue.oneComment", "hidden.unhidden", "issue.onlyAria", "issue.unhideAria", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
@@ -440,6 +444,26 @@ test("the for-you HTML matches the English messages", () => {
   const { messages } = loadI18n("en");
   for (const match of forYouSource.matchAll(/<(\w+)[^>]*data-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
     assert.equal(match[3].replace(/\s+/g, " ").trim(), messages.en[match[2]], match[2]);
+  }
+});
+
+test("the contributor HTML matches the English messages", () => {
+  const squash = (text) => text.replace(/\s+/g, " ").trim();
+  const { messages } = loadI18n("en");
+  for (const match of contributorSource.matchAll(/<(\w+)[^>]*data-i18n(-html)?="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
+    assert.equal(squash(match[4]), squash(messages.en[match[3]]), match[3]);
+  }
+  for (const [, key] of contributorSource.matchAll(/data-i18n-(?:content|aria-label|title|placeholder)="([^"]+)"/g)) {
+    assert.ok(messages.en[key], `en misses ${key}`);
+  }
+});
+
+test("the contributor page is fully translated in every locale", () => {
+  const { messages } = loadI18n("en");
+  const keys = Object.keys(messages.en).filter((key) => key.startsWith("contributor."));
+  assert.ok(keys.length > 10, "found the contributor page keys");
+  for (const locale of Object.keys(messages)) {
+    for (const key of keys) assert.ok(Object.hasOwn(messages[locale], key), `${locale} is missing ${key}`);
   }
 });
 

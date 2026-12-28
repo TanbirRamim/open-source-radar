@@ -251,7 +251,7 @@ class HandWrittenPageTests(unittest.TestCase):
     """The committed pages carry the same WebSite and Person nodes as the rendered ones, so they never drift."""
 
     def test_committed_pages_use_the_shared_site_and_maker_nodes(self):
-        for slug in ("issues", "first-pr", "for-you", "badge"):
+        for slug in ("issues", "first-pr", "for-you", "badge", "contributor"):
             html = (ROOT / "site" / slug / "index.html").read_text(encoding="utf-8")
             graphs = [json.loads(block) for block in LD.findall(html)]
             graph = next(g["@graph"] for g in graphs if "@graph" in g)

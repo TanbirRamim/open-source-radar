@@ -109,7 +109,7 @@ test("every page is reachable from the home page within 3 clicks, and has a link
 });
 
 test("every section page that exists is linked from the footer of every page", () => {
-  const sections = ["first-pr/", "for-you/", "badge/", "beginner/", "stats/", "feeds/", "programs/", "welcoming/"]
+  const sections = ["first-pr/", "for-you/", "contributor/", "badge/", "beginner/", "stats/", "feeds/", "programs/", "welcoming/"]
     .filter((dir) => exists(`${dir}index.html`));
   for (const [rel, html] of PAGES) {
     const footer = html.match(/<!-- chrome:footer[^>]*-->([\s\S]*?)<!-- \/chrome:footer -->/)?.[1] ?? "";

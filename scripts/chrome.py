@@ -202,8 +202,8 @@ DEST: dict[str, Dest] = {
         "Your contributor page",
         "go.contributorWhy",
         "Your merged PRs on one page",
-        # The page is a username form for now; it turns on once it shows the merged PRs and says so
-        # with <main data-contributor-ready> (epic #959).
+        # It turns on once it shows the merged PRs and says so with <main data-contributor-ready>
+        # (epic #959).
         requires="contributor/index.html@data-contributor-ready",
         user=True,
     ),
