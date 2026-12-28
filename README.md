@@ -386,6 +386,7 @@ Thank you to everyone who has made the radar better:
 - [@raghavjangid72309-svg](https://github.com/raghavjangid72309-svg): the "Welcoming projects only" signal filter ([#1044](https://github.com/TanbirRamim/open-source-radar/pull/1044)); the "List your project" issue form for maintainers ([#1043](https://github.com/TanbirRamim/open-source-radar/pull/1043)); the weekly digest page and feed ([#1051](https://github.com/TanbirRamim/open-source-radar/pull/1051))
 - [@theworker02](https://github.com/theworker02): how to write an issue a newcomer can finish, for maintainers ([#1058](https://github.com/TanbirRamim/open-source-radar/pull/1058))
 - [@xingyueweiwei](https://github.com/xingyueweiwei): the "Is this issue ready for a newcomer?" check on the badge page ([#1061](https://github.com/TanbirRamim/open-source-radar/pull/1061))
+- [@shivam6392](https://github.com/shivam6392): "More filters" no longer counts the sort, so a sorted link doesn't look filtered ([#1068](https://github.com/TanbirRamim/open-source-radar/pull/1068))
 
 Your name goes here with your first merged pull request.
 

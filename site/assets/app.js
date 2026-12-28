@@ -416,6 +416,7 @@
 
   // On phones the less common filters fold behind a toggle (CSS hides .field-advanced). The label
   // counts the folded filters that are set, so a shared link never hides an active filter silently.
+  // Sort stays visible on phones, so it isn't counted here (the reset button still counts it).
   const moreFiltersButton = document.getElementById("more-filters");
 
   function advancedFilterCount(values) {

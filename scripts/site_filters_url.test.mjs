@@ -72,6 +72,16 @@ test("shared issue URLs keep the folded-filter count independent of sort", () =>
   }
 });
 
+test("the toggle counts exactly the filters that fold on phones", () => {
+  // If a counted filter weren't folded, or a folded one weren't counted, a shared link could hide
+  // an active filter behind "More filters" with no count. Sort stays visible, so it isn't counted.
+  const page = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+  const folded = [...page.matchAll(/<label class="field field-advanced">[\s\S]*?<select name="([a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(folded.sort(), ["activity", "rules", "signal", "topic"]);
+  for (const name of folded) assert.equal(advancedFilterCount({ [name]: "x" }), 1, name);
+  assert.match(page, /<label class="field">\s*<span data-i18n="filters\.sort">/);
+});
+
 test("writeUrl omits empty values and sort=updated", () => {
   for (const base of BASES) {
     context.location.pathname = base;
