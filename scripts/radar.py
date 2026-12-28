@@ -2522,6 +2522,7 @@ def render(config: dict[str, Any]) -> None:
         welcoming=ranked > 0,
         digest=bool(digest_weeks),
         hub_pages=[slug for slug in hub_pages if slug],
+        contributor=contributor_page_ready(),
     )
     language_counts, topic_counts = beginner_page_counts(language_pages, topic_pages, repositories, issues)
     render_llms_txt(
@@ -2536,6 +2537,7 @@ def render(config: dict[str, Any]) -> None:
         discovery=config.get("discovery"),
         hub_pages=hub_pages,
         config=config,
+        contributor=contributor_page_ready(),
     )
     # Last, so the chrome only links pages that exist in the finished site.
     chrome.stamp_site(ROOT / "site")
@@ -5601,6 +5603,15 @@ def render_digest(generated_at: str, weeks: list[tuple[str, list[dict[str, Any]]
     tree.write(feed, encoding="utf-8", xml_declaration=True)
 
 
+def contributor_page_ready() -> bool:
+    """True once /contributor/ shows merged PRs and says so with <main data-contributor-ready> (#966).
+
+    Same check as the footer and What-next links (chrome.DEST["contributor"]), so the sitemap and
+    llms.txt list the page exactly when the rest of the site links it.
+    """
+    return chrome.Site(ROOT / "site").has("contributor")
+
+
 def render_sitemap(
     languages: list[str],
     generated_at: str,
@@ -5614,6 +5625,7 @@ def render_sitemap(
     welcoming: bool = False,
     digest: bool = False,
     hub_pages: Iterable[str] = (),
+    contributor: bool = False,
 ) -> None:
     """Write site/sitemap.xml: the home page, the feed index and one beginner search per language.
 
@@ -5628,7 +5640,7 @@ def render_sitemap(
         f"{SITE_URL}issues/",
         f"{SITE_URL}first-pr/",
         f"{SITE_URL}for-you/",
-        f"{SITE_URL}contributor/",
+        *([f"{SITE_URL}contributor/"] if contributor else []),
         f"{SITE_URL}badge/",
         f"{SITE_URL}feeds/",
     )
@@ -5681,6 +5693,7 @@ def render_llms_txt(
     discovery: dict[str, Any] | None = None,
     hub_pages: Iterable[str] = (),
     config: dict[str, Any] | None = None,
+    contributor: bool = False,
 ) -> None:
     """Write site/llms.txt and site/llms-full.txt: markdown summaries AI assistants and crawlers can read and cite.
 
@@ -5799,9 +5812,12 @@ def render_llms_txt(
         f"- [Issues for you]({SITE_URL}for-you/): issues matched to a GitHub username's languages"
         " and topics, worked out in the browser from the public GitHub API: beginner issues for a first PR,"
         " and for someone with merged PRs elsewhere, issues in those projects first (Next step)",
-        f"- [Contributor page]({SITE_URL}contributor/): a GitHub username's merged pull requests in other"
-        " projects, grouped by project, with the projects Radar lists marked On Radar",
     ]
+    if contributor:
+        lines.append(
+            f"- [Contributor page]({SITE_URL}contributor/): a GitHub username's merged pull requests in other"
+            " projects, grouped by project, with the projects Radar lists marked On Radar"
+        )
     if "learn" in hub:
         lines.append(
             f"- [Learn]({SITE_URL}learn/): how to make your first open source contribution, in short chapters,"

@@ -5252,7 +5252,6 @@ class SitemapTests(unittest.TestCase):
                 radar.SITE_URL + "issues/",
                 radar.SITE_URL + "first-pr/",
                 radar.SITE_URL + "for-you/",
-                radar.SITE_URL + "contributor/",
                 radar.SITE_URL + "badge/",
                 radar.SITE_URL + "feeds/",
                 radar.SITE_URL + "issues/?language=C%2B%2B&level=beginner",
@@ -5270,16 +5269,27 @@ class SitemapTests(unittest.TestCase):
         self.assertIn(radar.SITE_URL + "stories/", locs)
         self.assertNotIn(radar.SITE_URL + "learn/", locs)
 
-    def test_lists_the_contributor_page_in_the_sitemap_and_llms_txt(self):
-        # The contributor page is a committed, indexed page linked from the footer, so crawlers and
-        # AI assistants should find it next to the other main pages.
-        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
-            radar.render_sitemap([], "2026-11-06T10:00:00Z")
-            sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
-            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-12-13T08:30:00Z"))
-            text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
-        self.assertIn(f"<loc>{radar.SITE_URL}contributor/</loc>", sitemap)
-        self.assertIn(f"- [Contributor page]({radar.SITE_URL}contributor/): ", text)
+    def test_lists_the_contributor_page_only_once_it_shows_merged_prs(self):
+        # Same rule as the footer link (chrome.py): the page goes into the sitemap and llms.txt once its
+        # <main> carries data-contributor-ready, which the lookup PR (#966) adds.
+        numbers = radar.headline_numbers({}, [], "2026-12-13T08:30:00Z")
+        for ready in (False, True):
+            with (
+                self.subTest(ready=ready),
+                tempfile.TemporaryDirectory() as tmp,
+                patch.object(radar, "ROOT", Path(tmp)),
+            ):
+                page = Path(tmp) / "site" / "contributor" / "index.html"
+                page.parent.mkdir(parents=True)
+                page.write_text(f"<main{' data-contributor-ready' if ready else ''}></main>", encoding="utf-8")
+                ready_now = radar.contributor_page_ready()
+                radar.render_sitemap([], "2026-11-06T10:00:00Z", contributor=ready_now)
+                sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
+                radar.render_llms_txt({}, {}, numbers, contributor=ready_now)
+                text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+                self.assertEqual(ready_now, ready)
+                self.assertEqual(f"<loc>{radar.SITE_URL}contributor/</loc>" in sitemap, ready)
+                self.assertEqual(f"- [Contributor page]({radar.SITE_URL}contributor/): " in text, ready)
 
     def test_writes_llms_txt_with_pages_and_data_url(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):

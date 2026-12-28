@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">
   <title data-i18n="contributor.metaTitle">Contributor page | Open Source Radar</title>
+  <!-- Kept out of search, the sitemap, llms.txt and the site's menus until the lookup (#966) shows merged
+       PRs: that PR adds data-contributor-ready to <main> and drops this robots line. -->
+  <meta name="robots" content="noindex">
   <meta name="description" data-i18n-content="contributor.metaDescription"
     content="Enter a GitHub username to see their open source work.">
   <link rel="canonical" href="https://radar.tanbirramim.com/contributor/">
@@ -96,7 +99,7 @@
     <p class="untranslated wrap" data-i18n-html="chrome.untranslated" hidden>This page is in English for now. <a href="https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation">Help translate it</a>.</p>
   </header>
   <!-- /chrome:header -->
-  <main class="wrap badge-page" id="main" data-contributor-ready>
+  <main class="wrap badge-page" id="main">
     <section class="hero">
       <h1 data-i18n="contributor.title">Contributor page</h1>
       <p class="lede" data-i18n="contributor.lede">Enter a GitHub username to see their open source work.</p>
@@ -203,7 +206,6 @@
           <li><a href="../welcoming/"><span data-i18n="go.welcoming">Projects that welcome new contributors</span></a></li>
           <li><a href="../stats/"><span data-i18n="footer.stats">Beginner issue statistics</span></a></li>
           <li><a href="../report/2026/"><span data-i18n="footer.report">State of beginner issues 2026</span></a></li>
-          <li><a href="../contributor/" data-user><span data-i18n="go.contributor">Your contributor page</span></a></li>
          </ul>
         </div>
         <div class="footer-group">
