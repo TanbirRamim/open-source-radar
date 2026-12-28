@@ -1,4 +1,4 @@
-﻿# The Open Source Contribution Guide
+# The Open Source Contribution Guide
 
 A practical path from "I want to contribute" to "my pull request got merged", written for people doing it for the first time and useful for everyone after that.
 
