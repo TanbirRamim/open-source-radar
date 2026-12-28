@@ -1,72 +1,72 @@
-# 7. Komunikacija sa maintainer-ima
+# 7. Komunikacija sa održavaocima projekta
 
-Maintainer-i su uglavnom volonteri ili zauzeti in?enjeri koji pregledaju doprinose pored svog redovnog posla. Jasna, kratka i konkretna komunikacija poma?e da dobije? br?e i ljubaznije odgovore.
+Održavaoci projekta su obično volonteri ili zauzeti inženjeri koji pregledaju doprinose pored svog redovnog posla. Jasna, kratka i konkretna komunikacija pomaže da dobijete brže i ljubaznije odgovore.
 
 ## Preuzimanje issue-a
 
-Neki projekti ?ele da ostavi? komentar pre nego ?to po?ne?, dok drugi ka?u: ?Samo otvori PR?. Proveri vodi? za doprino?enje. Kada ostavlja? komentar, potrudi se da bude koristan:
+Neki projekti traže da ostavite komentar pre nego što počnete da radite, dok drugi kažu da jednostavno otvorite pull request. Proverite vodič za doprinos. Kada ostavljate komentar, neka bude koristan:
 
-> Mogu da reprodukujem ovaj problem u verziji 4.2.1: `tool --flag ""` ulazi u beskona?nu petlju umesto da prika?e gre?ku. Provera u `src/prompt.ts` odbacuje prazan unos, ali ne prikazuje razlog. Planiram da prika?em poruku o validaciji i ponovo zatra?im unos, uz test u `prompt.test.ts`. Da li mogu da nastavim?
+> Mogu da reprodukujem ovaj problem u verziji 4.2.1: `tool --flag ""` ulazi u beskonačnu petlju umesto da prikaže grešku. Provera u `src/prompt.ts` odbacuje prazan unos bez prikazivanja razloga. Planiram da prikažem poruku o validaciji i ponovo zatražim unos, uz test u `prompt.test.ts`. Da li mogu da nastavim?
 
-Ovo je mnogo bolje od komentara ?Mogu li da radim na ovome?? jer pokazuje da si razumeo problem i omogu?ava maintainer-u da ispravi tvoj pristup pre nego ?to potro?i? vreme na rad.
+To je bolje od pitanja „Mogu li da radim na ovome?” jer pokazuje da ste razumeli problem i omogućava održavaocu da ispravi vaš pristup pre nego što potrošite vreme na njega.
 
-Nemoj preuzimati vi?e issue-a odjednom i nemoj preuzimati issue koji ne planira? da zapo?ne? ove nedelje.
+Nemojte preuzimati više issue-a odjednom i nemojte preuzimati issue na kojem nećete početi da radite ove nedelje.
 
-## Tra?enje pomo?i
+## Traženje pomoći
 
-Kada zapne?, pitaj na issue-u (ili u chatu projekta, ako postoji) i uklju?i slede?e informacije:
+Kada naiđete na problem, pitajte u okviru issue-a (ili u četu projekta, ako postoji) i navedite:
 
-- ?ta poku?ava? da uradi?
-- ?ta si ve? poku?ao
-- ?ta se dogodilo, uz ta?nu poruku o gre?ci ili izlaz
-- tvoje okru?enje kada je va?no (operativni sistem, verzija jezika, verzija projekta)
+- šta pokušavate da uradite
+- šta ste već pokušali
+- šta se dogodilo, uz tačnu poruku o grešci ili izlaz programa
+- svoje okruženje kada je to važno (operativni sistem, verzija jezika, verzija projekta)
 
-Dodaj link do linije koda o kojoj pita?. Zatim nastavi da istra?uje? dok ?eka? odgovor: ako prona?e? re?enje, objavi ga.
+Dodajte link ka liniji koda na koju se odnosi vaše pitanje. Zatim nastavite da istražujete dok čekate odgovor: ako pronađete rešenje, objavite ga.
 
 ## Pisanje opisa pull request-a
 
-Revieweri pregledaju mnogo pull request-ova. Olak?aj im da razumeju tvoj PR za 30 sekundi.
+Recenzenti pregledaju mnogo pull request-ova. Neka vaš bude lak za razumevanje za 30 sekundi.
 
 **Dobar primer:**
 
 > Fixes #1234.
 >
-> `login` je beskona?no ponavljao zahtev za unos kada je korisni?ko ime bilo prazno, jer je `validateUsername` vra?ao gre?ku koju je petlja za unos ignorisala. Sada petlja prikazuje poruku o validaciji pre nego ?to ponovo zatra?i unos.
+> `login` je beskonačno ponavljao zahtev za unos kada je korisničko ime bilo prazno, jer je `validateUsername` vraćao grešku koju petlja za unos nije obrađivala. Petlja sada prikazuje poruku o validaciji pre nego što ponovo zatraži unos.
 >
-> Dodat je test u `prompt.test.ts` koji ne prolazi bez ove izmene. `npm test` i `npm run lint` uspe?no prolaze lokalno.
+> Dodat je test u `prompt.test.ts` koji pada bez ove izmene. `npm test` i `npm run lint` uspešno prolaze lokalno.
 
-**Za?to je ovo dobro:** povezuje issue, obja?njava ?ta nije bilo u redu i za?to, navodi ?ta je promenjeno i kako je izmena proverena. Bez suvi?nog teksta.
+**Zašto ovo funkcioniše:** povezuje issue, objašnjava šta nije bilo u redu i zašto, navodi šta je promenjeno i kako je izmena proverena. Bez suvišnog teksta.
 
-Izbegavaj:
+Izbegavajte:
 
-- Duga?ke automatski generisane sa?etke, liste svake izmenjene datoteke ili naslove za izmenu od deset linija.
-- Marketin?ki jezik (?Ovaj PR zna?ajno unapre?uje...?).
-- Tvrdnje koje nisi proverio (?re?ava sve povezane probleme?).
-- Ostavljanje teksta za zamenu iz PR ?ablona.
+- Dugačke automatski generisane sažetke, liste svake izmenjene datoteke ili naslove za izmenu od deset linija.
+- Marketinški jezik („Ovaj PR značajno unapređuje...”).
+- Tvrdnje koje niste proverili („rešava sve povezane probleme”).
+- Ostavljanje teksta za zamenu iz šablona.
 
-Ako postoji ne?to ?to bi revieweri trebalo da znaju, reci to direktno: ?Nisam bio siguran da li prazna korisni?ka imena treba dozvoliti za prilago?ene registre, pa sam tamo zadr?ao postoje?e pona?anje.?
+Ako postoji nešto što bi recenzenti trebalo da znaju, navedite to direktno: „Nisam bio siguran da li prazna korisnička imena treba dozvoliti za prilagođene registre, pa sam tu zadržao postojeće ponašanje.”
 
 ## Ton komunikacije
 
-- Budi ljubazan i pretpostavi dobre namere, ?ak i kada je neko kratak u komunikaciji.
-- Zahvali reviewerima na vremenu, jednom. Nema potrebe da se zahvaljuje? za svaki komentar.
-- Nemoj stalno ozna?avati maintainer-e pomo?u @ niti slati podsetnike ljudima koji nisu uklju?eni.
-- Diskusiju vodi na issue-u ili pull request-u, a ne u privatnim porukama, osim ako te neko na to ne pozove.
-- Pi?i svojim re?ima. Maintainer-i ?ele da znaju da osoba razume izmenu.
+- Budite ljubazni i pretpostavite dobre namere, čak i kada je neko kratak u komunikaciji.
+- Zahvalite recenzentima na izdvojenom vremenu jednom. Nema potrebe da im zahvaljujete za svaki komentar.
+- Nemojte stalno označavati održavaoce pomoću @-pominjanja niti slati obaveštenja ljudima koji nisu uključeni.
+- Vodite diskusiju u okviru issue-a ili pull request-a, a ne privatnim porukama, osim ako vas neko na to pozove.
+- Pišite svojim rečima. Održavaoci žele da znaju da osoba koja doprinosi razume izmenu.
 
 ## Naknadno javljanje
 
-Ako nema odgovora nakon otprilike nedelju dana, u redu je poslati jedan ljubazan podsetnik:
+Ako ne dobijete odgovor nakon otprilike nedelju dana, jedno ljubazno podsećanje je sasvim u redu:
 
-> Samo ljubazan podsetnik: ovo je spremno za review kada neko bude imao vremena. Rado ?u uneti izmene.
+> Samo ljubazno podsećanje: ovo je spremno za pregled kada neko bude imao vremena. Rado ću uneti izmene.
 
-Ako projekat ima kanal za chat saradnika, mo?e? i tamo jednom da pita?. Nakon toga sa?ekaj: neki projekti jednostavno sporo odgovaraju.
+Ako projekat ima kanal za čet namenjen saradnicima, u redu je da jednom pitate i tamo. Nakon toga sačekajte: neki projekti jednostavno sporo odgovaraju.
 
 ## Lista za proveru
 
 - [ ] Moj komentar za preuzimanje issue-a (ako je potreban) pokazuje da sam razumeo problem.
-- [ ] Opis mog PR-a obja?njava ?ta nije bilo u redu, ?ta je promenjeno, kako sam testirao izmenu i povezuje issue.
-- [ ] Uklonio sam tekst za zamenu iz ?ablona.
-- [ ] Moji naknadni podsetnici su pristojni i dovoljno vremenski razmaknuti.
+- [ ] Opis mog PR-a objašnjava šta nije bilo u redu, šta je promenjeno, kako sam testirao izmenu i sadrži link ka issue-u.
+- [ ] Uklonio sam tekst za zamenu iz šablona.
+- [ ] Moja naknadna javljanja su pristojna i dovoljno vremenski razmaknuta.
 
-Nazad: [Pravila koja treba proveriti pre po?etka](06-rules-before-you-start.md) ? Dalje: [Review, povratne informacije i odbijanje](../08-reviews.md) (na engleskom)
+Prethodno: [Pravila koja treba proveriti pre početka](06-rules-before-you-start.md) · Sledeće: [Pregledi, povratne informacije i odbijanje](../08-reviews.md) (na engleskom)
