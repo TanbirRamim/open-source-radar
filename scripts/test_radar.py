@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote
 
@@ -2265,6 +2265,93 @@ class SelectReposTests(unittest.TestCase):
             rechecked |= due & set(chosen)
             now += dt.timedelta(hours=12)
         self.assertEqual(rechecked, due)
+
+
+class NewIssueRepositoryFilterTests(unittest.TestCase):
+    def setUp(self):
+        self.today = dt.date(2026, 12, 25)
+        self.config = {"discovery": {"pushed_within_days": 60}, "languages": {"Python": "python", "Go": "go"}}
+        self.settings = {"floor_stars": 200}
+
+    def test_issue_discovery_checks_repository_metadata(self):
+        # Issue search cannot filter on repository metadata; even a freshly opened issue
+        # must not bring an archived, stale, private or forked project into the radar.
+        defaults = {
+            "stargazerCount": 200,
+            "pushedAt": "2026-10-26T00:00:00Z",
+            "isArchived": False,
+            "isFork": False,
+            "isPrivate": False,
+        }
+        cases = {
+            "owner/archived": {"isArchived": True},
+            "owner/below-floor": {"stargazerCount": 199},
+            "owner/fork": {"isFork": True},
+            "owner/no-date": {"pushedAt": None},
+            "owner/no-language": {"primaryLanguage": None},
+            "owner/private": {"isPrivate": True},
+            "owner/stale": {"pushedAt": "2026-10-25T23:59:59Z"},
+            "owner/supported-language": {
+                "primaryLanguage": {"name": "Go"},
+                "nameWithOwner": "Owner/Supported-Language",
+            },
+            "owner/unsupported-language": {"primaryLanguage": {"name": "Rust"}, "stargazerCount": 201},
+        }
+        found = {name: "Python" for name in cases}
+        found["owner/missing"] = "Python"
+        data = {
+            f"r{index}": {**defaults, "nameWithOwner": name, **cases[name]} if name in cases else None
+            for index, name in enumerate(sorted(found))
+        }
+        github = Mock(spec=radar.GitHub)
+        github.graphql.return_value = {"data": data}
+
+        result = radar.check_new_repos(github, found, self.config, self.settings, self.today)
+
+        self.assertEqual(
+            result,
+            {
+                "owner/no-language": {"language": "Python", "stars": 200},
+                "Owner/Supported-Language": {"language": "Go", "stars": 200},
+                "owner/unsupported-language": {"language": "Python", "stars": 201},
+            },
+        )
+        self.assertEqual(github.graphql.call_count, 1)
+
+    def test_failed_repository_check_batch_does_not_drop_later_batches(self):
+        found = {f"owner/repo{index:02d}": "Python" for index in range(51)}
+        github = Mock(spec=radar.GitHub)
+        github.graphql.side_effect = [
+            RuntimeError("repository check failed"),
+            {
+                "data": {
+                    "r0": {"nameWithOwner": "owner/repo50", "stargazerCount": 250, "pushedAt": "2026-12-25T00:00:00Z"}
+                }
+            },
+        ]
+
+        with patch.object(radar, "log") as logged:
+            result = radar.check_new_repos(github, found, self.config, self.settings, self.today)
+
+        self.assertEqual(result, {"owner/repo50": {"language": "Python", "stars": 250}})
+        self.assertEqual([entry.args[0].count(": repository(") for entry in github.graphql.call_args_list], [50, 1])
+        self.assertIn("skipping 50 new-issue projects", logged.call_args.args[0])
+
+    def test_a_batch_that_comes_back_without_data_is_logged_and_skipped(self):
+        # GraphQL answers a rate limit with HTTP 200, no data and an errors list.
+        found = {"owner/repo": "Python"}
+        github = Mock(spec=radar.GitHub)
+        github.graphql.return_value = {
+            "data": None,
+            "errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}],
+        }
+
+        with patch.object(radar, "log") as logged:
+            result = radar.check_new_repos(github, found, self.config, self.settings, self.today)
+
+        self.assertEqual(result, {})
+        self.assertIn("skipping 1 new-issue projects", logged.call_args.args[0])
+        self.assertIn("API rate limit exceeded", logged.call_args.args[0])
 
 
 class WiderDiscoverTests(unittest.TestCase):
