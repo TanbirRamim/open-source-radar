@@ -69,4 +69,4 @@ Ako projekat ima kanal za čet namenjen saradnicima, u redu je da jednom pitate 
 - [ ] Uklonio sam tekst za zamenu iz šablona.
 - [ ] Moja naknadna javljanja su pristojna i dovoljno vremenski razmaknuta.
 
-Prethodno: [Pravila koja treba proveriti pre početka](06-rules-before-you-start.md) · Sledeće: [Pregledi, povratne informacije i odbijanje](../08-reviews.md) (na engleskom)
+Nazad: [Pravila koja treba proveriti pre početka](06-rules-before-you-start.md) · Dalje: [Pregledi, povratne informacije i odbijanje](../08-reviews.md) (na engleskom)
