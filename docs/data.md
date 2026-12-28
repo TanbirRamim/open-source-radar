@@ -36,6 +36,8 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
         "capped": false,                        // true if the search returned its 100-PR limit
         "created_in_window": 12,                  // non-team human PRs created in the configured window
         "merged_in_window": 3,                   // those PRs currently merged
+        "outside_authors": 2,                    // distinct outside authors with a merged PR in the window
+        "returning_authors": 1,                  // those with two or more merged PRs
         "open_in_window": 4,                     // those PRs still open
         "merge_rate": 0.25,                      // merged_in_window / created_in_window
         "median_time_to_merge_hours": 36.5
@@ -117,7 +119,9 @@ ordered by recent updates. It includes GitHub users who are not an `OWNER`, `MEM
 `COLLABORATOR`, and excludes bots. It also leaves out service accounts that GitHub lists as users (`weblate`, logins ending in `bot`) and anyone who merged one of their own PRs in the sample: only people with write access can, and GitHub reports a maintainer with a private org membership as a plain contributor. `merged_in_window` counts PRs created in the window that have
 since merged; it does not include PRs created earlier and merged during this window. `merge_rate` is the share of those PRs
 that are currently merged. `median_time_to_merge_hours` is the median time between
-opening and merging them. Results are bounded to the first 100 search results per repository, so
+opening and merging them. `outside_authors` counts distinct outside authors with a merged PR in the window,
+and `returning_authors` counts those with at least two merged PRs. Only the two counts are stored, never logins.
+Results are bounded to the first 100 search results per repository, so
 counts and rates are recent-sample signals rather than full-window totals when `capped` is true.
 The flag is set when the search returns 100 PRs, before filtering out team members and bots.
 `external_prs` is `null` when the search for that repository failed in the last run. `rules` says
