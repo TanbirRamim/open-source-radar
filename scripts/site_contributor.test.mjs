@@ -112,3 +112,48 @@ test("the page has containers for the summary and project list", () => {
   assert.match(html, /id="contributor-summary"/);
   assert.match(html, /id="contributor-projects"/);
 });
+
+// ---- render(): the list itself, with a tiny stand-in for the DOM ----
+
+class El {
+  constructor(tag) { this.tag = tag; this.children = []; this.hidden = false; this.textContent = ""; }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren() { this.children = []; }
+  all(tag) { return this.children.flatMap((c) => [...(c.tag === tag ? [c] : []), ...c.all(tag)]); }
+}
+
+function page() {
+  const ids = { "contributor-results": new El("section"), "contributor-summary": new El("p"), "contributor-projects": new El("ol") };
+  ids["contributor-results"].hidden = true;
+  const document = { getElementById: (id) => ids[id] || null, createElement: (tag) => new El(tag) };
+  const ctx = { window: {}, document, location: { search: "" }, URLSearchParams };
+  vm.runInNewContext(source, ctx);
+  return { render: ctx.window.RadarContributor.render, ids };
+}
+
+test("render shows one row per project with safe links, and hides the section when there is nothing", () => {
+  const { render, ids } = page();
+  render([
+    item("a/one", 1, "2026-01-05T00:00:00Z"),
+    item("a/one", 2, "2026-03-05T00:00:00Z"),
+    item("b/two", 3, "2026-02-01T00:00:00Z", { html_url: "javascript:alert(1)" }),
+  ]);
+  const list = ids["contributor-projects"];
+  assert.equal(ids["contributor-results"].hidden, false);
+  assert.equal(ids["contributor-summary"].textContent, "3 merged PRs in 2 projects since January 2026");
+  assert.equal(list.children.length, 2);
+  const hrefs = list.all("a").map((a) => a.href);
+  assert.deepEqual(hrefs, [
+    "https://github.com/a/one",
+    "https://github.com/a/one/pull/2",
+    "https://github.com/a/one/pull/1",
+    "https://github.com/b/two",
+    "https://github.com/b/two/pull/3",
+  ]);
+  for (const a of list.all("a")) assert.equal(a.rel, "noopener noreferrer");
+
+  render([]);
+  assert.equal(list.children.length, 0);
+  assert.equal(ids["contributor-results"].hidden, true);
+  assert.equal(ids["contributor-summary"].textContent, "");
+});
