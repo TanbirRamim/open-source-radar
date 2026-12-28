@@ -2280,3 +2280,28 @@ html[data-history] [data-unless~="history"] { display: none; }
   :root :is(input, select, textarea),
   .merge-card .mc-row input { font-size: 16px; }
 }
+
+/* ---- Contributor page: merged PRs grouped by project ----------------------------------------- */
+.contributor-results { margin-top: var(--space-10); }
+@media (max-width: 40rem) { .contributor-results { margin-top: var(--space-8); } }
+.contributor-results[hidden] { display: none; }
+.contributor-summary { margin: 0 0 var(--space-4); font-size: var(--step-1); font-weight: 500; line-height: 1.45; color: var(--ink); }
+.contributor-projects { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.contributor-project { padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.contributor-project-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
+.contributor-repo { font-weight: 600; font-size: var(--step-1); color: var(--accent-ink); text-decoration: none; overflow-wrap: anywhere; }
+.contributor-repo:hover { text-decoration: underline; }
+.contributor-count, .contributor-range { font-family: var(--font-code); font-size: var(--step--2); line-height: 1.5; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.contributor-range { margin-left: auto; }
+.contributor-prs { margin-top: var(--space-2); }
+.contributor-prs > summary { width: fit-content; color: var(--ink-2); font-size: var(--step--1); font-weight: 500; cursor: pointer; }
+.contributor-prs > summary:hover, .contributor-prs[open] > summary { color: var(--accent-ink); }
+.contributor-pr-list { margin: var(--space-2) 0 0; padding: 0 0 0 var(--space-4); list-style: none; border-left: 2px solid var(--line-2); }
+.contributor-pr-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); padding-block: var(--space-1); font-size: var(--step--1); line-height: 1.5; }
+.contributor-pr-list a { color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.contributor-pr-list a:hover { color: var(--accent-ink); text-decoration: underline; }
+.contributor-pr-num { font-family: var(--font-code); font-size: var(--step--2); color: var(--ink-3); }
+@media (max-width: 40rem) {
+  .contributor-project-head { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+  .contributor-range { margin-left: 0; }
+}

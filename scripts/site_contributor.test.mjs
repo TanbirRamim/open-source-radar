@@ -6,7 +6,17 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../site/assets/contributor.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { validUsername } = context.window.RadarContributor;
+const { validUsername, groupByRepo, summaryText, formatRange } = context.window.RadarContributor;
+// Values made inside the vm have their own Array/Object prototypes, so compare plain copies.
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const item = (repo, number, closed, overrides = {}) => ({
+  repository_url: `https://api.github.com/repos/${repo}`,
+  html_url: `https://github.com/${repo}/pull/${number}`,
+  number,
+  title: `PR ${number}`,
+  closed_at: closed,
+  ...overrides,
+});
 
 test("accepts real GitHub usernames", () => {
   for (const name of ["a", "umesh", "7", "octocat", "user1234", "umesh-pal", "a-b-c"]) {
@@ -41,4 +51,64 @@ test("rejects non-string values", () => {
   for (const name of [null, undefined, 123, true, {}, []]) {
     assert.equal(validUsername(name), false, String(name));
   }
+});
+
+test("groups merged PRs by repository, most PRs first, then latest close", () => {
+  const items = [
+    item("small/one", 1, "2026-12-01T00:00:00Z"),
+    item("big/project", 10, "2025-03-01T00:00:00Z"),
+    item("Big/Project", 11, "2026-10-15T00:00:00Z", { html_url: "https://github.com/Big/Project/pull/11" }),
+    item("big/project", 12, "2025-07-04T00:00:00Z"),
+    item("tie/older", 2, "2026-02-01T00:00:00Z"),
+    item("tie/newer", 3, "2026-11-30T00:00:00Z"),
+  ];
+  const groups = plain(groupByRepo(items));
+  assert.deepEqual(groups.map((group) => [group.repo, group.count]),
+    [["big/project", 3], ["small/one", 1], ["tie/newer", 1], ["tie/older", 1]],
+    "same repository in another case counts once; ties go to the latest close");
+  assert.equal(groups[0].first, "2025-03-01T00:00:00Z");
+  assert.equal(groups[0].last, "2026-10-15T00:00:00Z");
+  assert.deepEqual(groups[0].prs.map((pr) => pr.number), [11, 12, 10], "newest PR first");
+  assert.deepEqual(groups[0].prs[0], {
+    number: 11, title: "PR 11", url: "https://github.com/Big/Project/pull/11",
+  });
+});
+
+test("grouping returns one project for a single PR and nothing for empty or malformed input", () => {
+  assert.deepEqual(plain(groupByRepo([])), []);
+  assert.deepEqual(plain(groupByRepo(undefined)), []);
+  assert.deepEqual(plain(groupByRepo([
+    null,
+    { repository_url: "https://api.github.com/users/octocat", closed_at: "2026-01-01T00:00:00Z" },
+    { repository_url: "https://api.github.com/repos/only/one", closed_at: null },
+  ])), []);
+  assert.deepEqual(plain(groupByRepo([item("only/one", 7, "2026-01-02T03:04:05Z")])), [{
+    repo: "only/one", count: 1, first: "2026-01-02T03:04:05Z", last: "2026-01-02T03:04:05Z",
+    prs: [{ number: 7, title: "PR 7", url: "https://github.com/only/one/pull/7" }],
+  }]);
+});
+
+test("summary and date range use long month names", () => {
+  const items = [
+    item("a/four", 1, "2025-03-12T00:00:00Z"), item("a/four", 2, "2025-04-01T00:00:00Z"),
+    item("a/four", 3, "2026-01-01T00:00:00Z"), item("a/four", 4, "2026-02-01T00:00:00Z"),
+    item("b/three", 5, "2025-05-01T00:00:00Z"), item("b/three", 6, "2025-06-01T00:00:00Z"),
+    item("b/three", 7, "2026-03-01T00:00:00Z"),
+    item("c/two", 8, "2025-07-01T00:00:00Z"), item("c/two", 9, "2026-04-01T00:00:00Z"),
+    item("d/two", 10, "2025-08-01T00:00:00Z"), item("d/two", 11, "2026-05-01T00:00:00Z"),
+    item("e/one", 12, "2026-06-01T00:00:00Z"),
+  ];
+  assert.equal(summaryText(items), "12 merged PRs in 5 projects since March 2025");
+  assert.equal(summaryText([item("only/one", 7, "2026-01-02T00:00:00Z")]),
+    "1 merged PR in 1 project since January 2026");
+  assert.equal(summaryText([]), "");
+  assert.equal(formatRange("2025-03-10T00:00:00Z", "2025-03-30T00:00:00Z"), "March 2025");
+  assert.equal(formatRange("2025-03-10T00:00:00Z", "2026-11-01T00:00:00Z"), "March 2025 – November 2026");
+});
+
+test("the page has containers for the summary and project list", () => {
+  const html = readFileSync(new URL("../site/contributor/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="contributor-results"/);
+  assert.match(html, /id="contributor-summary"/);
+  assert.match(html, /id="contributor-projects"/);
 });
