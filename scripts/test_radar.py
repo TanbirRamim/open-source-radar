@@ -21,6 +21,8 @@ from urllib.parse import unquote
 import chrome
 import radar
 
+FAQ_BEHIND = {"ar", "bn", "es", "hi", "id", "it", "pt-BR", "vi"}
+
 
 class ClockTests(unittest.TestCase):
     def test_now_utc_returns_a_timezone_aware_utc_datetime(self):
@@ -4277,6 +4279,44 @@ class GuideGlossaryTranslationTests(unittest.TestCase):
         for glossary in sorted(guide_dir.glob("*/glossary.md")):
             with self.subTest(glossary=glossary.parent.name):
                 self.assertEqual(terms(glossary), english)
+
+
+class GuideFAQTranslationTests(unittest.TestCase):
+    """Test that translated FAQs don't fall behind English."""
+
+    def test_translated_faqs_do_not_fall_behind_english(self):
+        guide_dir = Path(__file__).resolve().parent.parent / "guide"
+        english_count = len(
+            re.findall(
+                r"^### ",
+                (guide_dir / "faq.md").read_text(encoding="utf-8"),
+                re.MULTILINE,
+            )
+        )
+
+        for faq in sorted(guide_dir.glob("*/faq.md")):
+            lang = faq.parent.name
+            translated_count = len(
+                re.findall(
+                    r"^### ",
+                    faq.read_text(encoding="utf-8"),
+                    re.MULTILINE,
+                )
+            )
+
+            with self.subTest(language=lang):
+                if lang in FAQ_BEHIND:
+                    self.assertLess(
+                        translated_count,
+                        english_count,
+                        f"{lang} has caught up. Remove it from FAQ_BEHIND.",
+                    )
+                else:
+                    self.assertGreaterEqual(
+                        translated_count,
+                        english_count,
+                        f"{lang} FAQ has fewer questions than English.",
+                    )
 
 
 class GuideTranslationLinkTests(unittest.TestCase):
