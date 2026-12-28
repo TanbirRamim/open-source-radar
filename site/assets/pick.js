@@ -36,8 +36,8 @@
   }
 
   // Projects where outside contributors come back for another PR: at least 3 returning authors, and
-  // at least a fifth of all outside authors when the pipeline gives that count too. Repositories
-  // without returning_authors (the pipeline doesn't count it yet) are never marked.
+  // at least a fifth of all outside authors. Both counts come from external_merge_stats() in
+  // scripts/radar.py (#1038); repositories whose stats predate them are never marked.
   function keepsContributors(repo) {
     const stats = repo?.external_prs;
     const returning = stats?.returning_authors;

@@ -1939,6 +1939,16 @@ class ExternalMergeStatsTests(unittest.TestCase):
         self.assertTrue(stats["capped"])
         self.assertEqual(stats["created_in_window"], 0)
 
+    def test_the_site_reads_the_author_counts_under_the_same_names(self):
+        # keepsContributors() in site/assets/pick.js marks projects people come back to. If a name
+        # drifted on either side the chip would silently never show.
+        stats = radar.external_merge_stats({"issueCount": 0, "nodes": []}, dt.datetime(2026, 1, 1, tzinfo=dt.UTC))
+        pick = (Path(__file__).resolve().parent.parent / "site" / "assets" / "pick.js").read_text(encoding="utf-8")
+        for key in ("outside_authors", "returning_authors"):
+            with self.subTest(key=key):
+                self.assertIn(key, stats)
+                self.assertIn(f"stats.{key}", pick.replace("stats?.", "stats."))
+
 
 class DiscoveryTests(unittest.TestCase):
     config: ClassVar[dict] = {
