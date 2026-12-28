@@ -1,4 +1,4 @@
-# 5. ה-pull request הראשון שלכם, צעד אחר צעד
+﻿# 5. ה-pull request הראשון שלכם, צעד אחר צעד
 
 זהו התהליך המלא, מה-fork ועד לפתיחת pull request. החליפו את `OWNER/REPO` בשם הפרויקט ואת `your-username` בשם המשתמש שלכם ב-GitHub.
 
@@ -91,7 +91,7 @@ Fixes #1234
 - שורה ראשונה: סיכום קצר, לעיתים קרובות עם תחילית של האזור או סוג לפי [Conventional Commits](https://www.conventionalcommits.org) כמו `fix:` או `docs:`.
 - גוף ההודעה: מה היה לא תקין ולמה השינוי הזה מתקן את זה.
 - `Fixes #1234` סוגר את ה-issue אוטומטית כשה-PR עובר merge.
-- אם הפרויקט דורש חתימת DCO, השתמשו ב-`git commit -s` ([פרק 6](06-rules-before-you-start.md), באנגלית).
+- אם הפרויקט דורש חתימת DCO, השתמשו ב-`git commit -s` ([פרק 6](06-rules-before-you-start.md).
 
 ## 9. דחפו ופתחו את ה-pull request
 
@@ -137,3 +137,4 @@ git push --force-with-lease
 - [ ] מילאתי את תבנית ה-PR.
 
 הפרק הבא: [כללים לבדוק לפני שמתחילים](06-rules-before-you-start.md)
+
