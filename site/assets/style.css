@@ -2273,8 +2273,10 @@ html[data-history] [data-unless~="history"] { display: none; }
 .irow-meta a { color: var(--ink-2); text-decoration: none; }
 .irow-meta a:hover { color: var(--accent-ink); text-decoration: underline; }
 
-/* Keep mobile Safari from zooming when a form field receives focus. */
-@media (max-width: 600px) {
+/* Keep mobile Safari from zooming when a form field receives focus (it does that under 16px).
+   A page rule that sets a smaller size with a stronger selector needs its own 16px in its phone block,
+   like .match .input in css/home.css. */
+@media (max-width: 40rem) {
   :root :is(input, select, textarea),
   .merge-card .mc-row input { font-size: 16px; }
 }

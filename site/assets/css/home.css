@@ -169,7 +169,8 @@
   .story-lead { padding: var(--space-6); }
   .res-grid { grid-template-columns: minmax(0, 1fr); }
   .match-row { flex-wrap: wrap; }
-  .match .input { flex: 1 1 100%; }
+  /* 16px or iOS Safari zooms in on focus. This beats the site-wide phone rule in style.css by specificity. */
+  .match .input { flex: 1 1 100%; font-size: 16px; }
   .match .btn { flex: 1 1 100%; }
   /* Keep the page short on a phone: the full wall and the extra sessions live on their own pages. */
   .wall li:nth-child(n + 49) { display: none; }

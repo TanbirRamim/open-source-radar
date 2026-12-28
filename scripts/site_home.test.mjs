@@ -212,3 +212,13 @@ test("countdowns and past rows follow the reader's clock", () => {
   assert.equal(opens.textContent, "in 4 days");
   assert.ok(!opensParent.classes.has("is-soon"));
 });
+
+// ---- No zoom on focus in iOS Safari (#1065) ----
+
+test("the home username box is 16px on phones, so iOS Safari doesn't zoom in on tap", () => {
+  // .match .input sets 15px and outranks the site-wide phone rule in style.css, so it needs its own.
+  const css = read("assets/css/home.css");
+  const phone = [...css.matchAll(/@media \(max-width: 40rem\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
+  assert.match(phone, /\.match \.input \{[^}]*font-size: 16px/);
+  assert.match(read("assets/style.css"), /@media \(max-width: 40rem\) \{\s*:root :is\(input, select, textarea\)/);
+});
