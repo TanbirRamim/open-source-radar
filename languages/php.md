@@ -14,6 +14,8 @@ Open PHP issues: [PHP issue list](../issues/by-language/php.md)
 | --- | --- |
 | Install dependencies | `composer install` |
 | Run tests | `vendor/bin/phpunit` or `vendor/bin/pest`, or `composer test` |
+| Run one test file | `vendor/bin/phpunit tests/ExampleTest.php` or `vendor/bin/pest tests/ExampleTest.php` |
+| Run tests by name | `vendor/bin/phpunit --filter testName` or `vendor/bin/pest --filter "test name"` |
 | Static analysis | `vendor/bin/phpstan analyse` or `vendor/bin/psalm` |
 | Code style | `vendor/bin/php-cs-fixer fix --dry-run` or `vendor/bin/pint --test` |
 
