@@ -38,7 +38,8 @@
   const empty = document.getElementById("empty");
   const emptyHintsWrap = document.getElementById("empty-hints");
   const emptyHints = document.getElementById("empty-hints-list");
-  const FILTER_KEYS = ["q", "language", "topic", "level", "activity", "rules", "signal", "repo"];
+  const FILTER_KEYS = ["q", "language", "topic", "level", "kind", "activity", "rules", "signal", "repo"];
+  const NON_CODE_KINDS = new Set(["docs", "translation", "design", "accessibility", "tests"]);
   const more = document.getElementById("more");
   const moreButton = document.getElementById("more-button");
   const queryText = document.getElementById("query-text");
@@ -420,7 +421,7 @@
   const moreFiltersButton = document.getElementById("more-filters");
 
   function advancedFilterCount(values) {
-    return ["topic", "rules", "activity", "signal"].filter((key) => values[key]).length;
+    return ["topic", "kind", "rules", "activity", "signal"].filter((key) => values[key]).length;
   }
 
   function updateMoreFilters(values = readFilters()) {
@@ -442,6 +443,11 @@
     const params = new URLSearchParams(location.search);
     for (const element of form.elements) {
       if (element.name && params.has(element.name)) element.value = params.get(element.name);
+    }
+    // Keep old ?signal=docs links working by mapping them to the Kind of work filter.
+    if (!params.get("kind") && params.get("signal") === "docs") {
+      if (form.elements.kind) form.elements.kind.value = "docs";
+      if (form.elements.signal) form.elements.signal.value = "";
     }
   }
 
@@ -556,6 +562,7 @@
       if (on("language") && repo.language !== values.language) return false;
       if (on("topic") && !repo.buckets.includes(values.topic)) return false;
       if (on("level") && issue.level !== values.level) return false;
+      if (on("kind") && issue.kind !== values.kind) return false;
       if (on("activity") && activityCutoff !== null && !(new Date(issue.updated + "T00:00:00Z").getTime() >= activityCutoff)) return false;
       if (on("rules") && !matchesRules(repo, values.rules)) return false;
       if (on("signal") && !matchesSignal(issue, repo, values.signal)) return false;
@@ -598,7 +605,7 @@
       list.scrollIntoView({ block: "start" });
     }
 
-    const hasFilter = values.language || values.topic || values.level ||
+    const hasFilter = values.language || values.topic || values.level || values.kind ||
       values.activity || values.rules || values.signal || values.repo || values.q ||
       (values.sort && values.sort !== "updated");
     const resetButton = form.querySelector("button.reset");
@@ -1151,6 +1158,13 @@
       fresh.textContent = t("issue.newSinceVisit");
       level.before(fresh);
     }
+    if (NON_CODE_KINDS.has(issue.kind)) {
+      const kindChip = document.createElement("span");
+      kindChip.className = "kind-chip";
+      kindChip.dataset.kind = issue.kind;
+      kindChip.textContent = t(`kind.${issue.kind}`);
+      level.before(kindChip);
+    }
     level.classList.add(issue.level);
     level.textContent = t(issue.level === "beginner" ? "issue.beginner" : "issue.helpWanted");
 
@@ -1292,6 +1306,7 @@
 
     restoreFromUrl();
     if (form.elements.sort.selectedIndex < 0) form.elements.sort.value = "updated";
+    if (form.elements.kind.selectedIndex < 0) form.elements.kind.value = "";
     if (form.elements.signal.selectedIndex < 0) form.elements.signal.value = "";
     previousQueryTerms = new Set();
     applyFilters();

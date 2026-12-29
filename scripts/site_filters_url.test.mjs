@@ -35,7 +35,7 @@ const { writeUrl, advancedFilterCount } = context;
 test("advancedFilterCount returns 0 when no filters are active", () => {
   assert.equal(advancedFilterCount({}), 0);
   assert.equal(
-    advancedFilterCount({ language: "", topic: "", level: "", rules: "", activity: "", signal: "", sort: "", q: "" }),
+    advancedFilterCount({ language: "", topic: "", level: "", kind: "", rules: "", activity: "", signal: "", sort: "", q: "" }),
     0,
   );
   assert.equal(advancedFilterCount({ language: "Python", level: "beginner", q: "tests" }), 0);
@@ -45,7 +45,7 @@ test("advancedFilterCount counts only folded filters, regardless of sort", () =>
   for (const sort of ["updated", "stars", "newest", "best"]) {
     assert.equal(advancedFilterCount({ sort }), 0);
     assert.equal(advancedFilterCount({ topic: "web", rules: "no-cla", sort }), 2);
-    assert.equal(advancedFilterCount({ topic: "web", rules: "no-cla", activity: "7", signal: "no-comments", sort }), 4);
+    assert.equal(advancedFilterCount({ topic: "web", kind: "accessibility", rules: "no-cla", activity: "7", signal: "no-comments", sort }), 5);
   }
 });
 
@@ -77,7 +77,7 @@ test("the toggle counts exactly the filters that fold on phones", () => {
   // an active filter behind "More filters" with no count. Sort stays visible, so it isn't counted.
   const page = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
   const folded = [...page.matchAll(/<label class="field field-advanced">[\s\S]*?<select name="([a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(folded.sort(), ["activity", "rules", "signal", "topic"]);
+  assert.deepEqual(folded.sort(), ["activity", "kind", "rules", "signal", "topic"]);
   for (const name of folded) assert.equal(advancedFilterCount({ [name]: "x" }), 1, name);
   assert.match(page, /<label class="field">\s*<span data-i18n="filters\.sort">/);
 });
@@ -210,4 +210,38 @@ test("the welcoming-only signal round-trips through the URL", () => {
   assert.equal(lastUrl, "?signal=welcoming-only");
   assert.equal(new URLSearchParams(lastUrl.slice(1)).get("signal"), "welcoming-only");
   assert.equal(advancedFilterCount({ signal: "welcoming-only" }), 1);
+});
+
+test("the kind filter round-trips through the URL and counts as a folded filter", () => {
+  writeUrl({ kind: "accessibility", q: "" });
+  assert.equal(lastUrl, "?kind=accessibility");
+  assert.equal(new URLSearchParams(lastUrl.slice(1)).get("kind"), "accessibility");
+  assert.equal(advancedFilterCount({ kind: "accessibility" }), 1);
+});
+
+test("restoreFromUrl maps legacy ?signal=docs links to kind=docs", () => {
+  function runRestore(search) {
+    const kind = { name: "kind", value: "" };
+    const signal = { name: "signal", value: "" };
+    const restoreContext = {
+      URLSearchParams,
+      location: { search },
+      form: { elements: Object.assign([kind, signal], { kind, signal }) },
+    };
+    vm.runInNewContext(extractFunction(appSource, "restoreFromUrl"), restoreContext);
+    restoreContext.restoreFromUrl();
+    return { kind: kind.value, signal: signal.value };
+  }
+
+  assert.deepEqual(runRestore("?signal=docs"), { kind: "docs", signal: "" });
+  assert.deepEqual(runRestore("?kind=accessibility&signal=docs"), { kind: "accessibility", signal: "docs" });
+  assert.deepEqual(runRestore("?kind=accessibility"), { kind: "accessibility", signal: "" });
+});
+
+test("the kind select sits next to level with every kind option", () => {
+  const page = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+  const pair = page.match(/<select name="level">[\s\S]*?<\/select>\s*<\/label>\s*<label class="field field-advanced">\s*<span data-i18n="filters\.kind">[\s\S]*?<select name="kind">([\s\S]*?)<\/select>/);
+  assert.ok(pair, "expected select[name=kind] right after select[name=level]");
+  const values = [...pair[1].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(values, ["", "docs", "translation", "design", "accessibility", "tests", "code"]);
 });

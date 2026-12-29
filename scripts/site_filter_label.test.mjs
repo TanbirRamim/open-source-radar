@@ -25,6 +25,18 @@ const context = {
           { value: "de", textContent: "Rust (1.234)" },
         ],
       },
+      kind: {
+        tagName: "SELECT",
+        options: [
+          { value: "", textContent: "Any" },
+          { value: "docs", textContent: "Documentation" },
+          { value: "translation", textContent: "Translation" },
+          { value: "design", textContent: "Design" },
+          { value: "accessibility", textContent: "Accessibility" },
+          { value: "tests", textContent: "Tests" },
+          { value: "code", textContent: "Code" },
+        ],
+      },
       q: {
         tagName: "INPUT",
       },
@@ -60,4 +72,13 @@ test("filterLabel handles dot-grouped counts from locales like de", () => {
 
 test("filterLabel falls back to the raw value when the option is missing", () => {
   assert.equal(filterLabel("language", "zig"), "“zig”");
+});
+
+test("filterLabel returns the Kind of work option labels", () => {
+  assert.equal(filterLabel("kind", "accessibility"), "“Accessibility”");
+  assert.equal(filterLabel("kind", "docs"), "“Documentation”");
+  assert.equal(filterLabel("kind", "translation"), "“Translation”");
+  assert.equal(filterLabel("kind", "design"), "“Design”");
+  assert.equal(filterLabel("kind", "tests"), "“Tests”");
+  assert.equal(filterLabel("kind", "code"), "“Code”");
 });
