@@ -392,6 +392,7 @@ Thank you to everyone who has made the radar better:
 - [@Murtuza-Chawala](https://github.com/Murtuza-Chawala): tests for the repository checks on projects found through new issues ([#1071](https://github.com/TanbirRamim/open-source-radar/pull/1071)); start picks that skip recently claimed issues and keep one pick per owner ([#1074](https://github.com/TanbirRamim/open-source-radar/pull/1074))
 - [@CoBrIX44](https://github.com/CoBrIX44): a kind of work (docs, translation, design, accessibility, tests or code) on every issue ([#1078](https://github.com/TanbirRamim/open-source-radar/pull/1078))
 - [@rrtka](https://github.com/rrtka): a test that flags translated FAQs falling behind the English one ([#1070](https://github.com/TanbirRamim/open-source-radar/pull/1070)); the Polish translation of guide chapter 9 ([#1072](https://github.com/TanbirRamim/open-source-radar/pull/1072)); the Serbian translation of guide chapter 7 ([#1073](https://github.com/TanbirRamim/open-source-radar/pull/1073)); the Hebrew translation of guide chapter 6 ([#1076](https://github.com/TanbirRamim/open-source-radar/pull/1076))
+- [@webdevsamran](https://github.com/webdevsamran): the "Kind of work" filter on the issue list ([#1092](https://github.com/TanbirRamim/open-source-radar/pull/1092))
 
 Your name goes here with your first merged pull request.
 

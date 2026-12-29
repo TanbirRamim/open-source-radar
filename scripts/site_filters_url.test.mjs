@@ -219,7 +219,11 @@ test("the kind filter round-trips through the URL and counts as a folded filter"
   assert.equal(advancedFilterCount({ kind: "accessibility" }), 1);
 });
 
-test("restoreFromUrl maps legacy ?signal=docs links to kind=docs", () => {
+// ?signal=docs stays its own filter: beginner pages count docs issues with the same label rule
+// (radar.py _is_docs_issue = pick.js isDocsIssue) and link "these N" to it, while kind=docs gives
+// an issue labelled docs + accessibility to accessibility. Mapping one onto the other would make
+// those counts disagree with the list, and turn a Signals choice into Kind of work on reload.
+test("restoreFromUrl keeps ?signal=docs as the docs signal next to the kind filter", () => {
   function runRestore(search) {
     const kind = { name: "kind", value: "" };
     const signal = { name: "signal", value: "" };
@@ -233,7 +237,7 @@ test("restoreFromUrl maps legacy ?signal=docs links to kind=docs", () => {
     return { kind: kind.value, signal: signal.value };
   }
 
-  assert.deepEqual(runRestore("?signal=docs"), { kind: "docs", signal: "" });
+  assert.deepEqual(runRestore("?signal=docs"), { kind: "", signal: "docs" });
   assert.deepEqual(runRestore("?kind=accessibility&signal=docs"), { kind: "accessibility", signal: "docs" });
   assert.deepEqual(runRestore("?kind=accessibility"), { kind: "accessibility", signal: "" });
 });

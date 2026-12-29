@@ -444,11 +444,6 @@
     for (const element of form.elements) {
       if (element.name && params.has(element.name)) element.value = params.get(element.name);
     }
-    // Keep old ?signal=docs links working by mapping them to the Kind of work filter.
-    if (!params.get("kind") && params.get("signal") === "docs") {
-      if (form.elements.kind) form.elements.kind.value = "docs";
-      if (form.elements.signal) form.elements.signal.value = "";
-    }
   }
 
   // ---- The query line ------------------------------------------------------------------------
