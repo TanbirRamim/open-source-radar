@@ -2,6 +2,8 @@
 // Loaded only for readers who use this language (the chrome head script adds it); i18n.js merges it.
 // Keys match the English block in assets/i18n.js. Page-only strings live in assets/i18n/pages/<page>.js.
 (globalThis.RadarLocales = globalThis.RadarLocales || {}).fr = {
+  "pick.returning": "Les contributeurs reviennent ici",
+  "filters.returning": "Projets avec des contributeurs réguliers",
   // Site chrome (scripts/chrome.py): header, What next and footer.
   "skipContent": "Aller au contenu",
   "nav.issues": "Trouver des issues",

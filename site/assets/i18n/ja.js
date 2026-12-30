@@ -2,6 +2,8 @@
 // Loaded only for readers who use this language (the chrome head script adds it); i18n.js merges it.
 // Keys match the English block in assets/i18n.js. Page-only strings live in assets/i18n/pages/<page>.js.
 (globalThis.RadarLocales = globalThis.RadarLocales || {}).ja = {
+  "pick.returning": "貢献者がまた参加している",
+  "filters.returning": "継続して参加する貢献者がいるプロジェクト",
   // Site chrome (scripts/chrome.py): header, What next and footer.
   "skipContent": "本文へスキップ",
   "nav.issues": "Issue を探す",

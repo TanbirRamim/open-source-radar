@@ -2,6 +2,8 @@
 // Loaded only for readers who use this language (the chrome head script adds it); i18n.js merges it.
 // Keys match the English block in assets/i18n.js. Page-only strings live in assets/i18n/pages/<page>.js.
 (globalThis.RadarLocales = globalThis.RadarLocales || {}).th = {
+  "pick.returning": "ผู้ร่วมพัฒนากลับมามีส่วนร่วมอีก",
+  "filters.returning": "โครงการที่มีผู้ร่วมพัฒนากลับมาอีก",
   // Site chrome (scripts/chrome.py): header, What next and footer.
   "skipContent": "ข้ามไปยังเนื้อหา",
   "nav.issues": "ค้นหา issue",

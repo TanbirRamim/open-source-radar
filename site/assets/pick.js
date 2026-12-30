@@ -67,6 +67,7 @@
     if (mergesFast(repo)) {
       out.push({ key: health.hours <= 24 ? "pick.mergeDay" : "pick.mergeDays", tone: "good", values: {} });
     }
+    if (keepsContributors(repo)) out.push({ key: "pick.returning", tone: "good", values: {} });
     // A closed linked PR means someone already tried, so "nobody's on it" would contradict the badge.
     if (issue.comments === 0 && !issue.closed_pr) out.push({ key: "pick.quiet", tone: "good", values: {} });
     if (age <= 14) out.push({ key: "pick.fresh", tone: "good", values: {} });

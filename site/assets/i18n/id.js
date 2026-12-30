@@ -2,6 +2,8 @@
 // Loaded only for readers who use this language (the chrome head script adds it); i18n.js merges it.
 // Keys match the English block in assets/i18n.js. Page-only strings live in assets/i18n/pages/<page>.js.
 (globalThis.RadarLocales = globalThis.RadarLocales || {}).id = {
+  "pick.returning": "Kontributor kembali ke sini",
+  "filters.returning": "Proyek dengan kontributor yang kembali",
   // Site chrome (scripts/chrome.py): header, What next and footer.
   "skipContent": "Lewati ke konten",
   "nav.issues": "Cari issue",

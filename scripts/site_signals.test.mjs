@@ -13,6 +13,7 @@ function extractFunction(source, name) {
 
 const context = {
   mergesFast: (repo) => Boolean(repo.fast),
+  keepsContributors: (repo) => Boolean(repo.returning),
   smallProject: (repo) => Boolean(repo.small),
   isDocsIssue: (issue) => Boolean(issue.docs),
   savedIssues: new Set(["https://github.com/owner/repo/issues/1"]),
@@ -20,6 +21,11 @@ const context = {
 
 vm.runInNewContext(extractFunction(appSource, "matchesSignal"), context);
 const { matchesSignal } = context;
+
+test("regulars matches only projects that keep outside contributors", () => {
+  assert.equal(matchesSignal({}, { returning: true }, "regulars"), true);
+  assert.equal(matchesSignal({}, {}, "regulars"), false);
+});
 
 test("no-comments matches only issues with zero comments", () => {
   assert.equal(matchesSignal({ comments: 0 }, {}, "no-comments"), true);

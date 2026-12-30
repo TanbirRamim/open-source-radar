@@ -23,6 +23,25 @@ function issue(overrides = {}) {
 const repo = (overrides = {}) => ({ language: "Python", external_prs: fast, contributing: "CONTRIBUTING.md", policy: {}, ...overrides });
 const keys = (list) => [...list].map((signal) => signal.key);
 
+test("returning contributors get a good signal only when the stats support it", () => {
+  const returning = { ...fast, returning_authors: 3, outside_authors: 15 };
+  const out = signals(issue(), repo({ external_prs: returning }), NOW);
+  assert.equal(out.find((signal) => signal.key === "pick.returning")?.tone, "good");
+  for (const stats of [undefined, { returning_authors: 2 }, { returning_authors: 3, outside_authors: 16 }]) {
+    assert.ok(!keys(signals(issue(), repo({ external_prs: stats }), NOW)).includes("pick.returning"));
+  }
+});
+
+test("the returning contributors filter and chip are translated in every locale", () => {
+  const html = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
+  const i18n = i18nSource();
+  assert.match(html, /<option value="regulars" data-i18n="filters.returning">/);
+  const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
+  for (const key of ["pick.returning", "filters.returning"]) {
+    assert.equal(i18n.split(`"${key}": "`).length - 1, locales);
+  }
+});
+
 test("a fresh, quiet issue in a project that merges fast gets the good signals", () => {
   assert.deepEqual(keys(signals(issue(), repo(), NOW)), ["pick.mergeDay", "pick.quiet", "pick.fresh"]);
 });

@@ -2,6 +2,8 @@
 // Loaded only for readers who use this language (the chrome head script adds it); i18n.js merges it.
 // Keys match the English block in assets/i18n.js. Page-only strings live in assets/i18n/pages/<page>.js.
 (globalThis.RadarLocales = globalThis.RadarLocales || {}).hi = {
+  "pick.returning": "योगदानकर्ता यहाँ दोबारा आते हैं",
+  "filters.returning": "दोबारा आने वाले योगदानकर्ताओं के प्रोजेक्ट",
   // Site chrome (scripts/chrome.py): header, What next and footer.
   "skipContent": "सामग्री पर जाएँ",
   "nav.issues": "Issue खोजें",

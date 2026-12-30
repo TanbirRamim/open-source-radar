@@ -2,6 +2,8 @@
 // Loaded only for readers who use this language (the chrome head script adds it); i18n.js merges it.
 // Keys match the English block in assets/i18n.js. Page-only strings live in assets/i18n/pages/<page>.js.
 (globalThis.RadarLocales = globalThis.RadarLocales || {}).vi = {
+  "pick.returning": "Người đóng góp quay lại đây",
+  "filters.returning": "Dự án có người đóng góp quay lại",
   // Site chrome (scripts/chrome.py): header, What next and footer.
   "skipContent": "Chuyển đến nội dung",
   "nav.issues": "Tìm vấn đề",
