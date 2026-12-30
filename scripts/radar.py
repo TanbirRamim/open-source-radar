@@ -12,6 +12,7 @@ available. Set GITHUB_TOKEN to a token with public read access.
     python scripts/radar.py fetch      # collect issues and contribution policies
     python scripts/radar.py render     # write Markdown pages and site data
     python scripts/radar.py all        # all three, in order
+    python scripts/radar.py maintainer-wanted  # projects asking for maintainers
 """
 
 from __future__ import annotations
@@ -61,6 +62,7 @@ REPOS_PATH = DATA_DIR / "repos.json"
 KNOWN_PATH = DATA_DIR / "known_repos.json"
 POLICY_PATH = DATA_DIR / "policies.json"
 ISSUES_PATH = DATA_DIR / "issues.json"
+MAINTAINER_WANTED_PATH = DATA_DIR / "maintainer-wanted.json"
 SITE_DATA_PATH = ROOT / "site" / "data" / "issues.json"
 API = "https://api.github.com"
 ATOM_NAMESPACE = "http://www.w3.org/2005/Atom"
@@ -6326,6 +6328,297 @@ def update_readme_stats(
 
 
 # --------------------------------------------------------------------------- #
+# Projects asking for maintainers
+# --------------------------------------------------------------------------- #
+
+MAINTAINER_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
+MAINTAINER_WANTED_SEARCH_PAGES = 10
+
+
+def maintainer_wanted_settings(config: dict[str, Any]) -> dict[str, Any]:
+    section = config.get("maintainer_wanted") or {}
+    return {
+        "topics": list(section.get("topics") or []),
+        "labels": list(section.get("labels") or []),
+        "min_stars": int(section.get("min_stars", 100)),
+        "active_within_days": int(section.get("active_within_days", 365)),
+    }
+
+
+def maintainer_wanted_topic_query(topic: str, min_stars: int) -> str:
+    return f"topic:{topic} stars:>={min_stars} archived:false"
+
+
+def maintainer_wanted_label_query(label: str) -> str:
+    return f'is:issue is:open label:"{label}"'
+
+
+def repo_name_from_issue_item(item: dict[str, Any]) -> str | None:
+    name = str(item.get("repository_url") or "").split("/repos/", 1)[-1]
+    return name if name.count("/") == 1 else None
+
+
+def parse_maintainer_wanted_topic_item(item: dict[str, Any], topic: str) -> dict[str, Any] | None:
+    """Turn one repository-search hit into a candidate, or None when the payload is incomplete."""
+    repo = item.get("full_name")
+    if not repo or str(repo).count("/") != 1:
+        return None
+    return {
+        "repo": repo,
+        "stars": int(item.get("stargazers_count") or 0),
+        "language": item.get("language"),
+        "archived": bool(item.get("archived")),
+        "last_push": item.get("pushed_at"),
+        "maintainer_reply_at": None,
+        "issue_number": None,
+        "source": {"kind": "topic", "topic": topic},
+    }
+
+
+def parse_maintainer_wanted_issue_item(item: dict[str, Any], label: str) -> dict[str, Any] | None:
+    """Turn one issue-search hit into a candidate, or None when the payload is incomplete."""
+    repo = repo_name_from_issue_item(item)
+    url = item.get("html_url")
+    if not repo or not url:
+        return None
+    return {
+        "repo": repo,
+        "stars": 0,
+        "language": None,
+        "archived": False,
+        "last_push": None,
+        "maintainer_reply_at": None,
+        "issue_number": item.get("number"),
+        "source": {
+            "kind": "issue",
+            "label": label,
+            "title": item.get("title") or "",
+            "url": url,
+            "updated_at": item.get("updated_at") or "",
+        },
+    }
+
+
+def source_richness(source: dict[str, Any] | None) -> tuple[int, str, str]:
+    """Issue evidence beats a topic; among issues, the newest update wins, then the URL."""
+    source = source or {}
+    if source.get("kind") == "issue":
+        return (2, str(source.get("updated_at") or ""), str(source.get("url") or ""))
+    return (1, str(source.get("topic") or ""), "")
+
+
+def richer_maintainer_wanted_candidate(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
+    """Keep one candidate per repo, preferring filled-in repository fields and richer evidence."""
+    if source_richness(right.get("source")) > source_richness(left.get("source")):
+        winner, other = right, left
+    else:
+        winner, other = left, right
+    merged = dict(winner)
+    for key in ("stars", "language", "last_push", "maintainer_reply_at", "issue_number", "updated_at"):
+        if not merged.get(key) and other.get(key):
+            merged[key] = other[key]
+    if other.get("archived"):
+        merged["archived"] = True
+    elif "archived" not in merged:
+        merged["archived"] = bool(other.get("archived"))
+    if (other.get("stars") or 0) > (merged.get("stars") or 0):
+        merged["stars"] = other["stars"]
+    reply_left, reply_right = left.get("maintainer_reply_at"), right.get("maintainer_reply_at")
+    if reply_left and reply_right:
+        merged["maintainer_reply_at"] = max(str(reply_left), str(reply_right))
+    elif reply_right and not merged.get("maintainer_reply_at"):
+        merged["maintainer_reply_at"] = reply_right
+    return merged
+
+
+def merge_maintainer_wanted_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    by_repo: dict[str, dict[str, Any]] = {}
+    for candidate in candidates:
+        repo = candidate.get("repo")
+        if not repo:
+            continue
+        current = by_repo.get(repo)
+        by_repo[repo] = candidate if current is None else richer_maintainer_wanted_candidate(current, candidate)
+    return list(by_repo.values())
+
+
+def maintainer_wanted_timestamp_is_recent(value: str | None, now: dt.datetime, days: int) -> bool:
+    if not value:
+        return False
+    try:
+        stamped = iso_to_datetime(value)
+    except ValueError:
+        return False
+    if stamped.tzinfo is None:
+        stamped = stamped.replace(tzinfo=dt.UTC)
+    return stamped >= now - dt.timedelta(days=days)
+
+
+def maintainer_wanted_is_active(candidate: dict[str, Any], now: dt.datetime, days: int) -> bool:
+    return maintainer_wanted_timestamp_is_recent(
+        candidate.get("last_push"), now, days
+    ) or maintainer_wanted_timestamp_is_recent(candidate.get("maintainer_reply_at"), now, days)
+
+
+def keep_maintainer_wanted_candidate(candidate: dict[str, Any], now: dt.datetime, settings: dict[str, Any]) -> bool:
+    if candidate.get("archived"):
+        return False
+    if int(candidate.get("stars") or 0) < settings["min_stars"]:
+        return False
+    return maintainer_wanted_is_active(candidate, now, settings["active_within_days"])
+
+
+def latest_maintainer_reply_at(repo: dict[str, Any]) -> str | None:
+    """Newest comment from an owner, member or collaborator on the fetched issues."""
+    latest: str | None = None
+    groups: list[list[Any]] = []
+    for issue in (repo.get("issues") or {}).get("nodes") or []:
+        if issue:
+            groups.append((issue.get("comments") or {}).get("nodes") or [])
+    matched = repo.get("matchedIssue")
+    if matched:
+        groups.append((matched.get("comments") or {}).get("nodes") or [])
+    for nodes in groups:
+        for node in nodes:
+            if not node or node.get("authorAssociation") not in MAINTAINER_ASSOCIATIONS:
+                continue
+            created = node.get("createdAt")
+            if created and (latest is None or created > latest):
+                latest = created
+    return latest
+
+
+def apply_maintainer_wanted_repo_details(candidate: dict[str, Any], repo: dict[str, Any]) -> dict[str, Any]:
+    updated = dict(candidate)
+    updated["repo"] = repo.get("nameWithOwner") or candidate["repo"]
+    updated["stars"] = int(repo.get("stargazerCount") or 0)
+    updated["language"] = (repo.get("primaryLanguage") or {}).get("name")
+    updated["archived"] = bool(repo.get("isArchived"))
+    updated["last_push"] = repo.get("pushedAt")
+    updated["maintainer_reply_at"] = latest_maintainer_reply_at(repo)
+    return updated
+
+
+def maintainer_wanted_entry(candidate: dict[str, Any]) -> dict[str, Any]:
+    source = {key: value for key, value in (candidate.get("source") or {}).items() if key != "updated_at"}
+    return {
+        "repo": candidate["repo"],
+        "stars": int(candidate.get("stars") or 0),
+        "language": candidate.get("language"),
+        "source": source,
+        "last_push": candidate.get("last_push"),
+    }
+
+
+def select_maintainer_wanted_projects(
+    candidates: list[dict[str, Any]], now: dt.datetime, settings: dict[str, Any]
+) -> list[dict[str, Any]]:
+    kept = [
+        maintainer_wanted_entry(candidate)
+        for candidate in merge_maintainer_wanted_candidates(candidates)
+        if keep_maintainer_wanted_candidate(candidate, now, settings)
+    ]
+    kept.sort(key=lambda item: (-item["stars"], item["repo"].lower()))
+    return kept
+
+
+def build_maintainer_wanted_payload(projects: list[dict[str, Any]], generated_at: str) -> dict[str, Any]:
+    return {"generated_at": generated_at, "projects": projects}
+
+
+def search_maintainer_wanted_pages(github: GitHub, kind: str, query: str) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    for page in range(1, MAINTAINER_WANTED_SEARCH_PAGES + 1):
+        result = github.search_issues(query, page) if kind == "issues" else github.search_repositories(query, page)
+        batch = (result or {}).get("items") or []
+        items.extend(batch)
+        if len(batch) < 100:
+            break
+    return items
+
+
+def build_maintainer_wanted_repo_query(repos: list[tuple[str, int | None]]) -> str:
+    parts = []
+    for index, (full_name, issue_number) in enumerate(repos):
+        owner, name = full_name.split("/", 1)
+        matched = ""
+        if issue_number:
+            matched = (
+                f"    matchedIssue: issue(number: {int(issue_number)}) {{\n"
+                "      comments(last: 20) { nodes { createdAt authorAssociation } }\n"
+                "    }\n"
+            )
+        parts.append(
+            f"  r{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{\n"
+            "    nameWithOwner stargazerCount isArchived pushedAt primaryLanguage { name }\n"
+            "    issues(first: 10, orderBy: {field: UPDATED_AT, direction: DESC}) {\n"
+            "      nodes { comments(last: 15) { nodes { createdAt authorAssociation } } }\n"
+            "    }\n"
+            f"{matched}"
+            "  }"
+        )
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def fetch_maintainer_wanted_repo_details(github: GitHub, candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    by_repo = {candidate["repo"]: candidate for candidate in candidates}
+    detailed: list[dict[str, Any]] = []
+    names = sorted(by_repo)
+    for batch in chunked(names, 20):
+        request = [(name, by_repo[name].get("issue_number")) for name in batch]
+        try:
+            response = github.graphql(build_maintainer_wanted_repo_query(request))
+        except RuntimeError as error:
+            log(f"skipping {len(batch)} maintainer-wanted projects, repository check failed: {error}")
+            continue
+        data = response.get("data") or {}
+        if not data and response.get("errors"):
+            message = (response.get("errors") or [{}])[0].get("message", "")
+            log(f"skipping {len(batch)} maintainer-wanted projects, repository check returned no data: {message}")
+            continue
+        for index, name in enumerate(batch):
+            repo = data.get(f"r{index}")
+            if not repo:
+                continue
+            detailed.append(apply_maintainer_wanted_repo_details(by_repo[name], repo))
+    return detailed
+
+
+def collect_maintainer_wanted(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
+    settings = maintainer_wanted_settings(config)
+    now = now_utc()
+    candidates: list[dict[str, Any]] = []
+
+    for topic in settings["topics"]:
+        query = maintainer_wanted_topic_query(topic, settings["min_stars"])
+        found = 0
+        for item in search_maintainer_wanted_pages(github, "repositories", query):
+            parsed = parse_maintainer_wanted_topic_item(item, topic)
+            if parsed and not is_excluded(parsed["repo"], config):
+                candidates.append(parsed)
+                found += 1
+        log(f"maintainer-wanted topic {topic}: {found} repositories")
+
+    for label in settings["labels"]:
+        query = maintainer_wanted_label_query(label)
+        found = 0
+        for item in search_maintainer_wanted_pages(github, "issues", query):
+            parsed = parse_maintainer_wanted_issue_item(item, label)
+            if parsed and not is_excluded(parsed["repo"], config):
+                candidates.append(parsed)
+                found += 1
+        log(f"maintainer-wanted label {label!r}: {found} issues")
+
+    merged = merge_maintainer_wanted_candidates(candidates)
+    detailed = fetch_maintainer_wanted_repo_details(github, merged)
+    projects = select_maintainer_wanted_projects(detailed, now, settings)
+    payload = build_maintainer_wanted_payload(projects, now.isoformat(timespec="seconds"))
+    write_json(MAINTAINER_WANTED_PATH, payload)
+    log(f"wrote {len(projects)} maintainer-wanted projects to {MAINTAINER_WANTED_PATH.relative_to(ROOT)}")
+    return payload
+
+
+# --------------------------------------------------------------------------- #
 # Entry point
 # --------------------------------------------------------------------------- #
 
@@ -6380,7 +6673,10 @@ def run_chrome(*, check: bool = False, stars: bool = False) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["discover", "fetch", "render", "all", "chrome", "og-scope"])
+    parser.add_argument(
+        "command",
+        choices=["discover", "fetch", "render", "all", "chrome", "og-scope", "maintainer-wanted"],
+    )
     parser.add_argument("--languages", help="comma-separated subset of configured languages (for local testing)")
     parser.add_argument(
         "--force", action="store_true", help="write results even if far fewer issues were found than last time"
@@ -6400,6 +6696,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     config = load_config()
+    if args.command == "maintainer-wanted":
+        collect_maintainer_wanted(GitHub(os.environ.get("GITHUB_TOKEN", "")), config)
+        return 0
+
     if args.languages:
         selected, unknown = select_languages(config["languages"], args.languages)
         if unknown:

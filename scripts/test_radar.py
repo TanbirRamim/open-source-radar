@@ -7328,3 +7328,304 @@ class IssueCheckLabelsInSyncTests(unittest.TestCase):
         self.assertIsNotNone(match, "issue-check.js defines NEWCOMER_LABELS")
         js_labels = re.findall(r'"([^"]+)"', match.group(1))
         self.assertEqual(js_labels, radar.load_config()["issues"]["labels"])
+
+
+class MaintainerWantedTests(unittest.TestCase):
+    NOW = dt.datetime(2026, 12, 30, 12, 0, tzinfo=dt.UTC)
+    SETTINGS: ClassVar[dict] = {
+        "topics": ["maintainer-wanted", "looking-for-maintainer", "adopt-me"],
+        "labels": [
+            "maintainer wanted",
+            "maintainers wanted",
+            "looking for maintainer",
+            "looking for maintainers",
+            "needs maintainer",
+        ],
+        "min_stars": 100,
+        "active_within_days": 365,
+    }
+
+    def topic_item(self, **overrides):
+        item = {
+            "full_name": "owner/alive",
+            "stargazers_count": 250,
+            "language": "Python",
+            "archived": False,
+            "pushed_at": "2026-11-01T00:00:00Z",
+        }
+        item.update(overrides)
+        return item
+
+    def issue_item(self, **overrides):
+        item = {
+            "repository_url": "https://api.github.com/repos/owner/alive",
+            "html_url": "https://github.com/owner/alive/issues/7",
+            "title": "Looking for maintainers",
+            "number": 7,
+            "updated_at": "2026-10-01T00:00:00Z",
+            "labels": [{"name": "looking for maintainers"}],
+        }
+        item.update(overrides)
+        return item
+
+    def candidate(self, **overrides):
+        item = {
+            "repo": "owner/alive",
+            "stars": 250,
+            "language": "Python",
+            "archived": False,
+            "last_push": "2026-11-01T00:00:00Z",
+            "maintainer_reply_at": None,
+            "source": {"kind": "topic", "topic": "maintainer-wanted"},
+        }
+        item.update(overrides)
+        return item
+
+    def test_config_lists_the_working_topics_and_labels(self):
+        settings = radar.maintainer_wanted_settings(radar.load_config())
+        self.assertEqual(settings["topics"], self.SETTINGS["topics"])
+        self.assertEqual(settings["labels"], self.SETTINGS["labels"])
+        self.assertEqual(settings["min_stars"], 100)
+        self.assertEqual(settings["active_within_days"], 365)
+
+    def test_topic_search_query_and_parsing(self):
+        self.assertEqual(
+            radar.maintainer_wanted_topic_query("maintainer-wanted", 100),
+            "topic:maintainer-wanted stars:>=100 archived:false",
+        )
+        parsed = radar.parse_maintainer_wanted_topic_item(self.topic_item(), "maintainer-wanted")
+        self.assertEqual(
+            parsed,
+            {
+                "repo": "owner/alive",
+                "stars": 250,
+                "language": "Python",
+                "archived": False,
+                "last_push": "2026-11-01T00:00:00Z",
+                "maintainer_reply_at": None,
+                "issue_number": None,
+                "source": {"kind": "topic", "topic": "maintainer-wanted"},
+            },
+        )
+        self.assertIsNone(radar.parse_maintainer_wanted_topic_item({"full_name": "nopath"}, "adopt-me"))
+
+    def test_issue_label_search_query_and_parsing(self):
+        self.assertEqual(
+            radar.maintainer_wanted_label_query("looking for maintainers"),
+            'is:issue is:open label:"looking for maintainers"',
+        )
+        parsed = radar.parse_maintainer_wanted_issue_item(self.issue_item(), "looking for maintainers")
+        self.assertEqual(parsed["repo"], "owner/alive")
+        self.assertEqual(parsed["issue_number"], 7)
+        self.assertEqual(
+            parsed["source"],
+            {
+                "kind": "issue",
+                "label": "looking for maintainers",
+                "title": "Looking for maintainers",
+                "url": "https://github.com/owner/alive/issues/7",
+                "updated_at": "2026-10-01T00:00:00Z",
+            },
+        )
+        self.assertIsNone(
+            radar.parse_maintainer_wanted_issue_item({"html_url": "https://github.com/x"}, "needs maintainer")
+        )
+
+    def test_drops_repos_under_100_stars_archived_and_dead(self):
+        kept = radar.select_maintainer_wanted_projects(
+            [
+                self.candidate(repo="owner/small", stars=99),
+                self.candidate(repo="owner/archived", archived=True),
+                self.candidate(
+                    repo="owner/dead",
+                    last_push="2024-01-01T00:00:00Z",
+                    maintainer_reply_at="2024-06-01T00:00:00Z",
+                ),
+                self.candidate(repo="owner/alive"),
+            ],
+            self.NOW,
+            self.SETTINGS,
+        )
+        self.assertEqual([item["repo"] for item in kept], ["owner/alive"])
+
+    def test_keeps_old_push_when_a_maintainer_replied_in_the_last_year(self):
+        kept = radar.select_maintainer_wanted_projects(
+            [
+                self.candidate(
+                    repo="owner/replied",
+                    last_push="2024-01-01T00:00:00Z",
+                    maintainer_reply_at="2026-06-01T00:00:00Z",
+                ),
+                self.candidate(repo="owner/recent", last_push="2026-12-01T00:00:00Z"),
+            ],
+            self.NOW,
+            self.SETTINGS,
+        )
+        self.assertEqual([item["repo"] for item in kept], ["owner/recent", "owner/replied"])
+
+    def test_latest_maintainer_reply_comes_from_owner_member_or_collaborator(self):
+        repo = {
+            "issues": {
+                "nodes": [
+                    {
+                        "comments": {
+                            "nodes": [
+                                {"createdAt": "2026-03-01T00:00:00Z", "authorAssociation": "NONE"},
+                                {"createdAt": "2026-04-01T00:00:00Z", "authorAssociation": "CONTRIBUTOR"},
+                                {"createdAt": "2026-05-01T00:00:00Z", "authorAssociation": "MEMBER"},
+                            ]
+                        }
+                    }
+                ]
+            },
+            "matchedIssue": {
+                "comments": {"nodes": [{"createdAt": "2026-08-01T00:00:00Z", "authorAssociation": "OWNER"}]}
+            },
+        }
+        self.assertEqual(radar.latest_maintainer_reply_at(repo), "2026-08-01T00:00:00Z")
+
+    def test_deduplicates_topic_and_issue_matches_and_sorts_deterministically(self):
+        topic = radar.parse_maintainer_wanted_topic_item(
+            self.topic_item(full_name="zeta/project", stargazers_count=120), "maintainer-wanted"
+        )
+        issue = radar.parse_maintainer_wanted_issue_item(
+            self.issue_item(
+                repository_url="https://api.github.com/repos/zeta/project",
+                html_url="https://github.com/zeta/project/issues/3",
+                title="Need a maintainer",
+                number=3,
+            ),
+            "needs maintainer",
+        )
+        issue.update(
+            {
+                "stars": 120,
+                "language": "Go",
+                "archived": False,
+                "last_push": "2026-10-02T00:00:00Z",
+            }
+        )
+        topic["language"] = "Go"
+        other = self.candidate(repo="alpha/project", stars=400, language="Rust")
+        projects = radar.select_maintainer_wanted_projects([topic, issue, other], self.NOW, self.SETTINGS)
+        self.assertEqual([item["repo"] for item in projects], ["alpha/project", "zeta/project"])
+        self.assertEqual(projects[1]["source"]["kind"], "issue")
+        self.assertEqual(projects[1]["source"]["url"], "https://github.com/zeta/project/issues/3")
+        self.assertEqual(projects[1]["source"]["title"], "Need a maintainer")
+
+    def test_json_output_schema_and_write(self):
+        projects = radar.select_maintainer_wanted_projects([self.candidate()], self.NOW, self.SETTINGS)
+        payload = radar.build_maintainer_wanted_payload(projects, "2026-12-30T12:00:00+00:00")
+        self.assertEqual(set(payload), {"generated_at", "projects"})
+        entry = payload["projects"][0]
+        self.assertEqual(set(entry), {"repo", "stars", "language", "source", "last_push"})
+        self.assertEqual(entry["repo"], "owner/alive")
+        self.assertEqual(entry["stars"], 250)
+        self.assertEqual(entry["language"], "Python")
+        self.assertEqual(entry["last_push"], "2026-11-01T00:00:00Z")
+        self.assertEqual(entry["source"], {"kind": "topic", "topic": "maintainer-wanted"})
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "data" / "maintainer-wanted.json"
+            with patch.object(radar, "MAINTAINER_WANTED_PATH", path):
+                radar.write_json(path, payload)
+            written = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(written, payload)
+            text = path.read_text(encoding="utf-8")
+            self.assertTrue(text.endswith("\n"))
+            self.assertIn('\n  "generated_at":', text)
+
+    def test_collect_uses_fixture_search_results_without_network(self):
+        topic_hit = self.topic_item(full_name="owner/from-topic", stargazers_count=180)
+        issue_hit = self.issue_item(
+            repository_url="https://api.github.com/repos/owner/from-issue",
+            html_url="https://github.com/owner/from-issue/issues/9",
+            title="Maintainers wanted",
+            number=9,
+        )
+        archived_hit = self.topic_item(full_name="owner/archived", archived=True, stargazers_count=500)
+
+        class FakeGitHub:
+            def search_repositories(self, query, page, sort="stars"):
+                if page > 1:
+                    return {"items": []}
+                if "topic:maintainer-wanted" in query:
+                    return {"items": [topic_hit, archived_hit]}
+                return {"items": []}
+
+            def search_issues(self, query, page):
+                if page > 1:
+                    return {"items": []}
+                if 'label:"needs maintainer"' in query:
+                    return {"items": [issue_hit]}
+                return {"items": []}
+
+            def graphql(self, query):
+                mapping = {
+                    "owner/from-topic": {
+                        "nameWithOwner": "owner/from-topic",
+                        "stargazerCount": 180,
+                        "isArchived": False,
+                        "pushedAt": "2026-11-01T00:00:00Z",
+                        "primaryLanguage": {"name": "Python"},
+                        "issues": {"nodes": []},
+                    },
+                    "owner/archived": {
+                        "nameWithOwner": "owner/archived",
+                        "stargazerCount": 500,
+                        "isArchived": True,
+                        "pushedAt": "2026-11-01T00:00:00Z",
+                        "primaryLanguage": {"name": "Python"},
+                        "issues": {"nodes": []},
+                    },
+                    "owner/from-issue": {
+                        "nameWithOwner": "owner/from-issue",
+                        "stargazerCount": 300,
+                        "isArchived": False,
+                        "pushedAt": "2024-01-01T00:00:00Z",
+                        "primaryLanguage": {"name": "Go"},
+                        "issues": {"nodes": []},
+                        "matchedIssue": {
+                            "comments": {
+                                "nodes": [{"createdAt": "2026-07-01T00:00:00Z", "authorAssociation": "COLLABORATOR"}]
+                            }
+                        },
+                    },
+                }
+                data = {"rateLimit": {"remaining": 4000}}
+                for line in query.splitlines():
+                    stripped = line.strip()
+                    if stripped.startswith("r") and "repository(" in stripped:
+                        alias = stripped.split(":", 1)[0]
+                        owner = stripped.split('owner: "', 1)[1].split('"', 1)[0]
+                        repo = stripped.split('name: "', 1)[1].split('"', 1)[0]
+                        node = mapping.get(f"{owner}/{repo}")
+                        if node:
+                            data[alias] = node
+                return {"data": data}
+
+        config = {"maintainer_wanted": self.SETTINGS, "exclude": {"repositories": []}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "maintainer-wanted.json"
+            with (
+                patch.object(radar, "MAINTAINER_WANTED_PATH", path),
+                patch.object(radar, "ROOT", Path(tmp)),
+                patch.object(radar, "now_utc", return_value=self.NOW),
+            ):
+                payload = radar.collect_maintainer_wanted(FakeGitHub(), config)
+
+        self.assertEqual([item["repo"] for item in payload["projects"]], ["owner/from-issue", "owner/from-topic"])
+        self.assertEqual(payload["projects"][0]["source"]["kind"], "issue")
+        self.assertEqual(payload["projects"][1]["source"], {"kind": "topic", "topic": "maintainer-wanted"})
+        self.assertEqual(payload["generated_at"], "2026-12-30T12:00:00+00:00")
+
+    def test_cli_runs_the_maintainer_wanted_subcommand(self):
+        with (
+            patch.object(radar, "load_config", return_value={"languages": {"Python": "python"}}),
+            patch.object(radar, "GitHub") as github,
+            patch.object(radar, "collect_maintainer_wanted") as collect,
+            patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}),
+        ):
+            self.assertEqual(radar.main(["maintainer-wanted"]), 0)
+        github.assert_called_once_with("test-token")
+        collect.assert_called_once()

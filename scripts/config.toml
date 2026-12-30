@@ -58,6 +58,26 @@ max_per_page = 400
 # (usually a sign of API errors or rate limits, not a real change).
 min_ratio = 0.6
 
+# Projects that ask for a maintainer or co-maintainer. Used by `radar.py maintainer-wanted`.
+# GitHub topic search is exact, and issue-label search is case-sensitive, so list the spellings
+# that actually return results. Checked 2026-12-30:
+#   topics stars:>=100 archived:false — maintainers-wanted 0, looking-for-maintainers 0,
+#   help-wanted-maintainer 0; maintainer-wanted 25, looking-for-maintainer 11, adopt-me 1.
+#   open issue labels — maintainer wanted 6, maintainers wanted 13, looking for maintainer 1,
+#   looking for maintainers 1, needs maintainer 157.
+[maintainer_wanted]
+min_stars = 100
+# Keep a project when it had a commit (pushedAt) or a maintainer reply in this window.
+active_within_days = 365
+topics = ["maintainer-wanted", "looking-for-maintainer", "adopt-me"]
+labels = [
+  "maintainer wanted",
+  "maintainers wanted",
+  "looking for maintainer",
+  "looking for maintainers",
+  "needs maintainer",
+]
+
 [exclude]
 # Projects whose maintainers asked not to be listed, and practice repos or issue farms whose issues
 # aren't a real first contribution: "owner/repo" or "owner/*", each with a one-line reason.
