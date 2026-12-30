@@ -64,7 +64,8 @@ min_ratio = 0.6
 #   topics stars:>=100 archived:false — maintainers-wanted 0, looking-for-maintainers 0,
 #   help-wanted-maintainer 0; maintainer-wanted 25, looking-for-maintainer 11, adopt-me 1.
 #   open issue labels — maintainer wanted 6, maintainers wanted 13, looking for maintainer 1,
-#   looking for maintainers 1, needs maintainer 157.
+#   looking for maintainers 1. Not "needs maintainer" (157): repos use it as a triage label for
+#   "waiting on a maintainer", not for "looking for a maintainer".
 [maintainer_wanted]
 min_stars = 100
 # Keep a project when it had a commit (pushedAt) or a maintainer reply in this window.
@@ -75,7 +76,6 @@ labels = [
   "maintainers wanted",
   "looking for maintainer",
   "looking for maintainers",
-  "needs maintainer",
 ]
 
 [exclude]

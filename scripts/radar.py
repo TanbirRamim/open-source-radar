@@ -6866,6 +6866,10 @@ def collect_maintainer_wanted(github: GitHub, config: dict[str, Any]) -> dict[st
 
     merged = merge_maintainer_wanted_candidates(candidates)
     detailed = fetch_maintainer_wanted_repo_details(github, merged)
+    if merged and not detailed:
+        # Every repository check failed (rate limit, outage): an empty list would wipe last week's data.
+        log("maintainer-wanted: every repository check failed; keeping the existing file")
+        return read_json(MAINTAINER_WANTED_PATH, {}) or {}
     projects = select_maintainer_wanted_projects(detailed, now, settings)
     payload = build_maintainer_wanted_payload(projects, now.isoformat(timespec="seconds"))
     write_json(MAINTAINER_WANTED_PATH, payload)

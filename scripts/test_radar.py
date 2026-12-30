@@ -7681,7 +7681,6 @@ class MaintainerWantedTests(unittest.TestCase):
             "maintainers wanted",
             "looking for maintainer",
             "looking for maintainers",
-            "needs maintainer",
         ],
         "min_stars": 100,
         "active_within_days": 365,
@@ -7770,7 +7769,7 @@ class MaintainerWantedTests(unittest.TestCase):
             },
         )
         self.assertIsNone(
-            radar.parse_maintainer_wanted_issue_item({"html_url": "https://github.com/x"}, "needs maintainer")
+            radar.parse_maintainer_wanted_issue_item({"html_url": "https://github.com/x"}, "maintainers wanted")
         )
 
     def test_drops_repos_under_100_stars_archived_and_dead(self):
@@ -7837,7 +7836,7 @@ class MaintainerWantedTests(unittest.TestCase):
                 title="Need a maintainer",
                 number=3,
             ),
-            "needs maintainer",
+            "maintainers wanted",
         )
         issue.update(
             {
@@ -7898,7 +7897,7 @@ class MaintainerWantedTests(unittest.TestCase):
             def search_issues(self, query, page):
                 if page > 1:
                     return {"items": []}
-                if 'label:"needs maintainer"' in query:
+                if 'label:"maintainers wanted"' in query:
                     return {"items": [issue_hit]}
                 return {"items": []}
 
@@ -7960,6 +7959,40 @@ class MaintainerWantedTests(unittest.TestCase):
         self.assertEqual(payload["projects"][0]["source"]["kind"], "issue")
         self.assertEqual(payload["projects"][1]["source"], {"kind": "topic", "topic": "maintainer-wanted"})
         self.assertEqual(payload["generated_at"], "2026-12-30T12:00:00+00:00")
+
+    def test_config_leaves_out_the_needs_maintainer_triage_label(self):
+        labels = radar.maintainer_wanted_settings(radar.load_config())["labels"]
+        self.assertIn("maintainers wanted", labels)
+        self.assertNotIn("needs maintainer", labels)
+
+    def test_collect_keeps_the_existing_file_when_every_repository_check_fails(self):
+        class FailingGitHub:
+            def search_repositories(self, query, page, sort="stars"):
+                return {
+                    "items": [
+                        {"full_name": "owner/alive", "stargazers_count": 250, "pushed_at": "2026-11-01T00:00:00Z"}
+                    ]
+                }
+
+            def search_issues(self, query, page):
+                return {"items": []}
+
+            def graphql(self, query):
+                raise RuntimeError("API rate limit exceeded")
+
+        previous = {"generated_at": "2026-12-23T12:00:00+00:00", "projects": [{"repo": "owner/kept"}]}
+        config = {"maintainer_wanted": self.SETTINGS, "exclude": {"repositories": []}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "maintainer-wanted.json"
+            radar.write_json(path, previous)
+            with (
+                patch.object(radar, "MAINTAINER_WANTED_PATH", path),
+                patch.object(radar, "ROOT", Path(tmp)),
+                patch.object(radar, "now_utc", return_value=self.NOW),
+            ):
+                payload = radar.collect_maintainer_wanted(FailingGitHub(), config)
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), previous)
+        self.assertEqual(payload, previous)
 
     def test_cli_runs_the_maintainer_wanted_subcommand(self):
         with (

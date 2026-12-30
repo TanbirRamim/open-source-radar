@@ -81,6 +81,22 @@ jobs:
             echo "Skipping: the adopt scan runs once a week, in the Monday morning refresh."
           fi
 
+      # Projects asking for maintainers (#1086). Weekly, in the same Monday morning refresh as the
+      # adopt scan: a handful of searches and one small GraphQL batch. Keeps the committed
+      # data/maintainer-wanted.json if it fails; the commit step below picks up data/.
+      - name: Find projects asking for maintainers
+        if: ${{ !inputs.languages && github.event_name == 'schedule' }}
+        timeout-minutes: 10
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" -lt 12 ]; then
+            python scripts/radar.py maintainer-wanted
+          else
+            echo "Skipping: the maintainer-wanted scan runs once a week, in the Monday morning refresh."
+          fi
+
       - name: Summary
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
