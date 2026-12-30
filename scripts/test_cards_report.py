@@ -9,7 +9,7 @@ from pathlib import Path
 
 import chrome
 import radar
-from pages import projects, report
+from pages import common, projects, report
 
 CONFIG = {"issues": {"updated_within_days": 180}}
 
@@ -222,11 +222,18 @@ class ReportTest(unittest.TestCase):
             )
             (daily / "2026-13-45.json").write_text(json.dumps({"day": "2026-13-45", "left": 9}))
             (daily / "2026-12-27.json").write_text("{")
-            ctx = type("Ctx", (), {"root": root})()
+            ctx = common.Context(
+                root=root,
+                generated_at="2026-12-27T12:00:00Z",
+                repositories={"a/one": {"language": "Python"}},
+                issues=[{**issue("a/one", 1), "created": "2026-12-20"}],
+            )
             days = report.daily_snapshots(ctx)
             self.assertEqual([d["day"] for d in days], ["2026-12-26"])
             self.assertEqual(report.count(days[0]["became_free"]), 0)
             self.assertEqual(report.count(days[0]["left"]), 2)
+            totals = report.compute(ctx)["daily"]
+            self.assertEqual((totals["measured"], totals["median_hours"]), (1, 5))
 
     def test_month_table_ends_with_this_report(self):
         data = {
