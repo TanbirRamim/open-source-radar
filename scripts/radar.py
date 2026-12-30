@@ -12,6 +12,7 @@ available. Set GITHUB_TOKEN to a token with public read access.
     python scripts/radar.py fetch      # collect issues and contribution policies
     python scripts/radar.py render     # write Markdown pages and site data
     python scripts/radar.py all        # all three, in order
+    python scripts/radar.py adopt      # stalled outside PRs that fix an open issue
 """
 
 from __future__ import annotations
@@ -61,6 +62,7 @@ REPOS_PATH = DATA_DIR / "repos.json"
 KNOWN_PATH = DATA_DIR / "known_repos.json"
 POLICY_PATH = DATA_DIR / "policies.json"
 ISSUES_PATH = DATA_DIR / "issues.json"
+ADOPT_PATH = DATA_DIR / "adopt.json"
 SITE_DATA_PATH = ROOT / "site" / "data" / "issues.json"
 API = "https://api.github.com"
 ATOM_NAMESPACE = "http://www.w3.org/2005/Atom"
@@ -859,6 +861,37 @@ def build_external_merge_query(repos: list[str], since: dt.date) -> str:
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
 
 
+def build_adopt_query(
+    repos: list[str],
+    updated_before: dt.date,
+    created_since: dt.date,
+    *,
+    cursors: Mapping[str, str] | None = None,
+) -> str:
+    """Build one open-PR search per repository for stalled external pull requests."""
+    updated = (updated_before.date() if isinstance(updated_before, dt.datetime) else updated_before).isoformat()
+    created = (created_since.date() if isinstance(created_since, dt.datetime) else created_since).isoformat()
+    parts = []
+    for index, full_name in enumerate(repos):
+        search = f"repo:{full_name} is:pr is:open updated:<{updated} created:>={created} sort:updated-asc"
+        cursor = (cursors or {}).get(full_name)
+        after = f", after: {gql_string(cursor)}" if cursor else ""
+        parts.append(
+            f"""  adopt{index}: search(type: ISSUE, first: 100{after}, query: {gql_string(search)}) {{
+    pageInfo {{ hasNextPage endCursor }}
+    nodes {{
+      ... on PullRequest {{
+        number title url state isDraft createdAt updatedAt authorAssociation
+        author {{ __typename login }}
+        labels(first: 20) {{ nodes {{ name }} }}
+        closingIssuesReferences(first: 10) {{ nodes {{ url state }} }}
+      }}
+    }}
+  }}"""
+        )
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
 # Scanners that open issues from a plain user account instead of as a GitHub App.
 SCANNER_ACCOUNTS = {"snyk-bot", "renovate-bot", "pyup-bot"}
 
@@ -1372,6 +1405,226 @@ def fetch_external_merge_stats(
             # A failed search is unknown, not "no outside PRs", so it stays None instead of zeros.
             stats[name] = external_merge_stats(search, since) if search is not None else None
     return stats, time.perf_counter() - started, api_seconds, batches
+
+
+# Stalled external PRs (#1085): open PRs from outside contributors that fix an open issue but
+# have not been updated for two months. Radar only points people at the existing PR so they can
+# ask the author first (see guide/09-keep-going.md). Author logins are never written to adopt.json.
+ADOPT_BATCH_SIZE = 6
+ADOPT_STALE_DAYS = 60
+ADOPT_MAX_AGE_DAYS = 365
+ADOPT_MIN_MERGE_RATE = 0.3
+
+
+# Normalized label fragments that mean a PR should not be adopted. Normalized labels are checked
+# with a simple substring match, so "status/blocked" and "on-hold" count too.
+BLOCKING_LABEL_PHRASES = ("on hold", "blocked", "wontfix", "wont fix", "do not merge", "don't merge", "dnm")
+_LABEL_SEPARATORS = re.compile(r"[-_/]")
+
+
+def normalize_adopt_label(name: str) -> str:
+    """Lowercase a label and turn -, _ and / into single spaces, collapsing whitespace."""
+    return " ".join(_LABEL_SEPARATORS.sub(" ", name.lower()).split())
+
+
+def is_blocking_adopt_label(name: str) -> bool:
+    normalized = normalize_adopt_label(name)
+    return any(phrase in normalized for phrase in BLOCKING_LABEL_PHRASES)
+
+
+def adopt_eligible_repositories(repositories: Mapping[str, Any]) -> list[str]:
+    """Repositories with a known outside-PR merge rate of at least ADOPT_MIN_MERGE_RATE."""
+    eligible = []
+    for name, repo in repositories.items():
+        stats = repo.get("external_prs") if isinstance(repo, Mapping) else None
+        stats = stats if isinstance(stats, Mapping) else {}
+        rate = stats.get("merge_rate")
+        if isinstance(rate, (int, float)) and not isinstance(rate, bool) and rate >= ADOPT_MIN_MERGE_RATE:
+            eligible.append(name)
+    return sorted(eligible)
+
+
+def adopt_entry(pull: Mapping[str, Any] | None, repo: str, now: dt.datetime) -> dict[str, Any] | None:
+    """Return the adopt.json entry for one PR when every stalled-PR rule holds, else None."""
+    if not pull or pull.get("state") != "OPEN":
+        return None
+    if pull.get("authorAssociation") in TEAM_AUTHOR_ASSOCIATIONS:
+        return None
+    author = pull.get("author")
+    if not isinstance(author, Mapping) or author.get("__typename") != "User":
+        return None
+    if is_automated_login(author.get("login") or ""):
+        return None
+    nodes = (pull.get("closingIssuesReferences") or {}).get("nodes") or []
+    linked_issue = next(
+        (node for node in nodes if isinstance(node, Mapping) and node.get("state") == "OPEN"),
+        None,
+    )
+    if linked_issue is None:
+        return None
+    label_nodes = (pull.get("labels") or {}).get("nodes") or []
+    if any(is_blocking_adopt_label(str(node.get("name") or "")) for node in label_nodes if isinstance(node, Mapping)):
+        return None
+    updated_raw = pull.get("updatedAt")
+    created_raw = pull.get("createdAt")
+    if not isinstance(updated_raw, str) or not isinstance(created_raw, str):
+        return None
+    try:
+        updated_at = iso_to_datetime(updated_raw)
+        created_at = iso_to_datetime(created_raw)
+    except ValueError:
+        return None
+    if updated_at >= now - dt.timedelta(days=ADOPT_STALE_DAYS):
+        return None
+    if created_at < now - dt.timedelta(days=ADOPT_MAX_AGE_DAYS):
+        return None
+    return {
+        "repo": repo,
+        "number": pull.get("number"),
+        "title": pull.get("title") or "",
+        "url": pull.get("url") or "",
+        "updated": updated_raw[:10],
+        "linked_issue_url": linked_issue.get("url"),
+    }
+
+
+def adopt_entries(search: Mapping[str, Any] | None, repo: str, now: dt.datetime) -> list[dict[str, Any]]:
+    entries = []
+    for pull in (search or {}).get("nodes") or []:
+        entry = adopt_entry(pull, repo, now)
+        if entry is not None:
+            entries.append(entry)
+    return entries
+
+
+def _adopt_graphql(github: GitHub, query: str) -> tuple[dict[str, Any] | None, float, RuntimeError | None]:
+    started = time.perf_counter()
+    try:
+        response = github.graphql(query)
+    except RuntimeError as error:
+        return None, time.perf_counter() - started, error
+    return response, time.perf_counter() - started, None
+
+
+def _adopt_response_cost(response: Mapping[str, Any] | None) -> float:
+    data = (response or {}).get("data")
+    if not isinstance(data, Mapping):
+        return 0
+    rate = data.get("rateLimit")
+    if not isinstance(rate, Mapping):
+        return 0
+    cost = rate.get("cost")
+    if isinstance(cost, bool) or not isinstance(cost, (int, float)):
+        return 0
+    return cost
+
+
+def fetch_adopt_pull_requests(
+    github: GitHub,
+    repositories: list[str],
+    now: dt.datetime,
+) -> tuple[list[dict[str, Any]], float, float, int, float, int]:
+    """Scan eligible repositories in batches and return (entries, elapsed, api, batches, points, ok)."""
+    started = time.perf_counter()
+    api_seconds = 0.0
+    batches = 0
+    points = 0.0
+    successful = 0
+    # Search dates are whole days, and updated:<D leaves out everything updated on day D. Ask for
+    # one more day so PRs updated earlier on the cutoff day are fetched; adopt_entry() then drops
+    # any that are less than ADOPT_STALE_DAYS old.
+    updated_before = (now - dt.timedelta(days=ADOPT_STALE_DAYS)).date() + dt.timedelta(days=1)
+    created_since = (now - dt.timedelta(days=ADOPT_MAX_AGE_DAYS)).date()
+    entries_by_repo: dict[str, list[dict[str, Any]]] = {}
+    for batch in chunked(repositories, ADOPT_BATCH_SIZE):
+        batches += 1
+        response, seconds, error = _adopt_graphql(github, build_adopt_query(batch, updated_before, created_since))
+        api_seconds += seconds
+        searches: dict[str, Mapping[str, Any]] = {}
+        if response is not None:
+            points += _adopt_response_cost(response)
+            data = response.get("data") or {}
+            for index, name in enumerate(batch):
+                search = data.get(f"adopt{index}") if isinstance(data, Mapping) else None
+                if isinstance(search, Mapping):
+                    searches[name] = search
+                    successful += 1
+        failed_batch = response is None or len(searches) < len(batch)
+        if failed_batch:
+            reason = error or "missing search result"
+            log(f"adopt batch failed, retrying one repository at a time: {reason}")
+            for name in batch:
+                if name in searches:
+                    continue
+                single, seconds, single_error = _adopt_graphql(
+                    github, build_adopt_query([name], updated_before, created_since)
+                )
+                api_seconds += seconds
+                if single is None:
+                    log(f"skipping adopt scan for {name}: {single_error}")
+                    continue
+                points += _adopt_response_cost(single)
+                search = (single.get("data") or {}).get("adopt0")
+                if not isinstance(search, Mapping):
+                    log(f"skipping adopt scan for {name}: missing search result")
+                    continue
+                searches[name] = search
+                successful += 1
+        for name in batch:
+            search = searches.get(name)
+            if search is None:
+                continue
+            page = search
+            while True:
+                entries_by_repo.setdefault(name, []).extend(adopt_entries(page, name, now))
+                page_info = page.get("pageInfo") or {}
+                cursor = page_info.get("endCursor")
+                if not page_info.get("hasNextPage") or not cursor:
+                    break
+                next_response, seconds, next_error = _adopt_graphql(
+                    github,
+                    build_adopt_query([name], updated_before, created_since, cursors={name: cursor}),
+                )
+                api_seconds += seconds
+                if next_response is None:
+                    log(f"skipping remaining adopt pages for {name}: {next_error}")
+                    break
+                points += _adopt_response_cost(next_response)
+                next_search = (next_response.get("data") or {}).get("adopt0")
+                if not isinstance(next_search, Mapping):
+                    break
+                page = next_search
+    entries = [entry for name in sorted(entries_by_repo) for entry in entries_by_repo[name]]
+    entries.sort(key=lambda entry: (entry["repo"], entry["number"]))
+    return entries, time.perf_counter() - started, api_seconds, batches, points, successful
+
+
+def adopt(
+    github: GitHub,
+    *,
+    now: dt.datetime | None = None,
+    issues_path: Path = ISSUES_PATH,
+    adopt_path: Path = ADOPT_PATH,
+) -> dict[str, Any] | None:
+    """Find stalled external PRs that fix an open issue and write data/adopt.json."""
+    current = now or now_utc()
+    payload = read_json(issues_path, {}) or {}
+    repositories = payload.get("repositories") if isinstance(payload, Mapping) else {}
+    eligible = adopt_eligible_repositories(repositories if isinstance(repositories, Mapping) else {})
+    entries, elapsed, api_seconds, batches, points, successful = fetch_adopt_pull_requests(github, eligible, current)
+    if eligible and not successful:
+        log("adopt: every request failed; keeping the existing data/adopt.json")
+        return None
+    result = {
+        "generated_at": current.astimezone(dt.UTC).isoformat(timespec="seconds"),
+        "pull_requests": entries,
+    }
+    write_json(adopt_path, result)
+    log(
+        f"adopt: {len(eligible)} eligible repositories, {batches} batches, {points:g} GraphQL points, "
+        f"api {api_seconds:.1f}s, elapsed {elapsed:.1f}s, {len(entries)} entries written"
+    )
+    return result
 
 
 # Welcomeness score (#985): points per part, documented in README "How the welcomeness score works"
@@ -6380,7 +6633,7 @@ def run_chrome(*, check: bool = False, stars: bool = False) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["discover", "fetch", "render", "all", "chrome", "og-scope"])
+    parser.add_argument("command", choices=["discover", "fetch", "render", "all", "chrome", "og-scope", "adopt"])
     parser.add_argument("--languages", help="comma-separated subset of configured languages (for local testing)")
     parser.add_argument(
         "--force", action="store_true", help="write results even if far fewer issues were found than last time"
@@ -6397,6 +6650,9 @@ def main(argv: list[str] | None = None) -> int:
         return run_chrome(check=args.check, stars=args.stars)
     if args.command == "og-scope":
         scope_og_png()
+        return 0
+    if args.command == "adopt":
+        adopt(GitHub(os.environ.get("GITHUB_TOKEN", "")))
         return 0
 
     config = load_config()
