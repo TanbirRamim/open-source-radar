@@ -2125,6 +2125,348 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 self.assertIn(f"stats.{key}", pick.replace("stats?.", "stats."))
 
 
+class AdoptTests(unittest.TestCase):
+    now = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
+    logins = (
+        "alice",
+        "bob",
+        "carol",
+        "owner-login",
+        "member-login",
+        "collab-login",
+        "dependabot[bot]",
+        "weblate",
+        "prettier-bot",
+    )
+
+    def pull(self, number=1, **overrides):
+        node = {
+            "number": number,
+            "title": "Fix a thing",
+            "url": f"https://github.com/owner/repo/pull/{number}",
+            "state": "OPEN",
+            "isDraft": False,
+            "createdAt": "2026-01-15T00:00:00Z",
+            "updatedAt": "2026-10-01T00:00:00Z",
+            "authorAssociation": "NONE",
+            "author": {"__typename": "User", "login": "alice"},
+            "labels": {"nodes": [{"name": "help wanted"}]},
+            "closingIssuesReferences": {
+                "nodes": [{"url": f"https://github.com/owner/repo/issues/{number}", "state": "OPEN"}]
+            },
+        }
+        node.update(overrides)
+        return node
+
+    def rule_nodes(self):
+        blocked = ["On-Hold", "BLOCKED", "WontFix", "wont_fix", "DO NOT MERGE", "Don't_Merge", "dnm"]
+        nodes = [
+            self.pull(1, author={"__typename": "User", "login": "alice"}),
+            self.pull(2, isDraft=True, author={"__typename": "User", "login": "bob"}),
+            self.pull(
+                3,
+                author={"__typename": "User", "login": "carol"},
+                closingIssuesReferences={
+                    "nodes": [
+                        {"url": "https://github.com/owner/repo/issues/30", "state": "CLOSED"},
+                        {"url": "https://github.com/owner/repo/issues/31", "state": "OPEN"},
+                        {"url": "https://github.com/owner/repo/issues/32", "state": "OPEN"},
+                    ]
+                },
+            ),
+            self.pull(33, createdAt="2025-12-31T12:00:00Z"),
+            self.pull(34, updatedAt="2026-11-01T11:59:59Z"),
+            self.pull(4, authorAssociation="OWNER", author={"__typename": "User", "login": "owner-login"}),
+            self.pull(5, authorAssociation="MEMBER", author={"__typename": "User", "login": "member-login"}),
+            self.pull(6, authorAssociation="COLLABORATOR", author={"__typename": "User", "login": "collab-login"}),
+            self.pull(7, author={"__typename": "Bot", "login": "dependabot[bot]"}),
+            self.pull(8, author={"__typename": "User", "login": "weblate"}),
+            self.pull(9, author={"__typename": "User", "login": "prettier-bot"}),
+            self.pull(10, author=None),
+            self.pull(
+                11,
+                closingIssuesReferences={
+                    "nodes": [{"url": "https://github.com/owner/repo/issues/40", "state": "CLOSED"}]
+                },
+            ),
+            self.pull(12, closingIssuesReferences={"nodes": []}),
+            self.pull(35, state="CLOSED"),
+            self.pull(30, updatedAt="2026-11-15T00:00:00Z"),
+            self.pull(31, updatedAt="2026-11-01T12:00:00Z"),
+            self.pull(32, createdAt="2025-12-31T11:59:59Z"),
+        ]
+        for offset, label in enumerate(blocked, start=13):
+            nodes.append(self.pull(offset, labels={"nodes": [{"name": label}]}))
+        return nodes
+
+    def test_filters_every_rule_and_keeps_drafts_with_open_linked_issue(self):
+        entries = radar.adopt_entries({"nodes": self.rule_nodes()}, "owner/repo", self.now)
+
+        self.assertEqual([entry["number"] for entry in entries], [1, 2, 3, 33, 34])
+        self.assertEqual(entries[2]["linked_issue_url"], "https://github.com/owner/repo/issues/31")
+        self.assertEqual(entries[0]["repo"], "owner/repo")
+        self.assertEqual(entries[0]["updated"], "2026-10-01")
+        for entry in entries:
+            self.assertEqual(set(entry), {"repo", "number", "title", "url", "updated", "linked_issue_url"})
+
+    def test_blocking_label_normalization(self):
+        self.assertEqual(radar.normalize_adopt_label("  Do-Not__Merge/X "), "do not merge x")
+        self.assertEqual(radar.normalize_adopt_label("Won’t Fix"), "wont fix")
+        for label in (
+            "On-Hold",
+            "status/BLOCKED",
+            "WontFix",
+            "wont-fix",
+            "DO NOT MERGE",
+            "Don't_Merge",
+            "DNM",
+            "won't fix",
+            "Won’t Fix",
+            "resolution: won't fix",
+            "blocked-by-upstream",
+            "status:on-hold",
+        ):
+            with self.subTest(label=label):
+                self.assertTrue(radar.is_blocking_adopt_label(label))
+        for label in ("good first issue", "help wanted", "needs review", "unblocked", "dnmx", "holder"):
+            with self.subTest(label=label):
+                self.assertFalse(radar.is_blocking_adopt_label(label))
+
+    def test_query_builder_searches_open_prs_and_requests_fields(self):
+        query = radar.build_adopt_query(["owner/one", "other/two"], dt.date(2026, 11, 1), dt.date(2025, 12, 31))
+
+        self.assertEqual(query.count(": search(type: ISSUE, first: 100"), 2)
+        self.assertIn(
+            "repo:owner/one is:pr is:open updated:<2026-11-01 created:>=2025-12-31 sort:updated-asc",
+            query,
+        )
+        self.assertIn(
+            "repo:other/two is:pr is:open updated:<2026-11-01 created:>=2025-12-31 sort:updated-asc",
+            query,
+        )
+        for field in (
+            "number title url state isDraft createdAt updatedAt authorAssociation",
+            "author { __typename login }",
+            "labels(first: 20) { nodes { name } }",
+            "closingIssuesReferences(first: 10) { nodes { url state } }",
+            "pageInfo { hasNextPage endCursor }",
+            "rateLimit { cost remaining resetAt }",
+        ):
+            self.assertIn(field, query)
+        paged = radar.build_adopt_query(
+            ["owner/one"],
+            dt.date(2026, 11, 1),
+            dt.date(2025, 12, 31),
+            cursors={"owner/one": "CUR1"},
+        )
+        self.assertIn('after: "CUR1"', paged)
+
+    def test_eligible_repositories_need_a_known_merge_rate_of_at_least_point_three(self):
+        repositories = {
+            "a/at-threshold": {"external_prs": {"merge_rate": 0.3}},
+            "b/above": {"external_prs": {"merge_rate": 1.0}},
+            "c/below": {"external_prs": {"merge_rate": 0.2999}},
+            "d/unknown": {"external_prs": {"merge_rate": None}},
+            "e/no-stats": {},
+            "f/missing": {"external_prs": {}},
+            "g/not-a-number": {"external_prs": {"merge_rate": False}},
+        }
+        self.assertEqual(radar.adopt_eligible_repositories(repositories), ["a/at-threshold", "b/above"])
+
+    def test_batch_failure_retries_each_repo_and_sums_points(self):
+        calls = []
+        pull = self.pull
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                if "repo:owner/one" in query and "repo:owner/two" in query:
+                    raise RuntimeError("batch failed")
+                if "repo:owner/one" in query:
+                    nodes = [pull(20)]
+                    cost = 1
+                else:
+                    nodes = [pull(5), pull(3)]
+                    cost = 2
+                return {
+                    "data": {
+                        "adopt0": {
+                            "nodes": nodes,
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        },
+                        "rateLimit": {"cost": cost, "remaining": 100, "resetAt": "2026-12-31T13:00:00Z"},
+                    }
+                }
+
+        entries, _elapsed, _api, batches, points, successful = radar.fetch_adopt_pull_requests(
+            FakeGitHub(), ["owner/one", "owner/two"], self.now
+        )
+
+        self.assertEqual(batches, 1)
+        self.assertEqual(successful, 2)
+        self.assertEqual(points, 3)
+        self.assertEqual(len(calls), 3)
+        self.assertIn("repo:owner/one", calls[0])
+        self.assertIn("repo:owner/two", calls[0])
+        self.assertEqual(
+            [(entry["repo"], entry["number"]) for entry in entries],
+            [("owner/one", 20), ("owner/two", 3), ("owner/two", 5)],
+        )
+
+    def test_fetch_batches_six_repositories_at_a_time(self):
+        calls = []
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                count = query.count(": search(type: ISSUE, first: 100")
+                data = {
+                    f"adopt{index}": {
+                        "nodes": [],
+                        "pageInfo": {"hasNextPage": False, "endCursor": None},
+                    }
+                    for index in range(count)
+                }
+                data["rateLimit"] = {"cost": count, "remaining": 100, "resetAt": "2026-12-31T13:00:00Z"}
+                return {"data": data}
+
+        repos = [f"owner/r{index}" for index in range(7)]
+        entries, _elapsed, _api, batches, points, successful = radar.fetch_adopt_pull_requests(
+            FakeGitHub(), repos, self.now
+        )
+
+        self.assertEqual(entries, [])
+        self.assertEqual(batches, 2)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0].count(": search(type: ISSUE, first: 100"), 6)
+        self.assertEqual(calls[1].count(": search(type: ISSUE, first: 100"), 1)
+        self.assertEqual(points, 7)
+        self.assertEqual(successful, 7)
+
+    def test_pagination_follows_next_page_per_repository(self):
+        calls = []
+        pull = self.pull
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                if "after:" in query:
+                    nodes = [pull(2)]
+                    page_info = {"hasNextPage": False, "endCursor": None}
+                    cost = 3
+                else:
+                    nodes = [pull(1)]
+                    page_info = {"hasNextPage": True, "endCursor": "CUR1"}
+                    cost = 2
+                return {
+                    "data": {
+                        "adopt0": {"nodes": nodes, "pageInfo": page_info},
+                        "rateLimit": {"cost": cost, "remaining": 100, "resetAt": "2026-12-31T13:00:00Z"},
+                    }
+                }
+
+        entries, _elapsed, _api, batches, points, successful = radar.fetch_adopt_pull_requests(
+            FakeGitHub(), ["owner/one"], self.now
+        )
+
+        self.assertEqual([entry["number"] for entry in entries], [1, 2])
+        self.assertEqual(batches, 1)
+        self.assertEqual(points, 5)
+        self.assertEqual(successful, 1)
+        self.assertEqual(len(calls), 2)
+        self.assertIn('after: "CUR1"', calls[1])
+
+    def test_adopt_writes_sorted_entries_and_never_author_logins(self):
+        nodes = self.rule_nodes()
+        repo_one_nodes, repo_two_nodes = nodes[::2], nodes[1::2]
+
+        class FakeGitHub:
+            def graphql(self, query):
+                return {
+                    "data": {
+                        "adopt0": {
+                            "nodes": repo_one_nodes,
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        },
+                        "adopt1": {
+                            "nodes": repo_two_nodes,
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        },
+                        "rateLimit": {"cost": 4, "remaining": 100, "resetAt": "2026-12-31T13:00:00Z"},
+                    }
+                }
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            issues_path = root / "issues.json"
+            adopt_path = root / "adopt.json"
+            radar.write_json(
+                issues_path,
+                {
+                    "repositories": {
+                        "owner/below": {"external_prs": {"merge_rate": 0.2}},
+                        "owner/one": {"external_prs": {"merge_rate": 0.3}},
+                        "owner/two": {"external_prs": {"merge_rate": 0.8}},
+                        "owner/unknown": {"external_prs": {"merge_rate": None}},
+                    }
+                },
+            )
+            with patch.object(radar, "log") as log:
+                payload = radar.adopt(FakeGitHub(), now=self.now, issues_path=issues_path, adopt_path=adopt_path)
+            self.assertIsNotNone(payload)
+            raw = adopt_path.read_text(encoding="utf-8")
+            written = json.loads(raw)
+
+        self.assertEqual(written["generated_at"], "2026-12-31T12:00:00+00:00")
+        pairs = [(entry["repo"], entry["number"]) for entry in written["pull_requests"]]
+        self.assertEqual(pairs, sorted(pairs))
+        self.assertEqual({entry["repo"] for entry in written["pull_requests"]}, {"owner/one", "owner/two"})
+        for entry in written["pull_requests"]:
+            self.assertEqual(set(entry), {"repo", "number", "title", "url", "updated", "linked_issue_url"})
+        for login in self.logins:
+            with self.subTest(login=login):
+                self.assertNotIn(login, raw)
+        summary = log.call_args_list[-1].args[0]
+        self.assertIn("2 eligible repositories", summary)
+        self.assertIn("1 batches", summary)
+        self.assertIn("4 GraphQL points", summary)
+        self.assertIn(f"{len(written['pull_requests'])} entries written", summary)
+        self.assertIn("api ", summary)
+        self.assertIn("elapsed ", summary)
+
+    def test_all_requests_failed_keeps_existing_adopt_file(self):
+        class FailingGitHub:
+            def graphql(self, query):
+                raise RuntimeError("offline")
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            issues_path = root / "issues.json"
+            adopt_path = root / "adopt.json"
+            radar.write_json(
+                issues_path,
+                {"repositories": {"owner/one": {"external_prs": {"merge_rate": 0.5}}}},
+            )
+            existing = {"generated_at": "2026-12-30T00:00:00+00:00", "pull_requests": [{"repo": "keep/me"}]}
+            radar.write_json(adopt_path, existing)
+            with patch.object(radar, "log"):
+                result = radar.adopt(FailingGitHub(), now=self.now, issues_path=issues_path, adopt_path=adopt_path)
+
+            self.assertIsNone(result)
+            self.assertEqual(radar.read_json(adopt_path, None), existing)
+
+    def test_cli_adopt_dispatches_without_languages_config(self):
+        with (
+            patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}),
+            patch.object(radar, "GitHub") as github,
+            patch.object(radar, "adopt") as adopt_command,
+        ):
+            self.assertEqual(radar.main(["adopt", "--languages", "Rust"]), 0)
+
+        github.assert_called_once_with("test-token")
+        adopt_command.assert_called_once_with(github.return_value)
+
+
 class DiscoveryTests(unittest.TestCase):
     config: ClassVar[dict] = {
         "discovery": {
