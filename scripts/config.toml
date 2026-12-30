@@ -53,6 +53,18 @@ per_repo = 30
 # 400 fits every language today; a 400-row page is about 125 KB, well within what GitHub renders.
 max_per_page = 400
 
+[triage]
+# Requests for a reproduction. "needs info" often waits on the reporter, and a project can
+# label every new issue "needs triage" whether or not it describes a bug.
+labels = [
+  "needs reproduction", "Needs Reproduction", "needs-reproduction", "needs repro", "needs-repro",
+  "repro needed", "Repro Needed", "reproduction needed", "Reproduction Needed", "Reproduction needed",
+  "status: needs repro", "status: needs reproduction", "Status: Needs Reproduction", "Status: Needs reproduction",
+  "needs reproducible example", "needs repro case", "needs-repro-case",
+]
+# Check just the most recently updated matches per listed project.
+per_repo = 3
+
 [safety]
 # A full run that finds fewer than this share of the previous run's issues is rejected
 # (usually a sign of API errors or rate limits, not a real change).

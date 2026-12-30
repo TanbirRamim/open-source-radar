@@ -3716,6 +3716,97 @@ def run_fetch(github, names):
 RESOURCE_LIMIT = {"type": "RESOURCE_LIMITS_EXCEEDED", "message": "Resource limits for this query exceeded."}
 
 
+class TriageTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.path = self.root / "data" / "triage.json"
+        self.enterContext(patch.multiple(radar, ROOT=self.root, TRIAGE_PATH=self.path))
+        self.enterContext(patch.object(radar, "now_utc", return_value=dt.datetime(2026, 10, 12, tzinfo=dt.UTC)))
+        self.config = radar.load_config()
+        self.github = Mock()
+
+    def request(self, number, label="needs-repro", **fields):
+        return graph_issue(number, labels={"nodes": [{"name": label}]}, **fields)
+
+    def collect(self, nodes, **extra):
+        self.github.graphql.return_value = {"data": {"r0": graph_repo("owner/repo", nodes)}, **extra}
+        radar.collect_triage(self.github, self.config, ["owner/repo"])
+        return radar.read_json(self.path, {})["issues"]
+
+    def test_fetches_open_issues_with_configured_labels_only(self):
+        self.config["triage"]["labels"] = ["needs repro", "needs-repro"]
+        items = self.collect([self.request(1, "Needs Repro"), self.request(2, "needs repro case"), graph_issue(3)])
+        self.assertEqual([i["number"] for i in items], [1])
+        query = self.github.graphql.call_args.args[0]
+        self.assertIn("issues(states: OPEN", query)
+        self.assertIn('labels: ["needs repro","needs-repro"]', query)
+
+    def test_refresh_uses_the_projects_that_made_the_issue_list(self):
+        self.github.graphql.return_value = {"data": {"r0": graph_repo("owner/repo", [self.request(1)])}}
+        with (
+            patch.object(radar, "GitHub", return_value=self.github),
+            patch.object(radar, "fetch", return_value={"repositories": {"owner/repo": {}}}),
+            patch.object(radar, "safe_daily_snapshot"),
+        ):
+            self.assertEqual(radar.main(["fetch"]), 0)
+        self.github.graphql.assert_called_once()
+        query = self.github.graphql.call_args.args[0]
+        self.assertIn('r0: repository(owner: "owner", name: "repo")', query)
+        self.assertNotIn("r1: repository(", query)
+        self.assertEqual(radar.read_json(self.path, {})["issues"][0]["repo"], "owner/repo")
+
+    def test_cap_is_per_listed_project(self):
+        self.config["triage"]["per_repo"] = 1
+        self.github.graphql.return_value = {
+            "data": {
+                "r0": graph_repo("a/a", [self.request(1, repo="a/a"), self.request(2, repo="a/a")]),
+                "r1": graph_repo("b/b", [self.request(3, repo="b/b")]),
+            }
+        }
+        radar.collect_triage(self.github, self.config, ["b/b", "a/a"])
+        self.assertIn("issues(states: OPEN, first: 1,", self.github.graphql.call_args.args[0])
+        self.assertEqual([i["number"] for i in radar.read_json(self.path, {})["issues"]], [1, 3])
+
+    def test_same_availability_as_other_issues(self):
+        claim = comment("I'd like to work on this.", createdAt="2026-10-10T00:00:00Z")
+        items = self.collect(
+            [
+                None,
+                self.request(1, assignees={"totalCount": 1}),
+                self.request(2, timelineItems={"nodes": [{"source": {"state": "OPEN"}}]}),
+                self.request(3, timelineItems={"nodes": [{"subject": {"state": "MERGED"}}]}),
+                self.request(4, comments={"totalCount": 1, "nodes": [claim]}),
+                self.request(5, locked=True),
+                self.request(6, author={"__typename": "Bot"}),
+                self.request(7, updatedAt="2025-10-01T00:00:00Z"),
+                self.request(8, timelineItems={"nodes": [{"source": {"state": "CLOSED"}}]}),
+            ]
+        )
+        self.assertEqual([i["number"] for i in items], [8])
+
+    def test_incomplete_after_retry_is_skipped_and_rate_limit_preserves_last_scan(self):
+        error = {**RESOURCE_LIMIT, "path": ["r0", "issues", "nodes", 0, "timelineItems"]}
+        items = self.collect([self.request(1), self.request(2)], errors=[error])
+        self.assertEqual(self.github.graphql.call_count, 2)
+        self.assertEqual([i["number"] for i in items], [2])
+        self.assertEqual(self.collect([], errors=[{"type": "RATE_LIMITED"}]), items)
+
+    def test_page_explains_reproduction_and_links_the_guide_without_claiming_a_beginner_label(self):
+        repos = {"owner/repo": {"stars": 900}}
+        page = self.root / "site" / "beginner" / "triage" / "index.html"
+        self.assertEqual(radar.render_triage_page(repos, []), 0)
+        self.collect([self.request(1, title="Missing <file>")])
+        self.assertEqual(radar.render_triage_page(repos, []), 1)
+        body = page.read_text(encoding="utf-8")
+        self.assertIn("To reproduce a bug", body)
+        self.assertIn('href="../../learn/why-contribute/"', body)
+        self.assertIn("Missing &lt;file&gt;", body)
+        self.assertNotIn("labeled for newcomers", body)
+        self.assertNotIn("good first issue", body)
+        self.assertEqual(radar.render_triage_page({}, []), 0)
+        self.assertFalse(page.exists())
+
+
 class PartialGraphQLDataTests(unittest.TestCase):
     """GitHub answers a heavy batch with HTTP 200, partial data and RESOURCE_LIMITS_EXCEEDED errors.
     The fields it gave up on come back null, which hid claim comments and linked pull requests."""

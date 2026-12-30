@@ -63,6 +63,7 @@ REPOS_PATH = DATA_DIR / "repos.json"
 KNOWN_PATH = DATA_DIR / "known_repos.json"
 POLICY_PATH = DATA_DIR / "policies.json"
 ISSUES_PATH = DATA_DIR / "issues.json"
+TRIAGE_PATH = DATA_DIR / "triage.json"
 MAINTAINER_WANTED_PATH = DATA_DIR / "maintainer-wanted.json"
 ADOPT_PATH = DATA_DIR / "adopt.json"
 SITE_DATA_PATH = ROOT / "site" / "data" / "issues.json"
@@ -1811,6 +1812,66 @@ def radar_releases_link() -> str:
     )
 
 
+def available_issues(
+    repo: dict[str, Any], incomplete: set[int], updated_since: dt.datetime, claimed_since: dt.datetime
+) -> Iterable[tuple[dict[str, Any], dict[str, Any]]]:
+    """Yield each available GraphQL node and the public fields both issue lists use."""
+    # GitHub returns null nodes for hidden or deleted issues.
+    for position, issue in enumerate((repo.get("issues") or {}).get("nodes") or []):
+        if position in incomplete or not issue or not issue_is_available(issue, updated_since, claimed_since):
+            continue
+        labels = [label["name"] for label in issue["labels"]["nodes"]]
+        if not_a_task(issue["title"], labels):
+            continue
+        yield issue, {
+            "repo": repo["nameWithOwner"],
+            "number": issue["number"],
+            "title": issue["title"],
+            "url": issue["url"],
+            "labels": labels,
+            "created": issue["createdAt"][:10],
+            "updated": issue["updatedAt"][:10],
+            "comments": issue["comments"]["totalCount"],
+        }
+
+
+def collect_triage(github: GitHub, config: dict[str, Any], repositories: Iterable[str]) -> None:
+    """Look for reproduction requests only in projects that made the current issue list."""
+    labels = config["triage"]["labels"]
+    wanted = {label.casefold() for label in labels}
+    per_repo = config["triage"]["per_repo"]
+    now = now_utc()
+    updated_since = now - dt.timedelta(days=config["issues"]["updated_within_days"])
+    claimed_since = now - dt.timedelta(days=config["issues"].get("claim_within_days", 21))
+    names = sorted(repositories)
+    issues = []
+    answered = 0
+    # With three matches per project, 30 projects still request half as many issues as a normal batch.
+    for batch_index, batch in enumerate(chunked(names, 30)):
+        data, incomplete = fetch_repo_batch(github, batch, labels, per_repo, batch_index)
+        if not data:
+            log("triage: rate limit reached, keeping the existing data/triage.json")
+            return
+        for index, name in enumerate(batch):
+            repo = data.get(f"r{index}")
+            if not repo or repo["nameWithOwner"] != name or repo.get("isArchived"):
+                continue
+            answered += 1
+            count = 0
+            for _, item in available_issues(repo, incomplete.get(index, set()), updated_since, claimed_since):
+                if wanted.isdisjoint(label.casefold() for label in item["labels"]):
+                    continue
+                issues.append(item)
+                count += 1
+                if count == per_repo:
+                    break
+    if names and not answered:
+        log("triage: no project answered, keeping the existing data/triage.json")
+        return
+    write_json(TRIAGE_PATH, {"generated_at": now.isoformat(timespec="seconds"), "issues": issues}, compact=True)
+    log(f"triage: {len(issues)} requests from {answered} projects checked")
+
+
 def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dict[str, Any]:
     repos_payload = read_json(REPOS_PATH, None)
     if not repos_payload:
@@ -1846,29 +1907,15 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
             full_name = repo["nameWithOwner"]
             topics = [node["topic"]["name"] for node in repo["repositoryTopics"]["nodes"]]
             available = []
-            # GraphQL answers with a null node for issues it can't return (hidden or deleted ones).
-            for position, issue in enumerate((repo.get("issues") or {}).get("nodes") or []):
-                if position in incomplete.get(index, ()):
-                    continue
-                if not issue or not issue_is_available(issue, updated_since, claimed_since):
-                    continue
-                label_names = [label["name"] for label in issue["labels"]["nodes"]]
-                if not_a_task(issue["title"], label_names):
-                    continue
+            for issue, item in available_issues(repo, incomplete.get(index, set()), updated_since, claimed_since):
+                label_names = item["labels"]
                 size = issue_size(label_names)
                 available.append(
                     {
-                        "repo": full_name,
-                        "number": issue["number"],
-                        "title": issue["title"],
-                        "url": issue["url"],
-                        "labels": label_names,
+                        **item,
                         **({"size": size} if size is not None else {}),
                         "level": difficulty(label_names),
                         "kind": work_kind(label_names, issue["title"]),
-                        "created": issue["createdAt"][:10],
-                        "updated": issue["updatedAt"][:10],
-                        "comments": issue["comments"]["totalCount"],
                         "maintainer_replied": has_maintainer_reply(issue),
                         **start_claim_history(issue, start_claim_since),
                         "closed_pr": "CLOSED" in linked_pr_states(issue),
@@ -2781,6 +2828,7 @@ def render(config: dict[str, Any]) -> None:
         {slug: config["topics"][slug]["title"] for slug in feed_topic_slugs}, repositories, issues, generated_at
     )
     kind_pages = render_kind_pages(repositories, issues, generated_at)
+    triage_count = render_triage_page(repositories, issues)
     # Programs first: the GSoC page and the beginner hub link to /programs/ when it exists.
     programs = render_programs(generated_at)
     gsoc_count = render_gsoc_page(
@@ -2795,6 +2843,7 @@ def render(config: dict[str, Any]) -> None:
         issues,
         generated_at,
         gsoc_count=gsoc_count,
+        triage_count=triage_count,
         programs=programs,
         kind_pages=kind_pages,
     )
@@ -2823,7 +2872,7 @@ def render(config: dict[str, Any]) -> None:
         generated_at,
         page_slugs,
         topic_page_slugs,
-        kind_slugs=kind_pages,
+        kind_slugs=[*kind_pages, "triage"] if triage_count else kind_pages,
         gsoc=bool(gsoc_count),
         stats=stats,
         stats_months=stats_months,
@@ -3100,6 +3149,28 @@ def render_kind_pages(repositories: dict[str, Any], issues: list[dict[str, Any]]
     return written
 
 
+def render_triage_page(repositories: dict[str, Any], issues: list[dict[str, Any]]) -> int:
+    """Keep reproduction requests separate from the counts of issues labeled for beginners."""
+    payload = read_json(TRIAGE_PATH, {})
+    items = [item for item in payload.get("issues", []) if item["repo"] in repositories]
+    rel = "beginner/triage/"
+    if not items:
+        (ROOT / "site" / rel / "index.html").unlink(missing_ok=True)
+        return 0
+    _write_beginner_page(
+        rel,
+        "Reproduce a bug",
+        items,
+        None,
+        None,
+        payload["generated_at"],
+        stars={name: repo["stars"] for name, repo in repositories.items() if "stars" in repo},
+        extra_link=("../../learn/why-contribute/", "Guide chapter 1: What counts as a contribution"),
+        project_pages=project_page_names(repositories, issues),
+    )
+    return len(items)
+
+
 def render_gsoc_page(
     owners: Iterable[str],
     issues: list[dict[str, Any]],
@@ -3347,6 +3418,8 @@ def _write_beginner_page(
         chrome_next = chrome.marker(
             "next", "    ", kind="beginner-topic", slug=rel.split("/")[2], docs="yes" if docs_count else None
         )
+    elif rel == "beginner/triage/":
+        chrome_next = chrome.marker("next", "    ", kind="learn")
     elif live_params and live_params.get("kind"):
         chrome_next = chrome.marker("next", "    ", kind="beginner-hub")
     else:
@@ -3377,6 +3450,24 @@ def _write_beginner_page(
         "days. "
         "Each one is open, has nobody assigned and no linked pull request. Radar checks again twice a day."
     )
+    heading = f"Beginner {heading_name} issues"
+    page_name = f"Beginner {label} issues"
+    request = "labeled for newcomers"
+    how_to = how_to_line(up)
+    if rel == "beginner/triage/":
+        # A request for a reproduction need not carry a beginner label or call for a pull request.
+        heading = page_name = name
+        title = f"{name} | Open Source Radar"
+        preview = f"{name} · {len(items)} open {issue_word}"
+        project_label = project_word
+        request = "asking for a reproduction"
+        description = f"{len(items)} open {issue_word} {request} in {projects} active {project_word}."
+        preview_description = description
+        how_to = (
+            '      <p class="how-to">To reproduce a bug, try the reported steps in software you already use '
+            "and see if the same problem happens. Check the latest comments first, then share your version, "
+            "the shortest steps, what you expected and what happened.</p>"
+        )
 
     def title_link(issue: dict[str, Any]) -> str:
         full = _display_title(issue["title"])
@@ -3426,7 +3517,7 @@ def _write_beginner_page(
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         "@id": f"{url}#page",
-        "name": f"Beginner {label} issues",
+        "name": page_name,
         "url": url,
         "description": html.unescape(description),
         "inLanguage": "en",
@@ -3438,7 +3529,7 @@ def _write_beginner_page(
             [
                 ("Open Source Radar", SITE_URL),
                 ("Beginner issues", f"{SITE_URL}beginner/"),
-                (f"Beginner {label} issues", url),
+                (page_name, url),
             ]
         ),
         "mainEntity": {
@@ -3493,13 +3584,13 @@ def _write_beginner_page(
         f'<a href="{up}beginner/">Beginner issues</a> <span aria-hidden="true">›</span> '
         f'<span aria-current="page">{name}</span></nav>',
         '    <section class="hero">',
-        f"      <h1>Beginner {heading_name} issues</h1>",
-        f'      <p class="lede">{len(items)} open, unclaimed {issue_word} labeled for newcomers in {projects} '
+        f"      <h1>{heading}</h1>",
+        f'      <p class="lede">{len(items)} open, unclaimed {issue_word} {request} in {projects} '
         f"active {html.escape(project_label)}"
         + (f", {quiet} with no comments yet" if quiet else "")
         + (f", {fresh} opened in the last 7 days" if fresh else "")
         + f". Updated {updated_time(generated_at)}.</p>",
-        how_to_line(up),
+        how_to,
         *(
             [
                 '      <p class="muted">Orgs: '
@@ -3620,6 +3711,7 @@ def render_beginner_hub(
     generated_at: str,
     *,
     gsoc_count: int = 0,
+    triage_count: int = 0,
     programs: bool = False,
     kind_pages: dict[str, int] | None = None,
 ) -> None:
@@ -3628,7 +3720,7 @@ def render_beginner_hub(
     ``languages`` and ``topics`` map the slugs of pages that were written to their display names.
     The home page footer links here, so search engines reach every landing page in two hops.
     """
-    if not languages and not topics and not gsoc_count and not kind_pages:
+    if not languages and not topics and not gsoc_count and not kind_pages and not triage_count:
         return
     beginner = free_beginner_issues(repositories, issues)
     numbers = headline_numbers(repositories, issues, generated_at)
@@ -3654,6 +3746,8 @@ def render_beginner_hub(
         for slug, title in sorted(topics.items(), key=lambda kv: kv[1].lower())
     ]
     kind_entries = [(f"{slug}/", BEGINNER_KIND_NAMES[slug], count) for slug, count in (kind_pages or {}).items()]
+    if triage_count:
+        kind_entries.append(("triage/", "Reproduce a bug", triage_count))
     url = f"{SITE_URL}beginner/"
     title = f"Good first issues by language: {len(beginner):,} unclaimed"
     description = (
@@ -6975,7 +7069,9 @@ def main(argv: list[str] | None = None) -> int:
         discover(GitHub(token), config)
     if args.command in ("fetch", "all"):
         # A language subset is an explicit test run, so a smaller result is expected.
-        fetch(GitHub(token), config, force=args.force or bool(args.languages))
+        github = GitHub(token)
+        payload = fetch(github, config, force=args.force or bool(args.languages))
+        collect_triage(github, config, payload["repositories"])
         if not args.languages:
             safe_daily_snapshot(config)
     if args.command in ("render", "all"):
