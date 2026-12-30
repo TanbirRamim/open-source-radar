@@ -76,7 +76,7 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
 }
 ```
 
-`issues[].size` is optional. It is inferred from explicit `size`, `effort`, `complexity` and `difficulty` labels, not the issue body. Examples include `size/S`, `size: L`, `effort/high`, `Effort - Low`, `E-medium`, `S-small`, `complexity: low`, `difficulty: hard`, `Difficulty level/Easy` and `[Size] XS`, ignoring case. Small/low/easy labels map to `small`, medium/intermediate labels to `medium`, and large/high/hard labels to `large`. Unknown or conflicting sizes omit the key rather than guessing. This does not change `level`: for example, `E-easy` still means beginner.
+`issues[].size` is optional. It is inferred from explicit `size`, `effort`, `complexity` and `difficulty` labels, not the issue body. Examples include `size/S`, `size: L`, `effort/high`, `Effort - Low`, `low effort`, `estimate: small`, `E-medium`, `S-small`, `complexity: low`, `difficulty: hard`, `difficulty::easy`, `Difficulty level/Easy` and `[Size] XS`, ignoring case and a trailing emoji. Small/low/easy labels map to `small`, medium/intermediate labels to `medium`, and large/high/hard labels to `large`. Unknown or conflicting sizes omit the key rather than guessing. This does not change `level`: for example, `E-easy` still means beginner.
 
 `issues[].maintainer_replied` is `true` when a fetched comment has GitHub's
 `authorAssociation` of `OWNER`, `MEMBER` or `COLLABORATOR`; otherwise it is `false`.

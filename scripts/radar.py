@@ -1212,20 +1212,23 @@ BEGINNER = re.compile(r"first[- ]timers|good[- ]first|beginner|\beasy\b|(?<![\w-
 # Only recognize complete sizing labels, not names such as "size-limit".
 # This is independent of difficulty(): "E-easy" remains a beginner label.
 ISSUE_SIZE_LABEL = re.compile(
-    r"(?:size|effort|complexity|difficulty(?:\s+level)?)\s*[:/-]\s*"
-    r"(xs|s|small|low|easy|trivial|m|med|medium|intermediate|modest|l|large|high|hard|advanced|expert|xl)"
+    r"(?:size|effort|estimate|complexity|difficulty(?:\s+level)?)\s*(?:::|[:/-])\s*"
+    r"(xs|s|small|low|easy|starter|trivial|m|med|medium|intermediate|modest|l|large|high|hard|advanced|expert|xl)"
     r"|E-(easy|medium|hard)"
     r"|S-(small)"
     r"|\[Size\]\s*(XS)"
-    r"|(small|medium|large)\s+effort",
+    r"|(small|low|medium|large|high)\s+effort",
     re.IGNORECASE,
 )
+# A decoration after the value ("difficulty/starter 🚀") doesn't change the size.
+_SIZE_LABEL_TAIL = re.compile(r"[^\w\]]+$")
 ISSUE_SIZE_VALUES = {
     "xs": "small",
     "s": "small",
     "small": "small",
     "low": "small",
     "easy": "small",
+    "starter": "small",
     "trivial": "small",
     "m": "medium",
     "med": "medium",
@@ -1246,7 +1249,7 @@ def issue_size(labels: list[str]) -> str | None:
     """Infer an issue's size only when its recognized labels agree."""
     sizes = set()
     for label in labels:
-        match = ISSUE_SIZE_LABEL.fullmatch(label.strip())
+        match = ISSUE_SIZE_LABEL.fullmatch(_SIZE_LABEL_TAIL.sub("", label).strip())
         if match:
             value = next(group for group in match.groups() if group is not None)
             sizes.add(ISSUE_SIZE_VALUES[value.lower()])

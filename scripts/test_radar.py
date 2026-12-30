@@ -1053,6 +1053,10 @@ class IssueSizeTests(unittest.TestCase):
                 "E-easy",
                 "S-small",
                 "[Size] XS",
+                "difficulty::easy",
+                "estimate: small",
+                "difficulty/starter 🚀",
+                "low effort",
             ),
             "medium": (
                 "size/M",
@@ -1084,12 +1088,27 @@ class IssueSizeTests(unittest.TestCase):
                 "difficulty: advanced",
                 "difficulty: expert",
                 "E-hard",
+                "high effort",
             ),
         }
         for expected, labels in cases.items():
             for label in labels:
                 with self.subTest(label=label):
                     self.assertEqual(radar.issue_size([label]), expected)
+
+    def test_fetch_adds_size_only_when_the_labels_give_one(self):
+        # Most issues have no size label, so the key is left out instead of writing "size": null 6,000 times.
+        sized = graph_issue(1, labels={"nodes": [{"name": "good first issue"}, {"name": "size/S"}]})
+        plain = graph_issue(2)
+
+        class FakeGitHub:
+            def graphql(self, query):
+                return {"data": {"r0": graph_repo("owner/repo", [sized, plain]), "rateLimit": {"remaining": 4000}}}
+
+        result, _ = run_fetch(FakeGitHub(), ["owner/repo"])
+        by_number = {item["number"]: item for item in result["issues"]}
+        self.assertEqual(by_number[1]["size"], "small")
+        self.assertNotIn("size", by_number[2])
 
     def test_mixed_case_and_whitespace(self):
         self.assertEqual(radar.issue_size(["  SiZe/m  "]), "medium")
@@ -1120,6 +1139,8 @@ class IssueSizeTests(unittest.TestCase):
             "good first issue",
             "large project support",
             "size/S-L",
+            "Review Complexity : High",
+            "devtools-app-size-screen",
         )
         for label in unrelated:
             with self.subTest(label=label):
