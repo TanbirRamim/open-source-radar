@@ -1823,16 +1823,19 @@ def available_issues(
         labels = [label["name"] for label in issue["labels"]["nodes"]]
         if not_a_task(issue["title"], labels):
             continue
-        yield issue, {
-            "repo": repo["nameWithOwner"],
-            "number": issue["number"],
-            "title": issue["title"],
-            "url": issue["url"],
-            "labels": labels,
-            "created": issue["createdAt"][:10],
-            "updated": issue["updatedAt"][:10],
-            "comments": issue["comments"]["totalCount"],
-        }
+        yield (
+            issue,
+            {
+                "repo": repo["nameWithOwner"],
+                "number": issue["number"],
+                "title": issue["title"],
+                "url": issue["url"],
+                "labels": labels,
+                "created": issue["createdAt"][:10],
+                "updated": issue["updatedAt"][:10],
+                "comments": issue["comments"]["totalCount"],
+            },
+        )
 
 
 def collect_triage(github: GitHub, config: dict[str, Any], repositories: Iterable[str]) -> None:
