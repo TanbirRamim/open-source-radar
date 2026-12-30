@@ -1416,20 +1416,22 @@ ADOPT_MAX_AGE_DAYS = 365
 ADOPT_MIN_MERGE_RATE = 0.3
 
 
-# Normalized label fragments that mean a PR should not be adopted. Normalized labels are checked
-# with a simple substring match, so "status/blocked" and "on-hold" count too.
-BLOCKING_LABEL_PHRASES = ("on hold", "blocked", "wontfix", "wont fix", "do not merge", "don't merge", "dnm")
-_LABEL_SEPARATORS = re.compile(r"[-_/]")
+# Phrases in a normalized label that mean a PR should not be adopted. They match whole words, so
+# "status/blocked" and "on-hold" count but "unblocked" doesn't. Apostrophes are dropped first, so
+# GitHub's common "won't fix" and "don't merge" spellings match too.
+BLOCKING_LABEL_PHRASES = ("on hold", "blocked", "wontfix", "wont fix", "do not merge", "dont merge", "dnm")
+_LABEL_SEPARATORS = re.compile(r"[-_/:]")
 
 
 def normalize_adopt_label(name: str) -> str:
-    """Lowercase a label and turn -, _ and / into single spaces, collapsing whitespace."""
-    return " ".join(_LABEL_SEPARATORS.sub(" ", name.lower()).split())
+    """Lowercase a label, drop apostrophes, turn -, _, / and : into spaces, collapse whitespace."""
+    text = name.lower().replace("'", "").replace("\u2019", "")
+    return " ".join(_LABEL_SEPARATORS.sub(" ", text).split())
 
 
 def is_blocking_adopt_label(name: str) -> bool:
-    normalized = normalize_adopt_label(name)
-    return any(phrase in normalized for phrase in BLOCKING_LABEL_PHRASES)
+    padded = f" {normalize_adopt_label(name)} "
+    return any(f" {phrase} " in padded for phrase in BLOCKING_LABEL_PHRASES)
 
 
 def adopt_eligible_repositories(repositories: Mapping[str, Any]) -> list[str]:

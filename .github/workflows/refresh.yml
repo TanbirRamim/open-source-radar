@@ -65,6 +65,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
         run: python scripts/community.py
 
+      # Stalled outside PRs that fix an open issue (#1085). Weekly: only the Monday morning refresh
+      # (05:17 UTC) runs it. A full run took about 3.5 minutes and 1,850 GraphQL points. Keeps the
+      # committed data/adopt.json if the scan fails; the commit step below picks up data/.
+      - name: Find stalled outside pull requests
+        if: ${{ !inputs.languages && github.event_name == 'schedule' }}
+        timeout-minutes: 20
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" -lt 12 ]; then
+            python scripts/radar.py adopt
+          else
+            echo "Skipping: the adopt scan runs once a week, in the Monday morning refresh."
+          fi
+
       - name: Summary
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"

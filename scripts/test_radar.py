@@ -2211,10 +2211,24 @@ class AdoptTests(unittest.TestCase):
 
     def test_blocking_label_normalization(self):
         self.assertEqual(radar.normalize_adopt_label("  Do-Not__Merge/X "), "do not merge x")
-        for label in ("On-Hold", "status/BLOCKED", "WontFix", "wont-fix", "DO NOT MERGE", "Don't_Merge", "DNM"):
+        self.assertEqual(radar.normalize_adopt_label("Won’t Fix"), "wont fix")
+        for label in (
+            "On-Hold",
+            "status/BLOCKED",
+            "WontFix",
+            "wont-fix",
+            "DO NOT MERGE",
+            "Don't_Merge",
+            "DNM",
+            "won't fix",
+            "Won’t Fix",
+            "resolution: won't fix",
+            "blocked-by-upstream",
+            "status:on-hold",
+        ):
             with self.subTest(label=label):
                 self.assertTrue(radar.is_blocking_adopt_label(label))
-        for label in ("good first issue", "help wanted", "needs review"):
+        for label in ("good first issue", "help wanted", "needs review", "unblocked", "dnmx", "holder"):
             with self.subTest(label=label):
                 self.assertFalse(radar.is_blocking_adopt_label(label))
 
