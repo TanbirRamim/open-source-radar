@@ -7,7 +7,7 @@ import { i18nSource } from "./i18n_source.mjs";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, isWelcoming, smallProject, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, isWelcoming, smallProject, anyKeepsContributors, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -30,6 +30,17 @@ test("returning contributors get a good signal only when the stats support it", 
   for (const stats of [undefined, { returning_authors: 2 }, { returning_authors: 3, outside_authors: 16 }]) {
     assert.ok(!keys(signals(issue(), repo({ external_prs: stats }), NOW)).includes("pick.returning"));
   }
+});
+
+test("the regulars option is hidden until a project keeps its contributors", () => {
+  assert.equal(anyKeepsContributors({}), false);
+  assert.equal(anyKeepsContributors(undefined), false);
+  assert.equal(anyKeepsContributors({ a: { external_prs: fast }, b: { external_prs: { returning_authors: 2 } } }), false);
+  assert.equal(anyKeepsContributors({ a: {}, b: { external_prs: { returning_authors: 4, outside_authors: 10 } } }), true);
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  assert.match(app, /if \(!anyKeepsContributors\(repos\)\) form\.elements\.signal\.querySelector\('option\[value="regulars"\]'\)\?\.remove\(\);/);
+  // The guard has to run before restoreFromUrl, so a shared ?signal=regulars falls back to no signal.
+  assert.ok(app.indexOf("!anyKeepsContributors(repos)") < app.indexOf("    restoreFromUrl();"));
 });
 
 test("the returning contributors filter and chip are translated in every locale", () => {

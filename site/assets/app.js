@@ -11,7 +11,7 @@
   const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pl: "pl", pt: "pt-BR" };
   const GLOSSARY_URL = "https://github.com/TanbirRamim/open-source-radar/blob/main/guide/" +
     (GLOSSARY_FOLDERS[locale] ? `${GLOSSARY_FOLDERS[locale]}/` : "") + "glossary.md";
-  const { signals: pickSignals, bestBets, byScore, byWelcoming, hasWelcomeScores, demoteStalled, mergesFast, isWelcoming, smallProject, keepsContributors, mergeSpeed, isDocsIssue } = window.RadarPick;
+  const { signals: pickSignals, bestBets, byScore, byWelcoming, hasWelcomeScores, demoteStalled, mergesFast, isWelcoming, smallProject, keepsContributors, anyKeepsContributors, mergeSpeed, isDocsIssue } = window.RadarPick;
   const PAGE_SIZE = 50;
   const CONTRIBUTING_PATHS = new Set([
     "CONTRIBUTING.md",
@@ -1299,6 +1299,9 @@
       form.elements.sort.querySelector('option[value="welcoming"]')?.remove();
       form.elements.signal.querySelector('option[value="welcoming-only"]')?.remove();
     }
+    // Same for "Projects with returning contributors": older data has no returning_authors, and
+    // a shared ?signal=regulars on it falls back to no signal.
+    if (!anyKeepsContributors(repos)) form.elements.signal.querySelector('option[value="regulars"]')?.remove();
 
     restoreFromUrl();
     if (form.elements.sort.selectedIndex < 0) form.elements.sort.value = "updated";

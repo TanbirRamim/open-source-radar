@@ -212,6 +212,12 @@ test("the welcoming-only signal round-trips through the URL", () => {
   assert.equal(advancedFilterCount({ signal: "welcoming-only" }), 1);
 });
 
+test("the regulars signal round-trips through the URL", () => {
+  writeUrl({ signal: "regulars", q: "" });
+  assert.equal(lastUrl, "?signal=regulars");
+  assert.equal(advancedFilterCount({ signal: "regulars" }), 1);
+});
+
 test("the kind filter round-trips through the URL and counts as a folded filter", () => {
   writeUrl({ kind: "accessibility", q: "" });
   assert.equal(lastUrl, "?kind=accessibility");
