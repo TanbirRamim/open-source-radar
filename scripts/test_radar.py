@@ -1032,6 +1032,105 @@ class TopicAndLabelTests(unittest.TestCase):
         self.assertEqual(radar.difficulty(["good first issue", "not stale"]), "beginner")
 
 
+class IssueSizeTests(unittest.TestCase):
+    def test_current_label_forms(self):
+        cases = {
+            "small": (
+                "size/S",
+                "size: S",
+                "size: small",
+                "size/small",
+                "effort: small",
+                "effort/small",
+                "effort-small",
+                "effort:low",
+                "Effort - Low",
+                "complexity: low",
+                "complexity: trivial",
+                "difficulty: easy",
+                "difficulty/easy",
+                "Difficulty level/Easy",
+                "E-easy",
+                "S-small",
+                "[Size] XS",
+            ),
+            "medium": (
+                "size/M",
+                "size: M",
+                "size: medium",
+                "size/medium",
+                "effort: medium",
+                "effort:m",
+                "effort: med",
+                "E-medium",
+                "medium effort",
+                "complexity: medium",
+                "Complexity: Modest",
+                "difficulty: medium",
+                "Difficulty: Intermediate",
+            ),
+            "large": (
+                "size/L",
+                "size: L",
+                "size/XL",
+                "effort: high",
+                "effort/high",
+                "effort: large",
+                "large effort",
+                "Effort - High",
+                "complexity: high",
+                "difficulty: hard",
+                "difficulty/hard",
+                "difficulty: advanced",
+                "difficulty: expert",
+                "E-hard",
+            ),
+        }
+        for expected, labels in cases.items():
+            for label in labels:
+                with self.subTest(label=label):
+                    self.assertEqual(radar.issue_size([label]), expected)
+
+    def test_mixed_case_and_whitespace(self):
+        self.assertEqual(radar.issue_size(["  SiZe/m  "]), "medium")
+        self.assertEqual(radar.issue_size(["COMPLEXITY: LOW"]), "small")
+        self.assertEqual(radar.issue_size(["e-HARD"]), "large")
+
+    def test_conflicting_labels_do_not_produce_a_size(self):
+        for labels in (["size/S", "E-hard"], ["E-hard", "size/S"], ["size/M", "effort: high"]):
+            with self.subTest(labels=labels):
+                self.assertIsNone(radar.issue_size(labels))
+
+    def test_multiple_labels_agree_on_one_size(self):
+        self.assertEqual(radar.issue_size(["size/S", "effort: low"]), "small")
+        self.assertEqual(radar.issue_size(["size: L", "E-hard"]), "large")
+
+    def test_unrelated_labels_do_not_match(self):
+        unrelated = (
+            "size-limit",
+            "e-commerce",
+            "E-help-wanted",
+            "E-mentor",
+            "size: 0.25pt",
+            "size: 3",
+            "effort: 1",
+            "complexity: unknown",
+            "difficulty:2",
+            "difficulty:4",
+            "good first issue",
+            "large project support",
+            "size/S-L",
+        )
+        for label in unrelated:
+            with self.subTest(label=label):
+                self.assertIsNone(radar.issue_size([label]))
+        self.assertIsNone(radar.issue_size([]))
+
+    def test_difficulty_remains_independent(self):
+        self.assertEqual(radar.issue_size(["E-easy"]), "small")
+        self.assertEqual(radar.difficulty(["E-easy"]), "beginner")
+
+
 class WorkKindTests(unittest.TestCase):
     def test_one_label_per_kind(self):
         cases = {

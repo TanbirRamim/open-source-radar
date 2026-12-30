@@ -1209,6 +1209,50 @@ NEGATION = re.compile(r"\b(not|no|non)\b")
 BEGINNER = re.compile(r"first[- ]timers|good[- ]first|beginner|\beasy\b|(?<![\w-])starter\b")
 
 
+# Only recognize complete sizing labels, not names such as "size-limit".
+# This is independent of difficulty(): "E-easy" remains a beginner label.
+ISSUE_SIZE_LABEL = re.compile(
+    r"(?:size|effort|complexity|difficulty(?:\s+level)?)\s*[:/-]\s*"
+    r"(xs|s|small|low|easy|trivial|m|med|medium|intermediate|modest|l|large|high|hard|advanced|expert|xl)"
+    r"|E-(easy|medium|hard)"
+    r"|S-(small)"
+    r"|\[Size\]\s*(XS)"
+    r"|(small|medium|large)\s+effort",
+    re.IGNORECASE,
+)
+ISSUE_SIZE_VALUES = {
+    "xs": "small",
+    "s": "small",
+    "small": "small",
+    "low": "small",
+    "easy": "small",
+    "trivial": "small",
+    "m": "medium",
+    "med": "medium",
+    "medium": "medium",
+    "intermediate": "medium",
+    "modest": "medium",
+    "l": "large",
+    "large": "large",
+    "high": "large",
+    "hard": "large",
+    "advanced": "large",
+    "expert": "large",
+    "xl": "large",
+}
+
+
+def issue_size(labels: list[str]) -> str | None:
+    """Infer an issue's size only when its recognized labels agree."""
+    sizes = set()
+    for label in labels:
+        match = ISSUE_SIZE_LABEL.fullmatch(label.strip())
+        if match:
+            value = next(group for group in match.groups() if group is not None)
+            sizes.add(ISSUE_SIZE_VALUES[value.lower()])
+    return next(iter(sizes)) if len(sizes) == 1 else None
+
+
 def difficulty(labels: list[str]) -> str:
     # Check each label on its own, so a negation like "not stale" can't cancel "good first issue".
     for label in labels:
@@ -1551,6 +1595,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
                 label_names = [label["name"] for label in issue["labels"]["nodes"]]
                 if not_a_task(issue["title"], label_names):
                     continue
+                size = issue_size(label_names)
                 available.append(
                     {
                         "repo": full_name,
@@ -1558,6 +1603,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
                         "title": issue["title"],
                         "url": issue["url"],
                         "labels": label_names,
+                        **({"size": size} if size is not None else {}),
                         "level": difficulty(label_names),
                         "kind": work_kind(label_names, issue["title"]),
                         "created": issue["createdAt"][:10],
