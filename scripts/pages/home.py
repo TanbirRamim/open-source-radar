@@ -209,10 +209,12 @@ def hero(ctx: common.Context, counts: dict[str, int], community: dict[str, Any])
             f'<img src="{_avatar_src(ctx, login, 112)}" alt="{esc(login)}" width="56" height="56" '
             f'loading="{"eager" if index < 21 else "lazy"}" decoding="async"></a></li>'
         )
+    # The link's name starts with the word it shows, so voice control users can say "click you"
+    # (WCAG 2.5.3, label in name); the rest is read after it.
     faces.append(
-        f'<li style="--row:{len(crowd) // 7}"><a class="you" href="{common.REPO_URL}/contribute" '
-        'aria-label="Your seat: make your first pull request to Radar" data-i18n-aria-label="home.youSeatLabel">'
-        '<span data-i18n="home.you">you</span></a></li>'
+        f'<li style="--row:{len(crowd) // 7}"><a class="you" href="{common.REPO_URL}/contribute">'
+        '<span data-i18n="home.you">you</span><span class="visually-hidden"> ('
+        '<span data-i18n="home.youSeatLabel">Your seat: make your first pull request to Radar</span>)</span></a></li>'
     )
     since = common.iso(stats.get("first_merge"))
     people = stats.get("outside_contributors", 0)
@@ -694,8 +696,8 @@ def community_section(ctx: common.Context, community: dict[str, Any]) -> list[st
     )
     if len(ordered) > len(shown):
         wall += (
-            f'<li class="wall-more"><a href="community/" aria-label="All {num(len(ordered))} contributors">'
-            f"+{num(len(ordered) - len(shown))}</a></li>"
+            f'<li class="wall-more"><a href="community/">+{num(len(ordered) - len(shown))}'
+            f'<span class="visually-hidden"> more, see all {num(len(ordered))} contributors</span></a></li>'
         )
     share = stats.get("share_merged_within_24h")
     sentence = (

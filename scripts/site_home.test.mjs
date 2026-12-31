@@ -80,7 +80,7 @@ test("the hero leads to a beginner issue, explains contributing and matches a Gi
   // Real faces from the contributor list, and the empty seat links to how to contribute to Radar.
   const faces = [...hero.matchAll(/<img [^>]*src="([^"]+)"[^>]*alt="([^"]*)"/g)];
   assert.ok(faces.length >= 20, `${faces.length} faces`);
-  assert.match(hero, /class="you"[^>]*aria-label="[^"]+"/);
+  assert.match(hero, /<a class="you" href="[^"]+\/contribute">/);
 });
 
 test("every figure in the hero proof line links to where it is counted", () => {
@@ -221,4 +221,18 @@ test("the home username box is 16px on phones, so iOS Safari doesn't zoom in on 
   const phone = [...css.matchAll(/@media \(max-width: 40rem\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
   assert.match(phone, /\.match \.input \{[^}]*font-size: 16px/);
   assert.match(read("assets/style.css"), /@media \(max-width: 40rem\) \{\s*:root :is\(input, select, textarea\)/);
+});
+
+test("the empty seat and the +N contributors link are named by the text they show, first", () => {
+  // Voice control users say what they see (WCAG 2.5.3), so neither link may hide its text behind an
+  // aria-label; the extra words come after it in a visually hidden span.
+  const seat = home.match(/<a class="you"[^>]*>([\s\S]*?)<\/a>/);
+  assert.ok(seat, "the seat is on the page");
+  assert.doesNotMatch(seat[0], /aria-label/);
+  assert.match(seat[1], /^<span data-i18n="home\.you">you<\/span><span class="visually-hidden"> \(<span data-i18n="home\.youSeatLabel">Your seat: [^<]+<\/span>\)<\/span>$/);
+  const more = home.match(/<li class="wall-more"><a [^>]*>([\s\S]*?)<\/a>/);
+  if (more) {
+    assert.doesNotMatch(more[0], /aria-label/);
+    assert.match(more[1], /^\+[\d,]+<span class="visually-hidden"> more, see all [\d,]+ contributors<\/span>$/);
+  }
 });

@@ -22,7 +22,7 @@ class Node {
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
 }
 
-function run(boxes) {
+function run(boxes, extra = {}) {
   const doc = new Node("#document");
   doc.documentElement = new Node("HTML");
   doc.querySelectorAll = (sel) => (sel === ".table-scroll" ? boxes : []);
@@ -34,6 +34,7 @@ function run(boxes) {
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     listeners: {},
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+    ...extra,
   };
   vm.runInNewContext(site, { window, document: doc, URLSearchParams, Intl });
   window.RadarChrome.run(doc);
@@ -77,4 +78,25 @@ test("it updates when the window resizes or a details element opens", () => {
   window.listeners.resize.forEach((fn) => fn());
   assert.equal(box.getAttribute("tabindex"), null);
   assert.equal(box.getAttribute("aria-label"), null);
+});
+
+test("with ResizeObserver it watches each box and its table, so a late font swap is caught too", () => {
+  const observers = [];
+  class ResizeObserver {
+    constructor(callback) { this.callback = callback; this.targets = []; observers.push(this); }
+    observe(target) { this.targets.push(target); }
+  }
+  const box = inSection("Month by month", new Node("DIV", { scrollWidth: 335, clientWidth: 335 }));
+  const table = new Node("TABLE");
+  box.firstElementChild = table;
+  run([box], { ResizeObserver });
+  assert.equal(box.getAttribute("tabindex"), null);
+  const mine = observers.find((o) => o.targets.includes(box));
+  assert.ok(mine, "the box is observed");
+  assert.ok(mine.targets.includes(table), "its table is observed");
+  // The web font arrives and the table grows by a pixel or two past the box.
+  box.scrollWidth = 338;
+  mine.callback([]);
+  assert.equal(box.getAttribute("tabindex"), "0");
+  assert.equal(box.getAttribute("aria-label"), "Month by month");
 });
