@@ -2862,6 +2862,7 @@ def render(config: dict[str, Any]) -> None:
     stats = render_stats_page(repositories, issues, generated_at, headline)
     stats_months = render_stats_archive() if stats else {}
     ranked = render_welcoming_page(repositories, issues, generated_at, languages)
+    adopt_count = render_adopt_page(repositories, generated_at)
     badge_count = render_badges(badge_names(repositories, generated_at, config))
     # The hub: home, events, learn, resources, stories, community (scripts/pages/). After the pages
     # they link to, so each can check what exists.
@@ -2915,6 +2916,7 @@ def render(config: dict[str, Any]) -> None:
     log(f"rendered {len(language_rows)} language pages and {len(topic_rows)} topic pages")
     scored = sum(1 for repo in repositories.values() if repo.get("welcome"))
     log(f"welcomeness: {scored} of {len(repositories)} projects scored, {badge_count} badges")
+    log(f"adopt: {adopt_count} stalled pull requests on /adopt/")
 
 
 def language_pages_by_name(language_pages: dict[str, str]) -> dict[str, str]:
@@ -4762,7 +4764,7 @@ def render_welcoming_page(
         "team in the last 90 days: the share that got merged, how fast, and whether maintainers reply on "
         f"newcomer issues. Updated {updated_time(generated_at)}.</p>",
         '      <p><a href="#how">How the score works</a> · <a href="#maintainers">For maintainers: get your badge</a>'
-        "</p>",
+        ' · <a href="../adopt/">Stalled pull requests to adopt</a></p>',
         "    </section>",
         *(
             []
@@ -4878,6 +4880,208 @@ def render_welcoming_page(
     ]
     (folder / "index.html").write_text("\n".join(page), encoding="utf-8")
     return len(ranking)
+
+
+def _adopt_quiet_words(updated: Any, today: dt.date) -> str:
+    """How long a PR has been quiet, in plain words: "5 days", "74 days", "3 months", "1 year"."""
+    if not isinstance(updated, str):
+        return "unknown"
+    try:
+        day = dt.date.fromisoformat(updated[:10])
+    except ValueError:
+        return "unknown"
+    days = max((today - day).days, 0)
+    if days == 0:
+        return "today"
+    if days == 1:
+        return "1 day"
+    if days < 90:
+        return f"{days} days"
+    if days < 365:
+        months = days // 30
+        return "1 month" if months == 1 else f"{months} months"
+    years = days // 365
+    return "1 year" if years == 1 else f"{years} years"
+
+
+def render_adopt_page(repositories: dict[str, Any], generated_at: str) -> int:
+    """Write site/adopt/index.html: stalled external PRs that fix an open issue, grouped by language.
+
+    Reads data/adopt.json (written by ``radar.py adopt`` every Monday). Missing, empty or invalid data still
+    renders the page with an empty state, so the link and sitemap entry never point at a 404. Returns how many
+    pull requests are listed.
+    """
+    payload: Any = {}
+    try:
+        payload = read_json(ROOT / "data" / "adopt.json", {})
+    except (OSError, ValueError):
+        payload = {}
+    if not isinstance(payload, Mapping):
+        payload = {}
+    raw_entries = payload.get("pull_requests")
+    raw_entries = raw_entries if isinstance(raw_entries, list) else []
+    entries = [entry for entry in raw_entries if isinstance(entry, Mapping)]
+
+    adopt_generated = payload.get("generated_at")
+    today: dt.date | None = None
+    effective_generated = generated_at
+    for candidate in (adopt_generated, generated_at):
+        if not isinstance(candidate, str):
+            continue
+        try:
+            today = iso_to_datetime(candidate).date()
+            effective_generated = candidate
+            break
+        except ValueError:
+            continue
+    if today is None:
+        today = now_utc().date()
+
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    for entry in entries:
+        repo = entry.get("repo")
+        title = entry.get("title")
+        if not isinstance(repo, str) or not isinstance(title, str):
+            continue
+        info = repositories.get(repo)
+        language = info.get("language") if isinstance(info, Mapping) else None
+        language = language.strip() if isinstance(language, str) else ""
+        grouped.setdefault(language or "Other", []).append(entry)
+
+    def row_order(entry: Mapping[str, Any]) -> tuple[str, str, int]:
+        updated = entry.get("updated")
+        number = entry.get("number")
+        return (
+            updated if isinstance(updated, str) else "9999-12-31",
+            str(entry.get("repo") or "").lower(),
+            number if isinstance(number, int) and not isinstance(number, bool) else 0,
+        )
+
+    for group in grouped.values():
+        group.sort(key=row_order)
+    ordered = sorted(
+        ((language, group) for language, group in grouped.items() if language != "Other"),
+        key=lambda item: (-len(item[1]), item[0].lower(), item[0]),
+    )
+    if "Other" in grouped:
+        ordered.append(("Other", grouped["Other"]))
+    total = sum(len(group) for _, group in ordered)
+
+    used_anchors: set[str] = set()
+
+    def language_anchor(language: str) -> str:
+        slug = language.lower().replace("++", "pp").replace("#", "sharp")
+        slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-") or "other"
+        anchor = f"lang-{slug}"
+        suffix = 2
+        while anchor in used_anchors:
+            anchor = f"lang-{slug}-{suffix}"
+            suffix += 1
+        used_anchors.add(anchor)
+        return anchor
+
+    def pr_cell(entry: Mapping[str, Any]) -> str:
+        title = html.escape(str(entry.get("title") or ""))
+        url = entry.get("url")
+        if isinstance(url, str) and url.startswith("https://github.com/"):
+            return f'<a href="{html.escape(url, quote=True)}">{title}</a>'
+        return title
+
+    def issue_cell(entry: Mapping[str, Any]) -> str:
+        url = entry.get("linked_issue_url")
+        if not isinstance(url, str) or not url.startswith("https://github.com/"):
+            return '<span class="muted">not linked</span>'
+        match = re.search(r"/issues/(\d+)(?:[/?#]|$)", url)
+        label = f"#{match.group(1)}" if match else "issue"
+        return f'<a href="{html.escape(url, quote=True)}">{label}</a>'
+
+    url = f"{SITE_URL}adopt/"
+    title = "Stalled pull requests to adopt"
+    if total:
+        description = (
+            f"{total:,} open pull requests from outside contributors that fix an open issue and have been quiet "
+            "for two months, grouped by language."
+        )
+    else:
+        description = (
+            "Open pull requests from outside contributors that fix an open issue and have been quiet for two "
+            "months, grouped by language. Refreshed every Monday morning."
+        )
+    body = [
+        '    <header class="page-head wrap">',
+        '      <h1 class="page-title">Stalled pull requests to adopt</h1>',
+        '      <p class="lede">Open pull requests from outside contributors that fix an open issue and have been '
+        "quiet for two months are listed below. Ask the author first whether they are still working on it, because "
+        "the commits are theirs. Read "
+        '<a href="../learn/keep-going/#taking-over-a-stalled-pull-request">Taking over a stalled pull request</a> '
+        "for how to do it fairly.</p>",
+        "      <p><strong>Comment to post on the PR first:</strong></p>",
+        "      <blockquote><p>Hi, are you still working on this? If not, I'd like to pick it up from your commits "
+        "and keep you as co-author.</p></blockquote>",
+        "    </header>",
+    ]
+    if ordered:
+        for language, group in ordered:
+            anchor = language_anchor(language)
+            rows = "".join(
+                "            <tr>"
+                f"<td>{repo_link(str(entry.get('repo') or ''))}</td>"
+                f"<td>{pr_cell(entry)}</td>"
+                f"<td>{html.escape(_adopt_quiet_words(entry.get('updated'), today))}</td>"
+                f"<td>{issue_cell(entry)}</td>"
+                "</tr>"
+                for entry in group
+            )
+            noun = "pull request" if len(group) == 1 else "pull requests"
+            body += [
+                f'    <section class="wrap board adopt-table" id="{anchor}" aria-labelledby="{anchor}-title">',
+                f'      <h2 id="{anchor}-title">{html.escape(language)} '
+                f'<span class="muted">{len(group)} {noun}</span></h2>',
+                '      <div class="table-scroll">',
+                "        <table>",
+                '          <thead><tr><th scope="col">Project</th><th scope="col">Pull request</th>'
+                '<th scope="col">Quiet for</th><th scope="col">Issue</th></tr></thead>',
+                f"          <tbody>{rows}</tbody>",
+                "        </table>",
+                "      </div>",
+                "    </section>",
+            ]
+    else:
+        body += [
+            '    <div class="wrap">',
+            '      <p class="board-note">No stalled pull requests to show right now. This list is refreshed every '
+            "Monday morning, so check back soon.</p>",
+            "    </div>",
+        ]
+    page = page_common.document(
+        slug="adopt",
+        title=title,
+        description=description,
+        body=body,
+        section="issues",
+        next_kind="issues",
+        head_extra=[
+            "<style>",
+            "  .adopt-table table { width: 100%; min-width: 46rem; table-layout: fixed; }",
+            "  .adopt-table th, .adopt-table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }",
+            "  .adopt-table th:nth-child(1) { width: 20%; }",
+            "  .adopt-table th:nth-child(3) { width: 8rem; }",
+            "  .adopt-table th:nth-child(4) { width: 6.5rem; }",
+            "  .adopt-table th:nth-child(3), .adopt-table td:nth-child(3),",
+            "  .adopt-table th:nth-child(4), .adopt-table td:nth-child(4) {",
+            "    white-space: nowrap; overflow-wrap: normal;",
+            "  }",
+            "</style>",
+        ],
+        og_title=title,
+        page_type="CollectionPage",
+        breadcrumbs=[("Open Source Radar", SITE_URL), ("Stalled pull requests", url)],
+        page_extra={"dateModified": effective_generated},
+    )
+    folder = ROOT / "site" / "adopt"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "index.html").write_text(page, encoding="utf-8")
+    return total
 
 
 def render_stats_archive() -> dict[str, str]:
@@ -6198,6 +6402,7 @@ def render_sitemap(
         *([f"{SITE_URL}contributor/"] if contributor else []),
         f"{SITE_URL}badge/",
         f"{SITE_URL}feeds/",
+        f"{SITE_URL}adopt/",
     )
     urls = [(loc, lastmod) for loc in pages]
     urls += [(f"{SITE_URL}{slug}/", lastmod) for slug in hub_pages]
@@ -6369,6 +6574,9 @@ def render_llms_txt(
         f"- [Issues for you]({SITE_URL}for-you/): issues matched to a GitHub username's languages"
         " and topics, worked out in the browser from the public GitHub API: beginner issues for a first PR,"
         " and for someone with merged PRs elsewhere, issues in those projects first (Next step)",
+        f"- [Stalled pull requests]({SITE_URL}adopt/): open pull requests from outside contributors that fix an"
+        " open issue and have been quiet for two months, grouped by language, with a comment you can post on the"
+        " PR first",
     ]
     if contributor:
         lines.append(

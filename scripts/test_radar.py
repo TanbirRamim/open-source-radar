@@ -2472,6 +2472,168 @@ class AdoptTests(unittest.TestCase):
         adopt_command.assert_called_once_with(github.return_value)
 
 
+class AdoptPageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        patcher = patch.object(radar, "ROOT", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write_adopt(self, payload):
+        path = self.root / "data" / "adopt.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    def render(self, repositories, generated_at="2026-12-30T23:00:00+00:00"):
+        count = radar.render_adopt_page(repositories, generated_at)
+        page = (self.root / "site" / "adopt" / "index.html").read_text(encoding="utf-8")
+        return count, page
+
+    def test_groups_by_language_with_other_last_and_links_each_row(self):
+        repositories = {
+            "a/py-one": {"language": "Python"},
+            "b/py-two": {"language": "Python"},
+            "c/go-one": {"language": "Go"},
+            "d/unknown": {},
+        }
+        self.write_adopt(
+            {
+                "generated_at": "2026-12-30T20:00:00+00:00",
+                "pull_requests": [
+                    {
+                        "repo": "b/py-two",
+                        "number": 2,
+                        "title": "Python second",
+                        "url": "https://github.com/b/py-two/pull/2",
+                        "updated": "2026-12-25",
+                        "linked_issue_url": "https://github.com/b/py-two/issues/22",
+                    },
+                    {
+                        "repo": "d/unknown",
+                        "number": 4,
+                        "title": "Other fix",
+                        "url": "https://github.com/d/unknown/pull/4",
+                        "updated": "2026-10-15",
+                        "linked_issue_url": "https://github.com/d/unknown/issues/5",
+                    },
+                    {
+                        "repo": "a/py-one",
+                        "number": 1,
+                        "title": "Python first",
+                        "url": "https://github.com/a/py-one/pull/1",
+                        "updated": "2026-10-01",
+                        "linked_issue_url": "https://github.com/a/py-one/issues/7264",
+                    },
+                    {
+                        "repo": "c/go-one",
+                        "number": 3,
+                        "title": "Go fix",
+                        "url": "https://github.com/c/go-one/pull/3",
+                        "updated": "2026-11-01",
+                        "linked_issue_url": "https://github.com/c/go-one/issues/9",
+                    },
+                ],
+            }
+        )
+
+        count, page = self.render(repositories)
+
+        self.assertEqual(count, 4)
+        python_at = page.index('id="lang-python"')
+        go_at = page.index('id="lang-go"')
+        other_at = page.index('id="lang-other"')
+        self.assertLess(python_at, go_at)
+        self.assertLess(go_at, other_at)
+        self.assertIn("Python first", page[python_at:go_at])
+        self.assertIn("Python second", page[python_at:go_at])
+        self.assertIn("Go fix", page[go_at:other_at])
+        self.assertIn("Other fix", page[other_at:])
+        self.assertLess(page.index("Python first"), page.index("Python second"))
+        self.assertIn('<a href="https://github.com/a/py-one">a/py-one</a>', page)
+        self.assertIn('<a href="https://github.com/a/py-one/pull/1">Python first</a>', page)
+        self.assertIn('<a href="https://github.com/a/py-one/issues/7264">#7264</a>', page)
+        self.assertIn("<td>3 months</td>", page)
+        self.assertIn("<td>5 days</td>", page)
+        self.assertIn('class="wrap board adopt-table"', page)
+        self.assertIn(".adopt-table table { width: 100%; min-width: 46rem; table-layout: fixed; }", page)
+        self.assertNotIn("<td style=", page)
+        self.assertIn("Taking over a stalled pull request", page)
+        self.assertIn("../learn/keep-going/#taking-over-a-stalled-pull-request", page)
+        self.assertIn(
+            "Hi, are you still working on this? If not, I'd like to pick it up from your commits and keep you as "
+            "co-author.",
+            page,
+        )
+
+    def test_empty_state_when_file_is_missing_empty_or_invalid(self):
+        repositories = {"a/py-one": {"language": "Python"}}
+        path = self.root / "data" / "adopt.json"
+        cases = {
+            "missing": None,
+            "empty": {"generated_at": "2026-12-30T20:00:00+00:00", "pull_requests": []},
+            "invalid": "{not json",
+        }
+        for label, payload in cases.items():
+            with self.subTest(label=label):
+                if path.exists():
+                    path.unlink()
+                if payload == "{not json":
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(payload, encoding="utf-8")
+                elif payload is not None:
+                    self.write_adopt(payload)
+
+                count, page = self.render(repositories)
+
+                self.assertEqual(count, 0)
+                self.assertIn("No stalled pull requests to show right now", page)
+                self.assertIn("refreshed every Monday morning", page)
+                self.assertIn("Hi, are you still working on this?", page)
+                self.assertIn("../learn/keep-going/#taking-over-a-stalled-pull-request", page)
+
+    def test_escapes_title_repo_and_urls_from_the_data(self):
+        repositories = {"evil/<b>repo</b>": {"language": "Python"}}
+        self.write_adopt(
+            {
+                "generated_at": "2026-12-30T20:00:00+00:00",
+                "pull_requests": [
+                    {
+                        "repo": "evil/<b>repo</b>",
+                        "number": 1,
+                        "title": '<script>alert("x")</script> <b>bold</b>',
+                        "url": 'https://github.com/evil/repo/pull/1" onmouseover="alert(1)',
+                        "updated": "2026-11-01",
+                        "linked_issue_url": 'https://github.com/evil/repo/issues/7" onclick="alert(1)',
+                    },
+                    {
+                        "repo": "evil/unsafe-url",
+                        "number": 2,
+                        "title": "Unsafe URL stays text",
+                        "url": "javascript:alert(1)",
+                        "updated": "2026-11-01",
+                        "linked_issue_url": "javascript:alert(2)",
+                    },
+                ],
+            }
+        )
+
+        count, page = self.render(repositories)
+
+        self.assertEqual(count, 2)
+        self.assertIn("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &lt;b&gt;bold&lt;/b&gt;", page)
+        self.assertIn("evil/&lt;b&gt;repo&lt;/b&gt;", page)
+        self.assertNotIn('<script>alert("x")</script>', page)
+        self.assertNotIn("<b>bold</b>", page)
+        self.assertNotIn("<b>repo</b>", page)
+        self.assertNotIn('onmouseover="alert(1)"', page)
+        self.assertNotIn('onclick="alert(1)"', page)
+        self.assertNotIn('href="javascript:', page)
+        self.assertIn("Unsafe URL stays text", page)
+
+
 class DiscoveryTests(unittest.TestCase):
     config: ClassVar[dict] = {
         "discovery": {
@@ -5855,11 +6017,23 @@ class SitemapTests(unittest.TestCase):
                 radar.SITE_URL + "for-you/",
                 radar.SITE_URL + "badge/",
                 radar.SITE_URL + "feeds/",
+                radar.SITE_URL + "adopt/",
                 radar.SITE_URL + "issues/?language=C%2B%2B&level=beginner",
                 radar.SITE_URL + "issues/?language=Python&level=beginner",
             ],
         )
         self.assertEqual({el.text for el in root.findall("s:url/s:lastmod", ns)}, {"2026-11-06"})
+
+    def test_lists_adopt_page_in_sitemap_and_llms(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            radar.render_sitemap([], "2026-11-06T10:00:00Z")
+            radar.render_llms_txt({}, {}, radar.headline_numbers({}, [], "2026-11-06T10:00:00Z"))
+            sitemap = (Path(tmp) / "site" / "sitemap.xml").read_text(encoding="utf-8")
+            llms = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
+            full = (Path(tmp) / "site" / "llms-full.txt").read_text(encoding="utf-8")
+        self.assertIn(f"<loc>{radar.SITE_URL}adopt/</loc>", sitemap)
+        self.assertIn(f"- [Stalled pull requests]({radar.SITE_URL}adopt/): ", llms)
+        self.assertIn(f"]({radar.SITE_URL}adopt/)", full)
 
     def test_lists_the_hub_pages_that_were_built(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
