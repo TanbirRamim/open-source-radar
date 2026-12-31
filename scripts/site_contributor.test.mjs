@@ -126,7 +126,18 @@ test("radarRepos and onRadar match a listed project regardless of case and retur
   });
   assert.deepEqual(plain([...fromIssues.keys()]), ["x/one", "y/two"]);
   assert.equal(fromIssues.get("x/one"), "x/one");
-  for (const empty of [null, undefined, "text", [], { repositories: [] }]) assert.equal(radarRepos(empty).size, 0);
+  for (const empty of [null, undefined, "text", [], { repositories: [] }, { repos: [] }]) assert.equal(radarRepos(empty).size, 0);
+});
+
+test("the chips come from data/repos.json, the names only, not the whole issue list", () => {
+  const listing = radarRepos({ generated_at: "2026-12-31T00:00:00Z", repos: ["Big/Project", "small/one", "broken", 7, null] });
+  assert.deepEqual(plain([...listing.values()]), ["Big/Project", "small/one"]);
+  assert.equal(onRadar("big/project", listing), "Big/Project");
+  // "repos" wins over the other shapes when a file has both.
+  assert.deepEqual(plain([...radarRepos({ repos: ["a/b"], repositories: { "c/d": {} } }).values()]), ["a/b"]);
+  const script = readFileSync(new URL("../site/assets/contributor.js", import.meta.url), "utf8");
+  assert.match(script, /fetch\("\.\.\/data\/repos\.json"/);
+  assert.doesNotMatch(script, /fetch\("\.\.\/data\/issues\.json"/);
 });
 
 test("summary and date range use long month names", () => {
@@ -190,7 +201,7 @@ test("render puts an On Radar chip on listed projects, linking to /?repo= with R
     ["contributor-repo", "tag tag-online contributor-chip", "contributor-count", "contributor-range"]);
   assert.equal(headFor("b/two").all("a").filter((a) => String(a.className).includes("contributor-chip")).length, 0);
 
-  // Without a listing (data/issues.json not loaded yet) no chips are drawn.
+  // Without a listing (data/repos.json not loaded yet) no chips are drawn.
   render([item("a/one", 1, "2026-01-05T00:00:00Z")]);
   assert.equal(list.all("a").filter((a) => String(a.className).includes("contributor-chip")).length, 0);
 });

@@ -101,6 +101,15 @@
       <p class="lede" id="project-gone" hidden>Radar has no page for <b id="project-gone-name"></b> right now: a
         project gets one while it has a beginner issue nobody has taken. <a id="project-gone-link" href="p/">See the
         projects that have one</a> or look at the project on GitHub.</p>
+      <!-- Search goes to the issue list, which reads ?q= (title, repository, labels, description). -->
+      <form class="for-you-form not-found-search" action="issues/" method="get" role="search">
+        <label for="not-found-q">Search the issues</label>
+        <div class="for-you-row">
+          <input id="not-found-q" name="q" type="search" placeholder="A language, a project or a word"
+            autocomplete="off" spellcheck="false" maxlength="100">
+          <button type="submit">Search</button>
+        </div>
+      </form>
     </section>
 
     <!-- chrome:next kind=404 -->
@@ -226,6 +235,11 @@
         gone.append(github, ".");
         gone.hidden = false;
       }
+      // Start the search from what the reader was after: the project, or the language or topic page.
+      const search = document.getElementById("not-found-q");
+      const page = /\/beginner\/(?:topic\/)?([a-z0-9-]+)\/?$/i.exec(location.pathname);
+      if (search && project) search.value = project[1] + "/" + project[2].replace(/^~/, "");
+      else if (search && page) search.value = page[1].replace(/-/g, " ");
     })();
   </script>
 </body>

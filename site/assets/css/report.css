@@ -45,6 +45,9 @@
 .rp-months :is(td, th):not(:first-child) { text-align: right; }
 .rp-months td:not(:first-child) { font-family: var(--font-code); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
 .rp-months tbody tr:last-child td { font-weight: 600; }
+/* Six columns of nowrap headers came to 969px against a 960px box, so the table scrolled on desktop.
+   Long headers wrap instead, bottom-aligned so the short ones sit on the same line as their figures. */
+.rp-months th { white-space: normal; vertical-align: bottom; }
 .rp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
 .rp-actions .btn[hidden] { display: none; }
 .rp-status { margin: 0 0 0 var(--space-2); }

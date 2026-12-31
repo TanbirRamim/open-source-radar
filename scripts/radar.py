@@ -2830,6 +2830,13 @@ def render(config: dict[str, Any]) -> None:
         "headline": {key: headline[key] for key in ("beginner", "beginner_projects", "issues", "projects", "checked")},
     }
     write_json(SITE_DATA_PATH, site_payload, compact=True)
+    # The names of the listed projects on their own, for pages that only need to know whether a repository
+    # is on Radar (the "On Radar" chips on /contributor/): about 2% of issues.json.
+    write_json(
+        SITE_DATA_PATH.with_name("repos.json"),
+        {"generated_at": generated_at, "repos": sorted(repositories)},
+        compact=True,
+    )
     page_slugs = render_language_pages(
         {language: slug for language, slug in languages.items() if language in feed_languages},
         repositories,

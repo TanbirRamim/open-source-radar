@@ -96,3 +96,22 @@ test("404 report link is prefilled with the missing path", () => {
   assert.equal(url.searchParams.get("title"), "Broken link: /beginner/cobol/");
   assert.match(url.searchParams.get("body"), /beginner\/cobol\//);
 });
+
+test("404 page offers a search of the issue list, started from the missing page", () => {
+  assert.match(page, /<form class="[^"]*not-found-search" action="issues\/" method="get" role="search">/);
+  assert.match(page, /<label for="not-found-q">[^<]+<\/label>/);
+  assert.match(page, /<input id="not-found-q" name="q" type="search"/);
+  const script = page.match(/<script>\s*(\/\/ Prefill[\s\S]*?)<\/script>/)[1];
+  const run = (pathname) => {
+    const search = { value: "" };
+    const gone = { hidden: true, lastChild: {}, append() {} };
+    const elements = { "report-link": { href: "x" }, "not-found-q": search, "project-gone": gone, "project-gone-name": {} };
+    const document = { getElementById: (id) => elements[id] ?? null, createElement: () => ({}), referrer: "" };
+    new Function("document", "location", script)(document, { pathname, search: "", href: `https://radar.tanbirramim.com${pathname}` });
+    return search.value;
+  };
+  assert.equal(run("/beginner/cobol/"), "cobol");
+  assert.equal(run("/beginner/topic/game-dev/"), "game dev");
+  assert.equal(run("/p/some-owner/some.repo/"), "some-owner/some.repo");
+  assert.equal(run("/stats/2099-01/"), "");
+});

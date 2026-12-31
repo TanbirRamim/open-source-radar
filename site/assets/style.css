@@ -1753,6 +1753,7 @@ main li code {
 .for-you > :not(.next) { max-width: 60rem; }
 .for-you .hero { padding-bottom: 1rem; }
 .for-you-form { max-width: 34rem; }
+.not-found-search { margin-top: var(--space-6); }
 .for-you-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
 .for-you-row { display: flex; gap: 0.5rem; }
 .for-you-row input {
