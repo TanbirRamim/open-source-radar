@@ -3755,6 +3755,19 @@ class TriageTests(unittest.TestCase):
         self.assertNotIn("r1: repository(", query)
         self.assertEqual(radar.read_json(self.path, {})["issues"][0]["repo"], "owner/repo")
 
+    def test_a_crash_in_the_scan_never_stops_the_refresh(self):
+        self.path.parent.mkdir(parents=True)
+        radar.write_json(self.path, {"generated_at": "2026-10-05T00:00:00+00:00", "issues": [{"repo": "owner/repo"}]})
+        self.github.graphql.return_value = {"data": {"r0": {"unexpected": "shape"}}}
+        with (
+            patch.object(radar, "GitHub", return_value=self.github),
+            patch.object(radar, "fetch", return_value={"repositories": {"owner/repo": {}}}),
+            patch.object(radar, "safe_daily_snapshot") as snapshot,
+        ):
+            self.assertEqual(radar.main(["fetch"]), 0)
+        snapshot.assert_called_once()
+        self.assertEqual(radar.read_json(self.path, {})["issues"], [{"repo": "owner/repo"}])
+
     def test_cap_is_per_listed_project(self):
         self.config["triage"]["per_repo"] = 1
         self.github.graphql.return_value = {

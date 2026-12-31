@@ -2158,6 +2158,15 @@ def record_daily_snapshot(payload: dict[str, Any] | None, config: dict[str, Any]
     return day_path
 
 
+def safe_collect_triage(github: GitHub, config: dict[str, Any], repositories: Iterable[str]) -> None:
+    """collect_triage() for a refresh. The triage list is a side list, like the daily snapshot: an odd
+    response or a config slip must not cost the whole refresh, so the previous data/triage.json stays."""
+    try:
+        collect_triage(github, config, repositories)
+    except Exception as error:  # never worth a failed refresh
+        log(f"skipping the triage scan: {type(error).__name__}: {error}")
+
+
 def safe_daily_snapshot(config: dict[str, Any], issues_path: Path = ISSUES_PATH, root: Path = ROOT) -> Path | None:
     """record_daily_snapshot() for a refresh. A broken snapshot file must not stop the refresh: a failed run
     commits nothing, so the file would never heal and every later run would fail too (same as load_known())."""
@@ -7074,7 +7083,7 @@ def main(argv: list[str] | None = None) -> int:
         # A language subset is an explicit test run, so a smaller result is expected.
         github = GitHub(token)
         payload = fetch(github, config, force=args.force or bool(args.languages))
-        collect_triage(github, config, payload["repositories"])
+        safe_collect_triage(github, config, payload["repositories"])
         if not args.languages:
             safe_daily_snapshot(config)
     if args.command in ("render", "all"):
