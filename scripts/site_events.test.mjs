@@ -155,11 +155,12 @@ test("the night side is a closed path inside the map and wraps the right pole", 
 });
 
 test("a map pin's name starts with the count it shows (label in name)", () => {
-  const pins = [...main.matchAll(/<a class="pin[^"]*" [^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
+  const pins = [...main.matchAll(/<a class="pin[^"]*" [^>]*aria-label="([^"]*)" data-tip="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
   assert.ok(pins.length > 5, "the map has pins");
   let counted = 0;
-  for (const [, raw, inside] of pins) {
-    const label = raw.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&");
+  const unescape = (text) => text.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&");
+  for (const [, raw, tip, inside] of pins) {
+    const label = unescape(raw);
     const count = inside.match(/<text class="pin-count"[^>]*>(\d+)<\/text>/);
     if (!count) {
       assert.doesNotMatch(label, /^\d+ events in /, label);
@@ -167,8 +168,10 @@ test("a map pin's name starts with the count it shows (label in name)", () => {
     }
     counted += 1;
     assert.match(label, new RegExp(`^${count[1]} events in `), label);
-    // One name per event after the colon, so the count matches what a screen reader hears.
-    assert.equal(label.split(": ").slice(1).join(": ").split("; ").length, Number(count[1]), label);
+    // The count is the number of events in the pin's tooltip, and each of them is named.
+    const rows = JSON.parse(unescape(tip)).rows;
+    assert.equal(rows.length, Number(count[1]), label);
+    for (const [name] of rows) assert.ok(label.includes(name), `${name} missing from ${label}`);
   }
   assert.ok(counted > 0, "some pins group several events");
 });

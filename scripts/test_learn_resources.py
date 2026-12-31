@@ -186,7 +186,7 @@ class RenderedPagesTest(unittest.TestCase):
         self.assertEqual([comma for _, comma in items], [","] * (len(items) - 1) + [""])
         self.assertNotIn("</a>,", re.sub(r'<span class="ch-lang">.*?</span>', "", line, flags=re.S))
         css = (ROOT / "site" / "assets" / "css" / "learn.css").read_text(encoding="utf-8")
-        self.assertIn(".ch-lang { white-space: nowrap; }", css)
+        self.assertRegex(css, r"\.ch-lang\s*\{[^}]*white-space:\s*nowrap")
 
     def test_chapter_links_resolve_to_pages_and_anchors(self) -> None:
         site = self.root / "site"
