@@ -400,6 +400,7 @@ Thank you to everyone who has made the radar better:
 - [@jamalstingray](https://github.com/jamalstingray): links to the session page and kit from the beginner hub ([#1118](https://github.com/TanbirRamim/open-source-radar/pull/1118))
 - [@Michelle632](https://github.com/Michelle632): Radar page links in the projects directory ([#1119](https://github.com/TanbirRamim/open-source-radar/pull/1119)); links from guide chapter 1 to issues by kind of work ([#1120](https://github.com/TanbirRamim/open-source-radar/pull/1120))
 - [@lwy785050-blip](https://github.com/lwy785050-blip): the Hebrew translation of chapter 7 of the guide ([#1124](https://github.com/TanbirRamim/open-source-radar/pull/1124))
+- [@yowanda](https://github.com/yowanda): the Indonesian translation of the First PR page ([#1133](https://github.com/TanbirRamim/open-source-radar/pull/1133))
 
 Your name goes here with your first merged pull request.
 
