@@ -4638,6 +4638,7 @@ class RenderSmokeTests(unittest.TestCase):
                 "topics": {
                     "ai": {"title": "AI", "keywords": ["ai"]},
                     "docs": {"title": "Documentation", "keywords": ["docs"]},
+                    "games": {"title": "Games", "keywords": ["game"]},
                 },
             }
 
@@ -4653,8 +4654,9 @@ class RenderSmokeTests(unittest.TestCase):
             self.assertEqual(listed["generated_at"], site_data["generated_at"])
             self.assertEqual(listed["repos"], sorted(site_data["repositories"]))
             self.assertIn("owner/go-repo", listed["repos"])
-            # Every configured language and topic: page slug to the name /issues/ filters on, issues or not.
-            self.assertEqual(listed["languages"], {"python": "Python", "go": "Go", "dart": "Dart"})
+            # Page slug to the name /issues/ filters on, only for languages and topics with a listed issue:
+            # Dart and Games are configured but have none, and /issues/ has no dropdown option for them.
+            self.assertEqual(listed["languages"], {"python": "Python", "go": "Go"})
             self.assertEqual(listed["topics"], {"ai": "AI", "docs": "Documentation"})
             dart_page = (root / "issues" / "by-language" / "dart.md").read_text(encoding="utf-8")
             self.assertIn("No open Dart issues right now", dart_page)

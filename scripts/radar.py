@@ -2831,16 +2831,20 @@ def render(config: dict[str, Any]) -> None:
     }
     write_json(SITE_DATA_PATH, site_payload, compact=True)
     # The names of the listed projects on their own, for pages that only need to know whether a repository
-    # is on Radar (the "On Radar" chips on /contributor/), plus the page slugs of every configured language
-    # and topic, so the 404 page can turn a gone /beginner/<slug>/ into an /issues/ filter: about 2% of
-    # issues.json. Not data/repos.json, which is the discovery list.
+    # is on Radar (the "On Radar" chips on /contributor/), plus the page slugs of the languages and topics
+    # that have at least one listed issue, so the 404 page can turn a gone /beginner/<slug>/ into an /issues/
+    # filter. A language with no issues has no option in the /issues/ dropdown, which would drop the filter
+    # and show everything, so it's left out. About 2% of issues.json; not data/repos.json, the discovery list.
+    issue_repos = [repositories[issue["repo"]] for issue in issues]
+    issue_languages = {repo["language"] for repo in issue_repos}
+    issue_topics = {bucket for repo in issue_repos for bucket in repo["buckets"]}
     write_json(
         SITE_DATA_PATH.with_name("listed.json"),
         {
             "generated_at": generated_at,
             "repos": sorted(repositories),
-            "languages": {slug: language for language, slug in languages.items()},
-            "topics": {slug: topic["title"] for slug, topic in config["topics"].items()},
+            "languages": {slug: language for language, slug in languages.items() if language in issue_languages},
+            "topics": {slug: topic["title"] for slug, topic in config["topics"].items() if slug in issue_topics},
         },
         compact=True,
     )
