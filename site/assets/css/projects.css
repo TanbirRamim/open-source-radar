@@ -38,6 +38,9 @@
 
 /* ---- Issues ------------------------------------------------------------------------------------ */
 .pj-list .list-title { margin: 0; }
+/* "More Go projects with beginner issues" is one sentence. .list-title is a flex row that pushes its
+   second part to the far edge (made for a title and a link), which split it in two columns. */
+.pj-more .list-title { display: block; }
 .pj-issues { margin: 0; padding: 0; list-style: none; }
 .pj-issue { padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
 .pj-issue-title { color: var(--ink); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }

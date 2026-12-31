@@ -177,6 +177,17 @@ class RenderedPagesTest(unittest.TestCase):
                 for heading in re.findall(r"^#{2,3} (.+)$", source, re.M):
                     self.assertIn(f'id="{markdown.github_slug(heading)}"', page, heading)
 
+    def test_other_languages_keep_each_link_and_its_comma_on_one_line(self) -> None:
+        page = self.page(f"learn/{learn.chapter_slug('02-setup.md')}")
+        line = re.search(r'<p class="ch-langs note">(.*?)</p>', page, re.S).group(1)
+        items = re.findall(r'<span class="ch-lang">(<a [^>]*>.*?</a>)(,?)</span>', line, re.S)
+        self.assertGreater(len(items), 2)
+        # Every item but the last ends with its own comma, inside the span, so a line can't start with ", ".
+        self.assertEqual([comma for _, comma in items], [","] * (len(items) - 1) + [""])
+        self.assertNotIn("</a>,", re.sub(r'<span class="ch-lang">.*?</span>', "", line, flags=re.S))
+        css = (ROOT / "site" / "assets" / "css" / "learn.css").read_text(encoding="utf-8")
+        self.assertIn(".ch-lang { white-space: nowrap; }", css)
+
     def test_chapter_links_resolve_to_pages_and_anchors(self) -> None:
         site = self.root / "site"
         for slug in self.written:

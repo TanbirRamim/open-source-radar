@@ -521,7 +521,12 @@ def chapter_page(ctx: common.Context, chapters: list[Chapter], index: int, guide
     body += do_block
     body.append(f'        <nav class="pager" aria-label="Previous and next chapter">{"".join(pager)}</nav>')
     if langs:
-        links = ", ".join(_ext(f"{GUIDE_URL}{t['folder']}/{chapter.file}", t["name"]) for t in langs)
+        # One unbreakable item per language, comma included: the line could otherwise break between a
+        # link's icon and its comma and start the next line with ", ".
+        items = [_ext(f"{GUIDE_URL}{t['folder']}/{chapter.file}", t["name"]) for t in langs]
+        links = " ".join(
+            f'<span class="ch-lang">{item}{"," if i < len(items) - 1 else ""}</span>' for i, item in enumerate(items)
+        )
         label = _key("learn.otherLangs", "This chapter in other languages:")
         body.append(f'        <p class="ch-langs note">{label} {links}</p>')
     source = _key("learn.source", "This chapter lives in the Radar repository, and anyone can suggest a change:")
