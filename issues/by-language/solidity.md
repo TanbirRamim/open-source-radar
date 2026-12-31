@@ -1,11 +1,15 @@
 # Solidity issues
 
-No open Solidity issues right now. The list refreshes twice a day, so check back soon. Meanwhile, [all languages](../README.md#by-language) has plenty.
+**1** open issues (0 labeled for beginners) across **1** active Solidity projects.
 
-[Solidity quickstart](../../languages/solidity.md)
+[Solidity quickstart](../../languages/solidity.md) · [RSS feed](https://radar.tanbirramim.com/feeds/solidity.xml)
 
-> Updated automatically on **2026-12-30 13:47 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-30 23:52 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
+**Legend:** 🟢 beginner label · 🟡 help wanted · 💬 comments · ⚠️ AI restricted · 🤖 disclose AI use · 📄 AI policy · ✍️ CLA required · 🔏 DCO sign-off · 📘 contributing guide. Notes are detected automatically; [how to read them](../../guide/06-rules-before-you-start.md).
 
+| Issue | Repository | Stars | Level | Updated | Notes |
+| --- | --- | ---: | --- | --- | --- |
+| [feat(StdStorage): support writing to packed storage slots](https://github.com/foundry-rs/forge-std/issues/32) 💬 1 | [foundry-rs/forge-std](https://github.com/foundry-rs/forge-std) | 1.1k | 🟡 help wanted | 2026-07-11 | [📘 guide](https://github.com/foundry-rs/forge-std/blob/HEAD/CONTRIBUTING.md) |

@@ -11860,6 +11860,20 @@
     "guide": "https://github.com/RyanDFIR/hindsight/blob/HEAD/CONTRIBUTING.md",
     "scanned_at": "2026-12-29T23:32:21+00:00"
   },
+  "S3DFX-CYBER/FindMyGSoC": {
+    "ai": "disclose",
+    "ai_file": "CONTRIBUTING.md",
+    "cla": false,
+    "dco": true,
+    "files": [
+      ".github/pull_request_template.md",
+      "AGENTS.md",
+      "AI_POLICY.md",
+      "CONTRIBUTING.md"
+    ],
+    "guide": "https://github.com/S3DFX-CYBER/FindMyGSoC/blob/HEAD/CONTRIBUTING.md",
+    "scanned_at": "2026-12-30T23:32:43+00:00"
+  },
   "SBoudrias/Inquirer.js": {
     "ai": "none",
     "ai_file": null,
@@ -12919,6 +12933,19 @@
     ],
     "guide": "https://github.com/Stirling-Tools/Stirling-PDF/blob/HEAD/.github/CONTRIBUTING.md",
     "scanned_at": "2026-12-25T20:07:55+00:00"
+  },
+  "Stoobly/stoobly-agent": {
+    "ai": "none",
+    "ai_file": null,
+    "cla": false,
+    "dco": false,
+    "files": [
+      ".github/pull_request_template.md",
+      "AGENTS.md",
+      "CONTRIBUTING.md"
+    ],
+    "guide": "https://github.com/Stoobly/stoobly-agent/blob/HEAD/CONTRIBUTING.md",
+    "scanned_at": "2026-12-30T23:32:43+00:00"
   },
   "Stratosphere-Studios/777-300ER": {
     "ai": "none",
@@ -15100,6 +15127,18 @@
     "dco": false,
     "files": [],
     "scanned_at": "2026-10-25T19:49:56+00:00"
+  },
+  "XcodesOrg/xcodes": {
+    "ai": "none",
+    "ai_file": null,
+    "cla": false,
+    "dco": false,
+    "files": [
+      "AGENTS.md",
+      "CONTRIBUTING.md"
+    ],
+    "guide": "https://github.com/XcodesOrg/xcodes/blob/HEAD/CONTRIBUTING.md",
+    "scanned_at": "2026-12-30T23:32:43+00:00"
   },
   "Xilinx/mlir-aie": {
     "ai": "none",
@@ -17661,7 +17700,8 @@
       ".github/PULL_REQUEST_TEMPLATE.md",
       "CONTRIBUTING.md"
     ],
-    "scanned_at": "2026-12-24T13:11:14+00:00"
+    "guide": "https://github.com/apache/hamilton/blob/HEAD/CONTRIBUTING.md",
+    "scanned_at": "2026-12-30T23:32:43+00:00"
   },
   "apache/hertzbeat": {
     "ai": "policy",
@@ -25240,6 +25280,19 @@
     ],
     "guide": "https://github.com/dial9-rs/dial9/blob/HEAD/CONTRIBUTING.md",
     "scanned_at": "2026-12-29T23:32:27+00:00"
+  },
+  "dialectmaterial/extensa": {
+    "ai": "none",
+    "ai_file": null,
+    "cla": false,
+    "dco": false,
+    "files": [
+      ".github/PULL_REQUEST_TEMPLATE.md",
+      "AGENTS.md",
+      "CONTRIBUTING.md"
+    ],
+    "guide": "https://github.com/dialectmaterial/extensa/blob/HEAD/CONTRIBUTING.md",
+    "scanned_at": "2026-12-30T23:32:43+00:00"
   },
   "diaspora/diaspora": {
     "ai": "none",
@@ -47265,6 +47318,15 @@
     ],
     "scanned_at": "2026-10-26T22:15:36+00:00"
   },
+  "openspline/openspline": {
+    "ai": "none",
+    "ai_file": null,
+    "cla": false,
+    "dco": false,
+    "files": [],
+    "guide": null,
+    "scanned_at": "2026-12-30T23:32:43+00:00"
+  },
   "openspug/spug": {
     "ai": "none",
     "ai_file": null,
@@ -52279,7 +52341,8 @@
     "files": [
       "CONTRIBUTING.rst"
     ],
-    "scanned_at": "2026-10-29T12:19:40+00:00"
+    "guide": "https://github.com/robotframework/robotframework/blob/HEAD/CONTRIBUTING.rst",
+    "scanned_at": "2026-12-30T23:32:44+00:00"
   },
   "robstoll/atrium": {
     "ai": "none",
@@ -52290,7 +52353,8 @@
       ".github/CONTRIBUTING.md",
       ".github/PULL_REQUEST_TEMPLATE.md"
     ],
-    "scanned_at": "2026-10-26T22:21:55+00:00"
+    "guide": "https://github.com/robstoll/atrium/blob/HEAD/.github/CONTRIBUTING.md",
+    "scanned_at": "2026-12-30T23:32:44+00:00"
   },
   "roc-lang/roc": {
     "ai": "none",

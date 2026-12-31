@@ -1,5 +1,6 @@
 """Tests for the daily free-issue snapshot, the project README cards and the yearly report."""
 
+import ast
 import datetime as dt
 import json
 import tempfile
@@ -9,7 +10,7 @@ from pathlib import Path
 
 import chrome
 import radar
-from pages import projects, report
+from pages import common, projects, report
 
 CONFIG = {"issues": {"updated_within_days": 180}}
 
@@ -222,11 +223,18 @@ class ReportTest(unittest.TestCase):
             )
             (daily / "2026-13-45.json").write_text(json.dumps({"day": "2026-13-45", "left": 9}))
             (daily / "2026-12-27.json").write_text("{")
-            ctx = type("Ctx", (), {"root": root})()
+            ctx = common.Context(
+                root=root,
+                generated_at="2026-12-27T12:00:00Z",
+                repositories={"a/one": {"language": "Python"}},
+                issues=[{**issue("a/one", 1), "created": "2026-12-20"}],
+            )
             days = report.daily_snapshots(ctx)
             self.assertEqual([d["day"] for d in days], ["2026-12-26"])
             self.assertEqual(report.count(days[0]["became_free"]), 0)
             self.assertEqual(report.count(days[0]["left"]), 2)
+            totals = report.compute(ctx)["daily"]
+            self.assertEqual((totals["measured"], totals["median_hours"]), (1, 5))
 
     def test_month_table_ends_with_this_report(self):
         data = {
@@ -285,3 +293,27 @@ class FooterTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ComprehensionShadowTest(unittest.TestCase):
+    def test_no_comprehension_reuses_a_module_function_name_it_also_calls(self):
+        # CPython 3.12.0 to 3.12.3 (Ubuntu 24.04's python3) raise UnboundLocalError when a comprehension
+        # in a function uses a module-level function's name as its loop variable and the function calls
+        # that helper too (python/cpython#118513). report.compute hit it with count, see #1116.
+        found = []
+        for path in sorted(Path(__file__).parent.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            names = {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+            for function in ast.walk(tree):
+                if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                targets, calls = set(), set()
+                for node in ast.walk(function):
+                    if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                        for generator in node.generators:
+                            targets |= {n.id for n in ast.walk(generator.target) if isinstance(n, ast.Name)}
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                        calls.add(node.func.id)
+                for name in sorted(targets & calls & names):
+                    found.append(f"{path.name}:{function.name}:{name}")
+        self.assertEqual(found, [])

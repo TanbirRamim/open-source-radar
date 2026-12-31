@@ -135,8 +135,8 @@ def compute(ctx: common.Context) -> dict[str, Any] | None:
         language = repos[issue["repo"]].get("language") or "Other"
         by_language[language] = by_language.get(language, 0) + 1
     languages = sorted(by_language.items(), key=lambda kv: (-kv[1], kv[0].lower()))
-    language_rows = [[name, count] for name, count in languages[:LANGUAGES_SHOWN]]
-    rest = sum(count for _, count in languages[LANGUAGES_SHOWN:])
+    language_rows = [[name, total] for name, total in languages[:LANGUAGES_SHOWN]]
+    rest = sum(total for _, total in languages[LANGUAGES_SHOWN:])
 
     busy = []
     for name in projects:

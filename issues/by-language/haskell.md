@@ -1,10 +1,10 @@
 # Haskell issues
 
-**50** open issues (23 labeled for beginners) across **6** active Haskell projects.
+**51** open issues (22 labeled for beginners) across **7** active Haskell projects.
 
 [Haskell quickstart](../../languages/haskell.md) · [RSS feed](https://radar.tanbirramim.com/feeds/haskell.xml)
 
-> Updated automatically on **2026-12-30 13:47 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-30 23:52 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -13,7 +13,7 @@
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
 | [Stale contestation deadline after 'EventLogRotated' in hydra-tui](https://github.com/cardano-scaling/hydra/issues/2643) 💬 1 | [cardano-scaling/hydra](https://github.com/cardano-scaling/hydra) | 339 | 🟢 beginner | 2026-12-28 | [📘 guide](https://github.com/cardano-scaling/hydra/blob/HEAD/CONTRIBUTING.md) |
-| [Moving BigBorderlessWindow and ModeChange windows between monitors causes rendering and display issues](https://github.com/LambdaHack/LambdaHack/issues/310) 💬 2 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-12-27 |  |
+| [Moving BigBorderlessWindow and ModeChange windows between monitors causes rendering and display issues](https://github.com/LambdaHack/LambdaHack/issues/310) 💬 2 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-12-27 |  |
 | [Spike: a Lean 4 kernel checker written in Hydra, run in the Lean Kernel Arena from several hosts](https://github.com/CategoricalData/hydra/issues/1064) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 225 | 🟡 help wanted | 2026-12-26 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
 | [Add a JSON Structure model and coder to hydra-ext](https://github.com/CategoricalData/hydra/issues/1033) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 225 | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
 | [a '~' in a 'deftemplate' body cuts off the rest](https://github.com/carp-lang/Carp/issues/1626) | [carp-lang/Carp](https://github.com/carp-lang/Carp) | 6.1k | 🟢 beginner | 2026-12-24 |  |
@@ -24,32 +24,33 @@
 | [Add an Apache Ossie model to hydra-ext](https://github.com/CategoricalData/hydra/issues/962) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 225 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
 | [Add a LinkML model to hydra-ext](https://github.com/CategoricalData/hydra/issues/978) | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 225 | 🟢 beginner | 2026-12-20 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
 | [HTML and CSS models and printers](https://github.com/CategoricalData/hydra/issues/953) 💬 5 | [CategoricalData/hydra](https://github.com/CategoricalData/hydra) | 225 | 🟡 help wanted | 2026-12-18 | [📘 guide](https://github.com/CategoricalData/hydra/blob/HEAD/CONTRIBUTING.md) |
-| [Auto-scale fonts in full-screen mode](https://github.com/LambdaHack/LambdaHack/issues/249) 💬 10 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟢 beginner | 2026-12-11 |  |
 | [Emacs mode: support emacs' own highlighting schema](https://github.com/agda/agda/issues/3321) 💬 4 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-12-10 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | [New-pipeline: Update utility packages](https://github.com/AccelerateHS/accelerate/issues/573) 💬 2 | [AccelerateHS/accelerate](https://github.com/AccelerateHS/accelerate) | 1k | 🟡 help wanted | 2026-12-09 |  |
-| [Rename a hero in-game](https://github.com/LambdaHack/LambdaHack/issues/264) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Add more tutorial hints](https://github.com/LambdaHack/LambdaHack/issues/241) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟢 beginner | 2026-11-24 |  |
-| [Set up Windows CI, with artifacts](https://github.com/LambdaHack/LambdaHack/issues/299) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Show shorter messages, log longer into history](https://github.com/LambdaHack/LambdaHack/issues/211) 💬 3 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Create save files ASAP when save keypress is received](https://github.com/LambdaHack/LambdaHack/issues/166) 💬 3 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟢 beginner | 2026-11-24 |  |
-| [In all item lore menus, show all possible item kinds with '--exposeItems'](https://github.com/LambdaHack/LambdaHack/issues/144) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Extend the dashboard](https://github.com/LambdaHack/LambdaHack/issues/130) | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Add place (room) descriptions in the form of tiles with embedded items](https://github.com/LambdaHack/LambdaHack/issues/126) | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Implement graphical tiles in SDL2 frontend (later on, in brower frontend, too)](https://github.com/LambdaHack/LambdaHack/issues/140) 💬 5 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [When line too long and so cropped. make the final $ mark clickable](https://github.com/LambdaHack/LambdaHack/issues/172) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Display enemy FOV on the map](https://github.com/LambdaHack/LambdaHack/issues/259) 💬 6 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [on OSX it doesn't use high DPI mode](https://github.com/LambdaHack/LambdaHack/issues/164) 💬 3 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Protect item charges data against inconsistencies](https://github.com/LambdaHack/LambdaHack/issues/154) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟢 beginner | 2026-11-24 |  |
-| [Create the machinery to randomly generate human character backstories](https://github.com/LambdaHack/LambdaHack/issues/153) 💬 5 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟢 beginner | 2026-11-24 |  |
-| [Change cursor according to mode in SDL2 frontend](https://github.com/LambdaHack/LambdaHack/issues/95) 💬 4 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Let the player take notes](https://github.com/LambdaHack/LambdaHack/issues/70) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟢 beginner | 2026-11-24 |  |
-| [When item spotted and other things happen in the same turn, the item is no longer highlighted with a crosshair](https://github.com/LambdaHack/LambdaHack/issues/240) 💬 2 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Borderless fullscreen window doesn't stay on top](https://github.com/LambdaHack/LambdaHack/issues/239) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Make the Outcome type a content kind instead](https://github.com/LambdaHack/LambdaHack/issues/238) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Add lambda, or something similar, to the Effect DSL](https://github.com/LambdaHack/LambdaHack/issues/237) 💬 5 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Experience levels](https://github.com/LambdaHack/LambdaHack/issues/234) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Add tooltips](https://github.com/LambdaHack/LambdaHack/issues/43) 💬 5 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
-| [Make equipment capacity a stat, not a hardwired constant](https://github.com/LambdaHack/LambdaHack/issues/218) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 663 | 🟡 help wanted | 2026-11-24 |  |
+| [Rename a hero in-game](https://github.com/LambdaHack/LambdaHack/issues/264) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Add more tutorial hints](https://github.com/LambdaHack/LambdaHack/issues/241) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟢 beginner | 2026-11-24 |  |
+| [Set up Windows CI, with artifacts](https://github.com/LambdaHack/LambdaHack/issues/299) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Show shorter messages, log longer into history](https://github.com/LambdaHack/LambdaHack/issues/211) 💬 3 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Create save files ASAP when save keypress is received](https://github.com/LambdaHack/LambdaHack/issues/166) 💬 3 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟢 beginner | 2026-11-24 |  |
+| [In all item lore menus, show all possible item kinds with '--exposeItems'](https://github.com/LambdaHack/LambdaHack/issues/144) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Extend the dashboard](https://github.com/LambdaHack/LambdaHack/issues/130) | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Add place (room) descriptions in the form of tiles with embedded items](https://github.com/LambdaHack/LambdaHack/issues/126) | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Implement graphical tiles in SDL2 frontend (later on, in brower frontend, too)](https://github.com/LambdaHack/LambdaHack/issues/140) 💬 5 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [When line too long and so cropped. make the final $ mark clickable](https://github.com/LambdaHack/LambdaHack/issues/172) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Display enemy FOV on the map](https://github.com/LambdaHack/LambdaHack/issues/259) 💬 6 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [on OSX it doesn't use high DPI mode](https://github.com/LambdaHack/LambdaHack/issues/164) 💬 3 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Protect item charges data against inconsistencies](https://github.com/LambdaHack/LambdaHack/issues/154) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟢 beginner | 2026-11-24 |  |
+| [Create the machinery to randomly generate human character backstories](https://github.com/LambdaHack/LambdaHack/issues/153) 💬 5 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟢 beginner | 2026-11-24 |  |
+| [Change cursor according to mode in SDL2 frontend](https://github.com/LambdaHack/LambdaHack/issues/95) 💬 4 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Let the player take notes](https://github.com/LambdaHack/LambdaHack/issues/70) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟢 beginner | 2026-11-24 |  |
+| [When item spotted and other things happen in the same turn, the item is no longer highlighted with a crosshair](https://github.com/LambdaHack/LambdaHack/issues/240) 💬 2 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Borderless fullscreen window doesn't stay on top](https://github.com/LambdaHack/LambdaHack/issues/239) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Make the Outcome type a content kind instead](https://github.com/LambdaHack/LambdaHack/issues/238) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Add lambda, or something similar, to the Effect DSL](https://github.com/LambdaHack/LambdaHack/issues/237) 💬 5 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Experience levels](https://github.com/LambdaHack/LambdaHack/issues/234) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Add tooltips](https://github.com/LambdaHack/LambdaHack/issues/43) 💬 5 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Make equipment capacity a stat, not a hardwired constant](https://github.com/LambdaHack/LambdaHack/issues/218) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [In the actor skills menu, display the list of all active bonuses/maluses for each skill](https://github.com/LambdaHack/LambdaHack/issues/163) 💬 1 | [LambdaHack/LambdaHack](https://github.com/LambdaHack/LambdaHack) | 664 | 🟡 help wanted | 2026-11-24 |  |
+| [Resurrecting the MySQL backend](https://github.com/haskell-beam/beam/issues/822) 💬 6 | [haskell-beam/beam](https://github.com/haskell-beam/beam) | 641 | 🟡 help wanted | 2026-11-10 |  |
 | ['(all-but-last '())' aborts the compiler](https://github.com/carp-lang/Carp/issues/1605) | [carp-lang/Carp](https://github.com/carp-lang/Carp) | 6.1k | 🟢 beginner | 2026-10-21 |  |
 | [Encourage using mutual/forward declarations over interleaved mutual](https://github.com/agda/agda/issues/8018) 💬 2 | [agda/agda](https://github.com/agda/agda) | 3k | 🟡 help wanted | 2026-10-21 | [📘 guide](https://github.com/agda/agda/blob/HEAD/CONTRIBUTING.md) |
 | [New-pipeline: use Parlaylib allocator on Windows](https://github.com/AccelerateHS/accelerate/issues/576) 💬 3 | [AccelerateHS/accelerate](https://github.com/AccelerateHS/accelerate) | 1k | 🟡 help wanted | 2026-10-06 |  |
