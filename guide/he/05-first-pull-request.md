@@ -100,7 +100,7 @@ git push -u origin fix-empty-username
 gh pr create --repo OWNER/REPO --fill   # or open the link git prints, in your browser
 ```
 
-מלאו את תבנית ה-pull request של הפרויקט אם יש כזו. [פרק 7](../07-communication.md) (באנגלית) מסביר איך נראה תיאור טוב. בקצרה: מה היה לא תקין, מה שיניתם, איך בדקתם את זה ואיזה issue זה מתקן.
+מלאו את תבנית ה-pull request של הפרויקט אם יש כזו. [פרק 7](07-communication.md) (באנגלית) מסביר איך נראה תיאור טוב. בקצרה: מה היה לא תקין, מה שיניתם, איך בדקתם את זה ואיזה issue זה מתקן.
 
 ## 10. שמרו על ה-branch שלכם מעודכן
 

@@ -89,4 +89,4 @@ git push --force-with-lease
 - [ ] בדקתי את `.github/workflows/` לאוטומציה שעלולה לסגור את ה-PR שלי.
 - [ ] אם נעזרתי ב-AI, אני יודע/ת אם וכיצד עליי לחשוף זאת.
 
-הפרק הבא: [Talking to maintainers](../07-communication.md) (באנגלית)
+הפרק הבא: [תקשורת עם מתחזקים](07-communication.md)
