@@ -93,7 +93,7 @@
   }
 
   // Radar's listed projects, keyed by lowercase "owner/name": GitHub repository names are case-insensitive,
-  // and a contributor's repository_url may not match the case Radar stores. The page loads data/repos.json,
+  // and a contributor's repository_url may not match the case Radar stores. The page loads data/listed.json,
   // which is only the names ("repos"); data/issues.json keeps the same projects under "repositories" (issues
   // are the open ones, so some listed projects have none today), and its issues list is the last fallback.
   function radarRepos(data) {
@@ -126,7 +126,7 @@
     });
   }
 
-  // Once data/repos.json is in, its listed projects are here; render() reads this unless a caller passes
+  // Once data/listed.json is in, its listed projects are here; render() reads this unless a caller passes
   // its own listing (the tests do), and a list that was drawn before the data arrived is drawn again.
   let radarListing = new Map();
   let renderedItems = null;
@@ -229,7 +229,7 @@
   const redraw = () => { if (renderedItems) render(renderedItems); };
   window.RadarI18n?.ready?.then?.(redraw);
   if (typeof fetch === "function") {
-    fetch("../data/repos.json", { cache: "no-cache" })
+    fetch("../data/listed.json", { cache: "no-cache" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => { radarListing = radarRepos(data); redraw(); })
       .catch(() => { /* no chips without the data file */ });

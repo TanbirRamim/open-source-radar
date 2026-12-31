@@ -2831,10 +2831,17 @@ def render(config: dict[str, Any]) -> None:
     }
     write_json(SITE_DATA_PATH, site_payload, compact=True)
     # The names of the listed projects on their own, for pages that only need to know whether a repository
-    # is on Radar (the "On Radar" chips on /contributor/): about 2% of issues.json.
+    # is on Radar (the "On Radar" chips on /contributor/), plus the page slugs of every configured language
+    # and topic, so the 404 page can turn a gone /beginner/<slug>/ into an /issues/ filter: about 2% of
+    # issues.json. Not data/repos.json, which is the discovery list.
     write_json(
-        SITE_DATA_PATH.with_name("repos.json"),
-        {"generated_at": generated_at, "repos": sorted(repositories)},
+        SITE_DATA_PATH.with_name("listed.json"),
+        {
+            "generated_at": generated_at,
+            "repos": sorted(repositories),
+            "languages": {slug: language for language, slug in languages.items()},
+            "topics": {slug: topic["title"] for slug, topic in config["topics"].items()},
+        },
         compact=True,
     )
     page_slugs = render_language_pages(

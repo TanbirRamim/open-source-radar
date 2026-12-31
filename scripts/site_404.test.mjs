@@ -97,21 +97,55 @@ test("404 report link is prefilled with the missing path", () => {
   assert.match(url.searchParams.get("body"), /beginner\/cobol\//);
 });
 
-test("404 page offers a search of the issue list, started from the missing page", () => {
+test("404 page offers a search of the issue list, and links the real filter for a gone language or topic", async () => {
   assert.match(page, /<form class="[^"]*not-found-search" action="issues\/" method="get" role="search">/);
   assert.match(page, /<label for="not-found-q">[^<]+<\/label>/);
   assert.match(page, /<input id="not-found-q" name="q" type="search"/);
   const script = page.match(/<script>\s*(\/\/ Prefill[\s\S]*?)<\/script>/)[1];
-  const run = (pathname) => {
-    const search = { value: "" };
-    const gone = { hidden: true, lastChild: {}, append() {} };
-    const elements = { "report-link": { href: "x" }, "not-found-q": search, "project-gone": gone, "project-gone-name": {} };
-    const document = { getElementById: (id) => elements[id] ?? null, createElement: () => ({}), referrer: "" };
-    new Function("document", "location", script)(document, { pathname, search: "", href: `https://radar.tanbirramim.com${pathname}` });
-    return search.value;
+  // The slugs and names as render writes them to data/listed.json, from scripts/config.toml.
+  const listed = {
+    repos: ["strowk/mcp-k8s-go"],
+    languages: { cpp: "C++", csharp: "C#", go: "Go", python: "Python" },
+    topics: { "games-graphics": "Games and graphics", web: "Web development" },
   };
-  assert.equal(run("/beginner/cobol/"), "cobol");
-  assert.equal(run("/beginner/topic/game-dev/"), "game dev");
-  assert.equal(run("/p/some-owner/some.repo/"), "some-owner/some.repo");
-  assert.equal(run("/stats/2099-01/"), "");
+  const run = async (pathname, data = listed) => {
+    const el = () => ({ value: "", hidden: true, textContent: "", href: "issues/", lastChild: {}, append() {} });
+    const elements = {};
+    for (const id of ["report-link", "not-found-q", "project-gone", "project-gone-name", "page-gone", "page-gone-name", "page-gone-link"]) elements[id] = el();
+    const document = { getElementById: (id) => elements[id] ?? null, createElement: () => ({}), referrer: "" };
+    const fetched = [];
+    const fetch = async (url) => { fetched.push(url); return data ? { ok: true, json: async () => data } : { ok: false }; };
+    new Function("document", "location", "fetch", script)(document, { pathname, search: "", href: `https://radar.tanbirramim.com${pathname}` }, fetch);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const gone = elements["page-gone"];
+    return { q: elements["not-found-q"].value, shown: !gone.hidden, href: elements["page-gone-link"].href, text: elements["page-gone-link"].textContent, fetched };
+  };
+
+  // A gone project page searches for the repository, which ?q= matches.
+  const project = await run("/p/strowk/mcp-k8s-go/");
+  assert.equal(project.q, "strowk/mcp-k8s-go");
+  assert.deepEqual(project.fetched, []);
+  assert.equal((await run(`/p/owner/${"a".repeat(300)}/`)).q.length, 100, "clamped like maxlength");
+
+  // Languages and topics go to the filter, never into ?q= (q doesn't search them, and "go" matches "good").
+  const cpp = await run("/beginner/cpp/");
+  assert.equal(cpp.q, "");
+  assert.ok(cpp.shown);
+  assert.equal(cpp.href, "issues/?language=C%2B%2B");
+  assert.equal(cpp.text, "See all C++ issues on Radar");
+  assert.deepEqual(cpp.fetched, ["data/listed.json"]);
+  assert.equal((await run("/beginner/go/")).href, "issues/?language=Go");
+  assert.equal((await run("/beginner/csharp/")).href, "issues/?language=C%23");
+  const topic = await run("/beginner/topic/games-graphics/");
+  assert.equal(topic.q, "");
+  assert.equal(topic.href, "issues/?topic=games-graphics");
+  assert.equal(topic.text, "See all Games and graphics issues on Radar");
+
+  // A slug Radar doesn't know, a topic slug under /beginner/ (or the reverse), or no data: nothing extra shows.
+  for (const [path, data] of [["/beginner/cobol/", listed], ["/beginner/web/", listed], ["/beginner/topic/python/", listed], ["/beginner/cpp/", null], ["/beginner/constructor/", listed]]) {
+    const result = await run(path, data);
+    assert.equal(result.shown, false, path);
+    assert.equal(result.q, "", path);
+  }
+  assert.equal((await run("/stats/2099-01/")).fetched.length, 0);
 });

@@ -4649,11 +4649,13 @@ class RenderSmokeTests(unittest.TestCase):
             self.assertTrue((root / "issues" / "by-language" / "python.md").exists())
             # /contributor/ only needs the listed names, so render writes them next to issues.json.
             site_data = json.loads(site_data_path.read_text(encoding="utf-8"))
-            repos = json.loads((root / "site" / "data" / "repos.json").read_text(encoding="utf-8"))
-            self.assertEqual(
-                repos, {"generated_at": site_data["generated_at"], "repos": sorted(site_data["repositories"])}
-            )
-            self.assertIn("owner/go-repo", repos["repos"])
+            listed = json.loads((root / "site" / "data" / "listed.json").read_text(encoding="utf-8"))
+            self.assertEqual(listed["generated_at"], site_data["generated_at"])
+            self.assertEqual(listed["repos"], sorted(site_data["repositories"]))
+            self.assertIn("owner/go-repo", listed["repos"])
+            # Every configured language and topic: page slug to the name /issues/ filters on, issues or not.
+            self.assertEqual(listed["languages"], {"python": "Python", "go": "Go", "dart": "Dart"})
+            self.assertEqual(listed["topics"], {"ai": "AI", "docs": "Documentation"})
             dart_page = (root / "issues" / "by-language" / "dart.md").read_text(encoding="utf-8")
             self.assertIn("No open Dart issues right now", dart_page)
             self.assertNotIn("**Legend:**", dart_page)
