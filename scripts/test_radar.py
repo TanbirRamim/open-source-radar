@@ -6552,6 +6552,8 @@ class BeginnerHubTests(unittest.TestCase):
             self.assertNotIn('href="../translation/"', docs)
             radar.render_beginner_hub({}, {}, repositories, issues, generated, kind_pages=kinds)
             hub = (beginner / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="../session/"', hub)
+            self.assertIn('href="https://github.com/TanbirRamim/open-source-radar/blob/main/docs/session-kit.md"', hub)
             self.assertIn("Not only code", hub)
             self.assertIn('<a href="docs/">Documentation <span class="muted">5 issues</span></a>', hub)
             self.assertIn('<a href="tests/">Testing <span class="muted">6 issues</span></a>', hub)

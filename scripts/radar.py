@@ -3897,6 +3897,10 @@ def render_beginner_hub(
                 '<a href="../programs/">Programs and deadlines</a></p>'
             )
     page += [
+        (
+            '    <p>Running a session for a group? See the <a href="../session/">session page</a> '
+            f'or the <a href="{RADAR_REPO_URL}/blob/main/docs/session-kit.md">session kit</a>.</p>'
+        ),
         chrome.marker("next", "    ", kind="beginner-hub"),
         "  </main>",
         chrome.marker("footer"),
