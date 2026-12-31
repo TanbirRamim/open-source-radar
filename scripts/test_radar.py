@@ -2492,6 +2492,28 @@ class AdoptPageTests(unittest.TestCase):
         page = (self.root / "site" / "adopt" / "index.html").read_text(encoding="utf-8")
         return count, page
 
+    def test_caps_each_project_and_says_how_many_are_hidden(self):
+        repositories = {"big/repo": {"language": "Go"}, "small/repo": {"language": "Go"}}
+        pulls = [
+            {
+                "repo": "big/repo",
+                "number": n,
+                "title": f"Big {n}",
+                "url": f"https://github.com/big/repo/pull/{n}",
+                "updated": f"2026-09-{n:02d}",
+                "linked_issue_url": f"https://github.com/big/repo/issues/{100 + n}",
+            }
+            for n in range(1, 8)
+        ]
+        pulls.append({**pulls[0], "repo": "small/repo", "url": "https://github.com/small/repo/pull/1"})
+        self.write_adopt({"generated_at": "2026-12-30T20:00:00+00:00", "pull_requests": pulls})
+        count, page = self.render(repositories)
+        self.assertEqual(count, 6)
+        self.assertIn("Big 5<", page)
+        self.assertNotIn("Big 6<", page)
+        self.assertIn("Up to 5 per project, longest quiet first (2 more not shown).", page)
+        self.assertIn("small/repo", page)
+
     def test_groups_by_language_with_other_last_and_links_each_row(self):
         repositories = {
             "a/py-one": {"language": "Python"},

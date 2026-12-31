@@ -4882,6 +4882,9 @@ def render_welcoming_page(
     return len(ranking)
 
 
+ADOPT_PAGE_PER_PROJECT = 5
+
+
 def _adopt_quiet_words(updated: Any, today: dt.date) -> str:
     """How long a PR has been quiet, in plain words: "5 days", "74 days", "3 months", "1 year"."""
     if not isinstance(updated, str):
@@ -4957,8 +4960,20 @@ def render_adopt_page(repositories: dict[str, Any], generated_at: str) -> int:
             number if isinstance(number, int) and not isinstance(number, bool) else 0,
         )
 
-    for group in grouped.values():
+    hidden = 0
+    for language, group in grouped.items():
         group.sort(key=row_order)
+        # A few big projects have dozens of stalled PRs each. Show at most ADOPT_PAGE_PER_PROJECT per
+        # project, longest quiet first, so one repository can't fill a language and the page stays light.
+        shown: list[Mapping[str, Any]] = []
+        per_repo: dict[str, int] = {}
+        for entry in group:
+            repo = str(entry.get("repo"))
+            per_repo[repo] = per_repo.get(repo, 0) + 1
+            if per_repo[repo] <= ADOPT_PAGE_PER_PROJECT:
+                shown.append(entry)
+        hidden += len(group) - len(shown)
+        grouped[language] = shown
     ordered = sorted(
         ((language, group) for language, group in grouped.items() if language != "Other"),
         key=lambda item: (-len(item[1]), item[0].lower(), item[0]),
@@ -5015,6 +5030,14 @@ def render_adopt_page(repositories: dict[str, Any], generated_at: str) -> int:
         "the commits are theirs. Read "
         '<a href="../learn/keep-going/#taking-over-a-stalled-pull-request">Taking over a stalled pull request</a> '
         "for how to do it fairly.</p>",
+        *(
+            [
+                f'      <p class="muted">Up to {ADOPT_PAGE_PER_PROJECT} per project, longest quiet first '
+                f"({hidden:,} more not shown).</p>"
+            ]
+            if hidden
+            else []
+        ),
         "      <p><strong>Comment to post on the PR first:</strong></p>",
         "      <blockquote><p>Hi, are you still working on this? If not, I'd like to pick it up from your commits "
         "and keep you as co-author.</p></blockquote>",
