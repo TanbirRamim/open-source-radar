@@ -204,6 +204,65 @@ Every language and topic has an RSS feed of beginner issues, so you can follow n
 
 `date` is the day the digest ran (a Monday), as an ISO date. `language` and `labels` can be left out. Until the first file exists, `/digest/` is an empty page that stays out of search, the sitemap and the feeds index.
 
+## Stalled pull requests and projects asking for maintainers
+
+Two smaller files fill [`/adopt/`](https://radar.tanbirramim.com/adopt/). Each comes from its own scan, is committed under `data/`, and is published by the render after a field-by-field check:
+
+- [`adopt.json`](https://radar.tanbirramim.com/data/adopt.json), written by `python scripts/radar.py adopt`
+- [`maintainer-wanted.json`](https://radar.tanbirramim.com/data/maintainer-wanted.json), written by `python scripts/radar.py maintainer-wanted`
+
+Every full refresh calls both with `--if-older-than-days 6`. A scan runs when its file is missing, unreadable or older than that. Otherwise it logs one line and stops. So each list is scanned again about once a week, whatever time GitHub starts the scheduled run. A scan that can't finish leaves its file as it was and exits with 1, and the next refresh, 12 hours later, tries again. Until a first scan has finished, both published files have `"generated_at": null` and an empty list.
+
+```json
+{
+  "generated_at": "2027-01-01T13:29:09+00:00",
+  "eligible_projects": 905,
+  "left_out": {"no_answer": 601, "author_last": 389, "approved": 61, "unclear": 141},
+  "pull_requests": [
+    {"repo": "owner/name", "number": 42, "title": "...", "url": "https://github.com/owner/name/pull/42",
+     "updated": "2026-03-02", "linked_issue_url": "https://github.com/owner/name/issues/40",
+     "waiting": "changes_requested", "draft": false, "conflicts": true, "additions": 216, "deletions": 48,
+     "same_issue": [57], "language": "Rust"}
+  ]
+}
+```
+
+A pull request is in `pull_requests` when all of this holds:
+
+- its project is listed on Radar and merged at least 30% of the pull requests outside contributors opened there in the last 90 days
+- it is open and its author is a person outside the team (not an owner, member or collaborator, and not a bot)
+- it was opened in the last 365 days and had no activity for 60 days
+- it would close at least one open issue (`linked_issue_url` is the first one)
+- it has no label such as `blocked`, `on hold`, `wontfix`, `invalid`, `duplicate` or `do not merge`
+- it waits for its author, and `waiting` says why:
+  - `changes_requested`: a reviewer from the project asked for changes, and the author hasn't commented, reviewed or pushed since
+  - `project_replied`: someone from the project commented or reviewed last
+  - `label`: the project's own label says so (`S-waiting-on-author`, `needs work` and the like) and was set after the author's last act
+
+Someone is from the project when GitHub calls them an owner, member or collaborator, or says that the author of a review can push to the repository. The second part finds maintainers whose membership is private. Bots don't count. A review by anyone else doesn't put a pull request on the list.
+
+`left_out` counts the pull requests that pass every other rule but don't wait for their author: `no_answer` (nobody from the project has answered), `author_last` (the author acted last), `approved`, and `unclear` (an outsider had the last word, two labels disagree, or GitHub's answer was incomplete). `eligible_projects` is the number of projects that pass the first rule. A scan that finds fewer than 60% of the last one's keeps the old file, because the issue refresh before it probably lost its merge rates to the API limit; `--force` writes it anyway.
+
+`updated` is the day of its last activity. `draft`, `conflicts` (it can't be merged as it is), `additions` and `deletions` are what GitHub said when the scan ran. The last three are `null` if it didn't say. `same_issue` has the numbers of other open pull requests in the project that would close one of the same issues, as far as the scan saw them; they can be ones that are not in the list. `language` is the project's language on Radar, or `null`. Author names are never written to the file. `/adopt/` shows pull requests for the same issue as one row and up to 5 rows per project; the file has all of them.
+
+The scan reads about 900 projects in batches of six, then asks who acted last on each of about 1,400 pull requests, 15 at a time. That costs about 2,000 GraphQL points and takes 10 to 15 minutes, with the pauses GitHub asks for on the way. If the token has too little left after the issue refresh, it waits for the hourly limit to reset, for up to 15 minutes in one scan.
+
+```json
+{
+  "generated_at": "2027-01-01T10:10:43+00:00",
+  "projects": [
+    {"repo": "owner/name", "stars": 9923, "language": "Shell",
+     "source": {"kind": "topic", "topic": "looking-for-maintainer"}, "last_push": "2026-06-02T08:11:45Z"},
+    {"repo": "owner/other", "stars": 4225, "language": "CSS",
+     "source": {"kind": "issue", "label": "looking for maintainers", "title": "Looking for maintainers",
+                "url": "https://github.com/owner/other/issues/336"},
+     "last_push": "2026-12-11T19:02:10Z"}
+  ]
+}
+```
+
+`projects` holds repositories that say they want maintainers: through the topic `maintainer-wanted`, `looking-for-maintainer` or `adopt-me`, or through an open issue labeled `maintainer wanted`, `maintainers wanted`, `looking for maintainer` or `looking for maintainers`. `source` says which. A project is kept when it is not archived, has at least 100 stars and had a push or a maintainer reply in the last 365 days (`[maintainer_wanted]` in [`scripts/config.toml`](../scripts/config.toml)). It does not have to be listed on Radar. The list is sorted by stars, most first.
+
 ## llms.txt
 
 [llms.txt](https://radar.tanbirramim.com/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.

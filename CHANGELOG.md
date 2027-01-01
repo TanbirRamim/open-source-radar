@@ -2,6 +2,13 @@
 
 Notable changes to Open Source Radar. Data refreshes are not listed.
 
+## 2027-01-01
+
+- The scan behind [Stalled pull requests](https://radar.tanbirramim.com/adopt/) runs on any full refresh once its data is 6 days old. It used to run only on Monday mornings, and the scheduled run usually started too late for that, so the page stayed empty.
+- The page lists a pull request only when the project asked for changes, spoke last or labeled it as waiting for the author, and the author hasn't been back. It says how many were left out and why. Chapter 9 of the guide now starts with whose turn it is.
+- It has a language filter (`/adopt/?language=Rust`), tags each row with the reason it is listed, its size and merge conflicts, shows pull requests for the same issue as one row, folds a project's others under its first one, and offers the comment to ask the author first with a Copy button.
+- Projects asking for maintainers are a second section on the same page. Both lists are published as `data/adopt.json` and `data/maintainer-wanted.json` ([format](docs/data.md#stalled-pull-requests-and-projects-asking-for-maintainers)).
+
 ## 2026-12-26
 
 - Search engines and AI assistants: one structured-data graph on every page (events, datasets, breadcrumbs, site search), short answers at the top of the busiest pages, clearer titles, `llms-full.txt`, sitemap dates that only change with the page, and IndexNow pings after each deploy.

@@ -24,7 +24,9 @@ A natural progression:
 
 ## Taking over a stalled pull request
 
-Sometimes a pull request that fixes a real problem goes quiet because its author ran out of time. Finishing it can be a good next contribution, as long as you ask first. Leave a friendly comment on the pull request asking if the author is still working on it, and give them about a week to answer. If you hear nothing, or they're happy to hand it over, tell the maintainers there that you'd like to pick it up. To find candidates, look through [Stalled pull requests to adopt](https://radar.tanbirramim.com/adopt/): open pull requests that fix an open issue but have gone quiet.
+Sometimes a pull request that fixes a real problem goes quiet. Read the whole thread first, to see whose turn it is. If nobody from the project has answered, or the author replied last, the pull request is waiting for a review. Leave that one alone: a second pull request would wait in the same queue.
+
+If the maintainers asked for changes and the author never came back, finishing it can be a good next contribution, as long as you ask first. Leave a friendly comment on the pull request asking if the author is still working on it, and give them about a week to answer. If you hear nothing, or they're happy to hand it over, tell the maintainers there that you'd like to pick it up. To find candidates, look through [Stalled pull requests to adopt](https://radar.tanbirramim.com/adopt/): open pull requests for an open issue that the project answered or marked as waiting for the author, who hasn't been back for two months or more.
 
 Start from the author's branch instead of copying their changes, so their commits stay in the history under their name. With the GitHub CLI, `gh pr checkout 123` (their pull request's number) gets you that branch. If you squash the commits, keep the credit by adding a line like this at the end of the commit message:
 

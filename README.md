@@ -24,7 +24,7 @@ Every issue on Radar is open, has nobody assigned and no linked pull request, an
 | --- | --- |
 | New to open source | [Beginner issues by language](https://radar.tanbirramim.com/beginner/), then [your first PR, step by step](https://radar.tanbirramim.com/first-pr/) |
 | Looking for issues in your languages | [Match my GitHub](https://radar.tanbirramim.com/for-you/) reads your public repos and picks issues that fit |
-| A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages. Or finish a [stalled pull request](https://radar.tanbirramim.com/adopt/) that fixes an open issue |
+| A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages. Or finish a [stalled pull request](https://radar.tanbirramim.com/adopt/) whose author hasn't been back |
 | Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://radar.tanbirramim.com/programs/), with dates and a calendar feed |
 | More into docs, translation or design | [Documentation issues](https://radar.tanbirramim.com/issues/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
 | A maintainer | [Get your project's badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected). Not showing up? [Ask to be listed](https://github.com/TanbirRamim/open-source-radar/issues/new?template=add-project.yml) |
@@ -61,7 +61,7 @@ The [website](https://radar.tanbirramim.com/) lists every issue with its project
 - **Sort** by recent updates, newest issues, most-starred project, fewest comments, most open issues, fastest-merging projects, or best match for a first PR.
 - **Each issue** has a few actions under it: copy a claim comment, fork the project, track your progress, save the issue, show only that project, or hide it. Hidden projects and saved issues stay on your device.
 - **[Match my GitHub](https://radar.tanbirramim.com/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. If that account already has merged PRs in other people's projects, the page starts with open issues in those projects, then bigger ones in its languages (Next step). Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
-- **[Stalled pull requests](https://radar.tanbirramim.com/adopt/)** lists open pull requests that fix an open issue but have gone quiet. Once you have a merged PR or two, finishing one is a good next step. [Guide chapter 9](guide/09-keep-going.md#taking-over-a-stalled-pull-request) explains how to ask first and keep the author's credit.
+- **[Stalled pull requests](https://radar.tanbirramim.com/adopt/)** lists open pull requests for an open issue that the project answered or marked as waiting for the author, who hasn't been back for two months or more. They are grouped by language, with the reason each one is listed, its size and whether it has merge conflicts. Once you have a merged PR or two, finishing one is a good next step. [Guide chapter 9](guide/09-keep-going.md#taking-over-a-stalled-pull-request) explains how to ask first and keep the author's credit. The same page lists projects that are asking for maintainers.
 
 The URL keeps your filters, so you can bookmark or share a search. Press `?` on the site for the keyboard shortcuts.
 
@@ -164,7 +164,7 @@ The full dataset behind the website is one JSON file, refreshed twice a day and 
 curl -s https://radar.tanbirramim.com/data/issues.json | jq '.issues | length'
 ```
 
-The format, with examples, is documented in [docs/data.md](docs/data.md).
+The format, with examples, is documented in [docs/data.md](docs/data.md). Two smaller files hold the [stalled pull requests and the projects asking for maintainers](docs/data.md#stalled-pull-requests-and-projects-asking-for-maintainers), checked about once a week.
 
 AI assistants and crawlers can start from [llms.txt](https://radar.tanbirramim.com/llms.txt), a short plain-text summary of the site with links to every beginner page and the data file ([what's in it](docs/data.md#llmstxt)).
 

@@ -191,6 +191,16 @@ All in `site/assets/style.css` unless noted.
   card never breaks). The card never shows a zero: with no merged outside pull request to time it shows
   help wanted issues or the last commit. Snippets get Copy buttons from `site.js` (`data-copy-from`).
   Keep these pages lean: there are hundreds of them.
+- **Stalled pull requests** (`render_adopt_page` in `scripts/radar.py`, `site/assets/css/adopt.css`,
+  `site/assets/adopt.js`): /adopt/, English only. The list comes first: the filter shows without
+  scrolling at 375x812, the filter and the first row at 1280x800. What to do before taking one over sits
+  in a sticky column beside the list, and after it below 64rem, where the lede links to it. One shared
+  issue row per project, without the owner logo: its longest-quiet pull request, and the next four in the
+  row's fold. The first tag says why the pull request is listed. Pull requests for the same issue are one
+  row that names the others. The language filter is the one from /welcoming/ and keeps its choice in
+  `?language=`. The comment to post gets its Copy button from `site.js`. Projects asking for maintainers
+  are a second list of the same rows. Class names start with `adopt-`, never `ad-`: ad blockers hide
+  `.ad-row` and `.ad-comment`.
 - **Yearly report** (`scripts/pages/report.py`, `site/assets/css/report.css`, `site/assets/report.js`):
   /report/<year>/, linked from the footer and /stats/, not the main nav. One series per chart in the
   accent, "other" in ink-3, every chart with a table, a CSV and a PNG drawn again from the numbers.
