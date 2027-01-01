@@ -6572,7 +6572,9 @@ def render_llms_txt(
         )
     questions += [
         "- I've had my first pull request merged. What next? Stay in that project and take a bigger issue there."
-        f" [Match my GitHub]({SITE_URL}for-you/) shows issues in projects that already merged your work.",
+        f" [Match my GitHub]({SITE_URL}for-you/) shows issues in projects that already merged your work."
+        f" Or offer to finish a [stalled pull request]({SITE_URL}adopt/) that fixes an open issue; chapter 9"
+        " of the guide says how to ask first and keep the author's credit.",
         f"- Can I contribute without writing code? Yes. Start with [documentation issues]({issues_url}?signal=docs)"
         " or help translate Radar's guide; chapter 1 of the guide lists design, testing, triage and community work.",
     ]

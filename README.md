@@ -24,7 +24,7 @@ Every issue on Radar is open, has nobody assigned and no linked pull request, an
 | --- | --- |
 | New to open source | [Beginner issues by language](https://radar.tanbirramim.com/beginner/), then [your first PR, step by step](https://radar.tanbirramim.com/first-pr/) |
 | Looking for issues in your languages | [Match my GitHub](https://radar.tanbirramim.com/for-you/) reads your public repos and picks issues that fit |
-| A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages |
+| A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages. Or finish a [stalled pull request](https://radar.tanbirramim.com/adopt/) that fixes an open issue |
 | Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://radar.tanbirramim.com/programs/), with dates and a calendar feed |
 | More into docs, translation or design | [Documentation issues](https://radar.tanbirramim.com/issues/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
 | A maintainer | [Get your project's badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected). Not showing up? [Ask to be listed](https://github.com/TanbirRamim/open-source-radar/issues/new?template=add-project.yml) |
@@ -402,6 +402,7 @@ Thank you to everyone who has made the radar better:
 - [@Michelle632](https://github.com/Michelle632): Radar page links in the projects directory ([#1119](https://github.com/TanbirRamim/open-source-radar/pull/1119)); links from guide chapter 1 to issues by kind of work ([#1120](https://github.com/TanbirRamim/open-source-radar/pull/1120))
 - [@lwy785050-blip](https://github.com/lwy785050-blip): the Hebrew translation of chapter 7 of the guide ([#1124](https://github.com/TanbirRamim/open-source-radar/pull/1124))
 - [@yowanda](https://github.com/yowanda): the Indonesian translation of the First PR page ([#1133](https://github.com/TanbirRamim/open-source-radar/pull/1133))
+- [@NaavyaV](https://github.com/NaavyaV): links to the stalled pull requests page from every footer, guide chapter 9 and the README ([#1136](https://github.com/TanbirRamim/open-source-radar/pull/1136))
 
 Your name goes here with your first merged pull request.
 

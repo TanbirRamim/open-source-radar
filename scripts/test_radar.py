@@ -6203,6 +6203,7 @@ class SitemapTests(unittest.TestCase):
         questions = text[text.index("## Questions people ask") : text.index("## Main pages")]
         self.assertIn("GSoC and Outreachy deadlines?", questions)
         self.assertIn("first pull request merged. What next?", questions)
+        self.assertIn(f"]({radar.SITE_URL}adopt/) that fixes an open issue", questions)
         self.assertIn("without writing code?", questions)
         # Both sections come before the page list, so pages added to "Main pages" don't touch them.
         self.assertLess(text.index("## Who it's for"), text.index("## Main pages"))
