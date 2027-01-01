@@ -272,6 +272,7 @@
   "footer.suggest": "Đề xuất dự án hoặc cải thiện hướng dẫn",
   "footer.selection": "Cách lựa chọn các vấn đề",
   "footer.feeds": "Nguồn cấp RSS về vấn đề dành cho người mới",
+  "footer.adopt": "PR bị bỏ dở để tiếp nhận",
   "footer.digest": "Bản tin hằng tuần",
   "footer.llms": "Tóm tắt cho trợ lý AI (llms.txt)",
   "footer.stats": "Thống kê vấn đề dành cho người mới",

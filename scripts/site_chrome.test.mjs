@@ -196,6 +196,13 @@ test("the nav labels fit one row and What next names stay short in every locale"
   }
 });
 
+test("every footer links the stalled pull requests page", () => {
+  for (const { rel, html } of PAGES) {
+    const footer = html.split("<footer")[1] ?? "";
+    assert.match(footer, /<a href="[^"]*adopt\/"><span data-i18n="footer\.adopt">/, rel);
+  }
+});
+
 test("site.js and i18n.js load in head, site.js first, with a working skip link and main#main", () => {
   for (const { rel, html } of PAGES) {
     const head = html.split("</head>")[0];

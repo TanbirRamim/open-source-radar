@@ -179,6 +179,7 @@ DEST: dict[str, Dest] = {
         requires="for-you/index.html",
         user=True,
     ),
+    "adopt": Dest("adopt/", "footer.adopt", "Stalled pull requests to adopt", requires="adopt/index.html"),
     "next-step": Dest(
         "for-you/?mode=next",
         "go.nextStep",
@@ -386,7 +387,7 @@ FOOTER_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "footer.groupFind",
         "Find issues",
-        ("all", "beginner", "for-you", "first-pr", "my-prs", "learn", "docs", "feeds", "digest"),
+        ("all", "beginner", "for-you", "adopt", "first-pr", "my-prs", "learn", "docs", "feeds", "digest"),
     ),
     (
         "footer.groupAround",

@@ -272,6 +272,7 @@
   "footer.suggest": "Proje öner veya rehberi geliştir",
   "footer.selection": "Issue'lar nasıl seçiliyor?",
   "footer.feeds": "Yeni başlayanlar için RSS akışları",
+  "footer.adopt": "Devralınabilecek yarım kalmış PR'lar",
   "footer.digest": "Haftalık özet",
   "footer.llms": "Yapay zekâ asistanları için özet (llms.txt)",
   "footer.stats": "Başlangıç issue'ları istatistikleri",

@@ -438,6 +438,7 @@
   "footer.suggest": "Sugerir un proyecto o mejorar la guía",
   "footer.selection": "Cómo se seleccionan los issues",
   "footer.feeds": "Feeds RSS de issues para principiantes",
+  "footer.adopt": "PR estancados que puedes retomar",
   "footer.digest": "Resumen semanal",
   "footer.llms": "Resumen para asistentes de IA (llms.txt)",
   "footer.stats": "Estadísticas de issues para empezar",

@@ -272,6 +272,7 @@
   "footer.suggest": "Запропонувати проєкт або покращити посібник",
   "footer.selection": "Як обираються issue",
   "footer.feeds": "RSS-стрічки issue для початківців",
+  "footer.adopt": "Покинуті PR, які можна підхопити",
   "footer.digest": "Щотижневий дайджест",
   "footer.llms": "Опис для ШІ-асистентів (llms.txt)",
   "footer.stats": "Статистика issue для початківців",

@@ -272,6 +272,7 @@
   "footer.suggest": "推荐项目或改进指南",
   "footer.selection": "Issue 的筛选方式",
   "footer.feeds": "初学者 Issue RSS 订阅",
+  "footer.adopt": "可以接手的停滞 PR",
   "footer.digest": "每周精选",
   "footer.llms": "面向 AI 助手的摘要 (llms.txt)",
   "footer.stats": "初学者 Issue 统计",

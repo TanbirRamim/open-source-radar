@@ -142,7 +142,7 @@ class RenderedPagesTest(unittest.TestCase):
         shutil.copytree(GUIDE, cls.root / "guide")
         (cls.root / "data").mkdir()
         shutil.copy(ROOT / "data" / "resources.json", cls.root / "data" / "resources.json")
-        for page in ("issues", "first-pr", "for-you", "welcoming", "programs"):
+        for page in ("issues", "first-pr", "for-you", "welcoming", "programs", "adopt"):
             (cls.root / "site" / page).mkdir(parents=True)
             (cls.root / "site" / page / "index.html").write_text("<!doctype html>", encoding="utf-8")
         (cls.root / "site" / "index.html").write_text("<!doctype html>", encoding="utf-8")

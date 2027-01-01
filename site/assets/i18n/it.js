@@ -272,6 +272,7 @@
   "footer.suggest": "Suggerisci un progetto o migliora la guida",
   "footer.selection": "Come vengono selezionati i problemi",
   "footer.feeds": "Feed RSS dei problemi per principianti",
+  "footer.adopt": "PR in stallo da riprendere",
   "footer.digest": "Riepilogo settimanale",
   "footer.llms": "Riepilogo per assistenti IA (llms.txt)",
   "footer.stats": "Statistiche delle issue per principianti",

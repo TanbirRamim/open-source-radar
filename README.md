@@ -61,6 +61,7 @@ The [website](https://radar.tanbirramim.com/) lists every issue with its project
 - **Sort** by recent updates, newest issues, most-starred project, fewest comments, most open issues, fastest-merging projects, or best match for a first PR.
 - **Each issue** has a few actions under it: copy a claim comment, fork the project, track your progress, save the issue, show only that project, or hide it. Hidden projects and saved issues stay on your device.
 - **[Match my GitHub](https://radar.tanbirramim.com/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. If that account already has merged PRs in other people's projects, the page starts with open issues in those projects, then bigger ones in its languages (Next step). Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
+- **[Stalled pull requests](https://radar.tanbirramim.com/adopt/)** lists open pull requests that fix an open issue but have gone quiet. Once you have a merged PR or two, finishing one is a good next step. [Guide chapter 9](guide/09-keep-going.md#taking-over-a-stalled-pull-request) explains how to ask first and keep the author's credit.
 
 The URL keeps your filters, so you can bookmark or share a search. Press `?` on the site for the keyboard shortcuts.
 

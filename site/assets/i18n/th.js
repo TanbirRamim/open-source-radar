@@ -272,6 +272,7 @@
   "footer.suggest": "แนะนำโครงการหรือปรับปรุงคู่มือ",
   "footer.selection": "วิธีคัดเลือก Issue",
   "footer.feeds": "ฟีด RSS สำหรับ Issue สำหรับผู้เริ่มต้น",
+  "footer.adopt": "PR ที่ค้างอยู่ให้รับช่วงต่อ",
   "footer.digest": "สรุปประจำสัปดาห์",
   "footer.llms": "สรุปสำหรับผู้ช่วย AI (llms.txt)",
   "footer.stats": "สถิติ Issue สำหรับผู้เริ่มต้น",
