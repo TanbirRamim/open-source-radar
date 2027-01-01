@@ -3115,6 +3115,59 @@ class AdoptTests(unittest.TestCase):
         self.assertEqual(written, self.EXISTING)
         self.assertIn("GitHub answered about only 5 of 20 pull requests", self.logged[-1])
 
+    def test_half_an_answer_about_who_acted_last_is_none(self):
+        # GitHub sends the rest with null in its place when a part of a query fails. Counted as answers, these would
+        # all be "unclear" and an empty list would replace the old one.
+        answer = self.answer
+
+        def github(half, name, value):
+            class FakeGitHub:
+                def graphql(self, query):
+                    found = answer(query)
+                    if "timelineItems" in query:
+                        for index in range(half):
+                            pull = found["data"][f"pr{index}"]["pullRequest"]
+                            found["data"][f"pr{index}"]["pullRequest"] = {**pull, name: value}
+                    return found
+
+            return FakeGitHub()
+
+        repos = [f"owner/r{index:02d}" for index in range(10)]
+        for name in ("reviews", "commits", "timelineItems"):
+            for value in (None, {"nodes": None}):
+                with self.subTest(name=name, value=value):
+                    result, written = self.scan(github(2, name, value), repos, self.EXISTING)
+                    self.assertIsNone(result)
+                    self.assertEqual(written, self.EXISTING)
+                    self.assertIn("GitHub answered about only 8 of 10 pull requests", self.logged[-1])
+                    # Nine whole answers of ten are enough. The tenth PR stays out, as with no answer.
+                    result, _written = self.scan(github(1, name, value), repos, self.EXISTING)
+                    self.assertEqual(len(result["pull_requests"]), 9)
+                    self.assertEqual(result["left_out"]["unclear"], 1)
+        # An empty list is an answer: these six have a review and nothing else.
+        nothing = {"pageInfo": {"hasPreviousPage": False}, "nodes": []}
+        result, _written = self.scan(github(6, "timelineItems", nothing), repos, self.EXISTING)
+        self.assertEqual(len(result["pull_requests"]), 10)
+
+    def test_searches_that_find_nothing_at_all_keep_the_existing_file(self):
+        answer = self.answer
+
+        class FakeGitHub:
+            def graphql(self, query):
+                found = answer(query)
+                for name in found["data"]:
+                    if name.startswith("adopt"):
+                        found["data"][name]["nodes"] = []
+                return found
+
+        for existing in (None, self.EXISTING):
+            for force in (False, True):
+                with self.subTest(existing=existing, force=force):
+                    result, written = self.scan(FakeGitHub(), ["owner/one", "owner/two"], existing, force=force)
+                    self.assertIsNone(result)
+                    self.assertEqual(written, existing)
+                    self.assertIn("the searches in 2 repositories found no quiet pull request", self.logged[-1])
+
     def test_conflicts_github_did_not_know_yet_are_asked_about_once_more(self):
         calls = []
         answer = self.answer
@@ -3702,7 +3755,10 @@ class AdoptPageTests(unittest.TestCase):
         self.assertIn("Big 5<", page)
         self.assertNotIn("Big 6<", page)
         self.assertIn("6 pull requests from 2 projects, checked ", page)
-        self.assertIn("UTC</time>. Longest quiet first, up to 5 rows per project (2 more not shown).</p>", page)
+        self.assertIn(
+            f"UTC</time>. Longest quiet first, up to 5 rows per project (2 more not shown). {self.REPLIED_NOTE}</p>",
+            page,
+        )
         self.assertIn('Go <span class="muted">6 pull requests in 2 projects</span>', page)
         # The project's longest-quiet pull request leads its row; the next four fold under it.
         self.assertEqual(page.count('<li class="irow adopt-row">'), 2)
@@ -3722,7 +3778,7 @@ class AdoptPageTests(unittest.TestCase):
         count, page = self.render({"a/one": {"language": "Go"}})
         self.assertEqual(count, 2)
         self.assertIn("2 pull requests from 1 project, checked ", page)
-        self.assertIn("UTC</time>. Longest quiet first.</p>", page)
+        self.assertIn(f"UTC</time>. Longest quiet first. {self.REPLIED_NOTE}</p>", page)
         self.assertNotIn("not shown", page)
         self.assertIn("<summary>+1 more from this project</summary>", page)
 
@@ -3918,6 +3974,31 @@ class AdoptPageTests(unittest.TestCase):
         self.assertNotIn("Fix 7.", page)
 
     REPLIED_LINE = "In these, the project spoke last. Read the thread to see whose turn it is."
+    REPLIED_NOTE = "Where the project only replied last, read the thread to see whose turn it is."
+
+    def test_every_replied_row_comes_after_the_words_that_say_what_it_means(self):
+        # The line between the lists misses two kinds of rows: a language that has nothing else, and the fold of a
+        # project with a clear case. The note is above every language, whatever the filter shows.
+        repositories = {"a/csharp": "C#", "b/go": "Go", "c/rust": "Rust"}
+        pulls = [
+            self.pull("a/csharp", 1),
+            self.pull("b/go", 2, waiting="label"),
+            self.pull("b/go", 3, title="In the fold"),
+            self.pull("c/rust", 4, waiting="changes_requested"),
+        ]
+        listing = {name: {"language": language} for name, language in repositories.items()}
+        self.write_adopt(pulls)
+        _, page = self.render(listing)
+        self.assertNotIn(self.REPLIED_LINE, page)
+        self.assertEqual(page.count(self.REPLIED_NOTE), 1)
+        self.assertLess(page.index(self.REPLIED_NOTE), page.index("data-language="))
+        self.assertLess(page.index(self.REPLIED_NOTE), page.index("Project replied last"))
+
+        # Without such a row there is nothing to explain.
+        self.write_adopt([pulls[1], pulls[3]])
+        _, page = self.render(listing)
+        self.assertNotIn(self.REPLIED_NOTE, page)
+        self.assertIn("UTC</time>. Longest quiet first.</p>", page)
 
     def test_requested_changes_and_labels_come_before_a_mere_reply(self):
         self.write_adopt(
@@ -3938,7 +4019,7 @@ class AdoptPageTests(unittest.TestCase):
         self.assertEqual(
             titles, ["Changes", "Both changes", "Both replied", "Labeled", "Replied oldest", "Replied newest"]
         )
-        self.assertIn("UTC</time>. Requested changes and labels first, then longest quiet.</p>", page)
+        self.assertIn(f"UTC</time>. Requested changes and labels first. {self.REPLIED_NOTE}</p>", page)
         # One line between the two lists, and nothing but rows in them, so that they are counted right.
         self.assertEqual(page.count(self.REPLIED_LINE), 1)
         line = page.index(f'<p class="adopt-replied" id="lang-go-replied">{self.REPLIED_LINE}</p>')
@@ -3986,7 +4067,8 @@ class AdoptPageTests(unittest.TestCase):
             re.findall(r">((?:Clear|Reply) \d)\.</a>", page), ["Clear 5", "Clear 6", "Clear 7", "Reply 1", "Reply 2"]
         )
         self.assertIn(
-            "Requested changes and labels first, then longest quiet, up to 5 rows per project (2 more not shown).</p>",
+            "UTC</time>. Requested changes and labels first, up to 5 rows per project (2 more not shown). "
+            f"{self.REPLIED_NOTE}</p>",
             page,
         )
         # One project, one row: there is no second list to put a line above.
@@ -4170,7 +4252,11 @@ class AdoptPageTests(unittest.TestCase):
                 )
                 self.assertIn('data-copy-from="ask-comment">Copy comment</button>', page)
                 self.assertIn('<span class="visually-hidden" role="status" data-copy-status></span>', page)
-                self.assertIn("Give them about a week.", page)
+                self.assertIn(
+                    "<p>If one person has several pull requests here, ask once. Give them about a week. If they hand "
+                    "it over or don't answer,",
+                    page[ask:],
+                )
                 self.assertIn(
                     '<a href="../learn/keep-going/#taking-over-a-stalled-pull-request">Taking over a stalled pull '
                     "request</a>",
@@ -4271,8 +4357,9 @@ class AdoptPageTests(unittest.TestCase):
             section,
         )
         self.assertIn(
-            "Read the issue or the README first to see what kind of help the project wants. Then offer something "
-            "specific, like reviewing open pull requests or fixing a few bugs, before you ask for commit access.",
+            "Read the issue or the README first to see what kind of help the project wants. If neither says, ask in "
+            "an issue. Then offer something specific, like reviewing open pull requests or fixing a few bugs, before "
+            "you ask for commit access.",
             section,
         )
         # Most stars first, whatever the order in the file.
@@ -10151,6 +10238,67 @@ class MaintainerWantedTests(unittest.TestCase):
             ):
                 self.assertIsNone(radar.collect_maintainer_wanted(FakeGitHub(), config))
             self.assertEqual(radar.read_json(path, None), {"projects": [{"repo": "owner/kept"}]})
+
+    def test_collect_keeps_the_existing_file_when_github_does_not_finish_a_search(self):
+        # A search that runs out of time answers 200 with what it found so far, which can be nothing.
+        found = {"items": [self.topic_item(full_name="owner/alive")]}
+        cut_off = {
+            "one topic": ("topic:", {"items": [], "incomplete_results": True}),
+            "one topic, with a hit": ("topic:", {**found, "incomplete_results": True}),
+            "one label": ("label:", {"items": [], "incomplete_results": True}),
+        }
+        alive = {
+            "stargazerCount": 250,
+            "isArchived": False,
+            "pushedAt": "2026-11-01T00:00:00Z",
+            "primaryLanguage": {"name": "Python"},
+            "issues": {"nodes": []},
+        }
+        previous = {"generated_at": "2026-12-23T12:00:00+00:00", "projects": [{"repo": "owner/kept"}]}
+        config = {"maintainer_wanted": self.SETTINGS, "exclude": {"repositories": []}}
+
+        def collect(kind, answer):
+            class FakeGitHub:
+                def __init__(self):
+                    self.searches = 0
+
+                def search(self, query, usual):
+                    # Only the first search of its kind is cut off. The others finish.
+                    self.searches += kind in query
+                    return answer if kind in query and self.searches == 1 else usual
+
+                def search_repositories(self, query, page, sort="stars"):
+                    return self.search(query, {**found, "incomplete_results": False})
+
+                def search_issues(self, query, page):
+                    return self.search(query, {"items": [], "incomplete_results": False})
+
+                def graphql(self, query):
+                    return {"data": {"r0": alive}}
+
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "maintainer-wanted.json"
+                radar.write_json(path, previous)
+                with (
+                    patch.object(radar, "MAINTAINER_WANTED_PATH", path),
+                    patch.object(radar, "ROOT", Path(tmp)),
+                    patch.object(radar, "now_utc", return_value=self.NOW),
+                    patch.object(radar, "log") as log,
+                ):
+                    payload = radar.collect_maintainer_wanted(FakeGitHub(), config)
+                return payload, radar.read_json(path, None), log.call_args_list[-1].args[0]
+
+        for label, (kind, answer) in cut_off.items():
+            with self.subTest(label):
+                payload, written, logged = collect(kind, answer)
+                self.assertIsNone(payload)
+                self.assertEqual(written, previous)
+                self.assertIn("maintainer-wanted: GitHub did not finish these searches: ", logged)
+                self.assertIn(kind, logged)
+                self.assertIn("; keeping the existing file", logged)
+        payload, written, _logged = collect("no search", None)
+        self.assertEqual([project["repo"] for project in payload["projects"]], ["owner/alive"])
+        self.assertEqual(written, payload)
 
     def test_collect_keeps_the_existing_file_when_every_repository_check_fails(self):
         class FailingGitHub:

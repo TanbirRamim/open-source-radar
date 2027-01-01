@@ -1875,6 +1875,13 @@ def _ask_about_pulls(
     return answers, requests, points
 
 
+def _says_who_acted(answer: Mapping[str, Any] | None) -> bool:
+    """False for no answer about a PR and for half of one. When a part of a query fails, GitHub sends the rest
+    with null in its place, and without one of these lists nobody can tell who acted last."""
+    lists = [(answer or {}).get(name) for name in ("commits", "reviews", "timelineItems")]
+    return all(isinstance(part, Mapping) and isinstance(part.get("nodes"), list) for part in lists)
+
+
 def same_issue_numbers(entries: list[dict[str, Any]]) -> dict[tuple[str, int], list[int]]:
     """For each PR, the other PRs of its project in this scan that would close one of the same open issues."""
     by_issue: dict[tuple[str, str], list[int]] = {}
@@ -2108,8 +2115,8 @@ def adopt(
     """Find stalled external PRs that fix an open issue and wait for their author, and write data/adopt.json.
 
     Returns None, and leaves the existing file alone, when the list would not be whole: too few repositories
-    were eligible, the GraphQL budget ran out, or too many requests failed. ``force`` writes the list even
-    if far fewer repositories were eligible than last time.
+    were eligible, the GraphQL budget ran out, too many requests failed or got half an answer, or the searches
+    found nothing at all. ``force`` writes the list even if far fewer repositories were eligible than last time.
     """
 
     def keep(reason: str) -> None:
@@ -2138,8 +2145,12 @@ def adopt(
         )
         if successful < len(eligible) * ADOPT_MIN_COVERAGE:
             return keep(f"only {successful} of {len(eligible)} repositories could be scanned")
+        if not found:
+            # Never true of hundreds of projects, and "checked, found none" would be wrong on the page.
+            return keep(f"the searches in {successful} repositories found no quiet pull request at all")
         started = time.perf_counter()
         answers, requests, detail_points = _ask_about_pulls(github, found, build_adopt_turn_query, patience)
+        answers = [answer if _says_who_acted(answer) else None for answer in answers]
         answered = sum(answer is not None for answer in answers)
         if answered < len(found) * ADOPT_MIN_COVERAGE:
             return keep(f"GitHub answered about only {answered} of {len(found)} pull requests")
@@ -5907,10 +5918,14 @@ def render_adopt_page(
         if len(ordered) > 1:
             body.append('      <p class="board-note adopt-none" id="adopt-none" role="status" hidden></p>')
         checked = f", checked {updated_time(adopt_stamp)}" if adopt_stamp else ""
-        both = len({only_replied(row) for row in rows}) > 1
-        order = "Requested changes and labels first, then longest quiet" if both else "Longest quiet first"
+        kinds = {only_replied(row) for row in rows}
+        order = "Requested changes and labels first" if len(kinds) > 1 else "Longest quiet first"
         if hidden:
             order += f", up to {ADOPT_PAGE_PER_PROJECT} rows per project ({hidden:,} more not shown)"
+        if True in kinds:
+            # Said above the list because a language with nothing else has no ADOPT_REPLIED_LINE, and a project
+            # with a clear case has such rows in its fold, before that line.
+            order += ". Where the project only replied last, read the thread to see whose turn it is"
         body.append(
             f'      <p class="board-note">{count_words(total, "pull request", "pull requests")} from '
             f"{count_words(project_count, 'project', 'projects')}{checked}. {order}.</p>"
@@ -5980,8 +5995,9 @@ def render_adopt_page(
         '        <button type="button" class="btn btn-quiet" data-copy-from="ask-comment">Copy comment</button>',
         '        <span class="visually-hidden" role="status" data-copy-status></span>',
         "      </div>",
-        "      <p>Give them about a week. If they hand it over or don't answer, tell the maintainers you'd like to "
-        "pick it up, and start from the author's branch so their commits keep their name.</p>",
+        "      <p>If one person has several pull requests here, ask once. Give them about a week. If they hand it "
+        "over or don't answer, tell the maintainers you'd like to pick it up, and start from the author's branch "
+        "so their commits keep their name.</p>",
         '      <p><a href="../learn/keep-going/#taking-over-a-stalled-pull-request">Taking over a stalled pull '
         "request</a> in the guide has the steps.</p>",
         "    </aside>",
@@ -6003,8 +6019,8 @@ def render_adopt_page(
             f"{settings['min_stars']:,} stars or more and had a push or a maintainer reply in the last "
             f"{window}.{checked}</p>",
             '      <p class="adopt-text">Read the issue or the README first to see what kind of help the project '
-            "wants. Then offer something specific, like reviewing open pull requests or fixing a few bugs, before "
-            "you ask for commit access.</p>",
+            "wants. If neither says, ask in an issue. Then offer something specific, like reviewing open pull "
+            "requests or fixing a few bugs, before you ask for commit access.</p>",
             '      <ol class="irows" role="list">',
             *(_maintainer_row_html(row) for row in wanted),
             "      </ol>",
@@ -8144,12 +8160,19 @@ def build_maintainer_wanted_payload(projects: list[dict[str, Any]], generated_at
     return {"generated_at": generated_at, "projects": projects}
 
 
-def search_maintainer_wanted_pages(github: GitHub, kind: str, query: str) -> list[dict[str, Any]]:
+def search_maintainer_wanted_pages(
+    github: GitHub, kind: str, query: str, unfinished: list[str]
+) -> list[dict[str, Any]]:
+    """Every hit of one search. ``unfinished`` collects the queries GitHub gave up on before it had looked
+    everywhere: it then answers as usual, with what it found so far and ``incomplete_results``."""
     items: list[dict[str, Any]] = []
     for page in range(1, MAINTAINER_WANTED_SEARCH_PAGES + 1):
         result = github.search_issues(query, page) if kind == "issues" else github.search_repositories(query, page)
         batch = (result or {}).get("items") or []
         items.extend(batch)
+        if (result or {}).get("incomplete_results"):
+            unfinished.append(query)
+            break
         if len(batch) < 100:
             break
     return items
@@ -8214,11 +8237,12 @@ def collect_maintainer_wanted(github: GitHub, config: dict[str, Any]) -> dict[st
     settings = maintainer_wanted_settings(config)
     now = now_utc()
     candidates: list[dict[str, Any]] = []
+    unfinished: list[str] = []
 
     for topic in settings["topics"]:
         query = maintainer_wanted_topic_query(topic, settings["min_stars"])
         found = 0
-        for item in search_maintainer_wanted_pages(github, "repositories", query):
+        for item in search_maintainer_wanted_pages(github, "repositories", query, unfinished):
             parsed = parse_maintainer_wanted_topic_item(item, topic)
             if parsed and not is_excluded(parsed["repo"], config):
                 candidates.append(parsed)
@@ -8228,13 +8252,18 @@ def collect_maintainer_wanted(github: GitHub, config: dict[str, Any]) -> dict[st
     for label in settings["labels"]:
         query = maintainer_wanted_label_query(label)
         found = 0
-        for item in search_maintainer_wanted_pages(github, "issues", query):
+        for item in search_maintainer_wanted_pages(github, "issues", query, unfinished):
             parsed = parse_maintainer_wanted_issue_item(item, label)
             if parsed and not is_excluded(parsed["repo"], config):
                 candidates.append(parsed)
                 found += 1
         log(f"maintainer-wanted label {label!r}: {found} issues")
 
+    if unfinished:
+        # As below: a list without what these searches missed would look whole and stay for a week.
+        searches = ", ".join(unfinished)
+        log(f"maintainer-wanted: GitHub did not finish these searches: {searches}; keeping the existing file")
+        return None
     merged = merge_maintainer_wanted_candidates(candidates)
     unchecked: list[str] = []
     detailed = fetch_maintainer_wanted_repo_details(github, merged, unchecked)

@@ -71,10 +71,10 @@ jobs:
       # the clock for Monday before 12:00 UTC, but the 05:17 run starts between 10:47 and 15:58 and this
       # step comes an hour into it, so most Mondays were skipped. If the issue scan left too little of the
       # hour's GraphQL budget, the scan waits for the reset, up to 15 minutes in all; the scan itself takes
-      # 10 to 15, with the pauses GitHub asks for on the way. A scan that can't finish, or that finds far
-      # fewer projects to look at than the last one, keeps the committed data/adopt.json and the next refresh
-      # tries again ("force" skips that second check, as it does for the issues). The commit step below picks
-      # up data/.
+      # 10 to 15, with the pauses GitHub asks for on the way. A scan that can't finish, finds nothing at all
+      # or has far fewer projects to look at than the last one keeps the committed data/adopt.json, and the
+      # next refresh tries again ("force" skips that last check, as it does for the issues). The commit step
+      # below picks up data/.
       - name: Find stalled outside pull requests
         if: ${{ !inputs.languages }}
         timeout-minutes: 60

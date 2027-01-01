@@ -14,7 +14,7 @@
   .adopt-ask { position: static; max-width: 40rem; max-height: none; }
 }
 @media (max-width: 40rem) {
-  .page-adopt .page-head { padding-block: var(--space-8) var(--space-6); }
+  .page-adopt .page-head { padding-block: var(--space-6) var(--space-5); }
 }
 
 /* The comment to post first: the one thing on the page to copy, so it sits in its own box. */
