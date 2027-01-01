@@ -180,6 +180,73 @@
 
   const isStale = (program, today) => today - dayNumber(program.checked) > STALE_DAYS;
 
+  // ---- The answer at the top of /programs/, and what to do now --------------------------------
+
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+    "October", "November", "December"];
+  // The programs people ask about most, in the order the answer names them (ANSWER_PROGRAMS in radar.py).
+  const ANSWER_PROGRAMS = ["gsoc", "outreachy", "lfx-mentorship"];
+
+  const title = (program) => [program.name, program.edition].filter(Boolean).join(" ");
+
+  function humanDay(number, year = true) {
+    const date = new Date(number * DAY_MS);
+    return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}${year ? ` ${date.getUTCFullYear()}` : ""}`;
+  }
+
+  // "18 Feb 2027", "15 to 30 Mar 2027", "19 Jan to 3 Feb 2027" or across a new year.
+  function dateRange(entry) {
+    const [start, end] = bounds(entry);
+    if (start === end) return humanDay(start);
+    const [first, last] = [new Date(start * DAY_MS), new Date(end * DAY_MS)];
+    if (first.getUTCFullYear() !== last.getUTCFullYear()) return `${humanDay(start)} to ${humanDay(end)}`;
+    if (first.getUTCMonth() === last.getUTCMonth()) return `${first.getUTCDate()} to ${humanDay(end)}`;
+    return `${humanDay(start, false)} to ${humanDay(end)}`;
+  }
+
+  // "Contributor applications" mid-sentence. Acronyms, names and months keep their capital.
+  function lowerFirst(label) {
+    const word = label.split(" ", 1)[0];
+    const rest = word.slice(1);
+    const plain = /^\p{Lu}/u.test(word) && rest === rest.toLowerCase() && rest !== rest.toUpperCase();
+    return plain && !MONTH_NAMES.includes(word) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+  }
+
+  // programs_answer() in radar.py, for the visitor's date: a page built before midnight must not call
+  // yesterday's deadline the next one. Empty when nothing is ahead.
+  function answer(programs, today) {
+    const parts = [];
+    for (const id of ANSWER_PROGRAMS) {
+      const program = programs.find((item) => item.id === id);
+      const ahead = (program?.dates || []).filter((entry) => entry.type === "apply" && bounds(entry)[1] >= today);
+      if (!ahead.length) continue;
+      const entry = ahead.reduce((best, item) => (item.start < best.start ? item : best));
+      const expected = entry.status === "expected" ? " (expected from last year, not announced yet)" : "";
+      parts.push(`${title(program)} ${lowerFirst(entry.label)}: ${dateRange(entry)}${expected}.`);
+    }
+    const closing = [];
+    for (const program of programs) {
+      if (ANSWER_PROGRAMS.includes(program.id)) continue;
+      for (const entry of program.dates) {
+        const day = bounds(entry)[1];
+        if (entry.type === "apply" && entry.status === "confirmed" && day >= today) closing.push({ day, name: title(program), entry });
+      }
+    }
+    closing.sort((a, b) => a.day - b.day || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    if (closing.length) {
+      const { day, name, entry } = closing[0];
+      parts.push(`Next deadline of the other programs: ${name}, ${lowerFirst(entry.label)}, ${humanDay(day)}.`);
+    }
+    if (!parts.length) return "";
+    const paid = programs.filter((program) => program.paid).length;
+    return `${parts.join(" ")} ${programs.length} programs in all, ${paid} of them paid.`;
+  }
+
+  // The preparation step for today among {start, end} pairs (program_step in radar.py), or null.
+  const currentStep = (steps, today) =>
+    steps.find((step) => dayNumber(step.start) <= today && today <= dayNumber(step.end)) || null;
+
   // ---- Filters, kept in the URL so a filtered view can be shared ----------------------------
 
   function readFilters(search) {
@@ -228,9 +295,6 @@
 
   // ---- Home page banner ------------------------------------------------------------------------
 
-  // The banner uses the full name: "Season of KDE 2027" tells a newcomer more than "SoK 2027".
-  const title = (program) => [program.name, program.edition].filter(Boolean).join(" ");
-
   // The banner program: an open window closing soonest, else one opening within BANNER_DAYS.
   // Only programs marked banner: true, never funding, and only confirmed dates: the banner has no
   // room to say "expected". null when nothing fits (no banner then).
@@ -258,7 +322,8 @@
   }
 
   // Message key and values for a pickSeason() result, translated by the caller with RadarI18n.t.
-  // {name} is left for the caller to fill with a link to the program's card.
+  // {name} is left for the caller to fill with a link to the program's card. It is the full name:
+  // "Season of KDE 2027" tells a newcomer more than "SoK 2027".
   function seasonMessage(pick, locale) {
     const program = pick.program;
     const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
@@ -291,6 +356,10 @@
       top.textContent = text;
       top.className = tone || "neutral";
     }
+    const steps = [...card.querySelectorAll(".program-now[data-step-start]")]
+      .map((element) => ({ element, start: element.dataset.stepStart, end: element.dataset.stepEnd }));
+    const step = currentStep(steps, today);
+    for (const item of steps) item.element.hidden = item !== step;
     const next = nextDate(program, today);
     for (const row of card.querySelectorAll(".program-date[data-label]")) {
       const entry = program.dates.find((date) => date.label === row.dataset.label);
@@ -318,6 +387,11 @@
       return; // the page as built still reads fine
     }
     const today = todayNumber();
+    const lead = document.getElementById("answer");
+    if (lead) {
+      lead.textContent = answer(programs, today);
+      lead.hidden = !lead.textContent;
+    }
     const cards = new Map([...document.querySelectorAll("li.program[id]")].map((card) => [card.id, card]));
     const sectionElements = new Map([...document.querySelectorAll("[data-section]")].map((el) => [el.dataset.section, el]));
     const sections = bucket(programs, today);
@@ -396,7 +470,7 @@
 
   const api = {
     dayNumber, todayNumber, dateState, inDays, countdown, sentence, isPast, nextDate, headline, section, sortKey,
-    bucket, laterHeading, isStale, readFilters, filtersQuery, isFiltered, matches, filterStatus, pickSeason,
+    bucket, laterHeading, isStale, dateRange, lowerFirst, answer, currentStep, readFilters, filtersQuery, isFiltered, matches, filterStatus, pickSeason,
     seasonMessage, title,
   };
   if (typeof window !== "undefined") window.RadarPrograms = api;

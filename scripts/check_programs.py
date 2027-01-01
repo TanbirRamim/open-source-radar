@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """List programs in data/programs.json whose dates need a human to re-check them.
 
-An entry needs a re-check when it was last checked more than 120 days ago, or when every one of
-its dates has passed (so the next round's dates should go in). Each finding comes with an issue
-title and body, ready to open as a "good first issue":
+An entry needs a re-check when it was last checked more than 120 days ago, when every one of its
+dates has passed (so the next round's dates should go in), or when an expected date starts within 14
+days or is running and nobody read the official page in the last 7 days. Each finding comes with an
+issue title and body, ready to open as a "good first issue":
 
     python3 scripts/check_programs.py           # plain list
     python3 scripts/check_programs.py --json    # one JSON object per entry, for scripts
@@ -22,6 +23,24 @@ from typing import Any
 
 import radar
 
+# An expected date this close is one people plan by, so it should be confirmed or corrected by now.
+EXPECTED_SOON_DAYS = 14
+# Unless somebody read the official page this recently and it still said nothing.
+EXPECTED_RECHECK_DAYS = 7
+
+
+def expected_dates_due(program: dict[str, Any], today: dt.date) -> list[str]:
+    """The expected dates that start within EXPECTED_SOON_DAYS or are running, as "label (1 to 31 Jan 2027)"."""
+    if (today - dt.date.fromisoformat(program["checked"])).days <= EXPECTED_RECHECK_DAYS:
+        return []
+    due = []
+    for entry in program["dates"]:
+        days = (dt.date.fromisoformat(entry["start"]) - today).days
+        running = days <= 0 and radar.date_state(entry, today) == "open"
+        if entry["status"] == "expected" and (running or 0 <= days <= EXPECTED_SOON_DAYS):
+            due.append(f"{entry['label']} ({radar.program_date_range(entry)})")
+    return due
+
 
 def find_problems(programs: list[dict[str, Any]], today: dt.date) -> list[dict[str, Any]]:
     """Entries to re-check, sorted by id, each with the issue title, a reason and a body."""
@@ -33,6 +52,9 @@ def find_problems(programs: list[dict[str, Any]], today: dt.date) -> list[dict[s
             reasons.append(f"checked {age} days ago (more than {radar.PROGRAM_STALE_DAYS})")
         if radar.program_dates_passed(program, today):
             reasons.append("every date has passed, so the next round's dates are missing")
+        due = expected_dates_due(program, today)
+        if due:
+            reasons.append(f"still marked expected, and close: {', '.join(due)}")
         if not reasons:
             continue
         title = f"Re-check {radar.program_title(program)} dates"
@@ -84,7 +106,10 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(item, ensure_ascii=False))
         return 0
     if not found:
-        print(f"All {len(programs)} programs were checked in the last {radar.PROGRAM_STALE_DAYS} days.")
+        print(
+            f"All {len(programs)} programs were checked in the last {radar.PROGRAM_STALE_DAYS} days, "
+            f"and no expected date within {EXPECTED_SOON_DAYS} days needs a look."
+        )
         return 0
     print(f"{len(found)} of {len(programs)} programs need a re-check:")
     for item in found:

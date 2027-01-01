@@ -48,6 +48,67 @@ test("sections and their order match the shared cases", () => {
   }
 });
 
+test("the answer at the top follows the visitor's date, as in radar.py", () => {
+  for (const item of CASES.answer.cases) {
+    assert.equal(P.answer(CASES.answer.programs, day(item.today)), item.text, item.today);
+  }
+});
+
+test("with the real data the answer never names a deadline that has passed", () => {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  for (let today = day("2027-01-01"); today <= day("2027-12-31"); today++) {
+    const text = P.answer(realPrograms, today);
+    const named = text.match(/Next deadline of the other programs: .*?, (\d+) (\w{3}) (\d{4})\./);
+    if (!named) continue;
+    const at = Date.UTC(Number(named[3]), months.indexOf(named[2]), Number(named[1])) / 86400000;
+    assert.ok(at >= today, `${named[0]} on ${new Date(today * 86400000).toISOString().slice(0, 10)}`);
+  }
+  assert.doesNotMatch(P.answer(realPrograms, day("2027-01-01")), /Social Winter of Code/);
+});
+
+test("the preparation step follows the visitor's date, as in radar.py", () => {
+  const { steps, cases } = CASES.prepare;
+  for (const item of cases) {
+    assert.deepEqual(P.currentStep(steps, day(item.today)), item.step === null ? null : steps[item.step], item.today);
+  }
+});
+
+test("the page rewrites the answer and the preparation step for the visitor's own day", () => {
+  const { steps } = CASES.prepare;
+  const programs = CASES.answer.programs.map((program) =>
+    ({ kind: "mentorship", checked: "2026-12-25", open_to: ["everyone"], region: "global", ...program }));
+  const lead = { textContent: "Built yesterday.", hidden: false };
+  const lines = steps.map((step) => ({ dataset: { stepStart: step.start, stepEnd: step.end }, hidden: true }));
+  const card = {
+    id: "gsoc", querySelector: () => null,
+    querySelectorAll: (selector) => (selector.startsWith(".program-now") ? lines : []),
+  };
+  const list = { append() {} };
+  const sections = ["open", "soon", "later", "funding", "closed"].map((key) =>
+    ({ dataset: { section: key }, querySelector: (selector) => (selector === ".program-list" ? list : null) }));
+  const elements = { answer: lead, "programs-data": { textContent: JSON.stringify(programs) } };
+  const visit = (iso) => {
+    const [year, month, date] = iso.split("-").map(Number);
+    // Late in the evening on the visitor's clock, whatever day it is in UTC.
+    class Clock extends Date { constructor(...args) { super(...(args.length ? args : [year, month - 1, date, 23, 30])); } }
+    vm.runInNewContext(read("../site/assets/programs.js"), {
+      window: {}, URLSearchParams, Intl, Date: Clock,
+      document: {
+        readyState: "complete", getElementById: (id) => elements[id] || null,
+        querySelectorAll: (selector) => (selector.startsWith("li.program") ? [card] : sections),
+      },
+    });
+  };
+  visit("2027-01-01");
+  assert.equal(lead.textContent, CASES.answer.cases.find((item) => item.today === "2027-01-01").text);
+  assert.deepEqual(lines.map((line) => line.hidden), [false, true, true]);
+  visit("2027-02-18");
+  assert.deepEqual(lines.map((line) => line.hidden), [true, false, true]);
+  visit("2027-09-03");
+  assert.equal(lead.hidden, true);
+  assert.deepEqual(lines.map((line) => line.hidden), [true, true, true]);
+});
+
 test("programs with only milestones go by the next one, as in radar.py", () => {
   const program = { kind: "mentorship", dates: [
     { label: "Spring applications open", type: "info", start: "2027-01-11", status: "confirmed" },

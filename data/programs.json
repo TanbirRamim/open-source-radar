@@ -75,7 +75,7 @@
     "dates_note": "The site lists a fixed yearly calendar (applications in January, April, July and October) and says the next season starts in January 2027; these days follow that calendar.",
     "recurrence": "Four intakes a year: applications in January, April, July and October.",
     "source": "https://alpha-omega.dev/grants/how-to-apply/",
-    "checked": "2026-12-25"
+    "checked": "2027-01-01"
   },
   {
     "id": "c4gt-dmp",
@@ -309,9 +309,35 @@
       }
     ],
     "dates_note": "Contributor applications open and close at 18:00 UTC. Organizations apply from January 18 to February 2.",
+    "prepare": [
+      {
+        "text": "Google announces the 2027 organizations on February 18. Until then, use last year's list to find five or fewer that fit you, and read each one's contributor guide and AI policy. Never open a pull request as your first contact: every organization says how it wants to be reached.",
+        "start": "2027-01-01",
+        "end": "2027-02-17",
+        "source": "https://developers.google.com/open-source/gsoc/resources/downloads/GSoC2027Presentation.pdf"
+      },
+      {
+        "text": "Pick one to three organizations from the 2027 list and contact them the way their guide asks, never with a pull request first. Write your proposal before applications open on March 15 and ask them for feedback.",
+        "start": "2027-02-18",
+        "end": "2027-03-14",
+        "source": "https://developers.google.com/open-source/gsoc/resources/downloads/GSoC2027Presentation.pdf"
+      },
+      {
+        "text": "Submit your proposal before March 30, 18:00 UTC. You can send two at most. Follow the organization's template and its AI rule: Google says most disqualify an application written with AI.",
+        "start": "2027-03-15",
+        "end": "2027-03-30",
+        "source": "https://developers.google.com/open-source/gsoc/resources/downloads/GSoC2027Presentation.pdf"
+      },
+      {
+        "text": "Organizations are choosing now. Google announces the accepted contributors on April 29 at 18:00 UTC.",
+        "start": "2027-03-31",
+        "end": "2027-04-29",
+        "source": "https://developers.google.com/open-source/gsoc/timeline"
+      }
+    ],
     "recurrence": "Every year: contributor applications in March, coding from late May.",
     "source": "https://developers.google.com/open-source/gsoc/timeline",
-    "checked": "2026-12-25",
+    "checked": "2027-01-01",
     "radar_link": "beginner/gsoc/",
     "banner": true
   },
@@ -425,7 +451,7 @@
     "dates_note": "The 2027 round isn't announced yet. These follow 2026, when applications ran February 23 to April 3, people were picked in mid-May, and work started from June and finished by the end of the year.",
     "recurrence": "Every year, with one application window from late February to early April.",
     "source": "https://web.archive.org/web/20260307123024/https://www.igalia.com/coding-experience/",
-    "checked": "2026-12-25"
+    "checked": "2027-01-01"
   },
   {
     "id": "kwoc",
@@ -499,6 +525,13 @@
     "region": "global",
     "dates": [
       {
+        "label": "CNCF term 1 project proposals, for maintainers",
+        "type": "info",
+        "start": "2027-01-06",
+        "end": "2027-01-27",
+        "status": "confirmed"
+      },
+      {
         "label": "CNCF term 1 applications",
         "type": "apply",
         "start": "2027-02-03",
@@ -527,10 +560,24 @@
         "status": "expected"
       }
     ],
-    "dates_note": "Each project on LFX sets its own dates; these are CNCF's, the largest group. CNCF has published term 1, and terms 2 and 3 follow 2026 a year later. RISC-V's spring programs, for example, take applications from January 8 to February 7, 2027.",
+    "dates_note": "Each project on LFX sets its own dates; these are CNCF's, the largest group. CNCF has published term 1, and terms 2 and 3 follow 2026 a year later. RISC-V takes applications on LFX from January 8 and has its own entry here.",
+    "prepare": [
+      {
+        "text": "Build your LFX profile with your skills, links and a short introduction: mentors read it first. Then pick the CNCF projects you want to work on. You can have three applications open at a time.",
+        "start": "2027-01-01",
+        "end": "2027-02-02",
+        "source": "https://mentorship.linuxfoundation.org/"
+      },
+      {
+        "text": "Apply to up to three projects, and write a cover letter for each: CNCF requires one and mentors read it. CNCF applications close on February 16 at 23:59 UTC.",
+        "start": "2027-02-03",
+        "end": "2027-02-16",
+        "source": "https://github.com/cncf/mentoring/blob/main/programs/lfx-mentorship/README.md"
+      }
+    ],
     "recurrence": "Three terms a year, starting around March, June and September. Applications open about a month before each term.",
     "source": "https://github.com/cncf/mentoring/blob/main/programs/lfx-mentorship/2027/01-Mar-May/README.md",
-    "checked": "2026-12-25",
+    "checked": "2027-01-01",
     "radar_link": "?level=beginner",
     "banner": true
   },
@@ -649,10 +696,10 @@
         "status": "confirmed"
       }
     ],
-    "dates_note": "The application form sets January 4, 2027 as the deadline for applicants from all regions, for the batch that starts January 25. The form calls it Spring 2027 Software Engineering; the Open Source track page lists the same batch, January 25 to April 16.",
+    "dates_note": "MLH's application form, where its Apply link leads, gives January 4, 2027 as the deadline for applicants from all regions, for the batch that starts January 25. The form calls it Spring 2027 Software Engineering; the Open Source track page lists the same batch, January 25 to April 16.",
     "recurrence": "Batches start every few months, each with its own deadline.",
     "source": "https://fellowship.mlh.com/apply",
-    "checked": "2026-12-25"
+    "checked": "2027-01-01"
   },
   {
     "id": "nlnet-open-calls",
@@ -679,10 +726,17 @@
         "status": "confirmed"
       },
       {
+        "label": "GeoCommons applications",
+        "type": "apply",
+        "start": "2027-01-03",
+        "end": "2027-03-03",
+        "status": "confirmed"
+      },
+      {
         "label": "March call deadline",
         "type": "apply",
         "start": "2027-03-03",
-        "status": "confirmed"
+        "status": "expected"
       },
       {
         "label": "May call deadline",
@@ -691,10 +745,10 @@
         "status": "expected"
       }
     ],
-    "dates_note": "Deadlines are at 12:00 CET. January 3 covers Restack, CodeSupply and the general call; March 3 is the first GeoCommons deadline. May 3 follows NLnet's rule of a deadline on the 3rd of every odd month and isn't announced yet.",
+    "dates_note": "Deadlines are at 12:00 CET. January 3 covers Restack, CodeSupply and the general call. NLnet's GeoCommons page gives January 3 to March 3 for its first call. For the other calls, March 3 and May 3 follow NLnet's rule of a deadline on the 3rd of every odd month and aren't announced yet.",
     "recurrence": "Calls run back to back, with a deadline on the 3rd of every odd month.",
     "source": "https://nlnet.nl/funding/",
-    "checked": "2026-12-25"
+    "checked": "2027-01-01"
   },
   {
     "id": "ospp",
@@ -806,9 +860,23 @@
       }
     ],
     "dates_note": "Outreachy hasn't posted 2027 dates yet, so these follow the 2026 rounds a year later (initial applications were February 6 to 13 and August 24 to 31, 2026). Deadlines are at 4pm UTC. Only people whose initial application is approved go on to the contribution period.",
+    "prepare": [
+      {
+        "text": "Draft your answers to the five essay questions, up to 1,000 characters each. Write them yourself: Outreachy doesn't allow generative AI for the initial application essays, not even to edit them.",
+        "start": "2027-01-01",
+        "end": "2027-02-12",
+        "source": "https://www.outreachy.org/docs/applicant/"
+      },
+      {
+        "text": "Keep time free for the contribution period. Most applicants take 5 to 10 days to finish their first contribution, and each mentor sets their own rule on AI.",
+        "start": "2027-02-13",
+        "end": "2027-04-14",
+        "source": "https://www.outreachy.org/docs/applicant/"
+      }
+    ],
     "recurrence": "Twice a year: initial applications in February and August, internships from May and December.",
     "source": "https://www.outreachy.org/docs/applicant/",
-    "checked": "2026-12-25",
+    "checked": "2027-01-01",
     "radar_link": "first-pr/",
     "banner": true
   },
@@ -842,6 +910,51 @@
     "recurrence": "One window a year, October to November. Funding starts the next June.",
     "source": "https://www.prototypefund.de/en/application",
     "checked": "2026-12-25"
+  },
+  {
+    "id": "riscv-mentorship",
+    "name": "RISC-V Mentorship",
+    "edition": "Spring 2027",
+    "url": "https://riscv.org/community/mentorship/",
+    "organiser": "RISC-V International",
+    "kind": "mentorship",
+    "summary": "Three months on an open RISC-V hardware or software project with a mentor. You apply on LFX Mentorship.",
+    "paid": true,
+    "stipend": "A stipend for the first person chosen for each project. Others can be offered a place without pay.",
+    "who": "Anyone who meets the LFX Mentorship rules: 18 or older and allowed to work where they live. Each project lists the skills it needs.",
+    "open_to": [
+      "students",
+      "everyone"
+    ],
+    "remote": true,
+    "effort": "About 30 hours a week for three months.",
+    "region": "global",
+    "dates": [
+      {
+        "label": "Spring applications",
+        "type": "apply",
+        "start": "2027-01-08",
+        "end": "2027-02-07",
+        "status": "confirmed"
+      },
+      {
+        "label": "Application review",
+        "type": "info",
+        "start": "2027-02-08",
+        "end": "2027-02-28",
+        "status": "confirmed"
+      },
+      {
+        "label": "Spring session",
+        "type": "info",
+        "start": "2027-03-01",
+        "end": "2027-05-31",
+        "status": "confirmed"
+      }
+    ],
+    "recurrence": "Three sessions a year: spring, summer and fall.",
+    "source": "https://riscv.org/community/mentorship/",
+    "checked": "2027-01-01"
   },
   {
     "id": "season-of-kde",
@@ -892,7 +1005,7 @@
     ],
     "recurrence": "Every year: applications in December, work from late January to March.",
     "source": "https://mentorship.kde.org/sok/",
-    "checked": "2026-12-25",
+    "checked": "2027-01-01",
     "radar_link": "first-pr/",
     "banner": true
   },
@@ -960,11 +1073,10 @@
     "region": "global",
     "dates": [
       {
-        "label": "Student applications",
-        "type": "apply",
-        "start": "2027-01-31",
-        "end": "2027-02-14",
-        "status": "expected"
+        "label": "Student applications open",
+        "type": "opens",
+        "start": "2027-02-01",
+        "status": "confirmed"
       },
       {
         "label": "Challenge round",
@@ -994,10 +1106,10 @@
         "status": "expected"
       }
     ],
-    "dates_note": "The site still shows 2026, so these follow the 2026 timeline a year later (applications were February 1 to 15, 2026, until 23:59 UTC).",
+    "dates_note": "The site says applications open on February 1, 2027 and gives no closing day; in 2026 they closed on February 15. The other dates follow 2026 a year later. The 2027 organizations aren't announced yet, and the site says unsolicited pull requests to past ones won't help your application.",
     "recurrence": "Every year since 2021: applications in early February, projects from May to August.",
-    "source": "https://www.summerofbitcoin.org/how-it-works",
-    "checked": "2026-12-25"
+    "source": "https://www.summerofbitcoin.org/",
+    "checked": "2027-01-01"
   },
   {
     "id": "swoc",

@@ -1640,6 +1640,7 @@ main li code {
 .program-summary { margin: 0.5rem 0 0; max-width: 62ch; }
 .program-next { margin-top: 0.5rem; font-size: var(--step--1); font-weight: 600; }
 .program-next li { white-space: normal; }
+.program-now { margin: 0.5rem 0 0; max-width: 60ch; }
 .program-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

@@ -5308,6 +5308,8 @@ PROGRAM_FIELDS: dict[str, tuple[type, bool]] = {
     "rolling": (bool, False),
     "dates": (list, True),
     "dates_note": (str, False),
+    # What an applicant can do now, one step at a time (PROGRAM_STEP_FIELDS).
+    "prepare": (list, False),
     "recurrence": (str, True),
     "source": (str, True),
     "checked": (str, True),
@@ -5321,6 +5323,14 @@ PROGRAM_DATE_FIELDS: dict[str, tuple[type, bool]] = {
     "end": (str, False),
     "status": (str, True),
 }
+# One preparation step: shown on the card from ``start`` to ``end``, both included.
+PROGRAM_STEP_FIELDS: dict[str, tuple[type, bool]] = {
+    "text": (str, True),
+    "start": (str, True),
+    "end": (str, True),
+    "source": (str, True),
+}
+PROGRAM_STEP_MAX = 280
 PROGRAM_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PROGRAM_SUMMARY_MAX = 140
@@ -5447,6 +5457,26 @@ def check_program(program: Any, index: int = 0, today: dt.date | None = None) ->
         if entry["label"] in labels:
             fail(f"{where}.label", "two dates have the same label")
         labels.add(entry["label"])
+    previous_end = None
+    for number, step in enumerate(program.get("prepare", []), 1):
+        where = f"prepare[{number}]"
+        if not isinstance(step, dict):
+            fail(where, "should be an object")
+        check_fields(step, PROGRAM_STEP_FIELDS, f"{where}.")
+        if len(step["text"]) > PROGRAM_STEP_MAX:
+            fail(f"{where}.text", f"keep it short, {PROGRAM_STEP_MAX} characters at most")
+        if not step["source"].startswith("https://"):
+            fail(f"{where}.source", "should start with https://")
+        start, end = _iso_day(step["start"]), _iso_day(step["end"])
+        if start is None:
+            fail(f"{where}.start", "should be a date like 2027-03-15")
+        if end is None:
+            fail(f"{where}.end", "should be a date like 2027-03-31")
+        if end < start:
+            fail(f"{where}.end", "is before start")
+        if previous_end is not None and start <= previous_end:
+            fail(f"{where}.start", "starts before the step above it ends; the card shows one step at a time")
+        previous_end = end
     if any(entry["status"] == "expected" for entry in program["dates"]) and not program.get("dates_note"):
         fail("dates_note", "say where the expected dates come from, like last year's timeline")
 
@@ -5747,6 +5777,25 @@ def _time_range_html(entry: dict[str, Any]) -> str:
     return f'<time datetime="{entry["start"]}">{first}</time> to <time datetime="{entry["end"]}">{second}</time>'
 
 
+def program_step(program: dict[str, Any], today: dt.date) -> dict[str, Any] | None:
+    """The preparation step for ``today``, or None between steps and for programs without any."""
+    for step in program.get("prepare", []):
+        if dt.date.fromisoformat(step["start"]) <= today <= dt.date.fromisoformat(step["end"]):
+            return step
+    return None
+
+
+def _program_steps(program: dict[str, Any], today: dt.date) -> list[str]:
+    """The card's "Now: ..." line. Every step is in the page and programs.js shows the one for the visitor's day."""
+    current = program_step(program, today)
+    return [
+        f'          <p class="program-now" data-step-start="{step["start"]}" data-step-end="{step["end"]}"'
+        f"{'' if step is current else ' hidden'}><strong>Now:</strong> {html.escape(step['text'])} "
+        f'<a href="{html.escape(step["source"], quote=True)}">Official page</a></p>'
+        for step in program.get("prepare", [])
+    ]
+
+
 def program_recheck_url(program: dict[str, Any]) -> str:
     title = f"Re-check {program_title(program)} dates"
     body = (
@@ -5822,6 +5871,7 @@ def _program_card(program: dict[str, Any], today: dt.date, up: str) -> list[str]
         f'          <p class="program-meta">{esc(meta)}</p>',
         f'          <p class="program-summary">{esc(program["summary"])}</p>',
         f'          <ul class="signals program-next"><li class="{tone or "neutral"}">{esc(headline)}</li></ul>',
+        *_program_steps(program, today),
         '          <dl class="program-facts">',
         f"            <dt>Who can apply</dt><dd>{esc(program['who'])}</dd>",
         f"            <dt>Pay</dt><dd>{esc(pay)}</dd>",
@@ -6790,7 +6840,9 @@ def llms_full_sections(
         if found:
             out += ["", f"## Findings from {page_report.TITLE}", "", *found, f"Source: {SITE_URL}{report}/"]
     if programs:
-        milestones = page_common.program_milestones(load_programs(ROOT / "data" / "programs.json", today), today)
+        # render_programs() has checked the file, `checked` days included. ``today`` is the day of the issue
+        # data here, so a program re-checked since the last refresh would look like one from the future.
+        milestones = page_common.program_milestones(load_programs(ROOT / "data" / "programs.json"), today)
         if milestones:
             out += ["", "## Next program dates", ""]
             out += [
