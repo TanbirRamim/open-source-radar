@@ -585,7 +585,7 @@
   "forYou.noRepos": "{login} ainda não tem repositórios públicos, então não há nada para comparar.",
   "forYou.noReposKnown": "{login} não tem repositórios públicos, então não há linguagens para comparar.",
   "forYou.noLanguages": "O GitHub não consegue identificar a linguagem principal de nenhum dos repositórios públicos de {login}, então não há nada para comparar.",
-  "forYou.noMatches": "Nenhuma issue do Radar corresponde às linguagens de {login} no momento. A lista muda duas vezes por dia.",
+  "forYou.noMatches": "Nenhuma issue do Radar corresponde às linguagens de {login} no momento. A lista muda ao longo do dia.",
   "forYou.languagePage": "Issues para iniciantes em {language}",
   "forYou.allBeginner": "Todas as linguagens e tópicos",
 };
