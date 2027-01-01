@@ -7211,6 +7211,24 @@ class HelperTests(unittest.TestCase):
         self.assertIn('labels: ["say \\"hi\\"","line\\nbreak"]', query)
         self.assertNotIn("line\nbreak", query)
 
+    def test_last_commit_date_extracts_iso_date_from_default_branch(self):
+        repo = {"defaultBranchRef": {"target": {"committedDate": "2026-10-12T08:30:00Z"}}}
+        self.assertEqual(radar.last_commit_date(repo), "2026-10-12")
+
+    def test_last_commit_date_returns_none_when_missing_or_empty(self):
+        cases = [
+            {},
+            {"defaultBranchRef": None},
+            {"defaultBranchRef": {}},
+            {"defaultBranchRef": {"target": None}},
+            {"defaultBranchRef": {"target": {}}},
+            {"defaultBranchRef": {"target": {"committedDate": None}}},
+            {"defaultBranchRef": {"target": {"committedDate": ""}}},
+        ]
+        for repo in cases:
+            with self.subTest(repo=repo):
+                self.assertIsNone(radar.last_commit_date(repo))
+
     def test_select_languages_matches_config_names_ignoring_case(self):
         languages = {"Python": "python", "C++": "cpp", "Go": "go"}
         selected, unknown = radar.select_languages(languages, "python,CPP")
