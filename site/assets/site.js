@@ -380,8 +380,9 @@
     });
   }
 
-  // Copy buttons next to a snippet (project pages): <button data-copy-from="field-id">. The badge page
-  // has its own (badge.js, data-copy), so this only looks at data-copy-from.
+  // Copy buttons next to a snippet (project pages) or a comment (/adopt/): <button data-copy-from="id">.
+  // The badge page has its own (badge.js, data-copy), so this only looks at data-copy-from. A screen reader
+  // doesn't hear a button's new text, so a [data-copy-status] next to the button gets it too.
   function setupCopy(doc) {
     doc.addEventListener("click", async (event) => {
       const button = event.target.closest?.("button[data-copy-from]");
@@ -389,14 +390,25 @@
       if (!field) return;
       const label = button.dataset.label || button.textContent;
       button.dataset.label = label;
+      const status = button.parentElement?.querySelector("[data-copy-status]");
+      const say = (text) => {
+        button.textContent = text;
+        if (status) status.textContent = text;
+      };
       try {
         await navigator.clipboard.writeText(field.value ?? field.textContent);
-        button.textContent = "Copied";
+        say("Copied");
       } catch (e) {
-        field.select?.();
-        button.textContent = "Press Ctrl+C to copy";
+        // A form field selects itself. A paragraph can't, so its text is selected for it: Ctrl+C then
+        // has something to copy.
+        if (typeof field.select === "function") field.select();
+        else try { window.getSelection().selectAllChildren(field); } catch (err) { /* nothing to select with */ }
+        say(`Press ${/Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "Cmd" : "Ctrl"}+C to copy`);
       }
-      setTimeout(() => { button.textContent = label; }, 2000);
+      setTimeout(() => {
+        button.textContent = label;
+        if (status) status.textContent = "";
+      }, 2000);
     });
   }
 

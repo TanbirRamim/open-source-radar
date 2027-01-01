@@ -65,21 +65,24 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
         run: python scripts/community.py
 
-      # Stalled outside PRs that fix an open issue (#1085), about once a week. The scan decides for itself:
+      # Stalled outside PRs that wait for their author (#1085), about once a week. The scan decides for itself:
       # it skips while data/adopt.json is less than 6 days old, so the first full refresh after that runs
       # it, whenever GitHub starts the job, and a manual full run fills a missing file. It used to check
       # the clock for Monday before 12:00 UTC, but the 05:17 run starts between 10:47 and 15:58 and this
       # step comes an hour into it, so most Mondays were skipped. If the issue scan left too little of the
       # hour's GraphQL budget, the scan waits for the reset, up to 15 minutes in all; the scan itself takes
-      # about 6. A scan that can't finish keeps the committed data/adopt.json and the next refresh tries
-      # again; the commit step below picks up data/.
+      # 10 to 15, with the pauses GitHub asks for on the way. A scan that can't finish, or that finds far
+      # fewer projects to look at than the last one, keeps the committed data/adopt.json and the next refresh
+      # tries again ("force" skips that second check, as it does for the issues). The commit step below picks
+      # up data/.
       - name: Find stalled outside pull requests
         if: ${{ !inputs.languages }}
-        timeout-minutes: 35
+        timeout-minutes: 60
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
-        run: python scripts/radar.py adopt --if-older-than-days 6
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: python scripts/radar.py adopt --if-older-than-days 6 $FORCE
 
       # Projects asking for maintainers (#1086), on the same weekly rhythm: skipped while
       # data/maintainer-wanted.json is less than 6 days old. A handful of searches and one small GraphQL
@@ -100,7 +103,7 @@ jobs:
           print(f"**{len(data['issues'])}** issues from **{len(data['repositories'])}** projects, generated {data['generated_at']}")
           # The weekly scans: what /adopt/ will show, and when each was last scanned. Never fails the run.
           for path, key, what in (
-              ("data/adopt.json", "pull_requests", "stalled pull requests"),
+              ("data/adopt.json", "pull_requests", "stalled pull requests waiting for their author"),
               ("data/maintainer-wanted.json", "projects", "projects asking for maintainers"),
           ):
               try:

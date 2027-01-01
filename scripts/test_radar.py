@@ -6,7 +6,9 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import textwrap
 import time
 import unicodedata
 import unittest
@@ -201,6 +203,21 @@ class JsonHelpersTests(unittest.TestCase):
                 with self.subTest(compact=compact):
                     radar.write_json(path, payload, compact=compact)
                     self.assertEqual(radar.read_json(path, None), payload)
+
+    def test_a_write_that_stops_halfway_leaves_the_old_file(self):
+        # The adopt step has a time limit. A cut file would be committed and the page would have no list.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "data.json"
+            radar.write_json(path, {"old": True})
+            with self.assertRaises(TypeError):
+                radar.write_json(path, {"new": [1, 2, object()]})
+            self.assertEqual(radar.read_json(path, None), {"old": True})
+            self.assertEqual([found.name for found in Path(tmp).iterdir()], ["data.json"])
+
+    def test_git_ignores_a_data_file_that_is_still_being_written(self):
+        # A killed job can't clean up, and the refresh runs `git add data`.
+        ignored = (Path(__file__).resolve().parent.parent / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertIn(".*.json.tmp", ignored)
 
 
 def issue(**overrides):
@@ -2156,7 +2173,8 @@ class ExternalMergeStatsTests(unittest.TestCase):
 class AdoptTests(unittest.TestCase):
     now = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
     entry_keys = frozenset(
-        {"repo", "number", "title", "url", "updated", "linked_issue_url", "draft", "review", "additions", "deletions"}
+        {"repo", "number", "title", "url", "updated", "linked_issue_url", "draft", "waiting", "conflicts"}
+        | {"additions", "deletions", "same_issue", "language"}
     )
     logins = (
         "alice",
@@ -2225,6 +2243,8 @@ class AdoptTests(unittest.TestCase):
             self.pull(30, updatedAt="2026-11-15T00:00:00Z"),
             self.pull(31, updatedAt="2026-11-01T12:00:00Z"),
             self.pull(32, createdAt="2025-12-31T11:59:59Z"),
+            self.pull(None),
+            self.pull(True),
         ]
         for offset, label in enumerate(blocked, start=13):
             nodes.append(self.pull(offset, labels={"nodes": [{"name": label}]}))
@@ -2235,162 +2255,406 @@ class AdoptTests(unittest.TestCase):
 
         self.assertEqual([entry["number"] for entry in entries], [1, 2, 3, 33, 34])
         self.assertEqual(entries[2]["linked_issue_url"], "https://github.com/owner/repo/issues/31")
+        self.assertEqual(entries[2]["issues"], [f"https://github.com/owner/repo/issues/{n}" for n in (31, 32)])
         self.assertEqual(entries[0]["repo"], "owner/repo")
         self.assertEqual(entries[0]["updated"], "2026-10-01")
-        for entry in entries:
-            self.assertEqual(set(entry), self.entry_keys)
 
-    def test_entry_keeps_the_draft_flag_and_leaves_review_and_size_unknown(self):
-        draft = radar.adopt_entry(self.pull(1, isDraft=True), "owner/repo", self.now)
-        ready = radar.adopt_entry(self.pull(2, isDraft="yes"), "owner/repo", self.now)
-        self.assertIs(draft["draft"], True)
-        self.assertIs(ready["draft"], False)
-        for entry in (draft, ready):
-            self.assertEqual(
-                {key: entry[key] for key in ("review", "additions", "deletions")},
-                dict.fromkeys(("review", "additions", "deletions")),
-            )
+    def test_entry_keeps_the_draft_flag(self):
+        self.assertIs(radar.adopt_entry(self.pull(1, isDraft=True), "owner/repo", self.now)["draft"], True)
+        self.assertIs(radar.adopt_entry(self.pull(2, isDraft="yes"), "owner/repo", self.now)["draft"], False)
 
-    def test_details_say_what_is_left_to_do(self):
-        # A reviewer's verdict and the size of the diff: what someone who picks the PR up would have to do.
+    PEOPLE: ClassVar[dict] = {
+        # who: (account type, login, association, can push)
+        "author": ("User", "alice", "NONE", False),
+        "member": ("User", "maintainer", "MEMBER", True),
+        "private member": ("User", "quiet-maintainer", "CONTRIBUTOR", True),
+        "stranger": ("User", "passer-by", "NONE", False),
+        "bot": ("Bot", "review-app", "CONTRIBUTOR", True),
+        "service": ("User", "codecov-commenter", "NONE", False),
+        "named bot": ("User", "rustbot", "COLLABORATOR", True),
+    }
+
+    def turn(self, *events, decision=None, labels=(), cut_off=(), pushed="2026-08-01T10:00:00Z"):
+        """One build_adopt_turn_query answer: what happened on a PR by alice, pushed on 1 August.
+
+        Each event is (day in September, who, what). ``labels`` are the ones it has today, ``cut_off`` the
+        lists GitHub had more of.
+        """
+        timeline, reviews = [], []
+        suites = [{"createdAt": pushed}]
+        for day, who, what in events:
+            kind, login, association, can_push = self.PEOPLE[who]
+            person = {"__typename": kind, "login": login}
+            when = f"2026-09-{day:02}T12:00:00Z"
+            states = {"asks for changes": "CHANGES_REQUESTED", "approves": "APPROVED", "reviews": "COMMENTED"}
+            if what in states:
+                reviews.append(
+                    {"submittedAt": when, "state": states[what], "authorAssociation": association}
+                    | {"authorCanPushToRepository": can_push, "author": person}
+                )
+            elif what == "comments":
+                item = {"createdAt": when, "authorAssociation": association, "author": person}
+                timeline.append({"__typename": "IssueComment", **item})
+            elif what == "pushes":
+                suites.append({"createdAt": when})
+            elif what.startswith("sets "):
+                label = {"name": what.removeprefix("sets ")}
+                timeline.append({"__typename": "LabeledEvent", "createdAt": when, "label": label})
+            else:
+                timeline.append({"__typename": what, "createdAt": when, "actor": person})
+        return {
+            "reviewDecision": decision,
+            "author": {"login": "alice"},
+            "labels": {"nodes": [{"name": name} for name in labels]},
+            "commits": {
+                "nodes": [
+                    {
+                        "commit": {
+                            "committedDate": pushed,
+                            "author": {"user": {"login": "alice"}},
+                            "checkSuites": {"nodes": suites[-1:]},
+                        }
+                    }
+                ]
+            },
+            "reviews": {"pageInfo": {"hasPreviousPage": "reviews" in cut_off}, "nodes": reviews},
+            "timelineItems": {"pageInfo": {"hasPreviousPage": "timeline" in cut_off}, "nodes": timeline},
+        }
+
+    def test_a_pr_is_listed_only_while_it_waits_for_its_author(self):
+        asks, comments, reviews, approves = "asks for changes", "comments", "reviews", "approves"
+        wanted = "CHANGES_REQUESTED"
+        author_label, review_label = "S-waiting-on-author", "S-waiting-on-review"
         cases = [
+            # The project asked for changes or spoke last, and the author hasn't been back.
+            ("changes requested", "changes_requested", self.turn((5, "member", asks), decision=wanted)),
+            ("requested without a required review", "changes_requested", self.turn((5, "member", asks))),
+            ("the project commented last", "project_replied", self.turn((5, "member", comments))),
             (
-                {"reviewDecision": "CHANGES_REQUESTED", "additions": 216, "deletions": 48},
-                {"review": "changes_requested", "additions": 216, "deletions": 48},
+                "the project reviewed last",
+                "project_replied",
+                self.turn((4, "author", comments), (5, "member", reviews)),
             ),
-            ({"reviewDecision": "APPROVED", "additions": 0, "deletions": 0}, {"review": "approved", "additions": 0}),
-            ({"reviewDecision": "REVIEW_REQUIRED"}, {"review": "review_required"}),
-            ({"reviewDecision": None, "additions": 3, "deletions": 1}, {"review": None, "additions": 3}),
-            # Anything GitHub doesn't define, or sends in the wrong shape, is "unknown", never a guess.
-            ({"reviewDecision": "SOMETHING_NEW"}, {"review": None}),
-            ({"reviewDecision": ["APPROVED"]}, {"review": None}),
-            ({"additions": True, "deletions": -4}, {"additions": None, "deletions": None}),
-            ({"additions": "12", "deletions": 1.5}, {"additions": None, "deletions": None}),
+            (
+                "the author answered and the project spoke again",
+                "project_replied",
+                self.turn((3, "member", comments), (4, "author", comments), (5, "member", comments)),
+            ),
+            (
+                "the author answered a request that still stands, and the project spoke again",
+                "changes_requested",
+                self.turn((3, "member", asks), (4, "author", comments), (5, "member", comments), decision=wanted),
+            ),
+            (
+                "a stranger commented after the request",
+                "changes_requested",
+                self.turn((5, "member", asks), (6, "stranger", comments), decision=wanted),
+            ),
+            # Nobody from the project has answered.
+            ("nobody has answered", "no_answer", self.turn()),
+            ("only the author has written", "no_answer", self.turn((5, "author", comments))),
+            ("only bots have answered", "no_answer", self.turn((5, "bot", asks), (6, "service", comments))),
+            ("a bot with a plain account", "no_answer", self.turn((5, "named bot", comments))),
+            # The author acted last, in any way the scan can see.
+            (
+                "commented since",
+                "author_last",
+                self.turn((5, "member", asks), (6, "author", comments), decision=wanted),
+            ),
+            (
+                # A reply in a review thread is a review of its own, and the timeline leaves it out.
+                "replied in a review thread since",
+                "author_last",
+                self.turn((5, "member", asks), (6, "author", reviews), decision=wanted),
+            ),
+            ("pushed since", "author_last", self.turn((5, "member", asks), (6, "author", "pushes"), decision=wanted)),
+            (
+                "force-pushed since",
+                "author_last",
+                self.turn((5, "member", asks), (6, "author", "HeadRefForcePushedEvent"), decision=wanted),
+            ),
+            (
+                "asked for another review since",
+                "author_last",
+                self.turn((5, "member", asks), (6, "author", "ReviewRequestedEvent"), decision=wanted),
+            ),
+            (
+                "marked it ready since",
+                "author_last",
+                self.turn((5, "member", comments), (6, "author", "ReadyForReviewEvent")),
+            ),
+            ("answered a stranger", "author_last", self.turn((5, "stranger", comments), (6, "author", comments))),
+            (
+                "a bot came after the author",
+                "author_last",
+                self.turn((5, "member", asks), (6, "author", comments), (7, "bot", asks)),
+            ),
+            # Approved: it waits for a merge.
+            ("approved", "approved", self.turn((5, "member", approves), decision="APPROVED")),
+            ("approved, one more needed", "approved", self.turn((5, "member", approves), decision="REVIEW_REQUIRED")),
+            ("approved after a request", "approved", self.turn((4, "member", asks), (5, "private member", approves))),
+            # A maintainer with a private membership counts where GitHub says they can push: on a review.
+            (
+                "a private member asked for changes",
+                "changes_requested",
+                self.turn((5, "private member", asks), decision=wanted),
+            ),
+            ("a private member reviewed", "project_replied", self.turn((5, "private member", reviews))),
+            ("a stranger asked for changes", "unclear", self.turn((5, "stranger", asks))),
+            ("a private member commented", "unclear", self.turn((5, "private member", comments))),
+            ("a stranger had the last word", "unclear", self.turn((5, "member", comments), (6, "stranger", comments))),
+            (
+                "somebody else pushed after the comment",
+                "unclear",
+                self.turn((5, "member", comments), (6, "member", "HeadRefForcePushedEvent")),
+            ),
+            # The project's own labels.
+            (
+                "labeled for the author",
+                "label",
+                self.turn((5, "named bot", f"sets {author_label}"), labels=[author_label]),
+            ),
+            (
+                "labeled after the author's last act",
+                "label",
+                self.turn((4, "author", comments), (5, "member", "sets needs work"), labels=["needs work"]),
+            ),
+            (
+                "the author acted after the label",
+                "author_last",
+                self.turn((5, "member", f"sets {author_label}"), (6, "author", comments), labels=[author_label]),
+            ),
+            (
+                "the label is gone",
+                "author_last",
+                self.turn((4, "member", comments), (5, "author", comments), (6, "member", f"sets {author_label}")),
+            ),
+            ("nobody knows when the label was set", "no_answer", self.turn(labels=[author_label])),
+            (
+                "both labels, and a comment",
+                "unclear",
+                self.turn(
+                    (4, "member", comments), (5, "member", f"sets {author_label}"), labels=[author_label, review_label]
+                ),
+            ),
+            (
+                "the label says it waits for a review",
+                "unclear",
+                self.turn((4, "named bot", f"sets {review_label}"), (5, "member", comments), labels=[review_label]),
+            ),
+            (
+                "a review label left over from before the request",
+                "changes_requested",
+                self.turn((4, "named bot", f"sets {review_label}"), (5, "member", asks), labels=[review_label]),
+            ),
+            (
+                "a review label set after the request",
+                "unclear",
+                self.turn((5, "member", asks), (6, "member", f"sets {review_label}"), labels=[review_label]),
+            ),
+            (
+                "approved, then labeled for the author",
+                "label",
+                self.turn((4, "member", approves), (5, "member", f"sets {author_label}"), labels=[author_label]),
+            ),
+            # GitHub sent only the newest items: what the older ones say is unknown.
+            ("no answer among the newest", "unclear", self.turn(cut_off=["timeline"])),
+            (
+                "the author may have replied in a review that was cut off",
+                "unclear",
+                self.turn((5, "member", comments), (9, "bot", reviews), cut_off=["reviews"]),
+            ),
+            (
+                "the lists reach back far enough",
+                "project_replied",
+                self.turn((4, "bot", reviews), (5, "member", comments), cut_off=["reviews"]),
+            ),
+        ]
+        for name, expected, answer in cases:
+            with self.subTest(name):
+                self.assertEqual(radar.adopt_standing(answer), expected)
+        self.assertEqual(
+            {expected for _name, expected, _answer in cases}, {*radar.ADOPT_WAITING, *radar.ADOPT_LEFT_OUT}
+        )
+
+    def test_a_commit_by_somebody_else_is_not_the_authors_act(self):
+        answer = self.turn((5, "member", "comments"), (6, "member", "pushes"))
+        self.assertEqual(radar.adopt_standing(answer), "author_last")
+        answer["commits"]["nodes"][0]["commit"]["author"]["user"]["login"] = "maintainer"
+        self.assertEqual(radar.adopt_standing(answer), "unclear")
+        # An address GitHub knows no account for: most likely the author's.
+        answer["commits"]["nodes"][0]["commit"]["author"]["user"] = None
+        self.assertEqual(radar.adopt_standing(answer), "author_last")
+
+    def test_an_answer_with_holes_is_unclear_and_never_a_crash(self):
+        broken = self.turn((5, "member", "comments"))
+        broken["timelineItems"]["nodes"] += [
+            None,
+            {"__typename": "IssueComment", "createdAt": "soon", "author": None},
+            {"__typename": "LabeledEvent", "createdAt": "2026-09-06T12:00:00Z", "label": None},
+            {
+                "__typename": "IssueComment",
+                "createdAt": "2026-09-04T12:00:00Z",
+                "authorAssociation": "NONE",
+                "author": None,
+            },
+        ]
+        broken["labels"]["nodes"] += [None, {"name": None}]
+        broken["commits"]["nodes"] += [None, {"commit": None}]
+        self.assertEqual(radar.adopt_standing(broken), "project_replied")
+        for answer in (
+            None,
+            {},
+            {"author": None},
+            {"author": {"login": "alice"}},
+            {**self.turn((5, "member", "asks for changes")), "commits": None},
+            {**self.turn((5, "member", "asks for changes")), "timelineItems": None},
+            {**self.turn((5, "member", "comments")), "reviews": {"nodes": None}},
+        ):
+            with self.subTest(answer=answer):
+                self.assertEqual(radar.adopt_standing(answer), "unclear")
+
+    def test_labels_say_whose_turn_it_is(self):
+        # Labels found on pull requests in the scan, as their projects spell them.
+        authors = (
+            *("S-waiting-on-author", "waiting-on-author", "meta:awaiting author", "pending author updates"),
+            *("Needs Changes", "needs work", "reviewed/needs rework", "PR-Requested-Changes", "awaiting response"),
+        )
+        projects = (
+            *(
+                "S-waiting-on-review",
+                "Needs Review",
+                "awaiting review",
+                "waiting-review",
+                "Status: Requires Code Review",
+            ),
+            *("waiting-on-reviewer", "S-waiting-on-community-reviews", "S-waiting-on-concerns", "needs-decision"),
+        )
+        neither = ("needs-rebase", "merge conflict", "stale", "authoring tools", "review: 2", "needs-triage")
+        for labels, by_author, by_project in (
+            (authors, True, False),
+            (projects, False, True),
+            (neither, False, False),
+        ):
+            for label in labels:
+                with self.subTest(label=label):
+                    self.assertIs(radar._label_says(label, radar.AUTHOR_LABEL_PHRASES), by_author)
+                    self.assertIs(radar._label_says(label, radar.PROJECT_LABEL_PHRASES), by_project)
+
+    def test_the_turn_query_asks_who_acted_and_the_diff_query_how_big_it_is(self):
+        pulls = [("owner/one", 7), ('we"ird/na\\me', 12)]
+        turn, diff = radar.build_adopt_turn_query(pulls), radar.build_adopt_diff_query(pulls)
+        for query in (turn, diff):
+            self.assertIn('pr0: repository(owner: "owner", name: "one") {', query)
+            self.assertIn("pullRequest(number: 7) {", query)
+            self.assertIn('pr1: repository(owner: "we\\"ird", name: "na\\\\me") {', query)
+            self.assertIn("pullRequest(number: 12) {", query)
+            self.assertIn("rateLimit { cost remaining resetAt }", query)
+            self.assertEqual(query.count("{"), query.count("}"))
+        # The reviews on their own: the timeline leaves out replies in review threads.
+        self.assertIn("reviews(last: 20)", turn)
+        self.assertIn("timelineItems(last: 40, itemTypes: [ISSUE_COMMENT, LABELED_EVENT,", turn)
+        self.assertNotIn("PULL_REQUEST_REVIEW", turn)
+        for field in ("authorCanPushToRepository", "authorAssociation", "committedDate", "checkSuites(first: 1)"):
+            self.assertIn(field, turn)
+        self.assertEqual(turn.count("pageInfo { hasPreviousPage }"), 2 * len(pulls))
+        # GitHub works these out PR by PR, so they are asked only about the few that are listed.
+        self.assertIn("mergeable additions deletions", diff)
+        for field in ("mergeable", "additions", "deletions"):
+            self.assertNotIn(field, turn)
+
+    def test_size_and_conflicts_are_what_github_said_or_unknown(self):
+        cases = [
+            ({"mergeable": "CONFLICTING", "additions": 216, "deletions": 48}, (True, 216, 48)),
+            ({"mergeable": "MERGEABLE", "additions": 0, "deletions": 0}, (False, 0, 0)),
+            ({"mergeable": "UNKNOWN", "additions": True, "deletions": -4}, (None, None, None)),
+            ({"mergeable": ["CONFLICTING"], "additions": "12", "deletions": 1.5}, (None, None, None)),
+            (None, (None, None, None)),
         ]
         for answer, expected in cases:
             with self.subTest(answer=answer):
-                entry = radar.adopt_entry(self.pull(1), "owner/repo", self.now)
-                self.assertTrue(radar.apply_adopt_details(entry, answer))
-                self.assertEqual({key: entry[key] for key in expected}, expected)
-                self.assertEqual(set(entry), self.entry_keys)
-        untouched = radar.adopt_entry(self.pull(1), "owner/repo", self.now)
-        for missing in (None, [], "gone"):
-            self.assertFalse(radar.apply_adopt_details(untouched, missing))
-        self.assertIsNone(untouched["review"])
+                diff = radar._adopt_diff(answer)
+                self.assertEqual((diff["conflicts"], diff["additions"], diff["deletions"]), expected)
 
-    def test_detail_query_asks_for_each_listed_pr_by_number(self):
-        query = radar.build_adopt_detail_query([("owner/one", 7), ('we"ird/na\\me', 12)])
+    def candidates(self, count, **overrides):
+        return [radar.adopt_entry(self.pull(n, **overrides), "owner/repo", self.now) for n in range(1, count + 1)]
 
-        self.assertIn('pr0: repository(owner: "owner", name: "one") {', query)
-        self.assertIn("pullRequest(number: 7) { reviewDecision additions deletions }", query)
-        self.assertIn('pr1: repository(owner: "we\\"ird", name: "na\\\\me") {', query)
-        self.assertIn("pullRequest(number: 12) { reviewDecision additions deletions }", query)
-        self.assertIn("rateLimit { cost remaining resetAt }", query)
-        # No connection in it, so GitHub charges one point however many PRs it names.
-        self.assertNotIn("first:", query)
+    def test_only_waiting_prs_are_listed_and_the_rest_is_counted(self):
+        answers = [
+            self.turn((5, "member", "asks for changes")),
+            self.turn(),
+            self.turn((5, "member", "comments"), (6, "author", "comments")),
+            self.turn(decision="APPROVED"),
+            None,
+            self.turn((5, "member", "comments")),
+            self.turn(),
+        ]
+        entries, left_out = radar.adopt_waiting_entries(
+            self.candidates(7), answers, {"owner/repo": {"language": "Rust"}}
+        )
+        self.assertEqual(
+            [(entry["number"], entry["waiting"]) for entry in entries],
+            [(1, "changes_requested"), (6, "project_replied")],
+        )
+        self.assertEqual(left_out, {"no_answer": 2, "author_last": 1, "approved": 1, "unclear": 1})
+        for entry in entries:
+            self.assertEqual(set(entry), self.entry_keys)
+            self.assertEqual(entry["language"], "Rust")
+            self.assertEqual((entry["conflicts"], entry["additions"], entry["deletions"]), (None, None, None))
 
-    def entries(self, count):
-        return [radar.adopt_entry(self.pull(number), "owner/repo", self.now) for number in range(1, count + 1)]
+    def test_prs_for_the_same_issue_name_each_other_whether_listed_or_not(self):
+        def fixes(*issues):
+            return {"nodes": [{"url": f"https://github.com/owner/repo/issues/{n}", "state": "OPEN"} for n in issues]}
 
-    def detail_answer(self, query, *, skip=()):
-        """Answer a detail query: every PR asked for is 10 lines per PR number, odd numbers need changes."""
+        found = [
+            radar.adopt_entry(self.pull(n, closingIssuesReferences=fixes(*issues)), "owner/repo", self.now)
+            for n, issues in ((1, (50,)), (2, (50, 51)), (3, (51,)), (4, (52,)))
+        ]
+        elsewhere = {**found[0], "repo": "other/repo", "number": 9}
+        waiting = self.turn((5, "member", "comments"))
+        entries, _ = radar.adopt_waiting_entries([*found, elsewhere], [waiting, None, waiting, waiting, waiting], {})
+        # PR 2 is not listed, but it is open and fixes the issues of 1 and 3.
+        self.assertEqual({entry["number"]: entry["same_issue"] for entry in entries}, {1: [2], 3: [2], 4: [], 9: []})
+
+    def test_prs_are_asked_about_15_at_a_time_and_a_failed_request_is_only_a_gap(self):
+        calls = []
+        pull_answers = self.pull_answers
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                if len(calls) == 2:
+                    raise RuntimeError("502 Bad Gateway")
+                return pull_answers(query)
+
+        with patch.object(radar, "log") as log:
+            answers, requests, points = radar._ask_about_pulls(
+                FakeGitHub(), self.candidates(40), radar.build_adopt_diff_query
+            )
+        self.assertEqual([query.count("pullRequest(number:") for query in calls], [15, 15, 10])
+        self.assertEqual((requests, points), (3, 2))
+        self.assertEqual(answers[0]["additions"], 10)
+        self.assertEqual(answers[15:30], [None] * 15)
+        self.assertEqual(answers[39]["additions"], 400)
+        self.assertIn("no answer about 15 pull requests: 502 Bad Gateway", log.call_args_list[0].args[0])
+        with patch.object(radar, "log"):
+            self.assertEqual(radar._ask_about_pulls(FakeGitHub(), [], radar.build_adopt_diff_query), ([], 0, 0))
+
+    # What a test scan says about a PR instead of the usual answer, by PR number.
+    TURNS: ClassVar[dict] = {}
+
+    def pull_answers(self, query):
+        """Answer a turn or diff query. Every PR waits for its author and is 10 lines per PR number."""
         data = {}
         for index, number in enumerate(int(n) for n in re.findall(r"pullRequest\(number: (\d+)\)", query)):
-            if number in skip:
-                data[f"pr{index}"] = {"pullRequest": None}
-                continue
-            data[f"pr{index}"] = {
-                "pullRequest": {
-                    "reviewDecision": "CHANGES_REQUESTED" if number % 2 else None,
-                    "additions": number * 10,
-                    "deletions": number,
-                }
-            }
+            if "timelineItems" in query:
+                turn = self.TURNS.get(number, self.turn((5, "member", "asks for changes")))
+                data[f"pr{index}"] = {"pullRequest": turn}
+            else:
+                diff = {"mergeable": "MERGEABLE", "additions": number * 10, "deletions": number}
+                data[f"pr{index}"] = {"pullRequest": diff}
         data["rateLimit"] = {"cost": 1, "remaining": 100, "resetAt": "2026-12-31T13:00:00Z"}
         return {"data": data}
-
-    def test_details_are_fetched_25_at_a_time_for_one_point_each(self):
-        calls = []
-        detail_answer = self.detail_answer
-
-        class FakeGitHub:
-            def graphql(self, query):
-                calls.append(query)
-                return detail_answer(query, skip={30})
-
-        entries = self.entries(60)
-        with patch.object(radar, "log"):
-            filled, requests, points, _seconds = radar.fetch_adopt_details(FakeGitHub(), entries)
-
-        self.assertEqual([query.count("pullRequest(number:") for query in calls], [25, 25, 10])
-        self.assertEqual((filled, requests, points), (59, 3, 3))
-        self.assertEqual(entries[0]["review"], "changes_requested")
-        self.assertEqual((entries[0]["additions"], entries[0]["deletions"]), (10, 1))
-        self.assertIsNone(entries[1]["review"])
-        self.assertEqual((entries[59]["additions"], entries[59]["deletions"]), (600, 60))
-        # GitHub no longer has PR 30 (deleted, or the repository moved): it stays on the list, unknown.
-        self.assertEqual(
-            {key: entries[29][key] for key in ("review", "additions", "deletions")},
-            dict.fromkeys(("review", "additions", "deletions")),
-        )
-
-    def test_a_failed_detail_request_leaves_its_entries_unknown_and_carries_on(self):
-        calls = []
-        detail_answer = self.detail_answer
-
-        class FakeGitHub:
-            def graphql(self, query):
-                calls.append(query)
-                if len(calls) == 1:
-                    raise RuntimeError("502 Bad Gateway")
-                return detail_answer(query)
-
-        entries = self.entries(30)
-        with patch.object(radar, "log") as log:
-            filled, requests, _points, _seconds = radar.fetch_adopt_details(FakeGitHub(), entries)
-
-        self.assertEqual((filled, requests), (5, 2))
-        self.assertIsNone(entries[0]["additions"])
-        self.assertEqual(entries[25]["additions"], 260)
-        self.assertIn("review and size stay unknown for 25 PRs: 502 Bad Gateway", log.call_args_list[0].args[0])
-
-    def test_a_rate_limit_ends_the_details_but_not_the_list(self):
-        calls = []
-        detail_answer = self.detail_answer
-        limited = self.RATE_LIMITED
-
-        class FakeGitHub:
-            def graphql(self, query):
-                calls.append(query)
-                return detail_answer(query) if len(calls) == 1 else limited
-
-        entries = self.entries(60)
-        with patch.object(radar, "log") as log:
-            filled, requests, _points, _seconds = radar.fetch_adopt_details(FakeGitHub(), entries)
-
-        # The second request hit the limit: no third one.
-        self.assertEqual((filled, requests, len(calls)), (25, 2, 2))
-        self.assertEqual(len(entries), 60)
-        self.assertIn("stay unknown for the last 35 PRs", log.call_args_list[-1].args[0])
-
-    def test_entries_github_could_not_be_asked_about_are_left_out_of_the_detail_requests(self):
-        calls = []
-        detail_answer = self.detail_answer
-
-        class FakeGitHub:
-            def graphql(self, query):
-                calls.append(query)
-                return detail_answer(query)
-
-        entries = self.entries(2)
-        entries += [{**entries[0], "repo": "no-slash"}, {**entries[0], "number": None}, {**entries[0], "number": True}]
-        with patch.object(radar, "log"):
-            filled, requests, _points, _seconds = radar.fetch_adopt_details(FakeGitHub(), entries)
-
-        self.assertEqual((filled, requests), (2, 1))
-        self.assertEqual(calls[0].count("pullRequest(number:"), 2)
-        with patch.object(radar, "log"):
-            self.assertEqual(radar.fetch_adopt_details(FakeGitHub(), [])[:3], (0, 0, 0))
 
     def test_blocking_label_normalization(self):
         self.assertEqual(radar.normalize_adopt_label("  Do-Not__Merge/X "), "do not merge x")
@@ -2408,6 +2672,9 @@ class AdoptTests(unittest.TestCase):
             "resolution: won't fix",
             "blocked-by-upstream",
             "status:on-hold",
+            "Invalid",
+            "currently not planned",
+            "Potential Duplicate",
         ):
             with self.subTest(label=label):
                 self.assertTrue(radar.is_blocking_adopt_label(label))
@@ -2566,9 +2833,13 @@ class AdoptTests(unittest.TestCase):
     def test_adopt_writes_sorted_entries_and_never_author_logins(self):
         nodes = self.rule_nodes()
         repo_one_nodes, repo_two_nodes = nodes[::2], nodes[1::2]
+        pull_answers = self.pull_answers
+        self.TURNS = {3: self.turn(), 34: self.turn((5, "member", "comments"), (6, "author", "comments"))}
 
         class FakeGitHub:
             def graphql(self, query):
+                if "pullRequest(number:" in query:
+                    return pull_answers(query)
                 return {
                     "data": {
                         "adopt0": {
@@ -2615,15 +2886,22 @@ class AdoptTests(unittest.TestCase):
             {"owner/one": "Rust", "owner/two": None},
         )
         for entry in written["pull_requests"]:
-            self.assertEqual(set(entry), self.entry_keys | {"language"})
-        for login in self.logins:
+            self.assertEqual(set(entry), self.entry_keys)
+            self.assertEqual(entry["waiting"], "changes_requested")
+            self.assertIs(entry["conflicts"], False)
+            self.assertEqual(entry["additions"], entry["number"] * 10)
+        # PR 3 was never answered and the author of 34 replied last: counted, not listed.
+        self.assertEqual(sorted(number for _repo, number in pairs), [1, 2, 33])
+        self.assertEqual(written["left_out"], {"no_answer": 1, "author_last": 1, "approved": 0, "unclear": 0})
+        self.assertEqual(written["eligible_projects"], 2)
+        for login in (*self.logins, "maintainer"):
             with self.subTest(login=login):
                 self.assertNotIn(login, raw)
         summary = log.call_args_list[-1].args[0]
         self.assertIn("2 eligible repositories", summary)
         self.assertIn("1 batches", summary)
         self.assertIn("4 GraphQL points", summary)
-        self.assertIn(f"{len(written['pull_requests'])} entries written", summary)
+        self.assertIn("3 entries written, left out: 1 no_answer, 1 author_last, 0 approved, 0 unclear", summary)
         self.assertIn("api ", summary)
         self.assertIn("elapsed ", summary)
 
@@ -2657,7 +2935,7 @@ class AdoptTests(unittest.TestCase):
             self.assertEqual(radar.main(["adopt", "--languages", "Rust"]), 0)
 
         github.assert_called_once_with("test-token")
-        adopt_command.assert_called_once_with(github.return_value)
+        adopt_command.assert_called_once_with(github.return_value, force=False)
 
     def test_cli_adopt_exits_1_when_the_scan_wrote_nothing(self):
         # refresh.yml keeps going (continue-on-error), but the step shows as failed instead of green.
@@ -2668,15 +2946,24 @@ class AdoptTests(unittest.TestCase):
         ):
             self.assertEqual(radar.main(["adopt"]), 1)
 
+    def test_cli_adopt_passes_force_on(self):
+        with (
+            patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}),
+            patch.object(radar, "GitHub"),
+            patch.object(radar, "adopt") as adopt_command,
+        ):
+            self.assertEqual(radar.main(["adopt", "--force"]), 0)
+        self.assertIs(adopt_command.call_args.kwargs["force"], True)
+
     RATE_LIMITED: ClassVar[dict] = {
         "data": None,
         "errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded for user ID 1."}],
     }
 
     def answer(self, query, cost=12):
-        """A full answer to any adopt query: one stalled PR per repository asked for, then its details."""
+        """A full answer to any adopt query: one stalled PR per repository asked for, then what it says about each."""
         if "pullRequest(number:" in query:
-            return self.detail_answer(query)
+            return self.pull_answers(query)
         count = query.count(": search(type: ISSUE, first: 100")
         data = {
             f"adopt{index}": {"nodes": [self.pull(index + 1)], "pageInfo": {"hasNextPage": False, "endCursor": None}}
@@ -2724,7 +3011,7 @@ class AdoptTests(unittest.TestCase):
             radar.fetch_adopt_pull_requests(FakeGitHub(), ["owner/one"], self.now)
         self.assertEqual(len(calls), 2)
 
-    def scan(self, github, repositories, existing=None):
+    def scan(self, github, repositories, existing=None, **options):
         """Run adopt() on a temporary issues.json; returns (result, what data/adopt.json holds afterwards)."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -2735,7 +3022,7 @@ class AdoptTests(unittest.TestCase):
             if existing is not None:
                 radar.write_json(adopt_path, existing)
             with patch.object(radar, "log") as log:
-                result = radar.adopt(github, now=self.now, issues_path=issues_path, adopt_path=adopt_path)
+                result = radar.adopt(github, now=self.now, issues_path=issues_path, adopt_path=adopt_path, **options)
             self.logged = [entry.args[0] for entry in log.call_args_list]
             return result, radar.read_json(adopt_path, None)
 
@@ -2789,6 +3076,96 @@ class AdoptTests(unittest.TestCase):
         self.assertEqual(len(result["pull_requests"]), 18)
         self.assertEqual(len(written["pull_requests"]), 18)
 
+    EXISTING: ClassVar[dict] = {"generated_at": "2026-12-20T00:00:00+00:00", "pull_requests": [{"repo": "keep/me"}]}
+
+    def test_a_limit_while_asking_who_acted_last_keeps_the_existing_file(self):
+        # Without these answers most PRs would be "unclear", and the short list would stay for a week.
+        answer = self.answer
+        limited = self.RATE_LIMITED
+
+        class FakeGitHub:
+            def graphql(self, query):
+                return limited if "timelineItems" in query else answer(query)
+
+        result, written = self.scan(FakeGitHub(), [f"owner/r{index:02d}" for index in range(12)], self.EXISTING)
+        self.assertIsNone(result)
+        self.assertEqual(written, self.EXISTING)
+        self.assertIn("the GraphQL rate limit ran out after asking about 0 of 12 pull requests", self.logged[-1])
+
+    def test_too_few_answers_about_who_acted_last_keep_the_existing_file(self):
+        answer = self.answer
+
+        def github(failing):
+            class FakeGitHub:
+                def graphql(self, query):
+                    if "timelineItems" in query and f'name: "r{failing:03}"' in query:
+                        raise RuntimeError("504 Gateway Timeout")
+                    return answer(query)
+
+            return FakeGitHub()
+
+        repos = [f"owner/r{index:03d}" for index in range(152)]
+        # 150 to 151 are the last request of 15. Without them 150 of 152 are answered, which is enough.
+        result, written = self.scan(github(151), repos, self.EXISTING)
+        self.assertEqual(len(written["pull_requests"]), 150)
+        self.assertEqual(result["left_out"]["unclear"], 2)
+        # One missing request of 15 out of 20 is not.
+        result, written = self.scan(github(3), repos[:20], self.EXISTING)
+        self.assertIsNone(result)
+        self.assertEqual(written, self.EXISTING)
+        self.assertIn("GitHub answered about only 5 of 20 pull requests", self.logged[-1])
+
+    def test_conflicts_github_did_not_know_yet_are_asked_about_once_more(self):
+        calls = []
+        answer = self.answer
+
+        class FakeGitHub:
+            def graphql(self, query):
+                found = answer(query)
+                if "mergeable" in query:
+                    calls.append(query.count("pullRequest(number:"))
+                    if len(calls) == 1:
+                        found["data"]["pr1"]["pullRequest"]["mergeable"] = "UNKNOWN"
+                        found["data"]["pr2"]["pullRequest"]["mergeable"] = "UNKNOWN"
+                    else:
+                        found["data"]["pr0"]["pullRequest"]["mergeable"] = "CONFLICTING"
+                        found["data"]["pr1"]["pullRequest"] = None
+                return found
+
+        result, _written = self.scan(FakeGitHub(), [f"owner/r{index}" for index in range(6)])
+        self.assertEqual(calls, [6, 2])
+        entries = result["pull_requests"]
+        self.assertEqual([entry["conflicts"] for entry in entries], [False, True, None, False, False, False])
+        # The second time, GitHub said nothing about the third one. What it said first stays.
+        self.assertEqual(entries[2]["additions"], 30)
+
+    def test_far_fewer_eligible_projects_than_last_time_keep_the_existing_file(self):
+        # An issue refresh that ran out of budget before the merge rates: only 5 of the last 10 projects have one.
+        github = self.budget_client(5000, 4_000_000_000)
+        existing = {**self.EXISTING, "eligible_projects": 10}
+        repos = [f"owner/r{index}" for index in range(10)]
+        result, written = self.scan(github, repos[:5], existing)
+        self.assertIsNone(result)
+        self.assertEqual(written, existing)
+        self.assertEqual(self.graphql_calls, 0)
+        self.assertIn("only 5 repositories are eligible, 10 were at the last scan", self.logged[-1])
+
+        # --force writes it anyway, and so does a drop like the ones that happen from day to day.
+        self.assertEqual(self.scan(github, repos[:5], existing, force=True)[1]["eligible_projects"], 5)
+        self.assertEqual(self.scan(github, repos[:6], existing)[1]["eligible_projects"], 6)
+        # A file from before the number was kept, or an unreadable one, has nothing to compare with.
+        for last in (self.EXISTING, {"eligible_projects": "ten"}, [10]):
+            with self.subTest(last=last):
+                self.assertEqual(self.scan(github, repos[:5], last)[1]["eligible_projects"], 5)
+
+    def test_no_eligible_project_writes_no_empty_list(self):
+        for existing in (None, self.EXISTING):
+            with self.subTest(existing=existing):
+                result, written = self.scan(self.budget_client(5000, 4_000_000_000), [], existing)
+                self.assertIsNone(result)
+                self.assertEqual(written, existing)
+                self.assertIn("no repository has a known merge rate", self.logged[-1])
+
     def budget_client(self, remaining, reset_at, limit=5000):
         answer = self.answer
         test = self
@@ -2805,24 +3182,25 @@ class AdoptTests(unittest.TestCase):
         return FakeGitHub()
 
     def test_waits_for_a_near_reset_when_the_budget_is_short(self):
-        # 12 repositories are 2 batches, about 126 points with the details. 10 are left, the reset is 4 minutes off.
+        # 12 repositories are 2 batches, and about 24 PRs to ask about: 29 points. 10 are left, and the reset
+        # is 4 minutes off.
         clock = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
         reset = int((clock + dt.timedelta(minutes=4)).timestamp())
         with patch.object(radar, "now_utc", return_value=clock), patch.object(radar.time, "sleep") as sleep:
             result, written = self.scan(self.budget_client(10, reset), [f"owner/r{index:02d}" for index in range(12)])
 
         sleep.assert_called_once_with(245)
-        # Two searches, then one request for the review and size of the 12 PRs they found.
-        self.assertEqual(self.graphql_calls, 3)
+        # Two searches, then one request for who acted last on the 12 PRs they found and one for their size.
+        self.assertEqual(self.graphql_calls, 4)
         self.assertEqual(len(result["pull_requests"]), 12)
         self.assertEqual(written, result)
-        self.assertEqual({entry["review"] for entry in written["pull_requests"]}, {"changes_requested", None})
+        self.assertEqual({entry["waiting"] for entry in written["pull_requests"]}, {"changes_requested"})
         self.assertEqual({entry["additions"] for entry in written["pull_requests"]}, {10, 20, 30, 40, 50, 60})
         self.assertTrue(any("waiting 245s" in line for line in self.logged), self.logged)
 
     def test_enough_budget_starts_at_once(self):
         with patch.object(radar.time, "sleep") as sleep:
-            result, _written = self.scan(self.budget_client(127, 4_000_000_000), [f"owner/r{i:02d}" for i in range(12)])
+            result, _written = self.scan(self.budget_client(29, 4_000_000_000), [f"owner/r{i:02d}" for i in range(12)])
 
         sleep.assert_not_called()
         self.assertEqual(len(result["pull_requests"]), 12)
@@ -2843,20 +3221,30 @@ class AdoptTests(unittest.TestCase):
         self.assertIn("resets in 40 minutes", self.logged[-2])
         self.assertIn("the next refresh scans again", self.logged[-1])
 
+    def test_the_budget_it_asks_for_covers_a_full_scan(self):
+        # What the full scan of 1 January 2027 cost, with 905 eligible repositories.
+        with patch.object(radar, "wait_for_graphql_budget", return_value=False) as budget:
+            self.scan(object(), [f"owner/r{index:03}" for index in range(905)])
+        needed = budget.call_args.args[1]
+        # Two PRs to ask about per repository, 15 at a time, on top of the searches.
+        self.assertAlmostEqual(needed, 151 * 12 * 1.1 + 121)
+        self.assertGreater(needed, 1_844 + 113)
+        self.assertLess(needed, 2_300)
+
     def test_a_token_whose_hourly_limit_is_too_small_does_not_wait_for_a_reset(self):
         # The built-in Actions token (a fork with no RADAR_TOKEN): waiting for the reset would never be enough.
         clock = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
         reset = int((clock + dt.timedelta(minutes=2)).timestamp())
         with patch.object(radar, "now_utc", return_value=clock), patch.object(radar.time, "sleep") as sleep:
             result, written = self.scan(
-                self.budget_client(90, reset, limit=100), [f"owner/r{index:02d}" for index in range(12)]
+                self.budget_client(15, reset, limit=20), [f"owner/r{index:02d}" for index in range(12)]
             )
 
         sleep.assert_not_called()
         self.assertEqual(self.graphql_calls, 0)
         self.assertIsNone(result)
         self.assertIsNone(written)
-        self.assertIn("this token gets 100 an hour", self.logged[-2])
+        self.assertIn("this token gets 20 an hour", self.logged[-2])
 
     def test_budget_is_unknown_when_github_does_not_say(self):
         class Silent:
@@ -2919,19 +3307,19 @@ class AdoptTests(unittest.TestCase):
             result, written = self.scan(github, [f"owner/r{index:02d}" for index in range(12)])
 
         sleep.assert_called_once_with(185)
-        # Search, search (limited), the same search again, then the details: nothing was skipped.
-        self.assertEqual(self.graphql_calls, 4)
+        # Search, search (limited), the same search again, then who acted last and the sizes: nothing was skipped.
+        self.assertEqual(self.graphql_calls, 5)
         self.assertEqual(len(result["pull_requests"]), 12)
         self.assertEqual(written, result)
         self.assertTrue(any("waiting 185s for the reset" in line for line in self.logged), self.logged)
 
-    def test_a_limit_reached_while_asking_for_details_is_waited_out_too(self):
+    def test_a_limit_reached_while_asking_who_acted_last_is_waited_out_too(self):
         github = self.limited_client({3}, dt.timedelta(minutes=2))
         with patch.object(radar, "now_utc", return_value=self.CLOCK), patch.object(radar.time, "sleep") as sleep:
             result, _written = self.scan(github, [f"owner/r{index:02d}" for index in range(12)])
 
         sleep.assert_called_once_with(125)
-        self.assertEqual(self.graphql_calls, 4)
+        self.assertEqual(self.graphql_calls, 5)
         self.assertEqual({entry["additions"] for entry in result["pull_requests"]}, {10, 20, 30, 40, 50, 60})
 
     def test_a_reset_further_away_than_the_scan_may_wait_ends_it(self):
@@ -3140,7 +3528,7 @@ class WeeklyScanWorkflowTests(unittest.TestCase):
     """refresh.yml runs the two weekly scans by the age of their data (#1085, #1086)."""
 
     SCANS: ClassVar[dict] = {
-        "Find stalled outside pull requests": "python scripts/radar.py adopt --if-older-than-days 6",
+        "Find stalled outside pull requests": "python scripts/radar.py adopt --if-older-than-days 6 $FORCE",
         "Find projects asking for maintainers": "python scripts/radar.py maintainer-wanted --if-older-than-days 6",
     }
 
@@ -3180,10 +3568,52 @@ class WeeklyScanWorkflowTests(unittest.TestCase):
                 self.assertRegex(self.code[name], r"timeout-minutes: \d+\n")
                 self.assertIn("GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}", self.code[name])
 
+    def test_a_forced_refresh_forces_the_adopt_scan_too(self):
+        # Without it a real drop in eligible projects would keep the old list for good.
+        force = "          FORCE: ${{ inputs.force && '--force' || '' }}\n"
+        self.assertIn(force, self.code["Find stalled outside pull requests"])
+        self.assertIn(force, self.code["Collect issues"])
+
+    def summary(self, files):
+        """What the Python script of the Summary step prints with these files in data/."""
+        script = textwrap.dedent(
+            self.steps["Summary"].split("<<'PY' >> \"$GITHUB_STEP_SUMMARY\"\n")[1].split("PY\n")[0]
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "data").mkdir()
+            for name, text in files.items():
+                (Path(tmp) / "data" / name).write_text(text, encoding="utf-8")
+            run = subprocess.run([sys.executable, "-c", script], cwd=tmp, capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return run.stdout
+
+    def test_the_summary_survives_a_scan_file_that_is_missing_or_broken(self):
+        # The step runs before the commit: if it failed, the refreshed issues would be thrown away.
+        issues = json.dumps({"issues": [1, 2], "repositories": {"a/b": {}}, "generated_at": "2027-01-01T00:00:00Z"})
+        first = "**2** issues from **1** projects, generated 2027-01-01T00:00:00Z\n"
+        scanned = "2026-12-28T00:00:00+00:00"
+        good = {
+            "adopt.json": json.dumps({"generated_at": scanned, "pull_requests": [1, 2, 3]}),
+            "maintainer-wanted.json": json.dumps({"generated_at": scanned, "projects": [1]}),
+        }
+        self.assertEqual(
+            self.summary({"issues.json": issues, **good}),
+            f"{first}\n**3** stalled pull requests waiting for their author, scanned {scanned}\n"
+            f"\n**1** projects asking for maintainers, scanned {scanned}\n",
+        )
+        for label, text in (("missing", None), ("cut off", '{"pull_req'), ("a list", "[]"), ("no rows", "{}")):
+            with self.subTest(label):
+                broken = {} if text is None else dict.fromkeys(good, text)
+                said = self.summary({"issues.json": issues, **broken})
+                self.assertTrue(said.startswith(first), said)
+                self.assertIn("\nNo usable data/adopt.json: ", said)
+                self.assertIn("\nNo usable data/maintainer-wanted.json: ", said)
+
     def test_the_adopt_step_outlasts_a_wait_for_the_rate_limit(self):
         minutes = int(re.search(r"timeout-minutes: (\d+)", self.code["Find stalled outside pull requests"]).group(1))
-        # The longest wait, then the scan, which took 6 minutes 17 seconds when it was measured, twice over.
-        self.assertGreaterEqual(minutes * 60, radar.ADOPT_MAX_WAIT_SECONDS + 15 * 60)
+        # The longest wait, then the scan twice over: it took 12 and 14 minutes when it was measured, with the
+        # pauses GitHub asked for.
+        self.assertGreaterEqual(minutes * 60, radar.ADOPT_MAX_WAIT_SECONDS + 2 * 14 * 60)
 
     def test_scans_come_after_the_issue_refresh_and_before_the_commit(self):
         collect = self.names.index("Collect issues")
@@ -3211,6 +3641,8 @@ class WeeklyScanWorkflowTests(unittest.TestCase):
 
 
 class AdoptPageTests(unittest.TestCase):
+    SCANNED = "2026-12-30T20:00:00+00:00"
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -3219,38 +3651,80 @@ class AdoptPageTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def write_adopt(self, payload):
-        path = self.root / "data" / "adopt.json"
+    def write_data(self, name, payload):
+        path = self.root / "data" / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload), encoding="utf-8")
+        path.write_text(payload if isinstance(payload, str) else json.dumps(payload), encoding="utf-8")
         return path
 
-    def render(self, repositories, generated_at="2026-12-30T23:00:00+00:00"):
-        count = radar.render_adopt_page(repositories, generated_at)
+    def write_adopt(self, pulls, generated_at=SCANNED):
+        return self.write_data("adopt.json", {"generated_at": generated_at, "pull_requests": pulls})
+
+    def write_wanted(self, projects, generated_at=SCANNED):
+        return self.write_data("maintainer-wanted.json", {"generated_at": generated_at, "projects": projects})
+
+    def render(self, repositories, generated_at="2026-12-30T23:00:00+00:00", **options):
+        count = radar.render_adopt_page(repositories, generated_at, **options)
         page = (self.root / "site" / "adopt" / "index.html").read_text(encoding="utf-8")
         return count, page
 
+    def published(self, name):
+        return json.loads((self.root / "site" / "data" / name).read_text(encoding="utf-8"))
+
+    @staticmethod
+    def pull(repo, number, **fields):
+        return {
+            "repo": repo,
+            "number": number,
+            "title": f"Fix {number}",
+            "url": f"https://github.com/{repo}/pull/{number}",
+            "updated": "2026-10-01",
+            "linked_issue_url": f"https://github.com/{repo}/issues/{number + 100}",
+            "draft": False,
+            "waiting": "project_replied",
+            "conflicts": None,
+            "additions": None,
+            "deletions": None,
+            "same_issue": [],
+            "language": None,
+            **fields,
+        }
+
     def test_caps_each_project_and_says_how_many_are_hidden(self):
         repositories = {"big/repo": {"language": "Go"}, "small/repo": {"language": "Go"}}
-        pulls = [
-            {
-                "repo": "big/repo",
-                "number": n,
-                "title": f"Big {n}",
-                "url": f"https://github.com/big/repo/pull/{n}",
-                "updated": f"2026-09-{n:02d}",
-                "linked_issue_url": f"https://github.com/big/repo/issues/{100 + n}",
-            }
-            for n in range(1, 8)
-        ]
-        pulls.append({**pulls[0], "repo": "small/repo", "url": "https://github.com/small/repo/pull/1"})
-        self.write_adopt({"generated_at": "2026-12-30T20:00:00+00:00", "pull_requests": pulls})
+        pulls = [self.pull("big/repo", n, title=f"Big {n}", updated=f"2026-09-{n:02d}") for n in range(1, 8)]
+        pulls.append(self.pull("small/repo", 1, title="Small one", updated="2026-09-20"))
+        self.write_adopt(pulls)
+
         count, page = self.render(repositories)
+
         self.assertEqual(count, 6)
         self.assertIn("Big 5<", page)
         self.assertNotIn("Big 6<", page)
-        self.assertIn("Up to 5 per project, longest quiet first (2 more not shown).", page)
-        self.assertIn("small/repo", page)
+        self.assertIn("6 pull requests from 2 projects, checked ", page)
+        self.assertIn("UTC</time>. Longest quiet first, up to 5 rows per project (2 more not shown).</p>", page)
+        self.assertIn('Go <span class="muted">6 pull requests in 2 projects</span>', page)
+        # The project's longest-quiet pull request leads its row; the next four fold under it.
+        self.assertEqual(page.count('<li class="irow adopt-row">'), 2)
+        self.assertEqual(page.count("<details"), 1)
+        fold_at = page.index("<summary>+4 more from this project</summary>")
+        self.assertLess(page.index("Big 1<"), fold_at)
+        self.assertLess(fold_at, page.index("Big 2<"))
+        self.assertLess(page.index("Big 5<"), page.index("Small one"))
+        self.assertIn(
+            '<li class="adopt-rest">2 more not shown. They are among <a href="https://github.com/big/repo/pulls'
+            '?q=is%3Apr+is%3Aopen+linked%3Aissue+sort%3Aupdated-asc">',
+            page,
+        )
+
+    def test_without_a_capped_project_nothing_is_called_hidden(self):
+        self.write_adopt([self.pull("a/one", 1), self.pull("a/one", 2)])
+        count, page = self.render({"a/one": {"language": "Go"}})
+        self.assertEqual(count, 2)
+        self.assertIn("2 pull requests from 1 project, checked ", page)
+        self.assertIn("UTC</time>. Longest quiet first.</p>", page)
+        self.assertNotIn("not shown", page)
+        self.assertIn("<summary>+1 more from this project</summary>", page)
 
     def test_groups_by_language_with_other_last_and_links_each_row(self):
         repositories = {
@@ -3260,43 +3734,18 @@ class AdoptPageTests(unittest.TestCase):
             "d/unknown": {},
         }
         self.write_adopt(
-            {
-                "generated_at": "2026-12-30T20:00:00+00:00",
-                "pull_requests": [
-                    {
-                        "repo": "b/py-two",
-                        "number": 2,
-                        "title": "Python second",
-                        "url": "https://github.com/b/py-two/pull/2",
-                        "updated": "2026-12-25",
-                        "linked_issue_url": "https://github.com/b/py-two/issues/22",
-                    },
-                    {
-                        "repo": "d/unknown",
-                        "number": 4,
-                        "title": "Other fix",
-                        "url": "https://github.com/d/unknown/pull/4",
-                        "updated": "2026-10-15",
-                        "linked_issue_url": "https://github.com/d/unknown/issues/5",
-                    },
-                    {
-                        "repo": "a/py-one",
-                        "number": 1,
-                        "title": "Python first",
-                        "url": "https://github.com/a/py-one/pull/1",
-                        "updated": "2026-10-01",
-                        "linked_issue_url": "https://github.com/a/py-one/issues/7264",
-                    },
-                    {
-                        "repo": "c/go-one",
-                        "number": 3,
-                        "title": "Go fix",
-                        "url": "https://github.com/c/go-one/pull/3",
-                        "updated": "2026-11-01",
-                        "linked_issue_url": "https://github.com/c/go-one/issues/9",
-                    },
-                ],
-            }
+            [
+                self.pull("b/py-two", 2, title="Python second", updated="2026-12-25"),
+                self.pull("d/unknown", 4, title="Other fix", updated="2026-10-15"),
+                self.pull(
+                    "a/py-one",
+                    1,
+                    title="Python first",
+                    updated="2026-10-01",
+                    linked_issue_url="https://github.com/a/py-one/issues/7264",
+                ),
+                self.pull("c/go-one", 3, title="Go fix", updated="2026-11-01"),
+            ]
         )
 
         count, page = self.render(repositories)
@@ -3312,86 +3761,611 @@ class AdoptPageTests(unittest.TestCase):
         self.assertIn("Go fix", page[go_at:other_at])
         self.assertIn("Other fix", page[other_at:])
         self.assertLess(page.index("Python first"), page.index("Python second"))
-        self.assertIn('<a href="https://github.com/a/py-one">a/py-one</a>', page)
-        self.assertIn('<a href="https://github.com/a/py-one/pull/1">Python first</a>', page)
-        self.assertIn('<a href="https://github.com/a/py-one/issues/7264">#7264</a>', page)
-        self.assertIn("<td>3 months</td>", page)
-        self.assertIn("<td>5 days</td>", page)
-        self.assertIn('class="wrap board adopt-table"', page)
-        self.assertIn(".adopt-table table { width: 100%; min-width: 46rem; table-layout: fixed; }", page)
-        self.assertNotIn("<td style=", page)
-        self.assertIn("Taking over a stalled pull request", page)
-        self.assertIn("../learn/keep-going/#taking-over-a-stalled-pull-request", page)
         self.assertIn(
-            "Hi, are you still working on this? If not, I'd like to pick it up from your commits and keep you as "
-            "co-author.",
+            '<section class="board adopt-lang" id="lang-python" data-language="Python" '
+            'aria-labelledby="lang-python-title">',
             page,
         )
+        self.assertIn('Python <span class="muted">2 pull requests in 2 projects</span>', page)
+        self.assertIn('Go <span class="muted">1 pull request in 1 project</span>', page)
+        self.assertIn('<a href="https://github.com/a/py-one">a/py-one</a>', page)
+        self.assertIn('<a href="https://github.com/a/py-one/pull/1">Python first</a>', page)
+        self.assertIn('<a href="https://github.com/a/py-one/issues/7264">Issue #7264</a>', page)
+        # The day itself, in the text: a tooltip doesn't reach touch or keyboard users.
+        self.assertIn('<span class="adopt-quiet">quiet since <time datetime="2026-10-01">1 Oct</time></span>', page)
+        self.assertIn('checked <time datetime="2026-12-30T20:00:00+00:00">30 Dec 2026, 20:00 UTC</time>.', page)
+        self.assertNotIn("<table", page)
+        self.assertNotIn("<style", page)
 
-    def test_empty_state_when_file_is_missing_empty_or_invalid(self):
-        repositories = {"a/py-one": {"language": "Python"}}
-        path = self.root / "data" / "adopt.json"
-        cases = {
-            "missing": None,
-            "empty": {"generated_at": "2026-12-30T20:00:00+00:00", "pull_requests": []},
-            "invalid": "{not json",
-        }
-        for label, payload in cases.items():
-            with self.subTest(label=label):
-                if path.exists():
-                    path.unlink()
-                if payload == "{not json":
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text(payload, encoding="utf-8")
-                elif payload is not None:
-                    self.write_adopt(payload)
+    def test_the_language_filter_lists_each_language_with_its_count(self):
+        repositories = {"a/one": {"language": "Python"}, "b/two": {"language": "C++"}, "c/three": {}}
+        self.write_adopt([self.pull("a/one", 1), self.pull("a/one", 2), self.pull("b/two", 3), self.pull("c/three", 4)])
 
-                count, page = self.render(repositories)
+        _, page = self.render(repositories)
 
-                self.assertEqual(count, 0)
-                self.assertIn("No stalled pull requests to show right now", page)
-                self.assertIn("refreshed every Monday morning", page)
-                self.assertIn("Hi, are you still working on this?", page)
-                self.assertIn("../learn/keep-going/#taking-over-a-stalled-pull-request", page)
+        start = page.index('<select id="adopt-language" name="language">')
+        options = re.findall(r"<option[^>]*>[^<]*</option>", page[start : page.index("</select>", start)])
+        self.assertEqual(
+            options,
+            [
+                '<option value="">All languages (4)</option>',
+                '<option value="C++">C++ (1)</option>',
+                '<option value="Python">Python (2)</option>',
+                '<option value="Other">Other (1)</option>',
+            ],
+        )
+        # Hidden until adopt.js runs: without the script the page lists every language and needs no filter.
+        self.assertIn('<form class="board-controls" hidden>', page)
+        self.assertIn('<p class="board-note adopt-none" id="adopt-none" role="status" hidden></p>', page)
+        self.assertIn('id="lang-cpp" data-language="C++"', page)
 
-    def test_escapes_title_repo_and_urls_from_the_data(self):
-        repositories = {"evil/<b>repo</b>": {"language": "Python"}}
+    def test_one_language_needs_no_filter(self):
+        self.write_adopt([self.pull("a/one", 1), self.pull("b/two", 2)])
+        _, page = self.render({"a/one": {"language": "Go"}, "b/two": {"language": "Go"}})
+        self.assertNotIn("<select", page)
+        self.assertNotIn("board-controls", page)
+        self.assertNotIn('id="adopt-none"', page)
+
+    def test_a_row_says_why_it_is_listed_and_how_big_it_is(self):
+        repositories = {name: {"language": "Go"} for name in ("a/draft", "b/changes", "c/labeled", "d/odd")}
         self.write_adopt(
-            {
-                "generated_at": "2026-12-30T20:00:00+00:00",
-                "pull_requests": [
-                    {
-                        "repo": "evil/<b>repo</b>",
-                        "number": 1,
-                        "title": '<script>alert("x")</script> <b>bold</b>',
-                        "url": 'https://github.com/evil/repo/pull/1" onmouseover="alert(1)',
-                        "updated": "2026-11-01",
-                        "linked_issue_url": 'https://github.com/evil/repo/issues/7" onclick="alert(1)',
-                    },
-                    {
-                        "repo": "evil/unsafe-url",
-                        "number": 2,
-                        "title": "Unsafe URL stays text",
-                        "url": "javascript:alert(1)",
-                        "updated": "2026-11-01",
-                        "linked_issue_url": "javascript:alert(2)",
-                    },
-                ],
-            }
+            [
+                self.pull("a/draft", 1, draft=True, conflicts=True, additions=1216, deletions=48),
+                self.pull("b/changes", 2, waiting="changes_requested", conflicts=False, additions=1, deletions=0),
+                self.pull("c/labeled", 3, waiting="label", additions=12),
+                self.pull("d/odd", 4, draft="yes", conflicts="CONFLICTING", additions=-5, deletions=True),
+            ]
+        )
+
+        _, page = self.render(repositories)
+
+        parts = page.split('<li class="irow adopt-row">')[1:]
+        rows = dict(zip(("draft", "changes", "labeled", "odd"), parts, strict=True))
+        rows["odd"] = rows["odd"].split("</li>")[0]
+        self.assertIn(
+            '<div class="irow-side"><span class="irow-labels"><span class="tag">Project replied last</span>'
+            '<span class="tag tag-expected">Draft</span><span class="tag tag-expected">Merge conflicts</span>'
+            "</span></div>",
+            rows["draft"],
+        )
+        self.assertIn(
+            '<span><span class="visually-hidden">1,216 lines added, 48 removed</span>'
+            '<span aria-hidden="true">+1,216 \u221248</span></span>',
+            rows["draft"],
+        )
+        self.assertIn('<span class="irow-labels"><span class="tag">Changes requested</span></span>', rows["changes"])
+        self.assertIn("1 line added, 0 removed", rows["changes"])
+        self.assertIn(
+            '<span class="irow-labels"><span class="tag">Labeled waiting for author</span></span>', rows["labeled"]
+        )
+        # One of the two numbers alone is not a size, and values of the wrong kind are not shown.
+        self.assertNotIn("added", rows["labeled"])
+        self.assertIn('<span class="irow-labels"><span class="tag">Project replied last</span></span>', rows["odd"])
+        self.assertNotIn("added", rows["odd"])
+
+    def test_every_row_has_a_reason_to_be_listed(self):
+        # A file from before the scan asked whose turn it is has no reason on its rows. The page says of every
+        # row that the project answered and the author didn't, so these stay off it until the next scan.
+        old = self.pull("a/old", 1)
+        del old["waiting"]
+        self.write_adopt([old, self.pull("b/odd", 2, waiting="approved"), self.pull("c/kept", 3)])
+        count, page = self.render({})
+        self.assertEqual(count, 1)
+        self.assertNotIn("a/old", page)
+        self.assertNotIn("b/odd", page)
+        self.assertEqual([row["repo"] for row in self.published("adopt.json")["pull_requests"]], ["c/kept"])
+
+    def test_folded_rows_carry_their_own_tags(self):
+        self.write_adopt(
+            [
+                self.pull("a/one", 1, updated="2026-09-01"),
+                self.pull("a/one", 2, updated="2026-09-02", draft=True, waiting="changes_requested"),
+            ]
+        )
+        _, page = self.render({"a/one": {"language": "Go"}})
+        fold = page[page.index("<details") : page.index("</details>")]
+        self.assertIn(
+            '<span class="irow-labels"><span class="tag">Changes requested</span>'
+            '<span class="tag tag-expected">Draft</span></span></p></li>',
+            fold,
+        )
+
+    def test_pull_requests_for_the_same_issue_are_one_row_that_names_the_others(self):
+        self.write_adopt(
+            [
+                self.pull("a/one", 1, title="First try", updated="2026-08-01", same_issue=[2, 9]),
+                self.pull("a/one", 2, title="Second try", updated="2026-09-01", same_issue=[1, 9]),
+                self.pull("a/one", 3, title="Something else", updated="2026-09-02"),
+                # Another project's pull request 2 has nothing to do with it.
+                self.pull("b/two", 2, title="Other project", same_issue=["3", True, -1, 4]),
+            ]
+        )
+        count, page = self.render({name: {"language": "Go"} for name in ("a/one", "b/two")})
+        self.assertEqual(count, 4)
+        self.assertIn("First try", page)
+        self.assertNotIn("Second try", page)
+        # Number 9 is not on the list, but it was open for the same issue when Radar checked.
+        self.assertIn(
+            '<p class="meta adopt-same">Also open for the same issue: '
+            '<a href="https://github.com/a/one/pull/2">#2</a>, <a href="https://github.com/a/one/pull/9">#9</a></p>',
+            page,
+        )
+        self.assertIn("<summary>+1 more from this project</summary>", page)
+        self.assertIn("Other project", page)
+        self.assertIn('same issue: <a href="https://github.com/b/two/pull/4">#4</a></p>', page)
+        self.assertEqual(page.count("adopt-same"), 2)
+
+    def test_a_pull_request_that_fixes_both_issues_joins_two_rows(self):
+        def row(number, *others):
+            return {"number": number, "same_issue": list(others)}
+
+        groups = radar.adopt_groups([row(1, 3), row(2, 3), row(3, 1, 2), row(4)])
+        self.assertEqual([[other["number"] for other in group] for group in groups], [[1, 2, 3], [4]])
+        self.assertEqual(groups[0][0]["same_issue"], [2, 3])
+
+    def test_the_cap_counts_rows_and_the_numbers_count_pull_requests(self):
+        pulls = [self.pull("a/one", n, title=f"Fix {n}.", updated=f"2026-09-{n:02d}") for n in range(1, 9)]
+        pulls[1]["same_issue"], pulls[2]["same_issue"] = [3], [2]
+        pulls[6]["same_issue"], pulls[7]["same_issue"] = [8], [7]
+        self.write_adopt(pulls)
+        count, page = self.render({"a/one": {"language": "Go"}})
+        # Rows: 1, 2 with 3, 4, 5, 6. The sixth row, 7 with 8, is over the cap.
+        self.assertEqual(count, 6)
+        self.assertIn("6 pull requests from 1 project, checked ", page)
+        self.assertIn("(2 more not shown)", page)
+        self.assertIn("<summary>+4 more from this project</summary>", page)
+        self.assertIn('<li class="adopt-rest">2 more not shown.', page)
+        self.assertNotIn("Fix 7.", page)
+
+    def test_an_issue_in_another_repository_is_named(self):
+        self.write_adopt(
+            [
+                self.pull("a/one", 1, linked_issue_url="https://github.com/other/place/issues/12"),
+                self.pull("B/Two", 2, linked_issue_url="https://github.com/b/two/issues/13"),
+                self.pull("c/three", 3, linked_issue_url="https://example.com/c/three/issues/14"),
+                self.pull("d/four", 4, linked_issue_url=None),
+            ]
+        )
+        _, page = self.render({})
+        self.assertIn('<a href="https://github.com/other/place/issues/12">Issue other/place#12</a>', page)
+        self.assertIn('<a href="https://github.com/b/two/issues/13">Issue #13</a>', page)
+        self.assertNotIn("example.com", page)
+        self.assertEqual(page.count(">Issue "), 2)
+
+    def test_a_project_row_links_to_its_radar_page_and_shows_its_stars(self):
+        repositories = {"a/with-page": {"language": "Go", "stars": 105799}, "b/no-page": {"language": "Go", "stars": 0}}
+        self.write_adopt([self.pull("a/with-page", 1), self.pull("b/no-page", 2)])
+        _, page = self.render(repositories, project_pages={"a/with-page"})
+        self.assertIn('<span><a href="../p/a/with-page/">a/with-page</a></span><span>105,799 stars</span>', page)
+        self.assertIn(
+            '<span><a href="https://github.com/b/no-page">b/no-page</a></span><span class="adopt-quiet"', page
+        )
+
+    def test_a_project_that_left_the_listing_keeps_the_language_the_scan_wrote_down(self):
+        repositories = {"a/listed": {"language": "Python"}}
+        self.write_adopt(
+            [
+                self.pull("a/listed", 1, language="Ruby"),
+                self.pull("b/gone", 2, language="Rust"),
+                self.pull("c/never-known", 3, language=" "),
+            ]
+        )
+        _, page = self.render(repositories)
+        self.assertNotIn("Ruby", page)
+        self.assertIn("a/listed", page[page.index('id="lang-python"') : page.index('id="lang-rust"')])
+        self.assertIn("b/gone", page[page.index('id="lang-rust"') : page.index('id="lang-other"')])
+        self.assertIn("c/never-known", page[page.index('id="lang-other"') :])
+
+    def test_long_titles_are_cut_and_backticks_become_code(self):
+        long_title = "Support " + "very " * 30 + "long titles"
+        self.write_adopt([self.pull("a/one", 1, title=long_title), self.pull("b/two", 2, title="Add `--quiet` flag")])
+        _, page = self.render({})
+        self.assertIn(f'<a href="https://github.com/a/one/pull/1" title="{long_title}">Support very', page)
+        self.assertNotIn(f">{long_title}<", page)
+        self.assertIn('<a href="https://github.com/b/two/pull/2">Add <code>--quiet</code> flag</a>', page)
+
+    def test_rows_that_cannot_link_to_their_pull_request_are_left_out(self):
+        self.write_adopt(
+            [
+                self.pull("evil/<b>repo</b>", 1, url="https://github.com/evil/repo/pull/1"),
+                self.pull(
+                    "ok/quote", 2, title="Quote", url='https://github.com/ok/quote/pull/2" onmouseover="alert(1)'
+                ),
+                self.pull("ok/script", 3, title="Script URL", url="javascript:alert(1)"),
+                self.pull("ok/elsewhere", 4, title="Elsewhere", url="https://example.com/ok/elsewhere/pull/4"),
+                self.pull("ok/untitled", 5, title="  "),
+                self.pull("ok/number", 6, title=7),
+                self.pull(None, 7),
+                "not a row",
+                self.pull("ok/kept", 8, title="Kept"),
+            ]
+        )
+
+        count, page = self.render({})
+
+        self.assertEqual(count, 1)
+        self.assertIn('<a href="https://github.com/ok/kept/pull/8">Kept</a>', page)
+        for gone in ("evil/", "ok/quote", "Script URL", "Elsewhere", "ok/untitled", "ok/number", "onmouseover"):
+            self.assertNotIn(gone, page)
+        self.assertNotIn('href="javascript:', page)
+        self.assertNotIn("example.com", page)
+        self.assertEqual([row["repo"] for row in self.published("adopt.json")["pull_requests"]], ["ok/kept"])
+
+    def test_escapes_what_came_from_the_data(self):
+        repositories = {"a/one": {"language": '<i>"Go"</i>', "stars": 7}}
+        self.write_adopt(
+            [
+                self.pull(
+                    "a/one",
+                    1,
+                    title='<script>alert("x")</script> <b>bold</b>',
+                    linked_issue_url='https://github.com/a/one/issues/7" onclick="alert(1)',
+                    updated="2026-10-01T00:00:00Z<b>",
+                )
+            ]
         )
 
         count, page = self.render(repositories)
 
-        self.assertEqual(count, 2)
+        self.assertEqual(count, 1)
         self.assertIn("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &lt;b&gt;bold&lt;/b&gt;", page)
-        self.assertIn("evil/&lt;b&gt;repo&lt;/b&gt;", page)
         self.assertNotIn('<script>alert("x")</script>', page)
-        self.assertNotIn("<b>bold</b>", page)
-        self.assertNotIn("<b>repo</b>", page)
-        self.assertNotIn('onmouseover="alert(1)"', page)
-        self.assertNotIn('onclick="alert(1)"', page)
-        self.assertNotIn('href="javascript:', page)
-        self.assertIn("Unsafe URL stays text", page)
+        self.assertNotIn("<b>", page)
+        self.assertNotIn("onclick", page)
+        self.assertNotIn("<i>", page)
+        self.assertIn('data-language="&lt;i&gt;&quot;Go&quot;&lt;/i&gt;"', page)
+        self.assertNotIn("issues/7", json.dumps(self.published("adopt.json")), "a stray issue link is not published")
+        self.assertIn('&lt;i&gt;&quot;Go&quot;&lt;/i&gt; <span class="muted">1 pull request in 1 project</span>', page)
+        # A date that isn't one is not shown, and a stray issue link is dropped.
+        self.assertNotIn("adopt-quiet", page)
+        self.assertNotIn(">Issue ", page)
+
+    def test_a_language_cannot_break_out_of_the_filter(self):
+        self.write_adopt([self.pull("a/one", 1), self.pull("b/two", 2)])
+        _, page = self.render({"a/one": {"language": '"><script>alert(1)</script>'}, "b/two": {"language": "Go"}})
+        self.assertIn(
+            '<option value="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;">&quot;&gt;&lt;script&gt;alert(1)'
+            "&lt;/script&gt; (1)</option>",
+            page,
+        )
+        self.assertNotIn("<script>alert(1)", page)
+
+    def test_the_page_says_what_was_left_out_and_why(self):
+        left_out = {"no_answer": 1607, "author_last": 377, "approved": 61, "unclear": 1}
+        scan = {"generated_at": self.SCANNED, "eligible_projects": 905, "left_out": left_out}
+        self.write_data("adopt.json", {**scan, "pull_requests": [self.pull("a/one", 1)]})
+        _, page = self.render({})
+        self.assertIn(
+            "It lists one when someone from the project asked for changes or spoke last and the author hasn't "
+            "commented, reviewed or pushed since, or when the project's own label says it waits for the author. Left "
+            "out this time: 1,607 that nobody from the project has answered, 377 where the author acted last, 61 "
+            "approved and 1 where Radar can't tell.",
+            page,
+        )
+        published = self.published("adopt.json")
+        self.assertEqual({key: published[key] for key in scan}, scan)
+        # Without all four counts there is no sentence about them.
+        for odd in (None, {**left_out, "unclear": "many"}, {"no_answer": 4}, [1, 2, 3, 4]):
+            with self.subTest(left_out=odd):
+                self.write_data("adopt.json", {**scan, "left_out": odd, "pull_requests": [self.pull("a/one", 1)]})
+                _, page = self.render({})
+                self.assertNotIn("Left out", page)
+                self.assertIsNone(self.published("adopt.json")["left_out"])
+
+    def test_the_list_comes_first_and_the_author_is_asked_first(self):
+        self.write_adopt([self.pull("a/one", 1), self.pull("b/two", 2)])
+        for label, repositories in (
+            ("with rows", {"a/one": {"language": "Go"}, "b/two": {"language": "C"}}),
+            ("no data", None),
+        ):
+            with self.subTest(label=label):
+                if repositories is None:
+                    (self.root / "data" / "adopt.json").unlink()
+                _, page = self.render(repositories or {})
+                # The lede says it and links to the steps; on a phone they come after the list.
+                lede = page[page.index('<p class="lede">') : page.index("</header>", page.index('<p class="lede">'))]
+                self.assertIn(
+                    "The project answered or marked them as waiting for the author, who hasn't been back for two "
+                    'months or more. Read the thread first, then <a href="#ask">ask the author</a>.</p>',
+                    lede,
+                )
+                ask = page.index('<aside class="adopt-ask" id="ask" aria-labelledby="ask-title">')
+                self.assertLess(page.index('<a href="#maintainers">Projects asking for maintainers</a>'), ask)
+                if repositories:
+                    self.assertLess(page.index('id="adopt-language"'), page.index('<li class="irow adopt-row">'))
+                    self.assertLess(page.rindex("github.com/b/two/pull/2"), ask)
+                self.assertLess(ask, page.index('id="maintainers"'))
+                self.assertIn("Read the whole thread.", page[ask:])
+                self.assertIn(
+                    '<p id="ask-comment">Hi, are you still working on this? If not, I&#x27;d like to pick it up '
+                    "from your commits and keep you as co-author.</p>",
+                    page[ask:],
+                )
+                self.assertIn('data-copy-from="ask-comment">Copy comment</button>', page)
+                self.assertIn('<span class="visually-hidden" role="status" data-copy-status></span>', page)
+                self.assertIn("Give them about a week.", page)
+                self.assertIn(
+                    '<a href="../learn/keep-going/#taking-over-a-stalled-pull-request">Taking over a stalled pull '
+                    "request</a>",
+                    page,
+                )
+
+    def test_says_no_scan_has_finished_when_there_is_no_usable_file(self):
+        repositories = {"a/py-one": {"language": "Python"}}
+        cases = {
+            "missing": None,
+            "invalid": "{not json",
+            "not an object": "[1, 2]",
+            "no scan time": json.dumps({"pull_requests": []}),
+            "scan time is not a time": json.dumps({"generated_at": "last Monday", "pull_requests": []}),
+        }
+        for label, payload in cases.items():
+            with self.subTest(label=label):
+                path = self.root / "data" / "adopt.json"
+                if path.exists():
+                    path.unlink()
+                if payload is not None:
+                    self.write_data("adopt.json", payload)
+
+                count, page = self.render(repositories)
+
+                self.assertEqual(count, 0)
+                self.assertIn(
+                    '<div class="empty-state"><p class="h3">No list yet</p><p>Radar has not finished a scan for '
+                    "stalled pull requests. It tries on every refresh, twice a day, until one completes.</p></div>",
+                    page,
+                )
+                self.assertNotIn("Monday", page)
+                self.assertNotIn("adopt-lang", page)
+                self.assertNotIn("How the list is made", page)
+                self.assertIn('content="Open pull requests that would close an open issue, by language. ', page)
+                self.assertEqual(
+                    self.published("adopt.json"),
+                    {"generated_at": None, "eligible_projects": None, "left_out": None, "pull_requests": []},
+                )
+
+    def test_says_when_the_last_scan_ran_when_it_found_nothing(self):
+        self.write_adopt([])
+        count, page = self.render({})
+        self.assertEqual(count, 0)
+        self.assertIn(
+            '<div class="empty-state"><p class="h3">No pull request to adopt right now</p><p>Radar last checked on '
+            '<time datetime="2026-12-30T20:00:00+00:00">30 Dec 2026, 20:00 UTC</time> and found none that waits for '
+            "its author. It checks again about once a week.</p></div>",
+            page,
+        )
+        self.assertNotIn("No list yet</p><p>Radar has not finished a scan for stalled", page)
+        published = self.published("adopt.json")
+        self.assertEqual((published["generated_at"], published["pull_requests"]), (self.SCANNED, []))
+
+    def test_lists_projects_asking_for_maintainers_under_the_pull_requests(self):
+        self.write_adopt([self.pull("a/one", 1)])
+        self.write_wanted(
+            [
+                {
+                    "repo": "small/wiki",
+                    "stars": 4225,
+                    "language": "CSS",
+                    "source": {
+                        "kind": "issue",
+                        "label": "looking for maintainers",
+                        "title": "Looking for <maintainers>",
+                        "url": "https://github.com/small/wiki/issues/336",
+                    },
+                    "last_push": "2026-12-11T08:30:00Z",
+                },
+                {
+                    "repo": "big/cli",
+                    "stars": 9923,
+                    "language": "<b>Shell</b>",
+                    "source": {"kind": "topic", "topic": "looking-for-maintainer"},
+                    "last_push": "2026-06-02T10:00:00Z",
+                },
+                {
+                    "repo": "bare/project",
+                    "stars": 1,
+                    "language": None,
+                    "source": {"kind": "issue", "label": "maintainer wanted", "url": "https://github.com/x/y/issues/1"},
+                    "last_push": "not a time",
+                },
+            ],
+            generated_at="2026-12-29T06:00:00+00:00",
+        )
+
+        _, page = self.render({"a/one": {"language": "Go"}}, config={"maintainer_wanted": {"min_stars": 100}})
+
+        section = page[page.index('<section class="wrap section adopt-wanted" id="maintainers"') :]
+        self.assertLess(page.index("a/one"), page.index('id="maintainers"'))
+        self.assertIn('<h2 class="h2" id="maintainers-title">Projects asking for maintainers</h2>', section)
+        self.assertIn(
+            "3 projects say they are looking for maintainers, through a topic on the repository or a labeled open "
+            "issue. Each has 100 stars or more and had a push or a maintainer reply in the last year. Checked "
+            '<time datetime="2026-12-29T06:00:00+00:00">29 Dec 2026, 06:00 UTC</time>.',
+            section,
+        )
+        self.assertIn(
+            "Read the issue or the README first to see what kind of help the project wants. Then offer something "
+            "specific, like reviewing open pull requests or fixing a few bugs, before you ask for commit access.",
+            section,
+        )
+        # Most stars first, whatever the order in the file.
+        self.assertLess(section.index("big/cli"), section.index("small/wiki"))
+        self.assertLess(section.index("small/wiki"), section.index("bare/project"))
+        self.assertIn(
+            '<p class="irow-title"><a href="https://github.com/big/cli">big/cli</a></p><p class="meta irow-meta">'
+            "<span>&lt;b&gt;Shell&lt;/b&gt;</span><span>9,923 stars</span><span>topic looking-for-maintainer</span>"
+            '<span>last push <time datetime="2026-06-02">2 Jun 2026</time></span></p>',
+            section,
+        )
+        self.assertIn(
+            "<span>CSS</span><span>4,225 stars</span><span>issue: "
+            '<a href="https://github.com/small/wiki/issues/336">Looking for &lt;maintainers&gt;</a></span>',
+            section,
+        )
+        # No language, one star, an issue without a title and a push time that isn't one.
+        self.assertIn(
+            '<a href="https://github.com/bare/project">bare/project</a></p><p class="meta irow-meta">'
+            '<span>1 star</span><span>issue: <a href="https://github.com/x/y/issues/1">maintainer wanted</a></span>'
+            "</p>",
+            section,
+        )
+        self.assertIn('<a href="#maintainers">Projects asking for maintainers</a>', page)
+        self.assertIn('Data: <a href="../data/maintainer-wanted.json">maintainer-wanted.json</a>', section)
+        self.assertIn(" Plus 3 projects asking for maintainers.", page)
+        self.assertEqual(
+            self.published("maintainer-wanted.json"),
+            {
+                "generated_at": "2026-12-29T06:00:00+00:00",
+                "projects": [
+                    {
+                        "repo": "big/cli",
+                        "stars": 9923,
+                        "language": "<b>Shell</b>",
+                        "source": {"kind": "topic", "topic": "looking-for-maintainer"},
+                        "last_push": "2026-06-02T10:00:00Z",
+                    },
+                    {
+                        "repo": "small/wiki",
+                        "stars": 4225,
+                        "language": "CSS",
+                        "source": {
+                            "kind": "issue",
+                            "label": "looking for maintainers",
+                            "title": "Looking for <maintainers>",
+                            "url": "https://github.com/small/wiki/issues/336",
+                        },
+                        "last_push": "2026-12-11T08:30:00Z",
+                    },
+                    {
+                        "repo": "bare/project",
+                        "stars": 1,
+                        "language": None,
+                        "source": {
+                            "kind": "issue",
+                            "label": "maintainer wanted",
+                            "title": "",
+                            "url": "https://github.com/x/y/issues/1",
+                        },
+                        "last_push": None,
+                    },
+                ],
+            },
+        )
+
+    def test_a_project_without_proof_that_it_asks_is_left_out(self):
+        topic = {"kind": "topic", "topic": "adopt-me"}
+        self.write_wanted(
+            [
+                {"repo": "evil/<b>repo</b>", "stars": 900, "source": topic},
+                {"repo": "no/source", "stars": 800},
+                {"repo": "odd/topic", "stars": 700, "source": {"kind": "topic", "topic": '"><script>'}},
+                {"repo": "odd/issue", "stars": 600, "source": {"kind": "issue", "url": "javascript:alert(1)"}},
+                {"repo": "odd/kind", "stars": 500, "source": {"kind": "rumour", "topic": "adopt-me"}},
+                "not a row",
+                {"repo": "ok/kept", "stars": "many", "language": "Go", "source": topic, "last_push": "2026-06-02"},
+            ]
+        )
+        _, page = self.render({})
+        section = page[page.index('id="maintainers"') :]
+        self.assertIn("1 project says it is looking for maintainers", section)
+        self.assertEqual(section.count('<li class="irow adopt-row">'), 1)
+        self.assertIn("<span>Go</span><span>0 stars</span><span>topic adopt-me</span>", section)
+        for gone in ("evil/", "no/source", "odd/", "<script>", "javascript:"):
+            self.assertNotIn(gone, section)
+        self.assertEqual([row["repo"] for row in self.published("maintainer-wanted.json")["projects"]], ["ok/kept"])
+
+    def test_the_maintainers_section_says_when_it_has_no_list(self):
+        _, page = self.render({})
+        section = page[page.index('id="maintainers"') :]
+        self.assertIn('<h2 class="h2" id="maintainers-title">Projects asking for maintainers</h2>', section)
+        self.assertIn(
+            '<p class="h3">No list yet</p><p>Radar has not finished a scan for projects asking for maintainers. '
+            "It tries on every refresh, twice a day, until one completes.</p>",
+            section,
+        )
+        self.assertNotIn("Plus ", page)
+        self.assertEqual(self.published("maintainer-wanted.json"), {"generated_at": None, "projects": []})
+
+        self.write_wanted([], generated_at="2026-12-29T06:00:00+00:00")
+        _, page = self.render({})
+        self.assertIn(
+            '<p class="h3">No project is asking for maintainers right now</p><p>Radar last checked on '
+            '<time datetime="2026-12-29T06:00:00+00:00">29 Dec 2026, 06:00 UTC</time> and found none. It checks '
+            "again about once a week.</p>",
+            page[page.index('id="maintainers"') :],
+        )
+
+    def test_publishes_every_checked_row_for_other_pages_to_read(self):
+        repositories = {"big/repo": {"language": "Go"}}
+        pulls = [self.pull("big/repo", n, additions=n, deletions=0, conflicts=False) for n in range(1, 9)]
+        self.write_adopt(pulls)
+
+        count, _ = self.render(repositories)
+
+        published = self.published("adopt.json")
+        self.assertEqual(count, 5)
+        self.assertEqual(published["generated_at"], self.SCANNED)
+        # The page folds and caps; the file carries all eight, with the language the page grouped them under.
+        self.assertEqual([row["number"] for row in published["pull_requests"]], list(range(1, 9)))
+        self.assertEqual(
+            published["pull_requests"][0],
+            {
+                "repo": "big/repo",
+                "number": 1,
+                "title": "Fix 1",
+                "url": "https://github.com/big/repo/pull/1",
+                "updated": "2026-10-01",
+                "linked_issue_url": "https://github.com/big/repo/issues/101",
+                "draft": False,
+                "waiting": "project_replied",
+                "conflicts": False,
+                "additions": 1,
+                "deletions": 0,
+                "same_issue": [],
+                "language": "Go",
+            },
+        )
+
+    def test_page_is_english_only_and_loads_its_stylesheet_and_script(self):
+        self.write_adopt([self.pull("a/one", 1)])
+        _, page = self.render({"a/one": {"language": "Go"}})
+        # Without data-i18n-fragments a reader in another locale gets lang="de" on English text (i18n.js).
+        self.assertIn('<html lang="en" data-i18n-fragments>', page)
+        # chrome.py fills this block with the link to assets/css/adopt.css.
+        self.assertIn("<!-- chrome:head css=adopt -->", page)
+        self.assertIn('<script src="../assets/adopt.js" defer></script>', page)
+        self.assertIn('<link rel="alternate" type="application/json" href="../data/adopt.json">', page)
+        self.assertIn("<title>Stalled pull requests to adopt | Open Source Radar</title>", page)
+        self.assertIn(
+            '<meta name="description" content="1 open pull request that would close an open issue, by language. The '
+            'project answered or marked it as waiting for the author, who hasn&#x27;t been back for two months.">',
+            page,
+        )
+        self.assertIn("at least 30% of the pull requests outside contributors opened in the last 90 days", page)
+        self.assertIn("had no activity for 60 days", page)
+
+    def test_the_stylesheet_uses_tokens_and_the_script_is_committed(self):
+        assets = Path(__file__).resolve().parent.parent / "site" / "assets"
+        css = (assets / "css" / "adopt.css").read_text(encoding="utf-8")
+        self.assertNotRegex(css, r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(")
+        self.assertIn(".adopt-row", css)
+        self.assertTrue((assets / "adopt.js").is_file())
+
+    def test_no_class_or_id_looks_like_an_advert_to_an_ad_blocker(self):
+        # Ad blockers hide elements by name: EasyList lists ".ad-row" and ".ad-comment" among thousands. A
+        # page whose rows were called that would be blank for every visitor who runs one.
+        self.write_adopt([self.pull("a/one", 1, conflicts=True, same_issue=[3]), self.pull("a/one", 2, draft=True)])
+        self.write_wanted([{"repo": "b/two", "stars": 500, "source": {"kind": "topic", "topic": "adopt-me"}}])
+        for label, repositories in (("one language", {"a/one": {"language": "Go"}}), ("two", {})):
+            with self.subTest(label=label):
+                if not repositories:
+                    self.write_adopt([self.pull("a/one", 1, language="Go"), self.pull("c/three", 3, language="C")])
+                _, page = self.render(repositories)
+                names = re.findall(r'(?:class|id)="([^"]*)"', page)
+                self.assertIn("irow adopt-row", names)
+                self.assertEqual([name for name in names if re.search(r"(?:^| )ads?[-_]", name)], [])
+        css = (Path(__file__).resolve().parent.parent / "site" / "assets" / "css" / "adopt.css").read_text("utf-8")
+        self.assertNotRegex(css, r"[.#]ads?[-_]")
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -6674,6 +7648,8 @@ class DigestPageTests(unittest.TestCase):
         page, feed = self.render_digest()
 
         self.assertIn("No weekly digests yet", page)
+        # English only. Without the attribute i18n.js would set lang="de" on it for a German visitor.
+        self.assertIn('<html lang="en" data-i18n-fragments>', page)
         self.assertEqual(feed.findall("./channel/item"), [])
 
     def test_single_week(self):
@@ -6803,7 +7779,19 @@ class SitemapTests(unittest.TestCase):
             llms = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
             full = (Path(tmp) / "site" / "llms-full.txt").read_text(encoding="utf-8")
         self.assertIn(f"<loc>{radar.SITE_URL}adopt/</loc>", sitemap)
-        self.assertIn(f"- [Stalled pull requests]({radar.SITE_URL}adopt/): ", llms)
+        self.assertIn(
+            f"- [Stalled pull requests]({radar.SITE_URL}adopt/): open pull requests from outside contributors that "
+            "would close an open issue and that the project answered or marked as waiting for the author, who hasn't "
+            "been back for two months or more, grouped by language, with a comment to ask the author first; the same "
+            "page lists projects asking for maintainers\n",
+            llms,
+        )
+        self.assertIn(
+            f"- [adopt.json]({radar.SITE_URL}data/adopt.json) and "
+            f"[maintainer-wanted.json]({radar.SITE_URL}data/maintainer-wanted.json): the stalled pull requests and "
+            "the projects asking for maintainers listed on /adopt/, checked about once a week\n",
+            llms,
+        )
         self.assertIn(f"]({radar.SITE_URL}adopt/)", full)
 
     def test_lists_the_hub_pages_that_were_built(self):
@@ -6941,7 +7929,7 @@ class SitemapTests(unittest.TestCase):
         questions = text[text.index("## Questions people ask") : text.index("## Main pages")]
         self.assertIn("GSoC and Outreachy deadlines?", questions)
         self.assertIn("first pull request merged. What next?", questions)
-        self.assertIn(f"]({radar.SITE_URL}adopt/) that fixes an open issue", questions)
+        self.assertIn(f"]({radar.SITE_URL}adopt/) whose author hasn't come back after the project answered", questions)
         self.assertIn("without writing code?", questions)
         # Both sections come before the page list, so pages added to "Main pages" don't touch them.
         self.assertLess(text.index("## Who it's for"), text.index("## Main pages"))
@@ -9052,6 +10040,31 @@ class MaintainerWantedTests(unittest.TestCase):
         self.assertIn("maintainers wanted", labels)
         self.assertNotIn("needs maintainer", labels)
 
+    def test_collect_keeps_the_existing_file_when_github_knows_none_of_the_repositories(self):
+        class FakeGitHub:
+            def search_repositories(self, query, page, sort="stars"):
+                return {"items": [topic_item(full_name="owner/gone")] if page == 1 else []}
+
+            def search_issues(self, query, page):
+                return {"items": []}
+
+            def graphql(self, query):
+                return {"data": {"r0": None}}
+
+        topic_item = self.topic_item
+        config = {"maintainer_wanted": self.SETTINGS, "exclude": {"repositories": []}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "maintainer-wanted.json"
+            radar.write_json(path, {"projects": [{"repo": "owner/kept"}]})
+            with (
+                patch.object(radar, "MAINTAINER_WANTED_PATH", path),
+                patch.object(radar, "ROOT", Path(tmp)),
+                patch.object(radar, "now_utc", return_value=self.NOW),
+                patch.object(radar, "log"),
+            ):
+                self.assertIsNone(radar.collect_maintainer_wanted(FakeGitHub(), config))
+            self.assertEqual(radar.read_json(path, None), {"projects": [{"repo": "owner/kept"}]})
+
     def test_collect_keeps_the_existing_file_when_every_repository_check_fails(self):
         class FailingGitHub:
             def search_repositories(self, query, page, sort="stars"):
@@ -9079,7 +10092,7 @@ class MaintainerWantedTests(unittest.TestCase):
             ):
                 payload = radar.collect_maintainer_wanted(FailingGitHub(), config)
             self.assertEqual(json.loads(path.read_text(encoding="utf-8")), previous)
-        self.assertEqual(payload, previous)
+        self.assertIsNone(payload)
 
     def test_collect_keeps_the_existing_file_when_one_repository_check_fails(self):
         # 25 projects are checked 20 at a time. The first request answers and the second one fails: a list
@@ -9132,7 +10145,7 @@ class MaintainerWantedTests(unittest.TestCase):
                     ):
                         payload = radar.collect_maintainer_wanted(FakeGitHub(), config)
                     self.assertEqual(len(calls), 2)
-                    self.assertEqual(payload, previous if had_file else {})
+                    self.assertIsNone(payload)
                     if had_file:
                         self.assertEqual(json.loads(path.read_text(encoding="utf-8")), previous)
                     else:
@@ -9150,8 +10163,11 @@ class MaintainerWantedTests(unittest.TestCase):
             patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}),
         ):
             self.assertEqual(radar.main(["maintainer-wanted"]), 0)
-        github.assert_called_once_with("test-token")
-        collect.assert_called_once()
+            github.assert_called_once_with("test-token")
+            collect.assert_called_once()
+            # It kept the old file: the step shows up as failed, like the adopt step does.
+            collect.return_value = None
+            self.assertEqual(radar.main(["maintainer-wanted"]), 1)
 
 
 class RateLimitedTests(unittest.TestCase):
