@@ -285,10 +285,22 @@ test("the render publishes the page and the two lists behind it", () => {
   }
   // Every listed pull request is on the page once: as a row, in a row's fold, or named as one for the same
   // issue. Only the ones over the limit of five rows per project are missing, and the page counts them.
-  const hidden = Number(/\((\d+) more not shown\)/.exec(html)?.[1].replace(",", "") ?? 0);
+  const hidden = Number(/\(([\d,]+) more not shown\)/.exec(html)?.[1].replaceAll(",", "") ?? 0);
   const list = html.slice(0, html.indexOf('id="maintainers"'));
   const missing = [...listed].filter((url) => !list.includes(`href="${url}"`));
   assert.equal(missing.length, hidden);
+  // In each language the rows where the project only replied come last, in a list of their own. The line above
+  // it is there when the language has the other kind too, and no list holds anything but rows.
+  for (const section of list.split('<section class="board adopt-lang"').slice(1)) {
+    const lists = [...section.matchAll(/<ol class="irows"[\s\S]*?<\/ol>/g)].map(([part]) => part);
+    const kinds = lists.map((part) => {
+      const rows = part.split('<li class="irow adopt-row">').slice(1);
+      assert.equal(part.match(/^ {8}<li/gm).length, rows.length, "only rows in the list");
+      return [...new Set(rows.map((row) => /<span class="tag">([^<]+)</.exec(row)[1] === "Project replied last"))];
+    });
+    assert.ok(["[[false]]", "[[true]]", "[[false],[true]]"].includes(JSON.stringify(kinds)), JSON.stringify(kinds));
+    assert.equal(section.split('class="adopt-replied"').length - 1, kinds.length - 1);
+  }
   for (const row of [...pulls.pull_requests, ...wanted.projects]) {
     assert.equal(row.author, undefined, "the published lists name no people");
   }

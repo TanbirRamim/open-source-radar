@@ -43,6 +43,8 @@ html:not(.js) .adopt-comment .btn { display: none; }
 .adopt-list > .adopt-none { margin-bottom: var(--space-3); color: var(--ink); }
 .adopt-lang > h2 { margin-top: var(--space-8); }
 .adopt-lang .irows { margin-top: var(--space-3); }
+/* Between a language's clear cases and the rows where the project only spoke last. */
+.adopt-replied { max-width: 46rem; margin: var(--space-6) 0 0; color: var(--ink-2); font-size: var(--step--1); }
 .adopt-how { max-width: 46rem; margin-top: var(--space-6); }
 
 /* The shared issue row without the owner logo: title and facts, tags on the right, and the project's

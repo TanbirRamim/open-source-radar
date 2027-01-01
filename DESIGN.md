@@ -195,9 +195,11 @@ All in `site/assets/style.css` unless noted.
   `site/assets/adopt.js`): /adopt/, English only. The list comes first: the filter shows without
   scrolling at 375x812, the filter and the first row at 1280x800. What to do before taking one over sits
   in a sticky column beside the list, and after it below 64rem, where the lede links to it. One shared
-  issue row per project, without the owner logo: its longest-quiet pull request, and the next four in the
-  row's fold. The first tag says why the pull request is listed. Pull requests for the same issue are one
-  row that names the others. The language filter is the one from /welcoming/ and keeps its choice in
+  issue row per project, without the owner logo: its first pull request, and the next four in the row's
+  fold. The first tag says why the pull request is listed. Requested changes and labels come before
+  "Project replied last", in a project and in a language, each longest quiet first. A language with both
+  has two lists with one line between them, so a list holds only rows. Pull requests for the same issue
+  are one row that names the others. The language filter is the one from /welcoming/ and keeps its choice in
   `?language=`. The comment to post gets its Copy button from `site.js`. Projects asking for maintainers
   are a second list of the same rows. Class names start with `adopt-`, never `ad-`: ad blockers hide
   `.ad-row` and `.ad-comment`.

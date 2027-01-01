@@ -3820,7 +3820,7 @@ class AdoptPageTests(unittest.TestCase):
         _, page = self.render(repositories)
 
         parts = page.split('<li class="irow adopt-row">')[1:]
-        rows = dict(zip(("draft", "changes", "labeled", "odd"), parts, strict=True))
+        rows = dict(zip(("changes", "labeled", "draft", "odd"), parts, strict=True))
         rows["odd"] = rows["odd"].split("</li>")[0]
         self.assertIn(
             '<div class="irow-side"><span class="irow-labels"><span class="tag">Project replied last</span>'
@@ -3858,7 +3858,7 @@ class AdoptPageTests(unittest.TestCase):
     def test_folded_rows_carry_their_own_tags(self):
         self.write_adopt(
             [
-                self.pull("a/one", 1, updated="2026-09-01"),
+                self.pull("a/one", 1, updated="2026-09-01", waiting="label"),
                 self.pull("a/one", 2, updated="2026-09-02", draft=True, waiting="changes_requested"),
             ]
         )
@@ -3916,6 +3916,93 @@ class AdoptPageTests(unittest.TestCase):
         self.assertIn("<summary>+4 more from this project</summary>", page)
         self.assertIn('<li class="adopt-rest">2 more not shown.', page)
         self.assertNotIn("Fix 7.", page)
+
+    REPLIED_LINE = "In these, the project spoke last. Read the thread to see whose turn it is."
+
+    def test_requested_changes_and_labels_come_before_a_mere_reply(self):
+        self.write_adopt(
+            [
+                self.pull("a/replied", 1, title="Replied oldest", updated="2026-02-01"),
+                self.pull("b/label", 2, title="Labeled", updated="2026-08-01", waiting="label"),
+                self.pull("c/both", 3, title="Both replied", updated="2026-03-01"),
+                self.pull("c/both", 4, title="Both changes", updated="2026-07-01", waiting="changes_requested"),
+                self.pull("d/replied", 5, title="Replied newest", updated="2026-09-01"),
+                self.pull("e/changes", 6, title="Changes", updated="2026-06-01", waiting="changes_requested"),
+            ]
+        )
+        names = ("a/replied", "b/label", "c/both", "d/replied", "e/changes")
+        _, page = self.render({name: {"language": "Go"} for name in names})
+
+        # Each kind longest quiet first. A project stays one row: what it also replied to is in its fold.
+        titles = re.findall(r'<p class="irow-title"><a [^>]*>([^<]*)</a>', page[: page.index('id="maintainers"')])
+        self.assertEqual(
+            titles, ["Changes", "Both changes", "Both replied", "Labeled", "Replied oldest", "Replied newest"]
+        )
+        self.assertIn("UTC</time>. Requested changes and labels first, then longest quiet.</p>", page)
+        # One line between the two lists, and nothing but rows in them, so that they are counted right.
+        self.assertEqual(page.count(self.REPLIED_LINE), 1)
+        line = page.index(f'<p class="adopt-replied" id="lang-go-replied">{self.REPLIED_LINE}</p>')
+        self.assertLess(page.index(">Labeled</a>"), line)
+        self.assertLess(line, page.index('<ol class="irows" role="list" aria-labelledby="lang-go-replied">'))
+        self.assertLess(line, page.index(">Replied oldest</a>"))
+        lists = re.findall(r'<ol class="irows".*?</ol>', page, flags=re.DOTALL)
+        self.assertEqual([len(re.findall(r"^        <li ", part, flags=re.MULTILINE)) for part in lists], [3, 2])
+        self.assertEqual([part.count('<li class="irow adopt-row">') for part in lists], [3, 2])
+
+    def test_the_line_is_only_in_a_language_that_has_both_kinds(self):
+        # The filter shows one language at a time, so each section has to be right on its own.
+        repositories = {"a/go": "Go", "b/go": "Go", "c/rust": "Rust", "d/c": "C"}
+        self.write_adopt(
+            [
+                self.pull("a/go", 1, waiting="changes_requested"),
+                self.pull("b/go", 2),
+                self.pull("c/rust", 3),
+                self.pull("d/c", 4, waiting="label"),
+            ]
+        )
+        _, page = self.render({name: {"language": language} for name, language in repositories.items()})
+        sections = {
+            part[: part.index('"')]: part[: part.index("</section>")] for part in page.split('data-language="')[1:]
+        }
+        self.assertEqual(
+            {language: section.count(self.REPLIED_LINE) for language, section in sections.items()},
+            {"Go": 1, "Rust": 0, "C": 0},
+        )
+        self.assertEqual(
+            {language: section.count("<ol ") for language, section in sections.items()}, {"Go": 2, "Rust": 1, "C": 1}
+        )
+        self.assertEqual(page.count('aria-labelledby="lang-go-replied"'), 1)
+
+    def test_the_cap_keeps_the_clear_cases(self):
+        pulls = [self.pull("a/one", n, title=f"Reply {n}.", updated=f"2026-03-{n:02d}") for n in range(1, 5)]
+        pulls += [
+            self.pull("a/one", n, title=f"Clear {n}.", updated=f"2026-09-{n:02d}", waiting=waiting)
+            for n, waiting in ((5, "label"), (6, "changes_requested"), (7, "label"))
+        ]
+        self.write_adopt(pulls)
+        count, page = self.render({"a/one": {"language": "Go"}})
+        self.assertEqual(count, 5)
+        self.assertEqual(
+            re.findall(r">((?:Clear|Reply) \d)\.</a>", page), ["Clear 5", "Clear 6", "Clear 7", "Reply 1", "Reply 2"]
+        )
+        self.assertIn(
+            "Requested changes and labels first, then longest quiet, up to 5 rows per project (2 more not shown).</p>",
+            page,
+        )
+        # One project, one row: there is no second list to put a line above.
+        self.assertNotIn(self.REPLIED_LINE, page)
+
+    def test_a_clear_case_leads_the_pull_requests_for_its_issue(self):
+        self.write_adopt(
+            [
+                self.pull("a/one", 1, title="Older reply", updated="2026-03-01", same_issue=[2]),
+                self.pull("a/one", 2, title="Clear", updated="2026-09-01", same_issue=[1], waiting="label"),
+            ]
+        )
+        _, page = self.render({"a/one": {"language": "Go"}})
+        self.assertIn(">Clear</a>", page)
+        self.assertNotIn("Older reply", page)
+        self.assertIn('same issue: <a href="https://github.com/a/one/pull/1">#1</a></p>', page)
 
     def test_an_issue_in_another_repository_is_named(self):
         self.write_adopt(

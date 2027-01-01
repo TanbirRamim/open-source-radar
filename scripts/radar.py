@@ -5499,6 +5499,8 @@ ADOPT_WAITING_TAGS = {
     "project_replied": "Project replied last",
     "label": "Labeled waiting for author",
 }
+# Above the rows that are only "Project replied last", when a language also has clear cases.
+ADOPT_REPLIED_LINE = "In these, the project spoke last. Read the thread to see whose turn it is."
 
 
 def _iso_stamp(value: Any) -> str | None:
@@ -5661,10 +5663,10 @@ def adopt_groups(rows: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 def _adopt_project_rows(
     repo: str, groups: list[list[dict[str, Any]]], stars: Any, project_pages: set[str]
 ) -> list[str]:
-    """One project on /adopt/: its longest-quiet pull request, with the next ones folded under it.
+    """One project on /adopt/: its first pull request, with the next ones folded under it.
 
     The row of the beginner pages (title, mono facts, tags on the right, "+N more from this project"),
-    without the owner logo. ``groups`` holds the project's listed pull requests, longest quiet first, those
+    without the owner logo. ``groups`` holds the project's listed pull requests in the page's order, those
     for the same issue together; ADOPT_PAGE_PER_PROJECT of them are shown, and a project with more gets a
     link to its open pull requests on GitHub.
     """
@@ -5810,11 +5812,16 @@ def render_adopt_page(
     write_json(site_data / "maintainer-wanted.json", {"generated_at": wanted_stamp, "projects": wanted}, compact=True)
     with_page = set(project_pages)
 
-    def row_order(row: Mapping[str, Any]) -> tuple[str, str, int]:
-        return (row["updated"] or "9999-12-31", row["repo"].lower(), row["number"] or 0)
+    def only_replied(row: Mapping[str, Any]) -> bool:
+        """The project spoke last, but may have left itself the next step. Every other reason says it's the author's."""
+        return row["waiting"] == "project_replied"
 
-    # language -> project -> its pull requests, longest quiet first and those for one issue together. Projects
-    # come in the order of their longest-quiet pull request, so the list still reads "longest quiet first".
+    def row_order(row: Mapping[str, Any]) -> tuple[bool, str, str, int]:
+        return (only_replied(row), row["updated"] or "9999-12-31", row["repo"].lower(), row["number"] or 0)
+
+    # language -> project -> its pull requests, the clear cases before the ones with only a reply, each longest
+    # quiet first, and those for one issue together. Projects come in the order of their first pull request, so a
+    # language lists every project with a clear case before the others, and the cap drops the clear cases last.
     by_language: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for row in sorted(rows, key=row_order):
         by_language.setdefault(row["language"] or "Other", {}).setdefault(row["repo"], []).append(row)
@@ -5900,14 +5907,13 @@ def render_adopt_page(
         if len(ordered) > 1:
             body.append('      <p class="board-note adopt-none" id="adopt-none" role="status" hidden></p>')
         checked = f", checked {updated_time(adopt_stamp)}" if adopt_stamp else ""
-        capped = (
-            f"Longest quiet first, up to {ADOPT_PAGE_PER_PROJECT} rows per project ({hidden:,} more not shown)."
-            if hidden
-            else "Longest quiet first."
-        )
+        both = len({only_replied(row) for row in rows}) > 1
+        order = "Requested changes and labels first, then longest quiet" if both else "Longest quiet first"
+        if hidden:
+            order += f", up to {ADOPT_PAGE_PER_PROJECT} rows per project ({hidden:,} more not shown)"
         body.append(
             f'      <p class="board-note">{count_words(total, "pull request", "pull requests")} from '
-            f"{count_words(project_count, 'project', 'projects')}{checked}. {capped}</p>"
+            f"{count_words(project_count, 'project', 'projects')}{checked}. {order}.</p>"
         )
     else:
         body += _scan_empty_state(
@@ -5925,13 +5931,24 @@ def render_adopt_page(
             f'    <section class="board adopt-lang" id="{anchor}" '
             f'data-language="{html.escape(language, quote=True)}" aria-labelledby="{anchor}-title">',
             f'      <h2 id="{anchor}-title">{html.escape(language)} <span class="muted">{count}</span></h2>',
-            '      <ol class="irows" role="list">',
         ]
-        for repo, groups in by_project.items():
-            info = repositories.get(repo)
-            stars = info.get("stars") if isinstance(info, Mapping) else None
-            body += _adopt_project_rows(repo, groups, stars, with_page)
-        body += ["      </ol>", "    </section>"]
+        # Two lists with a line between them, so a list holds nothing but rows and a screen reader counts them
+        # right. The line belongs to its language: the filter hides it with the section, and a language with one
+        # kind of row has none.
+        clear = [repo for repo, groups in by_project.items() if not only_replied(groups[0][0])]
+        replied = [repo for repo in by_project if repo not in clear]
+        for repos in filter(None, (clear, replied)):
+            named = ""
+            if repos is replied and clear:
+                body.append(f'      <p class="adopt-replied" id="{anchor}-replied">{ADOPT_REPLIED_LINE}</p>')
+                named = f' aria-labelledby="{anchor}-replied"'
+            body.append(f'      <ol class="irows" role="list"{named}>')
+            for repo in repos:
+                info = repositories.get(repo)
+                stars = info.get("stars") if isinstance(info, Mapping) else None
+                body += _adopt_project_rows(repo, by_project[repo], stars, with_page)
+            body.append("      </ol>")
+        body.append("    </section>")
     if total:
         excluded = (
             f"Left out this time: {left_out['no_answer']:,} that nobody from the project has answered, "
