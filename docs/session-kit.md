@@ -25,7 +25,7 @@ Bring one laptop per person and a projector or a shared screen. You need a way t
 
 The room is the risk: twenty-five people on one project looks like a raid to the maintainer.
 
-- One issue per person, each from a different project. The [session page](https://radar.tanbirramim.com/session/) deals that list for you: pick the languages and the group size, then share the link so everyone sees the same list. You can print it too.
+- One issue per person, each from a different project. The [session page](https://radar.tanbirramim.com/session/) deals that list for you: pick the languages and the group size, then share the link so everyone sees the same list. The list changes when Radar checks the issues again, and that can happen during the session, so copy or print it if it has to stay the same.
 - If you'd rather let people choose, give them a filtered list like [Python, beginner labels](https://radar.tanbirramim.com/issues/?language=Python&level=beginner) and ask them to check that nobody else in the room has picked the same project.
 - No bulk claims. Nobody claims three issues to "save" them for later.
 - If someone else takes the issue during the session, the person who lost it picks another one. Do not comment on the other PR, and do not open a second one for the same issue.

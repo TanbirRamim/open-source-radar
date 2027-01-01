@@ -224,4 +224,6 @@
     });
   });
   render();
+  // The sentence about a ?repo= was written in English if the reader's language came in after this script.
+  document.addEventListener?.("radar:i18n-ready", render);
 })();

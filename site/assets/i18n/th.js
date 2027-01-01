@@ -19,6 +19,7 @@
   "nav.stories": "เรื่องราว",
   "nav.community": "ชุมชน",
   "nav.tracked": "ที่ติดตาม",
+  "announce.label": "กำหนดการ",
   "announce.all": "กำหนดการทั้งหมด",
   "announce.closes": "{program}: ปิดรับสมัคร {date}",
   "announce.opens": "{program}: เปิดรับสมัคร {date}",

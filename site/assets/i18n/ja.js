@@ -19,6 +19,7 @@
   "nav.stories": "ストーリー",
   "nav.community": "コミュニティ",
   "nav.tracked": "追跡中",
+  "announce.label": "締め切り",
   "announce.all": "すべての締め切り",
   "announce.closes": "{program}：応募締め切り {date}",
   "announce.opens": "{program}：応募開始 {date}",

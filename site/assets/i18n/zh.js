@@ -19,6 +19,7 @@
   "nav.stories": "故事",
   "nav.community": "社区",
   "nav.tracked": "已跟踪",
+  "announce.label": "截止日期",
   "announce.all": "所有截止日期",
   "announce.closes": "{program}：申请截止 {date}",
   "announce.opens": "{program}：申请开放 {date}",

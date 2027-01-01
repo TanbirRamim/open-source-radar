@@ -50,6 +50,24 @@ function loadSavedOption(t, saved = [], locale = "en") {
   return context;
 }
 
+test("the saved option and a failed load are written again when the reader's language comes in late", () => {
+  const listener = appSource.match(/document\.addEventListener\?\.\("radar:i18n-ready", (\(\) => \{[\s\S]*?\n  \})\);/)?.[1];
+  assert.ok(listener, "app.js listens for the language");
+  const saved = ["https://github.com/a/b/issues/1"];
+  for (const locale of ["hi", "de", "ja"]) {
+    const { t, messages } = loadI18n(locale);
+    const ready = (loadFailed) => {
+      const context = Object.assign(loadSavedOption(t, saved, locale), { loadFailed, summary: { textContent: "as it was" } });
+      context.savedOption.textContent = "Saved issues (1)"; // what app.js wrote before the file was in
+      vm.runInNewContext(`(${listener})()`, context);
+      return context;
+    };
+    assert.equal(ready({ hidden: true }).savedOption.textContent, messages[locale]["filters.savedCount"].replace("{n}", "1"), locale);
+    assert.equal(ready({ hidden: true }).summary.textContent, "as it was", "nothing failed, so the number of issues stays");
+    assert.equal(ready({ hidden: false }).summary.textContent, messages[locale]["load.error"], locale);
+  }
+});
+
 test("the saved option shows the count and stays plain when nothing is saved", () => {
   const context = loadSavedOption(loadI18n("en").t);
   context.updateSavedOption();

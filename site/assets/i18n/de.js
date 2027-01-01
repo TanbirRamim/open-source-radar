@@ -19,6 +19,7 @@
   "nav.stories": "Geschichten",
   "nav.community": "Community",
   "nav.tracked": "Verfolgt",
+  "announce.label": "Fristen",
   "announce.all": "Alle Fristen",
   "announce.closes": "{program}: Bewerbungsschluss {date}",
   "announce.opens": "{program}: Bewerbung ab {date}",

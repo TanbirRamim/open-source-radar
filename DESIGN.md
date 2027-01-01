@@ -110,6 +110,8 @@ A two-part heading is common: the first part in `--ink`, the second in `--ink-2`
 - Shadows: `--shadow-1` for resting cards in light mode, `--shadow-2` for menus and popovers. Dark mode
   drops `--shadow-1` and leans on borders.
 - Tap targets are at least 44px tall: buttons, inputs and timeline rows are 2.75rem, menu and What next rows 3rem.
+  A small control inside text (a tick box, a link icon, a fold summary) gets at least 24px from padding, and a
+  negative margin takes the padding back, so the text around it stays where it is.
 
 ### Motion
 
@@ -129,6 +131,9 @@ All in `site/assets/style.css` unless noted.
 - **Inputs**: `.input` and `.select`, or any `input`/`select` inside `.field`. Every select gets the same
   chevron. Labels sit above the control, never only a placeholder.
 - **Chips and tags**: `.chip` is a filter you can press (`aria-pressed` or a link), grouped in `.chips`.
+  Where you can pick several (the languages on `/session/`), each chip is a `label.chip` around a real
+  checkbox, inside a `fieldset` with a `legend`: the tick shows the choice. A chip with nothing behind it
+  right now stays in place, switched off (`.is-off`), so the others don't move when the data arrives.
   `.tag` is a static label; `.tag-online` and `.tag-expected` are the two variants. `.lang-dot` is the
   small language color dot.
 - **Section scaffolding**: `.section` (vertical rhythm), `.section-head` (title plus optional
@@ -146,6 +151,7 @@ All in `site/assets/style.css` unless noted.
 - **Chrome** (stamped by `scripts/chrome.py`, styled at the end of `style.css`):
   - Announcement bar: the next real, confirmed deadline from `data/deadlines.json`, picked in the browser
     by `site.js pickDeadline` (closing dates first, expected dates never). Hidden when there is none.
+    It is a `<section>` named by `announce.label`, so it is a landmark of its own above the header.
   - Header: brand, the eight section links (Find issues, Learn, Events, Programs, Resources, Stories,
     Community, For maintainers), the theme button, then tools (tracked count, Star). The current section
     gets `aria-current="page"` on its own page and `aria-current="true"` on pages inside it. Below 75rem

@@ -19,6 +19,7 @@
   "nav.stories": "গল্প",
   "nav.community": "কমিউনিটি",
   "nav.tracked": "ট্র্যাক করা",
+  "announce.label": "ডেডলাইন",
   "announce.all": "সব ডেডলাইন",
   "announce.closes": "{program}: আবেদন বন্ধ {date}",
   "announce.opens": "{program}: আবেদন খুলবে {date}",

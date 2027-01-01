@@ -30,7 +30,7 @@ These never run out and don't need an issue or a claim. Open the pull request di
 | If you know... | You can always |
 | --- | --- |
 | A language other than English | Translate the next untranslated chapter in any `guide/<language>/` folder, or start a new language with chapter 1 and a `README.md` (copy `guide/bn/README.md`). A bot also opens these as issues when fewer than 6 good first issues are free |
-| A programming language | Improve its quickstart in [`languages/`](languages/README.md): a missing command, a tool that changed, a tip you wish you'd had. If the radar doesn't cover it yet, add it to `[languages]` in `scripts/config.toml` with a quickstart |
+| A programming language | Improve its quickstart in [`languages/`](languages/README.md): a missing command, a tool that changed, a tip you wish you'd had. If the radar doesn't cover it yet, add it to `[languages]` in `scripts/config.toml` with a quickstart, and its chip to `site/session/index.html` |
 | Nothing yet, you're just starting | Pick any issue from the [issue index](issues/README.md), try it, and if it was already taken or not beginner friendly, [report the listing](https://github.com/TanbirRamim/open-source-radar/issues/new?template=wrong-listing.yml). Or read a guide chapter and fix whatever confused you |
 | Python | Add a test for any function in `scripts/radar.py` that has none (`grep -n "^def " scripts/radar.py`, then search `scripts/test_radar.py`) |
 | HTML, CSS or JavaScript | Try the [website](https://radar.tanbirramim.com/) on a phone, with only a keyboard, or with a screen reader, and fix what breaks |
@@ -81,7 +81,7 @@ New programs are welcome if they're free and help people contribute to open sour
 1. Pick an issue and comment `/claim` on it. A bot assigns it to you right away, so there's nothing to wait for. Issues that already have an assignee are taken. You can hold 2 issues at a time, `/unclaim` hands one back, and a claim with no pull request or update for 7 days frees up automatically.
 
    Small fixes (a typo, a broken link, a one-line bug) don't need an issue or a claim at all, just open the pull request.
-2. Fork the repository and create a branch. Forking to contribute? If Radar helped you find an issue, a star helps the next beginner find it too.
+2. Fork the repository and create a branch.
 3. For pipeline changes, install the same Ruff version as CI with `python3 -m pip install ruff==0.17.1`, then run the tests and linter: `python3 -m unittest discover scripts` (Python 3.11+, check `python3 --version`, macOS Command Line Tools ship 3.9) and `ruff check scripts && ruff format --check scripts`.
 4. To try the pipeline on a small scale: `GITHUB_TOKEN=$(gh auth token) python3 scripts/radar.py all --languages "Rust"`, then `python3 -m http.server -d site 8000`. Do not commit the generated data from a partial run.
 5. Keep pull requests focused on one change, and describe what changed and why in a few sentences. Put `Closes #123` in the description so the issue closes when it's merged.

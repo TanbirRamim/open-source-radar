@@ -43,13 +43,13 @@ test("no storage or blocked storage never shows the nudge", () => {
   assert.equal(claimStarNudge({ getItem: () => null, setItem() { throw new Error("quota"); } }), false);
 });
 
-test("it starts hidden and only appears after saving or hiding", () => {
+test("it starts hidden and only appears after saving an issue, never after hiding a project", () => {
   assert.match(html, /<p class="hidden-repos star-nudge" id="star-nudge" hidden>/);
   assert.match(html, /id="star-nudge-dismiss" data-i18n="starNudge.dismiss"/);
   const calls = app.match(/maybeShowStarNudge\(\)/g) ?? [];
-  assert.equal(calls.length, 3, "defined once, called from save and hide");
+  assert.equal(calls.length, 2, "defined once, called from save");
   assert.match(app, /if \(savedIssues\.has\(issue\.url\)\) maybeShowStarNudge\(\);/);
-  assert.match(app, /hidden\.announcement[^\n]*\n    maybeShowStarNudge\(\);/);
+  assert.doesNotMatch(app, /hidden\.announcement[^\n]*\n    maybeShowStarNudge\(\);/);
 });
 
 test("every locale translates the nudge", () => {

@@ -146,6 +146,27 @@ class HrefTests(unittest.TestCase):
         self.assertIn("posixpath", source)
 
 
+class AnnounceTests(unittest.TestCase):
+    def test_the_bar_is_a_named_region_and_waits_for_the_programs_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(chrome.announce_html("../", "first-pr/", minimal_site(root)), [])
+            bar = chrome.announce_html("../", "first-pr/", minimal_site(root, "programs/index.html"))
+        # The bar sits above the header and outside <main>, so it is in no landmark unless it is one
+        # itself: a <section> with a name. The name is keyed, so it follows the reader's language.
+        label = english_messages()["announce.label"]
+        self.assertTrue(
+            bar[0].startswith(
+                f'<section class="announce" id="announce" aria-label="{label}" data-i18n-aria-label="announce.label" '
+            ),
+            bar[0],
+        )
+        # site.js shows it once there is a date to show.
+        self.assertTrue(bar[0].endswith(' data-src="../data/deadlines.json" hidden>'), bar[0])
+        self.assertEqual(bar[-1], "</section>")
+        self.assertIn('<a class="announce-more" href="../programs/">', "\n".join(bar))
+
+
 class SiteTests(unittest.TestCase):
     def test_ids_in_either_quote_style_and_not_in_comments(self):
         with tempfile.TemporaryDirectory() as tmp:

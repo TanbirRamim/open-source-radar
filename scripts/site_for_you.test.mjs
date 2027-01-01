@@ -355,6 +355,76 @@ test("a URL username takes precedence over a remembered lookup", () => {
   assert.equal(initialLookup(new URLSearchParams(), null), null);
 });
 
+// ---- Already starred: no star line -------------------------------------------------------------
+
+// The real helpers from site.js, which every page loads before its own script.
+function radarChrome() {
+  const window = { __radarChromeNoRun: true };
+  vm.runInNewContext(read("../site/assets/site.js"), { window, URLSearchParams, Intl });
+  return window.RadarChrome;
+}
+const starsOf = (...names) => names.map((full_name) => slimRepo({ full_name, language: "Python" }));
+
+test("looking up your own account that has starred Radar turns both star lines off", () => {
+  const { noteStarred } = context.window.RadarForYou;
+  const chrome = radarChrome();
+  // GitHub spells the name with capitals; the profile keeps names in lower case.
+  const fan = buildProfile([own("octocat/site", "Go")], starsOf("rust-lang/rust", "TanbirRamim/open-source-radar"), { now: NOW, login: "octocat" });
+  const storage = memoryStorage();
+  assert.equal(noteStarred(fan, true, storage, chrome), true);
+  assert.equal(chrome.claimStarNudge(storage), false, "no note on /issues/ after a save");
+  assert.equal(chrome.claimStarNudge(storage, "merged"), false, "no line at a merge");
+  // What stays on the device is what a shown line leaves. It doesn't name the account, but it does stay,
+  // so the privacy note under the form says so, in every language that has the page.
+  assert.deepEqual(storage.writes, [["radar-star-nudge", "shown"], ["radar-star-merged", "shown"]]);
+});
+
+test("the privacy note says that the starred check leaves something in the browser", () => {
+  const note = (source) => source.match(/"forYou\.privacy": "((?:[^"\\]|\\.)*)"/)?.[1];
+  const english = note(read("../site/assets/i18n.js"));
+  assert.match(english, / If the account you look up has starred Radar, this browser keeps a note not to ask for a star\.$/);
+  const shown = read("../site/for-you/index.html").match(/data-i18n="forYou\.privacy">([^<]+)</)[1].replace(/\s+/g, " ").trim();
+  assert.equal(shown, english);
+  // The locales that have the page say it as well.
+  assert.match(note(read("../site/assets/i18n/es.js")), /este navegador guarda una nota para no pedírtela\.$/);
+  assert.match(note(read("../site/assets/i18n/hi.js")), /यह ब्राउज़र एक नोट रखता है, ताकि आपसे स्टार न माँगा जाए।$/);
+});
+
+test("a shared link to someone else's picks, or an account that hasn't starred Radar, changes nothing", () => {
+  const { noteStarred } = context.window.RadarForYou;
+  const chrome = radarChrome();
+  const fan = buildProfile([], starsOf("TanbirRamim/open-source-radar"), { now: NOW, login: "octocat" });
+  const shared = memoryStorage();
+  assert.equal(noteStarred(fan, false, shared, chrome), false);
+  assert.deepEqual(shared.writes, []);
+  assert.equal(chrome.claimStarNudge(shared, "merged"), true, "the person who opened the link is still asked once");
+
+  // A fork or a repository with a longer name is not Radar.
+  for (const stars of [[], starsOf("rust-lang/rust"), starsOf("someone/open-source-radar", "tanbirramim/open-source-radar-notes")]) {
+    const storage = memoryStorage();
+    assert.equal(noteStarred(buildProfile([], stars, { now: NOW, login: "octocat" }), true, storage, chrome), false);
+    assert.deepEqual(storage.writes, []);
+  }
+  // No site.js or blocked storage: nothing to remember, and no error.
+  assert.equal(noteStarred(fan, true, memoryStorage(), undefined), false);
+  assert.equal(noteStarred(fan, true, null, chrome), false);
+  assert.equal(noteStarred(fan, true, { getItem() { throw new Error("blocked"); } }, chrome), false);
+  assert.equal(noteStarred(null, true, memoryStorage(), chrome), false);
+});
+
+test("the page checks the stars it already fetched, and only for the visitor's own lookup", () => {
+  const source = read("../site/assets/for-you.js");
+  // Own means typed into the form, remembered on this device, or the login the tracker knows.
+  // A bare ?u= link is someone else's picks until one of those says otherwise.
+  assert.match(source, /run\(login, \{[^}]*rememberResult: true[^}]*\}\)/, "typed into the form");
+  assert.match(source, /const own = Boolean\(remembered\) && [^\n]+\n\s+run\(initial\.login, \{[^}]*rememberResult: own[^}]*\}\)/, "remembered");
+  assert.match(source, /const ownLookup = rememberResult \|\| trackerLogin\?\.toLowerCase\(\) === String\(entry\.login\)\.toLowerCase\(\);/);
+  assert.match(source, /const trackerLogin = window\.RadarChrome\?\.storedLogin\?\.\(storage\);/);
+  assert.match(source, /noteStarred\(profile, ownLookup, storage, window\.RadarChrome\);/);
+  // The stars are the ones the matching already asks GitHub for: the check costs no request of its own.
+  assert.equal(source.match(/\/starred\?/g).length, 1);
+});
+
 // ---- Next step ---------------------------------------------------------------------------------
 
 // English messages, read the way the page reads them (i18n.js wants a document, so give it a bare one).

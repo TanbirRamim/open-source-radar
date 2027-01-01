@@ -1,6 +1,8 @@
-// The star line at the moments people feel good: once per browser (localStorage radar-star-nudge,
-// claimed through site.js), under the merge card's "Your card is ready" and in the tracker the first
-// time an issue turns merged. Plus the quiet repo lines on home and /community/ and the PR template.
+// The star line at the moment people feel good: a first merge, under the merge card's "Your card is
+// ready" or in the tracker the first time an issue turns merged. Once per browser, with a key of its own
+// (localStorage radar-star-merged, claimed through site.js), so the note on /issues/ (radar-star-nudge)
+// can't use it up. Neither line shows once a lookup on /for-you/ has found Radar among the visitor's stars.
+// Plus the quiet repo lines on home and /community/. The PR template has none.
 // The home and community pages are generated, so run `radar.py render` first (CI does).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -59,9 +61,52 @@ test("the key is set the first time a line shows, so the second ask is refused",
 
 test("blocked or missing storage never shows a line", () => {
   const { claimStarNudge } = chrome();
-  assert.equal(claimStarNudge(null), false);
-  assert.equal(claimStarNudge({ getItem() { throw new Error("blocked"); } }), false);
-  assert.equal(claimStarNudge({ getItem: () => null, setItem() { throw new Error("quota"); } }), false);
+  for (const moment of [undefined, "merged"]) {
+    assert.equal(claimStarNudge(null, moment), false);
+    assert.equal(claimStarNudge({ getItem() { throw new Error("blocked"); } }, moment), false);
+    assert.equal(claimStarNudge({ getItem: () => null, setItem() { throw new Error("quota"); } }, moment), false);
+  }
+});
+
+test("the merge line has its own key, so the note on /issues/ can't use it up", () => {
+  const { claimStarNudge, STAR_NUDGE_KEY, STAR_MERGED_KEY } = chrome();
+  assert.equal(STAR_MERGED_KEY, "radar-star-merged");
+  assert.notEqual(STAR_MERGED_KEY, STAR_NUDGE_KEY);
+  // A browser that saw the note on /issues/ (the key it has set since #819) still gets one line at a merge.
+  const sawNote = memoryStorage({ "radar-star-nudge": "shown" });
+  assert.equal(claimStarNudge(sawNote, "merged"), true);
+  assert.deepEqual(sawNote.items, { "radar-star-nudge": "shown", "radar-star-merged": "shown" });
+  // The tracker and the merge card share that one line.
+  assert.equal(claimStarNudge(sawNote, "merged"), false);
+  // The other way round: a merge line leaves the note on /issues/ its one turn.
+  const merged = memoryStorage();
+  assert.equal(claimStarNudge(merged, "merged"), true);
+  assert.deepEqual(merged.items, { "radar-star-merged": "shown" });
+  assert.equal(claimStarNudge(merged), true);
+  assert.equal(claimStarNudge(merged), false);
+  // A moment site.js doesn't know shows nothing and writes nothing.
+  const other = memoryStorage();
+  assert.equal(claimStarNudge(other, "someday"), false);
+  assert.equal(claimStarNudge(other, "constructor"), false);
+  assert.deepEqual(other.items, {});
+});
+
+test("once an account is marked as having starred Radar, neither line shows", () => {
+  const { claimStarNudge, markStarred } = chrome();
+  const storage = memoryStorage();
+  assert.equal(markStarred(storage), true);
+  // The same value a shown line leaves, and nothing that names the account.
+  assert.deepEqual(storage.items, { "radar-star-nudge": "shown", "radar-star-merged": "shown" });
+  assert.equal(claimStarNudge(storage), false);
+  assert.equal(claimStarNudge(storage, "merged"), false);
+  // A key that is already set is left alone, and storage that is missing or blocked is not an error.
+  const writes = [];
+  const half = { getItem: (key) => (key === "radar-star-nudge" ? "shown" : null), setItem: (key, value) => writes.push([key, value]) };
+  assert.equal(markStarred(half), true);
+  assert.deepEqual(writes, [["radar-star-merged", "shown"]]);
+  assert.equal(markStarred(null), false);
+  assert.equal(markStarred({ getItem() { throw new Error("blocked"); } }), false);
+  assert.equal(markStarred({ getItem: () => null, setItem() { throw new Error("quota"); } }), false);
 });
 
 // ---- The merged trigger (tracker.js) -------------------------------------------------------------
@@ -79,9 +124,10 @@ test("the merged trigger fires on a move to merged, and with the key it fires on
   assert.equal(newlyMerged(firstMerge, firstMerge), false, "a reload with the same list");
   assert.equal(newlyMerged(firstMerge, secondMerge), true, "a second issue merging is a transition too");
 
-  const storage = memoryStorage();
+  // Even in a browser that has already seen the note on /issues/.
+  const storage = memoryStorage({ "radar-star-nudge": "shown" });
   const shown = [[start, firstMerge], [firstMerge, firstMerge], [firstMerge, secondMerge]]
-    .filter(([before, after]) => newlyMerged(before, after) && claimStarNudge(storage));
+    .filter(([before, after]) => newlyMerged(before, after) && claimStarNudge(storage, "merged"));
   assert.equal(shown.length, 1, "one line, at the first merge");
 });
 
@@ -110,12 +156,15 @@ test("both merge cards carry the hidden star line with the repo link, the note a
   }
 });
 
-test("merge-card.js shows the line only on a card the visitor just made, through the shared key", () => {
+test("merge-card.js shows the line only on a card the visitor just made, through the merge key", () => {
   const js = read("../site/assets/merge-card.js");
   assert.match(js, /say\(`Merged on \$\{formatDay\(info\.mergedAt\)\}\. Your card is ready\.`\);\n    if \(!quiet\) offerStar\(\);/);
-  assert.match(js, /window\.RadarChrome\?\.claimStarNudge\?\.\(local\)/);
+  assert.match(js, /window\.RadarChrome\?\.claimStarNudge\?\.\(local, "merged"\)/);
   assert.match(js, /getElementById\("mc-star-dismiss"\)/);
-  assert.doesNotMatch(js, /radar-star-nudge/, "the key lives in site.js only");
+  // The tracker claims the same moment, and neither file spells a key: they live in site.js only.
+  const tracker = read("../site/assets/first-pr.js");
+  assert.match(tracker, /window\.RadarChrome\?\.claimStarNudge\?\.\(storage, "merged"\)/);
+  for (const source of [js, tracker]) assert.doesNotMatch(source, /radar-star-/, "the keys live in site.js only");
 });
 
 // ---- Home, community, the PR template, strings ---------------------------------------------------
@@ -137,11 +186,16 @@ test("community has one plain star line right after step 3 of Help build Radar",
   assert.equal((join.match(/class="cm-star"/g) || []).length, 1);
 });
 
-test("the PR template shows the star sentence as its visible last line", () => {
-  const template = read("../.github/pull_request_template.md").trimEnd();
-  const last = template.split("\n").at(-1);
-  assert.equal(last, "If Radar helped you, a star helps other newcomers find it. Totally optional, it has nothing to do with reviews or merging.");
-  assert.doesNotMatch(template, /<!--[^>]*star/);
+test("the PR template has no star sentence, so none lands in a contributor's PR description", () => {
+  // The template is the start of the author's own text. The ask comes once, in the thank-you after a merge.
+  assert.doesNotMatch(read("../.github/pull_request_template.md"), /\bstar\b/i);
+});
+
+test("the contributing guide asks once, in its list of welcome contributions, not in the steps to a pull request", () => {
+  const asks = read("../CONTRIBUTING.md").split("\n").filter((line) => /\bstar(s|red|ring)?\b/i.test(line));
+  assert.equal(asks.length, 1, asks.join("\n"));
+  assert.match(asks[0], /^- \*\*Star the repository\.\*\* /);
+  assert.match(asks[0], /Starring is never needed for a claim, a review or a merge\.$/);
 });
 
 test("every new string is in all 17 locales, links the repo where it should, and has no em dash", () => {

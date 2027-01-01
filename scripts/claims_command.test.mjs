@@ -101,11 +101,12 @@ test("findCommand finds the command anywhere in a line", () => {
   assert.equal(findCommand("just type `/claim` to take it"), undefined);
 });
 
-test("claimedReply assigns plainly and keeps the star line optional", () => {
+test("claimedReply assigns plainly and asks for nothing", () => {
   const text = claimedReply("octocat", 7);
   assert.match(text, /^It's yours, @octocat!/);
   assert.match(text, /in 7 days/);
-  assert.ok(text.includes("a star helps the next beginner find it too. Totally optional."));
+  assert.match(text, /`\/unclaim` hands it back any time\.$/);
+  assert.doesNotMatch(text, /\bstar\b/i);
 });
 
 test("commandFor ignores maintainers mentioning the command mid-sentence", () => {

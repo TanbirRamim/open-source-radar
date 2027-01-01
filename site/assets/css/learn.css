@@ -248,7 +248,13 @@
 .prose .checklist { padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .prose .checklist li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--space-3); align-items: start; margin: 0; padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
 .prose .checklist input { width: 1.125rem; height: 1.125rem; margin: 0.3rem 0 0; accent-color: var(--accent); cursor: pointer; }
-.prose .checklist label { cursor: pointer; }
+/* The label is the tap target for the whole row: it reaches back over the box, the gap and the row's own
+   padding, so a finger anywhere on the row ticks it. The box and the text stay where they were. */
+.prose .checklist label {
+  margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-3)) calc(-1 * (1.5rem + var(--space-3)));
+  padding: var(--space-3) 0 var(--space-3) calc(1.5rem + var(--space-3));
+  cursor: pointer;
+}
 .prose .checklist input:checked + label { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
 .ch-check-note { margin-top: var(--space-3) !important; }
 

@@ -19,6 +19,7 @@
   "nav.stories": "Storie",
   "nav.community": "Community",
   "nav.tracked": "Seguite",
+  "announce.label": "Scadenze",
   "announce.all": "Tutte le scadenze",
   "announce.closes": "{program}: candidature fino al {date}",
   "announce.opens": "{program}: candidature dal {date}",

@@ -19,6 +19,7 @@
   "nav.stories": "Câu chuyện",
   "nav.community": "Cộng đồng",
   "nav.tracked": "Đang theo dõi",
+  "announce.label": "Hạn chót",
   "announce.all": "Tất cả hạn chót",
   "announce.closes": "{program}: hạn nộp đơn {date}",
   "announce.opens": "{program}: mở đơn {date}",

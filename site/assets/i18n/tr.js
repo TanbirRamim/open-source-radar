@@ -19,6 +19,7 @@
   "nav.stories": "Hikâyeler",
   "nav.community": "Topluluk",
   "nav.tracked": "Takip edilen",
+  "announce.label": "Son tarihler",
   "announce.all": "Tüm son tarihler",
   "announce.closes": "{program}: başvurular {date} tarihinde kapanıyor",
   "announce.opens": "{program}: başvurular {date} tarihinde açılıyor",

@@ -19,6 +19,7 @@
   "nav.stories": "Témoignages",
   "nav.community": "Communauté",
   "nav.tracked": "Suivies",
+  "announce.label": "Échéances",
   "announce.all": "Toutes les échéances",
   "announce.closes": "{program} : candidatures jusqu'au {date}",
   "announce.opens": "{program} : candidatures ouvertes le {date}",

@@ -130,14 +130,31 @@
     });
   }
 
-  // One soft star line per browser, ever, shared by every page that has one: the /issues/ note after a
-  // save or hide, the merge card's "Your card is ready", and the tracker's first merge. The key is set
-  // the moment a line appears, not on dismiss, so it never comes back. No storage means no line.
+  // The soft star lines. There are two moments, and a browser sees each at most once, ever: "engaged" is
+  // the /issues/ note after a save, "merged" is a first merge (the merge card's "Your card is ready" or
+  // the tracker, whichever comes first). Each moment has its own key, so the note on /issues/ can't use up
+  // the line kept for a merge. A key is set the moment its line appears, not on dismiss, so that line
+  // never comes back. No storage means no line.
   const STAR_NUDGE_KEY = "radar-star-nudge";
-  function claimStarNudge(store) {
+  const STAR_MERGED_KEY = "radar-star-merged";
+  const STAR_KEYS = new Map([["engaged", STAR_NUDGE_KEY], ["merged", STAR_MERGED_KEY]]);
+  function claimStarNudge(store, moment = "engaged") {
     try {
-      if (!store || store.getItem(STAR_NUDGE_KEY)) return false;
-      store.setItem(STAR_NUDGE_KEY, "shown");
+      const key = STAR_KEYS.get(moment);
+      if (!store || !key || store.getItem(key)) return false;
+      store.setItem(key, "shown");
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  // /for-you/ calls this when the account a visitor looked up for themselves has Radar among the stars it
+  // read: from then on both lines count as shown in this browser. The two keys stay after the tab closes.
+  // They hold "shown" and not the account, and the note under the form on /for-you/ says they are kept.
+  function markStarred(store) {
+    try {
+      if (!store) return false;
+      for (const key of STAR_KEYS.values()) if (!store.getItem(key)) store.setItem(key, "shown");
       return true;
     } catch (e) {
       return false;
@@ -493,7 +510,7 @@
     });
   }
 
-  const api = { TRACKER_KEY, STATUSES, STAR_NUDGE_KEY, claimStarNudge, tracked, nextStepKey, storedLogin, withLogin, setFlags, fillTracking, fillLogin, setupMenu, fixFragmentLinks, todayIso, daysUntil, relativeDays, fillDates, pickDeadline, setupAnnounce, run };
+  const api = { TRACKER_KEY, STATUSES, STAR_NUDGE_KEY, STAR_MERGED_KEY, claimStarNudge, markStarred, tracked, nextStepKey, storedLogin, withLogin, setFlags, fillTracking, fillLogin, setupMenu, fixFragmentLinks, todayIso, daysUntil, relativeDays, fillDates, pickDeadline, setupAnnounce, run };
   if (typeof window !== "undefined") window.RadarChrome = api;
   if (typeof document !== "undefined" && !(typeof window !== "undefined" && window.__radarChromeNoRun)) run(document);
 })();

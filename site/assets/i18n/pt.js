@@ -19,6 +19,7 @@
   "nav.stories": "Histórias",
   "nav.community": "Comunidade",
   "nav.tracked": "Acompanhadas",
+  "announce.label": "Prazos",
   "announce.all": "Todos os prazos",
   "announce.closes": "{program}: inscrições até {date}",
   "announce.opens": "{program}: inscrições abrem em {date}",

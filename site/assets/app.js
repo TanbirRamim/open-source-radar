@@ -122,8 +122,9 @@
   function siteStorage() {
     try { return window.localStorage; } catch (e) { return null; }
   }
-  // One soft star note, only after someone saves or hides something (so they are actually using Radar).
-  // It shows once per browser, ever, and shares its key with the merge card and the tracker (site.js).
+  // One soft star note, only after someone saves an issue (so they are actually using Radar). Hiding a
+  // project is them turning something down, so it doesn't ask. It shows once per browser, ever. The line
+  // at a first merge (merge card and tracker) has a key of its own in site.js, so this note can't use it up.
   function claimStarNudge(storage) {
     return Boolean(window.RadarChrome?.claimStarNudge?.(storage));
   }
@@ -233,6 +234,11 @@
   const numberFormat = new Intl.NumberFormat(locale);
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   updateSavedOption();
+  // i18n.js keeps what a script has written, so these are written again once the reader's language is in.
+  document.addEventListener?.("radar:i18n-ready", () => {
+    updateSavedOption();
+    if (!loadFailed.hidden) summary.textContent = t("load.error");
+  });
 
   // The theme toggle, the phone menu and Back to top are in site.js, shared by every page.
 
@@ -908,7 +914,6 @@
     while (shown <= nextIndex) renderMore();
     (list.children[nextIndex]?.querySelector(".issue-title") ?? document.getElementById("results")).focus();
     hideStatus.textContent = t("hidden.announcement", { name: issue.repo });
-    maybeShowStarNudge();
   }
 
   function renderStart() {
@@ -1246,8 +1251,8 @@
       loadFailed.hidden = false;
       return;
     }
-    // A locale file that is still loading would rewrite [data-i18n] text after the list is drawn
-    // (back to "Loading issues..."), so wait for it first. Never more than a few seconds.
+    // The list is drawn once, in the language that is in by now, so wait for a locale file that is
+    // still loading. Never more than a few seconds.
     const i18nReady = window.RadarI18n?.ready;
     if (i18nReady) await Promise.race([i18nReady, new Promise((resolve) => setTimeout(resolve, 4000))]);
 

@@ -19,6 +19,7 @@
   "nav.stories": "Historie",
   "nav.community": "Społeczność",
   "nav.tracked": "Śledzone",
+  "announce.label": "Terminy",
   "announce.all": "Wszystkie terminy",
   "announce.closes": "{program}: zgłoszenia do {date}",
   "announce.opens": "{program}: zgłoszenia od {date}",

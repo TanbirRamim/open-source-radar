@@ -19,6 +19,7 @@
       "nav.stories": "Stories",
       "nav.community": "Community",
       "nav.tracked": "Tracked",
+      "announce.label": "Deadlines",
       "announce.all": "All deadlines",
       "announce.closes": "{program}: applications close {date}",
       "announce.opens": "{program}: applications open {date}",
@@ -335,8 +336,9 @@
       "firstPr.importFailed": "Couldn't search GitHub right now. Try again in a minute.",
       "session.metaTitle": "Deal issues for a session | Open Source Radar",
       "session.metaDescription": "Deal beginner issues from different projects to a group.",
+      "session.ogDescription": "One beginner issue for each person, each from a different open source project.",
       "session.title": "Deal issues for a session",
-      "session.lede": "Give each person a beginner issue from a different project. Share the link to deal the same list again.",
+      "session.lede": "Give each person a beginner issue from a different project. Share the link and everyone sees the same list until Radar checks the issues again. Copy or print the list to keep it.",
       "session.languages": "Languages (pick none for all)",
       "session.count": "Group size",
       "session.deal": "Deal",
@@ -347,6 +349,11 @@
       "session.loadFailed": "Could not load issues. Try refreshing the page.",
       "session.fewer": "Found {count} of {requested} issues. Try selecting more languages.",
       "session.ready": "Dealt {count} issues, one per project.",
+      "session.none": "No open beginner issues in {languages} right now.",
+      "session.choose": "Pick another language and press Deal.",
+      "session.off": "No open beginner issues right now",
+      "session.below": "Your list is below",
+      "session.noList": "There is no list in this link. Ask for the full link, or make a new list with the form below.",
       "session.copied": "Assignments copied as Markdown.",
       "forYou.metaTitle": "Your first or next PR, matched to your GitHub | Open Source Radar",
       "forYou.metaDescription": "Type a GitHub username and get open issues in the languages and topics you already work with: beginner issues for a first PR, and issues in projects you've already merged in for the next one.",
@@ -355,7 +362,7 @@
       "forYou.label": "GitHub username",
       "forYou.submit": "Find issues",
       "forYou.remember": "Remember on this device",
-      "forYou.privacy": "Your browser asks GitHub directly: it reads the account's public repositories and stars, and searches for its merged pull requests. Radar never sees your username, and the lookup is forgotten when you close the tab, unless you choose to remember it on this device.",
+      "forYou.privacy": "Your browser asks GitHub directly: it reads the account's public repositories and stars, and searches for its merged pull requests. Radar never sees your username, and the lookup is forgotten when you close the tab, unless you choose to remember it on this device. If the account you look up has starred Radar, this browser keeps a note not to ask for a star.",
       "forYou.emptyBrowse": "You can still browse every beginner issue:",
       "forYou.how": "How the matching works",
       "forYou.loading": "Looking up {login} on GitHub…",
@@ -694,14 +701,18 @@
   scope.RadarI18n = { locale, t, messages, guideFolders, supported: SUPPORTED, ready, extend: merge };
   if (typeof window !== "undefined" && window !== scope) window.RadarI18n = scope.RadarI18n;
 
-  function apply() {
+  const CONTROLS = "a[href], button, input, select, textarea";
+
+  // `shipped` is set when the locale file came in late: the page's text as it was before its scripts ran.
+  function apply(shipped = null) {
     // The shared header, "What next" and footer (marked data-chrome, written by scripts/chrome.py) follow
     // the reader's locale on every page, even when the page itself stays English.
     const inChrome = (element) => typeof element.closest === "function" && element.closest("[data-chrome]") !== null;
     // Pages other than the home page (first-pr/) are only translated into some locales; when this one
     // is missing any of the page's keys, the page renders in English, so say so in <html lang>.
+    // Only the page's own text counts, not what a script has added by the time a late file is in.
     const pageKeys = [...document.querySelectorAll("[data-i18n], [data-i18n-html]")]
-      .filter((element) => !inChrome(element))
+      .filter((element) => !inChrome(element) && (!shipped || shipped.has(element)))
       .map((element) => element.dataset.i18n ?? element.dataset.i18nHtml);
     const pageLocale = pageKeys.every((key) => Object.hasOwn(messages[locale], key)) ? locale : "en";
     const root = document.documentElement;
@@ -714,11 +725,22 @@
     if (!translateFragments) root.lang = pageLocale;
     // A page that falls back to English stays all English, so one translated line can't sit in it.
     const pageT = (key, values) => (pageLocale === locale ? t(key, values) : t.call(null, key, values, "en"));
+    // By the time a late file is in, the page's scripts have been at work. Text a script has replaced
+    // stays, like the number of issues in place of "Loading issues…". So do the longer texts of a page
+    // that stays English: they need no new words, and first-pr/ has tick boxes in them. In another
+    // language those are written again, and the script puts its part back on radar:i18n-ready.
+    const staysEnglish = shipped !== null && pageLocale === "en";
+    const replaced = (element) => shipped?.has(element) && shipped.get(element) !== element.textContent;
+    // The link or box with keyboard focus goes out with the old text, so remember which one it was.
+    const focused = document.activeElement;
+    const focusHome = focused?.closest?.("[data-i18n-html]");
+    const focusIndex = focusHome ? [...focusHome.querySelectorAll(CONTROLS)].indexOf(focused) : -1;
     // data-i18n-values='{"n":"1,795"}' fills {n} in the message: numbers that come from the data.
     const valuesOf = (element) => {
       try { return JSON.parse(element.dataset.i18nValues || "{}"); } catch (error) { return {}; }
     };
     document.querySelectorAll("[data-i18n]").forEach((element) => {
+      if (replaced(element)) return;
       if (inChrome(element)) {
         element.textContent = t(element.dataset.i18n, valuesOf(element));
         return;
@@ -731,6 +753,7 @@
         element.innerHTML = t(element.dataset.i18nHtml, valuesOf(element));
         return;
       }
+      if (staysEnglish) return;
       element.innerHTML = pageT(element.dataset.i18nHtml, valuesOf(element));
       markFragment(element);
     });
@@ -770,6 +793,11 @@
     if (typeof document.dispatchEvent === "function" && typeof CustomEvent === "function") {
       document.dispatchEvent(new CustomEvent("radar:i18n-ready", { detail: { locale } }));
     }
+    if (focusIndex > -1) {
+      // The same element if a script put it back, else the one in its place. A translation can have fewer links.
+      const controls = [...focusHome.querySelectorAll(CONTROLS)];
+      (focused.isConnected ? focused : controls[focusIndex] ?? controls.at(-1))?.focus({ preventScroll: true });
+    }
     if (resolveReady) resolveReady(locale);
   }
 
@@ -777,9 +805,10 @@
   // wait for it rather than paint English and then switch.
   const pending = scope.RadarLocaleScript;
   if (locale !== "en" && !(scope.RadarLocales && scope.RadarLocales[locale]) && pending && pending.addEventListener) {
-    const go = () => { merge(scope.RadarLocales); apply(); };
+    const shipped = new Map([...document.querySelectorAll("[data-i18n], [data-i18n-html]")].map((element) => [element, element.textContent]));
+    const go = () => { merge(scope.RadarLocales); apply(shipped); };
     pending.addEventListener("load", go, { once: true });
-    pending.addEventListener("error", apply, { once: true });
+    pending.addEventListener("error", go, { once: true });
   } else {
     apply();
   }

@@ -19,6 +19,7 @@
   "nav.stories": "Історії",
   "nav.community": "Спільнота",
   "nav.tracked": "Відстежувані",
+  "announce.label": "Дедлайни",
   "announce.all": "Усі дедлайни",
   "announce.closes": "{program}: заявки до {date}",
   "announce.opens": "{program}: заявки з {date}",

@@ -248,6 +248,23 @@ test("the preview links on the page stay on the address they were opened from", 
   }
 });
 
+test("the sentence about ?repo= is written again when the reader's language comes in late", async () => {
+  const elements = {};
+  const element = (id) => (elements[id] ??= { id, value: "", hidden: false, textContent: "", style: {}, addEventListener() {}, getAttribute(name) { return this[name] || null; }, removeAttribute() {} });
+  const listeners = {};
+  const document = { getElementById: element, querySelectorAll: () => [], addEventListener: (type, listener) => { listeners[type] = listener; } };
+  let locale = "English";
+  const window = { addEventListener() {}, RadarI18n: { t: (key) => `${locale}: ${key}` } };
+  const fetch = async () => ({ ok: true, json: async () => index });
+  vm.runInNewContext(script, { window, document, location: { search: "?repo=rust-lang/rust" }, URLSearchParams, fetch, setTimeout, clearTimeout });
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+  const key = elements["badge-status"].textContent.match(/^English: (listed\.status\w+)$/)?.[1];
+  assert.ok(key && key !== "listed.statusEmpty", "the project list was there first");
+  locale = "Hindi";
+  listeners["radar:i18n-ready"]();
+  assert.equal(elements["badge-status"].textContent, `Hindi: ${key}`);
+});
+
 test("the What next rows follow the typed repository", () => {
   const { withRepo } = badgeApi();
   assert.equal(withRepo("../", "Owner/Repo"), "../?repo=Owner%2FRepo");

@@ -144,8 +144,9 @@
   };
   const session = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
 
-  // Under "Your card is ready", once per browser: a star line (key shared with /issues/ and the tracker
-  // through site.js). Only for a card the visitor just made, not for someone opening a shared card link.
+  // Under "Your card is ready", once per browser: a star line. The merge moment has its own key, shared
+  // with the tracker through site.js, so the note on /issues/ can't use it up. Only for a card the visitor
+  // just made, not for someone opening a shared card link.
   // A new lookup hides it; the same page shows it again on the next card until it is dismissed.
   const star = document.getElementById("mc-star");
   let starClaimed = false;
@@ -155,7 +156,7 @@
     if (!starClaimed) {
       let local = null;
       try { local = window.localStorage; } catch (e) { local = null; }
-      starClaimed = Boolean(window.RadarChrome?.claimStarNudge?.(local));
+      starClaimed = Boolean(window.RadarChrome?.claimStarNudge?.(local, "merged"));
     }
     if (!starClaimed) return;
     // The card around it stays English; the line follows the page's language.

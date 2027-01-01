@@ -76,8 +76,10 @@ test("the hub pages I build hold no placeholder copy and no empty section", () =
       assert.doesNotMatch(text, word, `${rel}: ${word}`);
     }
     assert.doesNotMatch(html, /class="[^"]*\bscaffold\b/, `${rel} still has the scaffold block`);
-    for (const section of html.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/g)) {
-      assert.ok(section[1].replace(/<[^>]+>/g, "").trim().length > 20, `${rel}: an empty section`);
+    for (const section of html.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section>/g)) {
+      // A section that starts hidden is filled in by a script: the deadline bar above the header (site.js).
+      if (/\bhidden\b/.test(section[1])) continue;
+      assert.ok(section[2].replace(/<[^>]+>/g, "").trim().length > 20, `${rel}: an empty section`);
     }
   }
 });

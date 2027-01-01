@@ -19,6 +19,7 @@
   "nav.stories": "이야기",
   "nav.community": "커뮤니티",
   "nav.tracked": "추적 중",
+  "announce.label": "마감일",
   "announce.all": "모든 마감일",
   "announce.closes": "{program}: 지원 마감 {date}",
   "announce.opens": "{program}: 지원 시작 {date}",

@@ -41,10 +41,12 @@ function boot(storage) {
     querySelectorAll: () => steps,
     querySelector: (selector) => (selector === ".first-pr-done" ? nodes["first-pr-done"] : null),
     getElementById: (id) => nodes[id],
-    createElement: () => { const b = el("box", "input"); b.checked = false; return b; },
+    createElement: (tag) => { const b = el(tag, tag); b.checked = false; return b; },
   };
   vm.runInNewContext(script, { window: {}, document, localStorage: storage, JSON });
-  return { steps, nodes, box: (i) => steps[i].strong.children[0], link: (i) => steps[i].children.at(-1) };
+  // Each box sits in a label at the start of the step's title; the link is the last thing in the step.
+  const tick = (i) => steps[i].strong.children[0];
+  return { steps, nodes, tick, box: (i) => tick(i).children[0], link: (i) => steps[i].children.at(-1) };
 }
 
 function memoryStorage() {
@@ -133,6 +135,22 @@ test("every locale with the first-pr page translates the checklist", () => {
   assert.match(i18n, /"firstPr\.progress": "\{done\} of \{total\} steps done"/);
 });
 
+test("each tick box sits in a label, so a finger has more than the 18px box to hit", () => {
+  const page = boot(memoryStorage());
+  page.steps.forEach((step, i) => {
+    const tick = page.tick(i);
+    assert.equal(tick.tag, "label");
+    assert.equal(tick.className, "step-tick");
+    assert.equal(tick.children.length, 1, "the label holds the box and no text");
+    const box = page.box(i);
+    assert.equal(box.tag, "input");
+    assert.equal(box.type, "checkbox");
+    assert.equal(box.className, "step-check");
+    // The label has no text of its own, so the box still carries the name a screen reader says.
+    assert.equal(box.attrs["aria-label"], `firstPr.stepDone: ${step.id}`);
+  });
+});
+
 test("each step gets a # link to its own anchor so it can be shared", () => {
   const page = boot(memoryStorage());
   page.steps.forEach((step, i) => {
@@ -172,6 +190,7 @@ test("first PR page offers user-initiated share links", () => {
 
 const trackerScript = readFileSync(new URL("../site/assets/tracker.js", import.meta.url), "utf8");
 const siteScript = readFileSync(new URL("../site/assets/site.js", import.meta.url), "utf8");
+const asset = (path) => readFileSync(new URL(`../site/assets/${path}`, import.meta.url), "utf8");
 
 class FakeNode {
   constructor(tag) {
@@ -238,7 +257,8 @@ function panelStorage(initial = {}) {
   };
 }
 
-async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage = false, chrome = false } = {}) {
+// `late` is a locale whose file comes in after the page's scripts: call page.arrive() to let it in.
+async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage = false, chrome = false, late = null } = {}) {
   const panel = new FakeNode("section");
   panel.hidden = true;
   const calls = [];
@@ -277,7 +297,9 @@ async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage =
     localStorage: storage,
     setTimeout: () => 0, setInterval: () => 0,
   };
-  vm.runInNewContext(i18n, context);
+  const file = { addEventListener(type, listener) { this[type] = listener; } };
+  if (late) Object.assign(context, { RadarLocaleScript: file, navigator: { ...context.navigator, languages: [late] } });
+  vm.runInNewContext(late ? asset("i18n.js") : i18n, context);
   // site.js holds the shared once-only star helper; it loads first on the real page.
   if (chrome) {
     window.__radarChromeNoRun = true;
@@ -287,7 +309,12 @@ async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage =
   vm.runInNewContext(script, context);
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
   const fire = (where) => (type, event = {}) => { for (const listener of listeners[where][type] || []) listener(event); };
-  return { panel, calls, storage, document, fireWindow: fire("window"), fireDocument: fire("document") };
+  const arrive = () => {
+    vm.runInNewContext(asset(`i18n/${late}.js`), context);
+    file.load();
+    fire("document")("radar:i18n-ready");
+  };
+  return { panel, calls, storage, document, arrive, fireWindow: fire("window"), fireDocument: fire("document") };
 }
 
 const AIRFLOW_ISSUE = "https://github.com/apache/airflow/issues/70031";
@@ -412,6 +439,32 @@ test("the last check reads as just now, then in minutes", async () => {
   });
   assert.equal(syncText(await bootPanel({ storage: at(5 * 1000) })), "Checked just now");
   assert.equal(syncText(await bootPanel({ storage: at(10 * 60 * 1000) })), "Checked 10 minutes ago");
+});
+
+test("the list is drawn again in the reader's language when that comes in late", async () => {
+  const storage = panelStorage({ "radar-tracked-issues": tracked({ status: "claimed" }), "radar-tracker-checks": JSON.stringify({ [AIRFLOW_ISSUE]: { at: Date.now(), prs: [], people: [] } }) });
+  const hindi = await bootPanel({ storage, late: "hi" });
+  const since = (page) => page.panel.find("my-pr").textContent;
+  assert.equal(hindi.panel.find("my-prs-head").all[0].textContent, "My first PRs");
+  assert.match(since(hindi), /Dec 12/);
+  hindi.arrive();
+  assert.match(hindi.panel.find("my-prs-head").all[0].textContent, /^मेरे/);
+  assert.match(since(hindi), /12 दिस/, "the dates too");
+  // German has no translation of this page, so the English list is left alone.
+  const german = await bootPanel({ storage, late: "de" });
+  const row = german.panel.find("my-pr");
+  german.arrive();
+  assert.equal(german.panel.find("my-pr"), row);
+});
+
+test("a username half typed when the language comes in is not lost", async () => {
+  const page = await bootPanel({ late: "hi" });
+  const input = page.panel.find("my-prs-refill").all.find((node) => node.tagName === "INPUT");
+  input.value = "octo";
+  input.focus();
+  page.arrive();
+  assert.equal(page.document.activeElement, input);
+  assert.ok(page.panel.contains(input), "the field is still the same one");
 });
 
 // A merged pull request by radar-demo-ana that closes apache/airflow#70031, as GitHub's search returns it.
@@ -642,7 +695,8 @@ test("the first time a tracked issue turns merged, Your PRs shows one star line,
   assert.ok(star, "star line");
   assert.match(star.all[0].html, /<a href="https:\/\/github.com\/TanbirRamim\/open-source-radar">star<\/a>/);
   assert.match(star.textContent, /Starring is never needed for a claim, review or merge\./);
-  assert.equal(storage.map.get("radar-star-nudge"), "shown", "claimed the moment it shows");
+  assert.equal(storage.map.get("radar-star-merged"), "shown", "claimed the moment it shows");
+  assert.equal(storage.map.get("radar-star-nudge"), undefined, "the note on /issues/ keeps its own turn");
   // It stays through redraws until dismissed, then focus goes to the heading.
   page.fireDocument("visibilitychange");
   assert.ok(page.panel.find("my-prs-star"));
@@ -654,15 +708,25 @@ test("the first time a tracked issue turns merged, Your PRs shows one star line,
   assert.equal(again.panel.find("my-prs-star"), undefined);
 });
 
-test("no tracker star line once any page has shown one, or for an issue that was merged already", async () => {
-  const seen = aboutToMerge({ "radar-star-nudge": "shown" });
+test("the note on /issues/ doesn't use up the tracker's star line", async () => {
+  // This browser saw the one-time note after saving an issue. Its first tracked merge still gets a line.
+  const storage = aboutToMerge({ "radar-star-nudge": "shown" });
+  const page = await bootPanel({ storage, chrome: true, routes: { [TIMELINE]: mergedTimeline } });
+  assert.equal(JSON.parse(storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE].status, "merged");
+  assert.ok(page.panel.find("my-prs-star"), "star line");
+  assert.equal(storage.map.get("radar-star-merged"), "shown");
+});
+
+test("no tracker star line once a merge line has shown, or for an issue that was merged already", async () => {
+  // The merge card shares the merge key, and an account known to have starred Radar has it set as well.
+  const seen = aboutToMerge({ "radar-star-merged": "shown" });
   const page = await bootPanel({ storage: seen, chrome: true, routes: { [TIMELINE]: mergedTimeline } });
   assert.equal(JSON.parse(seen.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE].status, "merged");
   assert.equal(page.panel.find("my-prs-star"), undefined);
 
   const before = panelStorage({ "radar-tracked-issues": tracked({ status: "merged" }), "radar-tracker-checks": mergedCheck() });
   assert.equal((await bootPanel({ storage: before, chrome: true })).panel.find("my-prs-star"), undefined);
-  assert.equal(before.map.get("radar-star-nudge"), undefined, "nothing claimed");
+  for (const key of ["radar-star-merged", "radar-star-nudge"]) assert.equal(before.map.get(key), undefined, "nothing claimed");
 });
 
 test("a merge marked in another tab shows the star line here too", async () => {

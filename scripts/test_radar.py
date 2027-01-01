@@ -1036,6 +1036,19 @@ class TopicAndLabelTests(unittest.TestCase):
                 self.assertNotIn(slug, seen_slugs, f"Slug {slug!r} already used by {seen_slugs.get(slug)!r}")
                 seen_slugs[slug] = language
 
+    def test_session_page_has_a_chip_for_every_language(self):
+        # /session/ carries its language chips in the page, so that nothing moves when the issues arrive.
+        page = (radar.ROOT / "site" / "session" / "index.html").read_text(encoding="utf-8")
+        chips = "".join(
+            f'          <label class="chip"><input type="checkbox" name="lang" value="{name}">{name}</label>\n'
+            for name in sorted(radar.load_config()["languages"], key=str.lower)
+        )
+        self.assertIn(
+            f'<div class="chips" id="session-languages">\n{chips}        </div>',
+            page,
+            f"The chips in site/session/index.html should be the languages in scripts/config.toml:\n{chips}",
+        )
+
     def test_safety_min_ratio_in_real_config_is_in_valid_range(self):
         config = radar.load_config()
         min_ratio = config["safety"]["min_ratio"]
@@ -6448,6 +6461,109 @@ class LegacyProjectTests(unittest.TestCase):
         self.assertEqual(saved["fetched"], {"owner/repo": "owner/repo"})  # checked, nothing to list
 
 
+class SessionPayloadTests(unittest.TestCase):
+    def test_keeps_beginner_issues_and_only_the_fields_the_deal_reads(self):
+        repositories = {
+            "a/one": {
+                "url": "https://github.com/a/one",
+                "language": "Go",
+                "contributing": "CONTRIBUTING.md",
+                "description": "Left out",
+                "stars": 40,
+                "buckets": ["web"],
+                "external_prs": {
+                    "capped": False,
+                    "created_in_window": 9,
+                    "median_time_to_merge_hours": 20.5,
+                    "merge_rate": 0.44,
+                    "merged_in_window": 4,
+                    "outside_authors": 6,
+                    "rules": 2,
+                },
+                "policy": {"ai": "restricted", "ai_file": "AI.md", "cla": True, "dco": False},
+            },
+            "b/two": {"language": "Python", "contributing": None, "external_prs": None, "policy": {}},
+            "c/three": {"language": "Rust", "contributing": None, "external_prs": None, "policy": {}},
+        }
+        issues = [
+            {
+                "repo": "a/one",
+                "number": 7,
+                "title": "Explain the config file",
+                "url": "https://github.com/a/one/issues/7",
+                "level": "beginner",
+                "comments": 2,
+                "created": "2026-12-01",
+                "updated": "2026-12-20",
+                "labels": ["good first issue", "kind/documentation", "docker", "Docs"],
+                "maintainer_replied": True,
+                "closed_pr": False,
+                "kind": "docs",
+                "latest_claim_at": None,
+                "claim_history_complete": True,
+            },
+            {"repo": "b/two", "number": 8, "title": "Bigger job", "level": "help-wanted", "comments": 0, "labels": []},
+            {
+                "repo": "c/three",
+                "number": 9,
+                "title": "Add a test",
+                "level": "beginner",
+                "comments": 0,
+                "created": "2026-12-30",
+                "labels": ["good first issue"],
+            },
+        ]
+        before = json.dumps([repositories, issues])
+
+        slim = radar.session_payload("2026-12-31T00:00:00+00:00", repositories, issues)
+
+        self.assertEqual(
+            slim,
+            {
+                "generated_at": "2026-12-31T00:00:00+00:00",
+                "repositories": {
+                    "a/one": {
+                        "language": "Go",
+                        "contributing": "CONTRIBUTING.md",
+                        "external_prs": {
+                            "capped": False,
+                            "created_in_window": 9,
+                            "median_time_to_merge_hours": 20.5,
+                            "merged_in_window": 4,
+                        },
+                        "policy": {"ai": "restricted"},
+                    },
+                    # No outside-PR numbers and no detected rules: nothing to copy, and the page reads both as unknown.
+                    "c/three": {"language": "Rust", "contributing": None, "policy": {}},
+                },
+                "issues": [
+                    {
+                        "repo": "a/one",
+                        "number": 7,
+                        "title": "Explain the config file",
+                        "level": "beginner",
+                        "comments": 2,
+                        "created": "2026-12-01",
+                        # Only the labels the docs rule matches: "docker" is not documentation work.
+                        "labels": ["kind/documentation", "Docs"],
+                        "maintainer_replied": True,
+                        "closed_pr": False,
+                    },
+                    {
+                        "repo": "c/three",
+                        "number": 9,
+                        "title": "Add a test",
+                        "level": "beginner",
+                        "comments": 0,
+                        "created": "2026-12-30",
+                    },
+                ],
+            },
+        )
+        # The full records are the ones every other page is built from, so they are left as they were.
+        self.assertEqual(json.dumps([repositories, issues]), before)
+
+
 class RenderSmokeTests(unittest.TestCase):
     def test_render_exits_with_fetch_hint_when_issues_file_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -6550,6 +6666,14 @@ class RenderSmokeTests(unittest.TestCase):
             # Dart and Games are configured but have none, and /issues/ has no dropdown option for them.
             self.assertEqual(listed["languages"], {"python": "Python", "go": "Go"})
             self.assertEqual(listed["topics"], {"ai": "AI", "docs": "Documentation"})
+            # /session/ deals beginner issues only, so its file leaves out the help-wanted issue and its project.
+            session = json.loads((root / "site" / "data" / "session.json").read_text(encoding="utf-8"))
+            self.assertEqual(session["generated_at"], site_data["generated_at"])
+            self.assertEqual([issue["title"] for issue in session["issues"]], ["Fix the fixture"])
+            self.assertEqual(
+                session["repositories"],
+                {"owner/repo": {"language": "Python", "contributing": ".github/CONTRIBUTING.md", "policy": {}}},
+            )
             dart_page = (root / "issues" / "by-language" / "dart.md").read_text(encoding="utf-8")
             self.assertIn("No open Dart issues right now", dart_page)
             self.assertNotIn("**Legend:**", dart_page)

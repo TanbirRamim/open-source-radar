@@ -167,6 +167,28 @@ test("every chrome text is keyed, and every key exists in English", () => {
   }
 });
 
+test("the announcement bar is a named region, in every language that translates the bar", () => {
+  // The bar sits above the header and outside <main>: in no landmark unless it is one itself.
+  const label = MESSAGES.en["announce.label"];
+  assert.ok(label?.trim(), "en names the bar");
+  let bars = 0;
+  for (const { rel, html } of PAGES) {
+    const header = region(html, "header");
+    const opening = header.match(/<(\w+) class="announce"[^>]*>/);
+    if (!opening) continue; // No programs page in this checkout yet, so chrome.py leaves the bar out.
+    bars++;
+    assert.equal(opening[1], "section", rel);
+    assert.ok(opening[0].includes(` aria-label="${label}" data-i18n-aria-label="announce.label" `), `${rel}: ${opening[0]}`);
+    assert.ok(header.indexOf(opening[0]) < header.indexOf("<header "), `${rel}: the bar comes before the header`);
+    assert.equal((html.match(/ class="announce"/g) || []).length, 1, rel);
+  }
+  assert.ok(bars > 0, "the committed pages carry the bar");
+  // A locale that has its own "All deadlines" link names the region too, so the bar is never half translated.
+  for (const [locale, table] of Object.entries(MESSAGES)) {
+    if (table["announce.all"]) assert.ok(table["announce.label"]?.trim(), `${locale} translates the bar but not its name`);
+  }
+});
+
 const CHROME_KEYS = [...new Set(PAGES.flatMap(({ html }) =>
   [...["header", "next", "footer"].map((name) => region(html, name)).join("").matchAll(/data-i18n(?:-html)?="([^"]+)"/g)].map((m) => m[1])))];
 

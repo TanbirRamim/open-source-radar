@@ -154,6 +154,16 @@
     };
   }
 
+  // When a visitor looks up their own account and Radar is among its stars (the lookup reads the last 100),
+  // both star lines count as shown in this browser from then on (markStarred in site.js; forYou.privacy
+  // tells the visitor). A shared ?u= link to someone else's picks is not the visitor's own lookup, so
+  // opening one can't turn the lines off.
+  const RADAR_REPO = "tanbirramim/open-source-radar";
+  function noteStarred(profile, own, storage, chrome) {
+    if (!own || !profile?.starred?.has(RADAR_REPO)) return false;
+    return Boolean(chrome?.markStarred?.(storage));
+  }
+
   // Close enough that someone who writes one can usually read the other.
   const RELATED = {
     JavaScript: ["TypeScript", "Vue", "Svelte"],
@@ -490,7 +500,7 @@
   const api = {
     parseUsername, slimRepo, buildProfile, matchIssue, rankIssues, rankKnown, filterPicks, parseOnly, groupPicks, offerHelpWanted, whyParts, apiError, shareUrl,
     decideMode, parseMode, modeSettings, monthLabel, sinceLabel, isGenericTopic, isMetaIssue, RELATED, MIN_SHARE,
-    BEGINNER_BONUS, BIG_AFTER, loadRemembered, saveRemembered, forgetRemembered, initialLookup,
+    BEGINNER_BONUS, BIG_AFTER, loadRemembered, saveRemembered, forgetRemembered, initialLookup, noteStarred,
   };
   if (typeof window !== "undefined") window.RadarForYou = api;
   if (typeof globalThis !== "undefined") globalThis.RadarForYou = api;
@@ -1007,6 +1017,10 @@
     const stars = summary ? listedStars(summary.top) : {};
     setBusy(false);
     const profile = buildProfile(entry.repos, entry.starred, { login: entry.login });
+    // The visitor's own lookup: typed here, remembered on this device, or the login the tracker knows.
+    const trackerLogin = window.RadarChrome?.storedLogin?.(storage);
+    const ownLookup = rememberResult || trackerLogin?.toLowerCase() === String(entry.login).toLowerCase();
+    noteStarred(profile, ownLookup, storage, window.RadarChrome);
     current = {
       entry, profile, history, historyError, summary, stars,
       known: summary ? radarHistory.byRepo(history) : new Map(),

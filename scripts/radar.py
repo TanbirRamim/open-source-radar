@@ -3282,6 +3282,40 @@ def render_language_feeds(
     )
 
 
+# What /session/ reads when it deals issues: dealIssues() in site/assets/session.js, and score() and
+# mergeHealth() in site/assets/pick.js. A field they start reading has to be added here as well;
+# scripts/site_session.test.mjs fails when an issue scores differently from this file than from issues.json.
+SESSION_ISSUE_FIELDS = ("repo", "number", "title", "level", "comments", "created", "maintainer_replied", "closed_pr")
+SESSION_REPO_FIELDS = ("language", "contributing")
+SESSION_REPO_PARTS = {
+    "external_prs": ("capped", "merged_in_window", "created_in_window", "median_time_to_merge_hours"),
+    "policy": ("ai",),
+}
+
+
+def session_payload(generated_at: str, repositories: dict[str, Any], issues: list[dict[str, Any]]) -> dict[str, Any]:
+    """Every beginner issue and its project, cut down to what /session/ reads, in the shape of issues.json."""
+    dealt = []
+    for issue in issues:
+        if issue["level"] != "beginner":
+            continue
+        slim = {key: issue[key] for key in SESSION_ISSUE_FIELDS if key in issue}
+        # The score only asks whether a label marks documentation work, so the other labels stay out.
+        docs_labels = [label for label in issue.get("labels") or [] if _DOCS_LABEL.search(label)]
+        if docs_labels:
+            slim["labels"] = docs_labels
+        dealt.append(slim)
+    projects = {}
+    for name in sorted({issue["repo"] for issue in dealt}):
+        repo = repositories[name]
+        slim = {key: repo[key] for key in SESSION_REPO_FIELDS if key in repo}
+        for part, keys in SESSION_REPO_PARTS.items():
+            if isinstance(repo.get(part), dict):
+                slim[part] = {key: repo[part][key] for key in keys if key in repo[part]}
+        projects[name] = slim
+    return {"generated_at": generated_at, "repositories": projects, "issues": dealt}
+
+
 def render(config: dict[str, Any]) -> None:
     payload = read_json(ISSUES_PATH, None)
     if not payload:
@@ -3439,6 +3473,11 @@ def render(config: dict[str, Any]) -> None:
             "topics": {slug: topic["title"] for slug, topic in config["topics"].items() if slug in issue_topics},
         },
         compact=True,
+    )
+    # /session/ deals beginner issues and reads a few fields of each, so it gets a file of its own instead
+    # of all of issues.json: about a fifth of the size.
+    write_json(
+        SITE_DATA_PATH.with_name("session.json"), session_payload(generated_at, repositories, issues), compact=True
     )
     page_slugs = render_language_pages(
         {language: slug for language, slug in languages.items() if language in feed_languages},

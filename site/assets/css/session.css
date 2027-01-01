@@ -1,30 +1,92 @@
-.session { padding-block: 2rem; }
-.session-controls, .session-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
-.session-controls label { display: block; font-weight: 600; margin-bottom: .4rem; }
-.session-controls select, .session-controls input, .session textarea {
-  color: var(--ink);
+/* /session/: deal one beginner issue per person. The page keeps the site's left edge and the hero of the
+   other tool pages; everything under it sits in one column. */
+.session { padding-block: 1rem 4rem; }
+.session > :not(.next) { max-width: 60rem; }
+.session .hero { padding-bottom: var(--space-2); }
+.session .noscript-note { margin-top: 0; }
+
+/* The form is in the page from the first paint and needs JavaScript to do anything, so without it
+   the form stays away. session.js hides it when the issues can't be loaded. */
+.session-controls { display: grid; gap: var(--space-5); }
+.session-controls[hidden], html:not(.js) .session-controls { display: none; }
+/* "Your list is below": in the space over the heading, and under the header once the page is scrolled
+   (session.js sets how far down). The negative margins give its height back, so nothing moves for it. */
+.session-below {
+  position: sticky;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  height: 2.25rem;
+  margin-block: -0.5rem -1.75rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
   background: var(--surface);
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+.session-below[hidden] { display: none; }
+/* Filled only when a link has a list and there is nothing to deal for it. */
+.session-note { margin: 0; }
+.session-note:not(:empty) { margin-bottom: var(--space-5); }
+/* A link that lost its seed. A script in the page sets .is-cut before the first paint, so the form doesn't move. */
+.session:not(.is-cut) .session-no-list { display: none; }
+.session-languages { min-width: 0; margin: 0; padding: 0; border: 0; }
+/* After the legend's text, outside the flow, so it takes no room and nothing moves when it goes. */
+.session-languages legend { position: relative; }
+.session-load { position: absolute; left: 100%; margin-left: var(--space-2); color: var(--ink-3); font-size: var(--step--1); font-weight: 400; line-height: 1.6rem; white-space: nowrap; }
+.session-load[hidden] { display: none; }
+/* Narrower than this it would reach past the edge of the screen. */
+@media (max-width: 22.25rem) { .session-load { display: none; } }
+.session-languages legend, .session-size label { display: block; margin-bottom: var(--space-2); padding: 0; font-weight: 600; }
+/* A checkbox chip: the label is the chip, so the whole chip takes a tap and the box inside takes the
+   keyboard. The tick shows the choice; the darker edge only makes picked chips easier to find again. */
+.session-languages .chip { max-width: 100%; padding-block: var(--space-1); white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+/* A language with no open beginner issues right now. It keeps its place, so the other chips keep theirs. */
+.session-languages .chip.is-off { border-color: var(--line); background: none; color: var(--ink-3); }
+.session-languages .chip.is-off, .session-languages .chip.is-off input { cursor: default; }
+@media (forced-colors: active) { .session-languages .chip.is-off { border-color: GrayText; color: GrayText; } }
+/* The scroll margin is the chip around the box plus its focus ring, so a chip that Tab scrolls to shows whole. */
+.session-languages .chip input { flex: none; margin: 0; cursor: pointer; scroll-margin-block: var(--space-4); }
+.session-languages .chip:has(input:checked) { border-color: var(--ink); }
+/* The focus ring goes around the chip, like the site's other chips. Where :has() is missing, both rules
+   drop out and the box keeps its own ring. */
+.session-languages .chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.session-languages .chip:has(input:focus-visible) input { outline: none; }
+.session-row { display: flex; gap: var(--space-2); }
+.session-row .input { width: 6rem; }
+.session-row .btn:disabled { cursor: wait; opacity: .6; }
+/* A dealt link opens scrolled to this line (session.js), 5rem from the top like every anchor on the site.
+   The space above it keeps the form's last row out of the strip between the header and the line. */
+#session-status { min-height: 1.6em; margin-top: var(--space-6); scroll-margin-bottom: 12rem; }
+/* Until the list of a dealt link is in, a screen of room for it, so what is below never shows and then jumps. */
+.is-dealt #session-status { min-height: 100vh; min-height: 100svh; }
+/* The issues didn't load: the message takes the place of the form. */
+.session-controls[hidden] + #session-status { margin-top: 0; }
+/* The heading takes focus then, so Tab goes on from the list. It is not a control, so it shows no ring,
+   like the tracker's heading on /first-pr/. */
+.session h2:focus { outline: none; }
+
+.session-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.session li { padding-block: .25rem; overflow-wrap: anywhere; }
+.session textarea {
+  width: 100%;
+  min-height: 8rem;
+  padding: .5rem;
   border: 1px solid var(--line-2);
   border-radius: .4rem;
-  padding: .5rem;
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
 }
-.session-controls input { width: 6rem; }
-.session-controls { margin-top: var(--space-6); }
-.session-controls select { min-width: 14rem; padding: .25rem; }
-.session-controls .btn { display: flex; margin-top: .75rem; }
-.session-controls .btn:disabled { cursor: wait; opacity: .6; }
-.session-actions { gap: .5rem; }
-.session-actions { margin-bottom: 1rem; }
-.session li { padding-block: .25rem; overflow-wrap: anywhere; }
-.session textarea { width: 100%; min-height: 8rem; }
 
 @page { size: A4; margin: 12mm; }
 @media print {
-  .session-controls, .session-actions, .session textarea, #session-status,
+  .session-controls, .session-below, .session-note, .session-actions, .session textarea, #session-status,
   .site-header, .site-footer, .announce, .skip, .back-to-top, .next { display: none !important; }
   .session { padding: 0; max-width: none; color: #000; background: #fff; font-size: 10pt; }
-  .session h1, .session .lede { display: none; }
+  .session .hero { display: none; }
   .session h2 { margin: 0 0 3mm; font-size: 14pt; }
   .session ol { margin: 0; padding-left: 8mm; }
   .session li { padding-block: 1.2mm; line-height: 1.25; break-inside: avoid; }

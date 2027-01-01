@@ -893,17 +893,21 @@ def _current(dest_id: str, page: str | None, section: str | None) -> str | None:
 
 def announce_html(up: str, page: str | None, site: Site) -> list[str]:
     """The one-line bar above the header. site.js fills it in from data/deadlines.json (written by
-    radar.py render) with the next real deadline, so the stamped pages never go out of date."""
+    radar.py render) with the next real deadline, so the stamped pages never go out of date.
+
+    It sits above the header, outside every other landmark, so it is a named region of its own: a screen
+    reader lists it and can jump to it or past it."""
     if not site.exists("programs/index.html"):
         return []
     href = esc(rel_href(DEST["programs"].href, up, page))
     return [
-        f'<div class="announce" id="announce" data-chrome data-src="{up}data/deadlines.json" hidden>',
+        '<section class="announce" id="announce" aria-label="Deadlines" data-i18n-aria-label="announce.label" '
+        f'data-chrome data-src="{up}data/deadlines.json" hidden>',
         '  <div class="wrap announce-inner">',
         '    <p class="announce-text" id="announce-text"></p>',
         f'    <a class="announce-more" href="{href}"><span data-i18n="announce.all">All deadlines</span>{ARROW}</a>',
         "  </div>",
-        "</div>",
+        "</section>",
     ]
 
 

@@ -76,7 +76,11 @@
   globalThis.RadarSession = { groupSize, dealIssues, escapeHtml, listHtml, markdown };
   if (typeof document === "undefined") return;
 
+  const page = document.getElementById("main");
   const form = document.getElementById("session-form");
+  const note = document.getElementById("session-note");
+  const below = document.getElementById("session-below");
+  const loading = document.getElementById("session-load");
   const languages = document.getElementById("session-languages");
   const count = document.getElementById("session-count");
   const deal = document.getElementById("session-deal");
@@ -88,6 +92,36 @@
   let data;
   let current = [];
 
+  // The language picker: the chips in the page, one checkbox per language Radar covers.
+  const languageBoxes = () => [...languages.querySelectorAll("input")];
+  const checkedLanguages = () => languageBoxes().filter((box) => box.checked).map((box) => box.value);
+  function languageChip(name) {
+    const chip = document.createElement("label");
+    const box = document.createElement("input");
+    chip.className = "chip";
+    box.type = "checkbox";
+    box.name = "lang";
+    box.value = name;
+    chip.append(box, name);
+    return chip;
+  }
+  // Once the data is in: switch off the chips of languages with no beginner issue right now, and add a
+  // chip for a language the page doesn't have yet. Returns the names that were ticked and had to go.
+  function matchChips(names) {
+    for (const name of names) {
+      if (!languageBoxes().some((box) => box.value === name)) languages.append(languageChip(name));
+    }
+    const off = languageBoxes().filter((box) => !names.has(box.value));
+    const dropped = off.filter((box) => box.checked).map((box) => box.value);
+    for (const box of off) {
+      box.checked = false;
+      box.disabled = true;
+      box.parentElement.className = "chip is-off";
+      box.parentElement.title = t("session.off");
+    }
+    return dropped;
+  }
+
   function seedValue() {
     const random = new Uint32Array(1);
     if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(random);
@@ -95,43 +129,103 @@
     return random[0].toString(36);
   }
 
-  function restore() {
+  // What the address asks for. A language Radar doesn't know, or has no issues in right now, goes in
+  // `missing`, so the page can name it instead of dealing something else without a word.
+  function readLink() {
     const params = new URLSearchParams(location.search);
-    const selected = new Set((params.get("lang") || "").split(",").map((name) => name.toLowerCase()));
-    for (const option of languages.options) option.selected = selected.has(option.value.toLowerCase());
-    count.value = groupSize(params.get("n"));
-    const seed = params.get("seed");
-    if (seed) show(seed);
-    else {
-      current = [];
-      results.hidden = true;
-      status.textContent = "";
+    const names = (params.get("lang") || "").split(",")
+      // In an address typed by hand, the plus signs of "c++" arrive as spaces.
+      .map((name) => name.trimStart().replace(/ +$/, (spaces) => "+".repeat(spaces.length)))
+      .filter(Boolean);
+    const link = { any: !names.length, languages: [], missing: [], count: groupSize(params.get("n")), seed: params.get("seed") };
+    link.cut = !link.seed && (params.has("lang") || params.has("n"));
+    for (const name of names) {
+      const box = languageBoxes().find((option) => option.value.toLowerCase() === name.toLowerCase());
+      const known = box && !box.disabled;
+      const group = known ? link.languages : link.missing;
+      const shown = box ? box.value : name.slice(0, 30);
+      if (!group.includes(shown)) group.push(shown);
     }
+    return link;
   }
 
-  function show(seed) {
-    const selected = [...languages.selectedOptions].map((option) => option.value);
-    const size = groupSize(count.value);
-    current = dealIssues(data, { languages: selected, count: size, seed });
+  function nameList(names) {
+    const shown = names.length > 5 ? [...names.slice(0, 4), names.length - 4 + " more"] : names;
+    return shown.length > 1 ? shown.slice(0, -1).join(", ") + " or " + shown.at(-1) : shown[0];
+  }
+
+  // Put the address into the form, and show what it deals once the issues are in.
+  function restore() {
+    const link = readLink();
+    for (const box of languageBoxes()) box.checked = link.languages.includes(box.value);
+    count.value = link.count;
+    if (data) show(link);
+  }
+
+  function show(link, pressedDeal = false) {
+    // Every language the link asked for is missing: dealing from all the others would be a different
+    // list than it promised, so ask for a choice, above the chips where it is made.
+    const nothingLeft = !link.any && !link.languages.length;
+    const missing = link.missing.length ? t("session.none", { languages: nameList(link.missing) }) : "";
+    current = link.seed && !nothingLeft ? dealIssues(data, link) : [];
     list.innerHTML = listHtml(current);
-    results.hidden = false;
+    results.hidden = !current.length;
     fallback.hidden = true;
-    status.textContent = current.length < size
-      ? t("session.fewer", { count: current.length, requested: size })
+    const dealt = current.length < link.count
+      ? t("session.fewer", { count: current.length, requested: link.count })
       : t("session.ready", { count: current.length });
+    const result = nothingLeft ? missing + " " + t("session.choose") : [link.seed ? dealt : "", missing].filter(Boolean).join(" ");
+    // A link with nothing to show leaves the page at the top, so that is where it says why.
+    const atTop = nothingLeft || (link.seed && !current.length && !pressedDeal);
+    note.textContent = atTop ? result : "";
+    status.textContent = atTop ? "" : result;
+    page.classList.toggle("is-cut", link.cut);
+    below.hidden = true;
+    window.removeEventListener("scroll", pointDown);
+  }
+
+  // The header is taller where it also says that the page is in English.
+  const headerHeight = () => document.getElementById("top").offsetHeight;
+  function goToList() {
+    const heading = document.getElementById("session-results-title");
+    // Anchors on the site stop 80px down, which clears a header of one line.
+    status.style.scrollMarginTop = Math.max(0, headerHeight() - 65) + "px";
+    status.scrollIntoView({ block: "start" });
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+
+  // The list is there and the page stayed where it was. While the list is under the bottom of the screen,
+  // a link at the top says so. It goes once the list's heading is on the screen, and doesn't come back.
+  // Without a list the section is hidden and measures 0, so there is no link either.
+  function pointDown() {
+    below.hidden = results.getBoundingClientRect().top < window.innerHeight - 40;
+    if (below.hidden) window.removeEventListener("scroll", pointDown);
+    else below.style.top = headerHeight() + 8 + "px";
+  }
+
+  // A dealt link may take the visitor to its list only while they have done nothing here yet (the script
+  // in the page notes the first thing they do). On a slow network the list can be many seconds late, and
+  // by then they may be reading, scrolling or in the menu.
+  function untouched() {
+    const arrival = window.performance?.getEntriesByType?.("navigation")[0]?.type;
+    // On Back and on a reload the browser puts the page where it was left.
+    return page.dataset.acted === undefined && !window.scrollY && arrival !== "back_forward" && arrival !== "reload";
   }
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (!data || !form.reportValidity()) return;
-    const selected = [...languages.selectedOptions].map((option) => option.value.toLowerCase());
+    const selected = checkedLanguages().map((name) => name.toLowerCase());
     const seed = seedValue();
     const params = new URLSearchParams();
     if (selected.length) params.set("lang", selected.join(","));
     params.set("n", groupSize(count.value));
     params.set("seed", seed);
     history.pushState(null, "", "?" + params.toString());
-    show(seed);
+    show(readLink(), true);
+    // With Deal near the bottom of the screen the list would start out of view.
+    status.scrollIntoView({ block: "nearest" });
   });
   document.getElementById("session-copy").addEventListener("click", async () => {
     const text = markdown(current);
@@ -146,29 +240,48 @@
     }
   });
   document.getElementById("session-print").addEventListener("click", () => window.print());
-  window.addEventListener("popstate", () => { if (data) restore(); });
+  below.addEventListener("click", (event) => {
+    event.preventDefault();
+    goToList();
+    below.hidden = true;
+  });
+  window.addEventListener("popstate", restore);
 
-  status.textContent = t("session.loading");
-  fetch("../data/issues.json", { cache: "no-cache" })
+  restore();
+  // Only the beginner issues and the fields the deal reads (session_payload in scripts/radar.py).
+  fetch("../data/session.json", { cache: "no-cache" })
     .then((response) => {
       if (!response.ok) throw new Error("Unable to load issues");
       return response.json();
     })
     .then((loaded) => {
-      data = loaded;
-      // Only offer languages that can deal at least one issue.
-      const names = [...new Set((data.issues || [])
+      const names = new Set((loaded?.issues || [])
         .filter((issue) => issue.level === "beginner")
-        .map((issue) => data.repositories?.[issue.repo]?.language)
-        .filter(Boolean))].sort((a, b) => a.localeCompare(b));
-      for (const name of names) {
-        const option = document.createElement("option");
-        option.value = name;
-        option.textContent = name;
-        languages.append(option);
-      }
+        .map((issue) => loaded.repositories?.[issue.repo]?.language)
+        .filter(Boolean));
+      if (!names.size) throw new Error("No issues in the file");
+      data = loaded;
+      // The form may have been used while the issues were loading: what is ticked and typed stays.
+      const dropped = matchChips(names);
+      const link = readLink();
+      for (const name of dropped) if (!link.missing.includes(name)) link.missing.push(name);
       deal.disabled = false;
-      restore();
+      loading.hidden = true;
+      const land = untouched();
+      show(link);
+      page.classList.remove("is-dealt");
+      // A dealt link opens on its list. The chips put the list a screen or more down on a phone, and
+      // someone who only sees the form might press Deal and get a different list from the group's.
+      // Focus goes with the page, so Tab carries on from the list and not from the chips above it.
+      if (land && current.length) goToList();
+      else {
+        window.addEventListener("scroll", pointDown, { passive: true });
+        pointDown();
+      }
     })
-    .catch(() => { status.textContent = t("session.loadFailed"); });
+    .catch(() => {
+      form.hidden = true;
+      page.classList.remove("is-dealt", "is-cut");
+      status.textContent = t("session.loadFailed");
+    });
 })();

@@ -23,20 +23,23 @@
   }
 
   const done = load();
+  const links = [];
   const boxes = steps.map((step) => {
     const box = document.createElement("input");
     box.type = "checkbox";
     box.className = "step-check";
-    const title = step.querySelector("strong")?.textContent ?? step.id;
-    box.setAttribute("aria-label", `${t("firstPr.stepDone")}: ${title}`);
     box.checked = done.has(step.id);
-    (step.querySelector("strong") ?? step).prepend(box);
+    // The label adds no text (the box keeps its aria-label): it only gives the box a tap target of 24px or more.
+    const tick = document.createElement("label");
+    tick.className = "step-tick";
+    tick.append(box);
+    (step.querySelector("strong") ?? step).prepend(tick);
     const link = document.createElement("a");
     link.className = "step-link";
     link.href = `#${step.id}`;
     // A link icon drawn by CSS (.step-link), not a "#" character, so copied step text stays clean.
-    link.setAttribute("aria-label", `${t("firstPr.stepLink")}: ${title}`);
     step.append(link);
+    links.push(link);
     box.addEventListener("change", () => {
       if (box.checked) done.add(step.id); else done.delete(step.id);
       save(done);
@@ -48,15 +51,18 @@
   function render() {
     const n = steps.filter((step) => done.has(step.id)).length;
     steps.forEach((step, i) => {
+      const title = step.querySelector("strong")?.textContent ?? step.id;
+      boxes[i].setAttribute("aria-label", `${t("firstPr.stepDone")}: ${title}`);
+      links[i].setAttribute("aria-label", `${t("firstPr.stepLink")}: ${title}`);
       step.classList.toggle("done", done.has(step.id));
       boxes[i].checked = done.has(step.id);
     });
+    reset.textContent = t("firstPr.reset");
     count.textContent = t("firstPr.progress", { done: n, total: steps.length, n });
     reset.hidden = n === 0;
     finished?.classList.toggle("all-done", n === steps.length);
   }
 
-  reset.textContent = t("firstPr.reset");
   reset.addEventListener("click", () => {
     done.clear();
     save(done);
@@ -64,6 +70,17 @@
   });
   progress.hidden = false;
   render();
+
+  // When the reader's language comes in after this script, i18n.js writes the steps again, and the boxes
+  // and links go out with the old text. Put the same ones back, so a tick and its listener stay.
+  document.addEventListener?.("radar:i18n-ready", () => {
+    steps.forEach((step, i) => {
+      if (step.contains(links[i])) return;
+      (step.querySelector("strong") ?? step).prepend(boxes[i].closest("label") ?? boxes[i]);
+      step.append(links[i]);
+    });
+    render();
+  });
 })();
 
 // My first PRs: the issues you track with Track this, how far each one got and what to do next.
@@ -88,7 +105,8 @@
   // tracker strings (translated for the cards on the home page) can't mix in another language here.
   const i18n = window.RadarI18n;
   const locale = i18n?.locale ?? "en";
-  const pageLocale = i18n && Object.hasOwn(i18n.messages[locale] ?? {}, "firstPr.title") ? locale : "en";
+  const spokenHere = () => (i18n && Object.hasOwn(i18n.messages[locale] ?? {}, "firstPr.title") ? locale : "en");
+  let pageLocale = spokenHere();
   function t(key, values = {}) {
     if (i18n && pageLocale === locale) return i18n.t(key, values);
     return String(i18n?.messages.en[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? `{${name}}`);
@@ -167,10 +185,14 @@
   const USER_KEY = "radar-github-user";
   const LIMIT_KEY = "radar-github-limit";
   const REFRESH_MS = 5 * 60 * 1000;
-  const dayFormat = new Intl.DateTimeFormat(pageLocale, { day: "numeric", month: "short" });
-  const dayYearFormat = new Intl.DateTimeFormat(pageLocale, { day: "numeric", month: "short", year: "numeric" });
-  const timeFormat = new Intl.DateTimeFormat(pageLocale, { hour: "numeric", minute: "2-digit" });
-  const relative = new Intl.RelativeTimeFormat(pageLocale, { numeric: "auto" });
+  let dayFormat, dayYearFormat, timeFormat, relative;
+  function setFormats() {
+    dayFormat = new Intl.DateTimeFormat(pageLocale, { day: "numeric", month: "short" });
+    dayYearFormat = new Intl.DateTimeFormat(pageLocale, { day: "numeric", month: "short", year: "numeric" });
+    timeFormat = new Intl.DateTimeFormat(pageLocale, { hour: "numeric", minute: "2-digit" });
+    relative = new Intl.RelativeTimeFormat(pageLocale, { numeric: "auto" });
+  }
+  setFormats();
 
   const read = (key) => {
     try { return storage.getItem(key) || ""; } catch (error) { return ""; }
@@ -267,10 +289,11 @@
     noticeMerge(before, state);
     changeChecks((fresh) => fresh);
   }
-  // The first time any tracked issue moves to merged in this browser, one quiet star line. The shared
-  // key (site.js) means it never shows again, here or on any other page.
+  // The first time any tracked issue moves to merged in this browser, one quiet star line. The merge
+  // moment has its own key (site.js), shared with the merge card: the line never shows again, here or
+  // there, and the note on /issues/ can't use it up.
   function noticeMerge(before, after) {
-    if (!starLine && tracker.newlyMerged?.(before, after) && window.RadarChrome?.claimStarNudge?.(storage)) starLine = true;
+    if (!starLine && tracker.newlyMerged?.(before, after) && window.RadarChrome?.claimStarNudge?.(storage, "merged")) starLine = true;
   }
   function starNote() {
     const box = el("p", "star-nudge my-prs-star");
@@ -835,6 +858,13 @@
   });
   document.addEventListener("visibilitychange", refresh);
   setInterval(refresh, REFRESH_MS);
+  // The list was drawn in English if the reader's language came in after this script.
+  document.addEventListener("radar:i18n-ready", () => {
+    if (spokenHere() === pageLocale) return;
+    pageLocale = spokenHere();
+    setFormats();
+    if (!typing()) render();
+  });
 
   render();
   run(false);

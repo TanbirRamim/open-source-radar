@@ -19,6 +19,7 @@
   "nav.stories": "Cerita",
   "nav.community": "Komunitas",
   "nav.tracked": "Dipantau",
+  "announce.label": "Tenggat",
   "announce.all": "Semua tenggat",
   "announce.closes": "{program}: pendaftaran ditutup {date}",
   "announce.opens": "{program}: pendaftaran dibuka {date}",
