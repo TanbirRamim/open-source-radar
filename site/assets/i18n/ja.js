@@ -416,7 +416,7 @@
   "load.browse": "GitHubで一覧を見る",
   "footer.updated": "Issueは{date} UTCにGitHub APIから収集されました。",
   "list.checked": "GitHub との最終照合: {age}",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "このデータは古くなっている可能性があります。",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "GitHub ユーザー名から作るオープンソース履歴書 | Open Source Radar",
   "contributor.metaDescription": "本人の GitHub アカウント以外でマージされたプルリクエストを、プロジェクトごとにまとめます。どの GitHub ユーザー名でも使えます。ブラウザが GitHub から読み込み、共有や印刷もできます。",

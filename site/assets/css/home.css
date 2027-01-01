@@ -153,7 +153,7 @@
 }
 @media (max-width: 40rem) {
   .hero { padding-top: var(--space-10); }
-  .hero-actions .btn { flex: 1 1 100%; }
+  .hero-actions .btn { flex: 1 1 100%; min-width: 0; padding-block: var(--space-2); white-space: normal; text-align: center; }
   .crowd-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; }
   .doors { padding-top: var(--space-12); }
   .doors-list { grid-template-columns: minmax(0, 1fr); }

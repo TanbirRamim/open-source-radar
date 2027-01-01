@@ -24,6 +24,7 @@
     "events.keyNight": "Night right now",
     "events.keyHours": "Numbers under the map: the hour it is now in each zone",
     "events.keyMap": "Map: Natural Earth, public domain",
+    "events.skipMap": "Skip the map",
     "events.regionsTitle": "Next in each region",
     "events.yearTitle1": "Month by month.",
     "events.yearTitle2": "Conferences, sprints, hackathons and month-long events, soonest first.",

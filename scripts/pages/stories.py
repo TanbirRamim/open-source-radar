@@ -152,7 +152,7 @@ def filters(stories: list[dict[str, Any]]) -> list[str]:
         if path_counts[key]
     )
     return [
-        '      <div class="st-filters" hidden>',
+        '      <div class="st-filters">',
         '        <div class="st-filter" role="group" aria-labelledby="st-region-label">',
         '          <p class="st-filter-label" id="st-region-label" data-i18n="stories.region">Where they are</p>',
         f'          <ul class="chips" role="list">{region_chips}</ul>',

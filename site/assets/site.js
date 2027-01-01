@@ -172,6 +172,21 @@
     }));
   }
 
+  // --header-h: how tall the pinned header really is, for everything that sticks or stops right below it.
+  // style.css has the one-row heights. Long labels wrap the nav to a second row in some languages, and the
+  // row comes and goes with the window's width and the tracked count, so watch the header itself.
+  function setupHeaderHeight(doc, win = window) {
+    const header = doc.querySelector(".site-header");
+    if (!header || typeof win.ResizeObserver !== "function") return;
+    let last = 0;
+    new win.ResizeObserver(() => {
+      const height = header.getBoundingClientRect().height;
+      if (!height || height === last) return;
+      last = height;
+      doc.documentElement.style.setProperty("--header-h", `${height}px`);
+    }).observe(header);
+  }
+
   // The phone Menu: a link to the footer site map, upgraded to a disclosure button.
   function setupMenu(doc) {
     const header = doc.querySelector(".site-header");
@@ -209,6 +224,12 @@
       }
     });
     header.querySelectorAll(".site-nav a").forEach((link) => link.addEventListener("click", () => setOpen(false)));
+    // Tab out of the header and the sheet closes, or it would cover what has focus. This listens to where
+    // focus lands, not where it leaves: Safari gives a clicked button no focus, so a rule on leaving would
+    // close the sheet before a click on its theme button counts.
+    doc.addEventListener("focusin", (event) => {
+      if (header.classList.contains("menu-open") && !header.contains(event.target)) setOpen(false);
+    });
     const wide = window.matchMedia?.("(min-width: 75.0625rem)");
     wide?.addEventListener?.("change", (event) => { if (event.matches) setOpen(false); });
     return { setOpen };
@@ -344,17 +365,21 @@
     return ahead.find((m) => m.what === "closes") || ahead[0] || null;
   }
 
-  // The announcement bar: one line about the next real deadline, from data/deadlines.json.
+  // The announcement bar: one line about the next real deadline, from data/deadlines.json. Its place is held
+  // from the first paint (style.css), so the page doesn't move when the line arrives. With nothing to
+  // show, or no answer after 8 seconds, .is-empty gives the place back.
   function setupAnnounce(doc, now = new Date()) {
     const bar = doc.getElementById("announce");
     const text = doc.getElementById("announce-text");
     const src = bar?.getAttribute("data-src");
-    if (!bar || !text || !src || typeof fetch !== "function") return null;
-    return fetch(src, { credentials: "same-origin" })
+    if (!bar) return null;
+    const close = () => { bar.classList.add("is-empty"); return null; };
+    if (!text || !src || typeof fetch !== "function") return close();
+    return fetch(src, { credentials: "same-origin", signal: window.AbortSignal?.timeout?.(8000) })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         const next = pickDeadline(data?.milestones, now);
-        if (!next) return null;
+        if (!next) return close();
         const render = () => {
           const key = { closes: "announce.closes", opens: "announce.opens", starts: "announce.starts" }[next.what] || "announce.closes";
           const more = bar.querySelector(".announce-more");
@@ -376,21 +401,27 @@
         doc.addEventListener("radar:i18n-ready", render);
         return next;
       })
-      .catch(() => null);
+      .catch(close);
   }
 
   // Row "More" menus (details.row-more on /issues/ and /for-you/): one open at a time, closed by a
-  // click elsewhere or Escape, which hands focus back to the summary.
+  // click elsewhere, by focus moving on, or by Escape, which hands focus back to the summary.
   function setupRowMenus(doc) {
     doc.addEventListener("toggle", (event) => {
       const opened = event.target;
       if (!opened.matches?.("details.row-more") || !opened.open) return;
       for (const other of doc.querySelectorAll("details.row-more[open]")) if (other !== opened) other.open = false;
     }, true);
-    doc.addEventListener("click", (event) => {
+    const closeOthers = (event) => {
       for (const menu of doc.querySelectorAll("details.row-more[open]")) {
         if (!menu.contains(event.target)) menu.open = false;
       }
+    };
+    doc.addEventListener("click", closeOthers);
+    // Safari gives a pressed button no focus. It focuses the nearest element around it that takes focus, here
+    // the whole list, while the button is still down. Closing then would take the menu away before the click.
+    doc.addEventListener("focusin", (event) => {
+      if (!event.target.querySelector?.("details.row-more[open]")) closeOthers(event);
     });
     doc.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
@@ -401,9 +432,28 @@
     });
   }
 
+  // One line for screen readers, on pages with no status line of their own: a button that turns to
+  // "Copied" says so without words otherwise. The region is added first and filled a moment later, because
+  // a region that arrives with its text in it is often not read.
+  let sayTimer = null;
+  function say(doc, message) {
+    let line = doc.getElementById("radar-say");
+    if (!line) {
+      line = doc.createElement("p");
+      line.id = "radar-say";
+      line.className = "visually-hidden";
+      line.setAttribute("aria-live", "polite");
+      (doc.querySelector("main") ?? doc.body).append(line);
+    }
+    line.textContent = "";
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => { line.textContent = message; }, 100);
+  }
+
   // Copy buttons next to a snippet (project pages) or a comment (/adopt/): <button data-copy-from="id">.
   // The badge page has its own (badge.js, data-copy), so this only looks at data-copy-from. A screen reader
-  // doesn't hear a button's new text, so a [data-copy-status] next to the button gets it too.
+  // doesn't hear a button's new text, so a [data-copy-status] next to the button gets it too, and where there
+  // is none, the page's own line (say) does.
   function setupCopy(doc) {
     doc.addEventListener("click", async (event) => {
       const button = event.target.closest?.("button[data-copy-from]");
@@ -412,19 +462,20 @@
       const label = button.dataset.label || button.textContent;
       button.dataset.label = label;
       const status = button.parentElement?.querySelector("[data-copy-status]");
-      const say = (text) => {
+      const report = (text) => {
         button.textContent = text;
         if (status) status.textContent = text;
+        else say(doc, text);
       };
       try {
         await navigator.clipboard.writeText(field.value ?? field.textContent);
-        say("Copied");
+        report("Copied");
       } catch (e) {
         // A form field selects itself. A paragraph can't, so its text is selected for it: Ctrl+C then
         // has something to copy.
         if (typeof field.select === "function") field.select();
         else try { window.getSelection().selectAllChildren(field); } catch (err) { /* nothing to select with */ }
-        say(`Press ${/Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "Cmd" : "Ctrl"}+C to copy`);
+        report(`Press ${/Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "Cmd" : "Ctrl"}+C to copy`);
       }
       setTimeout(() => {
         button.textContent = label;
@@ -454,7 +505,7 @@
       for (const box of boxes) {
         if (box.scrollWidth > box.clientWidth + 1) {
           box.setAttribute("tabindex", "0");
-          box.setAttribute("role", "region");
+          box.setAttribute("role", "group"); // not a region: a landmark per table, often named like its section
           const name = nameOf(box);
           if (name && !box.hasAttribute("aria-labelledby")) box.setAttribute("aria-label", name);
         } else if (box.getAttribute("tabindex") === "0") {
@@ -493,7 +544,7 @@
 
   function run(doc) {
     const store = storage();
-    for (const step of [fixFragmentLinks, setupTheme, setupMenu, setupBackToTop, setupAnnounce, setupRowMenus, setupCopy, setupScrollRegions]) {
+    for (const step of [fixFragmentLinks, setupTheme, setupHeaderHeight, setupMenu, setupBackToTop, setupAnnounce, setupRowMenus, setupCopy, setupScrollRegions]) {
       try { step(doc); } catch (e) { /* one broken part leaves the rest working */ }
     }
     fillText(doc, store);
@@ -514,7 +565,7 @@
     });
   }
 
-  const api = { TRACKER_KEY, STATUSES, STAR_NUDGE_KEY, STAR_MERGED_KEY, claimStarNudge, markStarred, tracked, nextStepKey, storedLogin, withLogin, setFlags, fillTracking, fillLogin, setupMenu, fixFragmentLinks, todayIso, daysUntil, relativeDays, fillDates, pickDeadline, setupAnnounce, run };
+  const api = { TRACKER_KEY, STATUSES, STAR_NUDGE_KEY, STAR_MERGED_KEY, claimStarNudge, markStarred, say, tracked, nextStepKey, storedLogin, withLogin, setFlags, fillTracking, fillLogin, setupMenu, fixFragmentLinks, todayIso, daysUntil, relativeDays, fillDates, pickDeadline, setupAnnounce, run };
   if (typeof window !== "undefined") window.RadarChrome = api;
   if (typeof document !== "undefined" && !(typeof window !== "undefined" && window.__radarChromeNoRun)) run(document);
 })();

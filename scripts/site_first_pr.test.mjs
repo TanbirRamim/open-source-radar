@@ -21,6 +21,7 @@ function el(id, tag = "li") {
     querySelector() { return this.strong; },
     addEventListener(type, fn) { listeners[type] = fn; },
     fire(type) { listeners[type]?.(); },
+    focus() { this.focused = true; },
   };
 }
 
@@ -55,14 +56,15 @@ function memoryStorage() {
 }
 
 test("page has the progress line and loads the script after i18n", () => {
-  assert.match(html, /id="first-pr-progress" hidden/);
-  assert.ok(html.indexOf("i18n.js") < html.indexOf("first-pr.js"));
+  // On the page from the start, so the steps don't move when the script counts.
+  assert.match(html, /<p class="first-pr-progress" id="first-pr-progress"><span id="first-pr-count"[^>]*>0 of 7 steps done<\/span>/);
+  assert.equal([...html.matchAll(/<li id="([a-z]+)"/g)].length, 7);
+  assert.ok(html.indexOf("assets/i18n.js") < html.indexOf("assets/first-pr.js"));
 });
 
 test("ticking a step is remembered across visits and reset clears it", () => {
   const storage = memoryStorage();
   let page = boot(storage);
-  assert.equal(page.nodes["first-pr-progress"].hidden, false);
   assert.equal(page.steps.length, 7);
   assert.equal(page.nodes["first-pr-reset"].hidden, true);
   page.box(0).checked = true;
@@ -81,6 +83,9 @@ test("ticking a step is remembered across visits and reset clears it", () => {
   page.nodes["first-pr-reset"].fire("click");
   assert.equal(storage.data["radar-first-pr-done"], "[]");
   assert.equal(page.box(0).checked, false);
+  // Start over hides itself, so the keyboard moves to the first step instead of falling back to the page.
+  assert.equal(page.nodes["first-pr-reset"].hidden, true);
+  assert.ok(page.box(0).focused);
 });
 
 test("the share row is highlighted only when every step is checked", () => {
@@ -201,6 +206,7 @@ class FakeNode {
     this.listeners = {};
     this.className = "";
     this.hidden = false;
+    this.style = {};
     this.ownText = "";
     this.html = null;
   }
@@ -260,7 +266,6 @@ function panelStorage(initial = {}) {
 // `late` is a locale whose file comes in after the page's scripts: call page.arrive() to let it in.
 async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage = false, chrome = false, late = null } = {}) {
   const panel = new FakeNode("section");
-  panel.hidden = true;
   const calls = [];
   const listeners = { window: {}, document: {} };
   const listen = (where) => (type, listener) => { (listeners[where][type] ||= []).push(listener); };
@@ -276,6 +281,7 @@ async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage =
   };
   panel.ownerDocument = document;
   const window = {
+    innerWidth: 375,
     addEventListener: listen("window"),
     fetch: async (url) => {
       calls.push(url);
@@ -295,7 +301,7 @@ async function bootPanel({ storage = panelStorage(), routes = {}, blockStorage =
     window, document, JSON, Intl, URL, CSS: { escape: (value) => value },
     navigator: { language: "en", languages: ["en"], clipboard: { writeText: async () => {} } },
     localStorage: storage,
-    setTimeout: () => 0, setInterval: () => 0,
+    setTimeout: (fn) => { document.later = fn; return 0; }, setInterval: () => 0,
   };
   const file = { addEventListener(type, listener) { this[type] = listener; } };
   if (late) Object.assign(context, { RadarLocaleScript: file, navigator: { ...context.navigator, languages: [late] } });
@@ -321,10 +327,12 @@ const AIRFLOW_ISSUE = "https://github.com/apache/airflow/issues/70031";
 const AIRFLOW_PR = "https://github.com/apache/airflow/pull/78981";
 const tracked = (entry) => JSON.stringify({ [AIRFLOW_ISSUE]: { repo: "apache/airflow", title: "Filter by tag box", updated: "2026-12-17", since: "2026-12-12", ...entry } });
 
-test("the page has a hidden panel slot above the checklist and loads tracker.js before first-pr.js", () => {
-  assert.match(html, /<section class="my-prs" id="my-prs" aria-labelledby="my-prs-title" hidden><\/section>/);
+const panelHtml = html.match(/<section class="my-prs" id="my-prs" aria-labelledby="my-prs-title">([\s\S]*?)<\/section>/)?.[1];
+
+test("the page has the tracker above the checklist and loads tracker.js before first-pr.js", () => {
+  assert.ok(panelHtml);
   assert.ok(html.indexOf('id="my-prs"') < html.indexOf('class="steps first-pr-steps"'));
-  assert.ok(html.indexOf("tracker.js") < html.indexOf("first-pr.js"));
+  assert.ok(html.indexOf("assets/tracker.js") < html.indexOf("assets/first-pr.js"));
 });
 
 test("with storage blocked the panel stays hidden and nothing is fetched", async () => {
@@ -341,6 +349,46 @@ test("with nothing tracked the panel shows where to find an issue and makes no r
   const links = empty.all.find((node) => node.html !== null).html;
   for (const href of ['href="../"', 'href="../for-you/"', 'href="../beginner/"']) assert.ok(links.includes(href), href);
   assert.equal(page.calls.length, 0);
+});
+
+test("the page ships the empty tracker as the script draws it, so the steps below hold still", async () => {
+  const drawn = (await bootPanel()).panel.children[0];
+  // Every element in order with its class, and the text of those that hold no other element we list.
+  const script = drawn.all.map((node) => [node.tagName.toLowerCase(), node.className, node.all.length ? "" : node.html ?? node.ownText]);
+  const page = [...panelHtml.replace(/^\s*<div>/, "").matchAll(/<(div|h2|p|form|label|input|button)\b([^>]*)>(?:([^<]*(?:<a [^>]*>[^<]*<\/a>[^<]*)*)(?=<\/\1>))?/g)]
+    .map(([, tag, attributes, content]) => [tag, attributes.match(/class="([^"]*)"/)?.[1] ?? "", content ?? ""]);
+  assert.deepEqual(page, script);
+  const input = drawn.all.find((node) => node.tagName === "INPUT");
+  for (const name of ["id", "type", "autocomplete", "placeholder"]) assert.ok(panelHtml.includes(` ${name}="${input[name]}"`), name);
+  // It is text until the script takes over, with no name that would put a typed username in the address.
+  assert.doesNotMatch(panelHtml, /<input[^>]* name=/);
+});
+
+test("someone who tracks an issue gets the height of their list back, not the empty state", async () => {
+  const small = html.match(/<script>\s*\/\/ Someone who tracks issues[\s\S]*?<\/script>/)?.[0].replace(/<\/?script>/g, "");
+  assert.ok(small, "the small script below the panel");
+  const hold = (saved, tracking, innerWidth = 375) => {
+    const style = {};
+    const document = { documentElement: { dataset: tracking ? { tracking } : {} }, getElementById: () => ({ style }) };
+    vm.runInNewContext(small, { document, innerWidth, localStorage: { getItem: () => saved } });
+    return style.minHeight;
+  };
+  const storage = panelStorage({ "radar-tracked-issues": tracked({ status: "merged" }), "radar-tracker-checks": mergedCheck() });
+  const page = await bootPanel({ storage });
+  assert.equal(page.panel.style.minHeight, "", "the script lets go once the list is drawn");
+  assert.equal(page.panel.dataset.ready, "");
+  page.panel.offsetHeight = 412;
+  page.fireWindow("pagehide");
+  const saved = storage.map.get("radar-my-prs-height");
+  assert.equal(hold(saved, "1"), "412px");
+  assert.equal(hold(saved, "1", 768), undefined, "another width has another height");
+  assert.equal(hold(saved, ""), undefined, "tracking nothing: the empty state is on the page");
+  assert.equal(hold(null, "1"), undefined);
+  assert.equal(hold("375x<b>", "1"), "0px", "only ever a number");
+  storage.map.delete("radar-tracked-issues");
+  page.fireWindow("storage", { key: "radar-tracked-issues" });
+  page.fireWindow("pagehide");
+  assert.equal(storage.map.has("radar-my-prs-height"), false);
 });
 
 // GitHub's answer for apache/airflow#70031 once radar-demo-ana's pull request merged.
@@ -515,12 +563,16 @@ test("when none of your pull requests fixes an issue the empty tracker says so a
 
 test("a username that is not one asks for a fix and searches nothing", async () => {
   const page = await bootPanel({ routes: searchRoute([searchHit]) });
-  const form = page.panel.find("my-prs-refill");
-  form.all.find((node) => node.tagName === "INPUT").value = "not a username!";
-  form.fire("submit");
-  await settle();
-  assert.equal(page.calls.length, 0);
-  assert.ok(page.panel.find("my-prs-refill").find("my-prs-error"), "error shown");
+  // An empty field too: the button must not look dead.
+  for (const typed of ["not a username!", "", "  "]) {
+    const form = page.panel.find("my-prs-refill");
+    form.all.find((node) => node.tagName === "INPUT").value = typed;
+    form.fire("submit");
+    await settle();
+    assert.equal(page.calls.length, 0);
+    assert.ok(page.panel.find("my-prs-refill").find("my-prs-error"), `error shown for ${JSON.stringify(typed)}`);
+    assert.equal(page.panel.find("my-prs-refill").all.find((node) => node.tagName === "INPUT").getAttribute("aria-invalid"), "true");
+  }
 });
 
 test("with a username set, finding your pull requests stays one click away", async () => {
@@ -562,6 +614,62 @@ test("two tabs: a stale tab's write keeps the other tab's change, and the other 
   // The other tab redraws from the storage event.
   other.fireWindow("storage", { key: "radar-tracked-issues" });
   assert.equal(rowOf(other, AIRFLOW_ISSUE).dataset.step, "merged");
+});
+
+test("Remove can be undone: the row comes back where it was, with its pull request and status", async () => {
+  const storage = twoIssues();
+  const list = JSON.parse(storage.map.get("radar-tracked-issues"));
+  list[AIRFLOW_ISSUE] = { ...list[AIRFLOW_ISSUE], title: "Filter by tag {title} $&", pr: AIRFLOW_PR, status: "pr" };
+  storage.map.set("radar-tracked-issues", JSON.stringify(list));
+  const page = await bootPanel({ storage });
+  const before = { list: storage.map.get("radar-tracked-issues"), rows: page.panel.find("my-prs-list").children.map((row) => row.dataset.step) };
+  const checksBefore = JSON.parse(storage.map.get("radar-tracker-checks"));
+  const at = page.panel.find("my-prs-list").children.indexOf(rowOf(page, AIRFLOW_ISSUE));
+  actionOf(page, AIRFLOW_ISSUE, "Remove").fire("click");
+  assert.equal(Object.hasOwn(JSON.parse(storage.map.get("radar-tracked-issues")), AIRFLOW_ISSUE), false);
+  const line = page.panel.find("my-pr-removed");
+  assert.equal(page.panel.find("my-prs-list").children.indexOf(line), at, "the line stands where the row was");
+  assert.equal(line.textContent, "Removed Filter by tag {title} $&. Undo");
+  const undo = page.document.activeElement;
+  assert.equal(undo.dataset.focus, "undo", "the keyboard is on Undo");
+  assert.equal(undo.getAttribute("aria-label"), "Undo: Filter by tag {title} $&");
+  undo.fire("click");
+  assert.deepEqual(JSON.parse(storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE], list[AIRFLOW_ISSUE]);
+  assert.deepEqual(JSON.parse(storage.map.get("radar-tracker-checks")), checksBefore, "no new request to GitHub");
+  assert.deepEqual(page.panel.find("my-prs-list").children.map((row) => row.dataset.step), before.rows);
+  assert.equal(page.document.activeElement.dataset.focus, `title:${AIRFLOW_ISSUE}`);
+  assert.equal(page.panel.find("my-pr-removed"), undefined);
+});
+
+test("Undo keeps the order of issues from the same day, and says it worked", async () => {
+  const urls = [1, 2, 3, 4].map((n) => `https://github.com/apache/airflow/issues/${n}`);
+  const storage = panelStorage({ "radar-tracked-issues": JSON.stringify(Object.fromEntries(urls.map((url, n) => [url, { status: "claimed", repo: "apache/airflow", title: `Issue ${n + 1}`, updated: "2026-12-12", since: "2026-12-12" }]))) });
+  const page = await bootPanel({ storage });
+  const order = () => page.panel.findAll("my-pr-title").map((node) => node.textContent);
+  assert.deepEqual(order(), ["Issue 4", "Issue 3", "Issue 2", "Issue 1"]);
+  for (const url of [urls[1], urls[3]]) {
+    actionOf(page, url, "Remove").fire("click");
+    page.panel.find("my-pr-removed").all.find((node) => node.textContent === "Undo").fire("click");
+    assert.deepEqual(order(), ["Issue 4", "Issue 3", "Issue 2", "Issue 1"]);
+    assert.deepEqual(Object.keys(JSON.parse(storage.map.get("radar-tracked-issues"))), urls);
+  }
+  page.document.later();
+  assert.equal(page.panel.all.find((node) => node.getAttribute("aria-live")).textContent, "Issue 4 is back in your list.");
+});
+
+test("the last issue can come back too, and one tracked again in another tab needs no Undo", async () => {
+  const storage = panelStorage({ "radar-tracked-issues": tracked({ status: "claimed" }), "radar-tracker-checks": JSON.stringify({ [AIRFLOW_ISSUE]: { at: Date.now(), prs: [], people: [] } }) });
+  const page = await bootPanel({ storage });
+  const entry = JSON.parse(storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE];
+  actionOf(page, AIRFLOW_ISSUE, "Remove").fire("click");
+  assert.ok(page.panel.find("my-prs-empty"));
+  page.panel.find("my-pr-removed").all.find((node) => node.textContent === "Undo").fire("click");
+  assert.deepEqual(JSON.parse(storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE], entry);
+  actionOf(page, AIRFLOW_ISSUE, "Remove").fire("click");
+  storage.map.set("radar-tracked-issues", tracked({ status: "pr" }));
+  page.fireWindow("storage", { key: "radar-tracked-issues" });
+  assert.equal(page.panel.find("my-pr-removed"), undefined);
+  assert.equal(JSON.parse(storage.map.get("radar-tracked-issues"))[AIRFLOW_ISSUE].status, "pr");
 });
 
 test("a background redraw keeps keyboard focus on the same control", async () => {
@@ -736,4 +844,36 @@ test("a merge marked in another tab shows the star line here too", async () => {
   storage.map.set("radar-tracked-issues", tracked({ status: "merged" }));
   page.fireWindow("storage", { key: "radar-tracked-issues" });
   assert.ok(page.panel.find("my-prs-star"));
+});
+
+// Runs the head's own script the way a browser does, before anything is drawn.
+function searchHead(search) {
+  const code = [...html.split("</head>")[0].matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).find((text) => text.includes('"robots"'));
+  assert.ok(code, "the head has the script");
+  const robots = [];
+  const canonical = { removed: false, remove() { this.removed = true; } };
+  const document = {
+    head: { appendChild: (node) => robots.push([node.tag, node.name, node.content]) },
+    createElement: (tag) => ({ tag }),
+    querySelector: (selector) => (selector === 'link[rel="canonical"]' ? canonical : null),
+  };
+  vm.runInNewContext(code, { document, location: { search }, URLSearchParams });
+  return { robots, canonical: !canonical.removed };
+}
+
+test("a card of one pull request is never for search, and the page itself is", () => {
+  for (const search of ["?pr=apache/airflow/78981", "?pr=apache%2Fairflow%2F78981", "?utm_source=x&pr=apache/airflow/78981", "?pr=https%3A%2F%2Fgithub.com%2Fapache%2Fairflow%2Fpull%2F78981", "?pr=nonsense", "?pr="]) {
+    assert.deepEqual(searchHead(search), { robots: [["meta", "robots", "noindex"]], canonical: false }, search);
+  }
+  for (const search of ["", "?", "?utm_source=x", "?prs=1", "?q=pr"]) {
+    assert.deepEqual(searchHead(search), { robots: [], canonical: true }, search || "the page itself");
+  }
+  const head = html.split("</head>")[0];
+  assert.doesNotMatch(head, /<meta name="robots"/);
+  assert.match(head, /<link rel="canonical" href="https:\/\/radar\.tanbirramim\.com\/first-pr\/">/);
+  // Blocking the address in robots.txt would keep crawlers from ever reading the noindex.
+  const robots = readFileSync(new URL("../site/robots.txt", import.meta.url), "utf8");
+  assert.doesNotMatch(robots, /Disallow:\s*\/(first-pr|\*\?)/);
+  // The address the card's own Copy link gives out is one of these.
+  assert.match(readFileSync(new URL("../site/assets/merge-card.js", import.meta.url), "utf8"), /first-pr\/\?pr=\$\{pr\.repo\}/);
 });

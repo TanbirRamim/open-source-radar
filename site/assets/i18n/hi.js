@@ -313,6 +313,9 @@
   "firstPr.markDone": "पूरा हुआ चिह्नित करें",
   "firstPr.doneByYou": "आपने इसे पूरा हुआ चिह्नित किया।",
   "firstPr.remove": "हटाएँ",
+  "firstPr.removed": "{title} हटा दिया गया।",
+  "firstPr.restored": "{title} आपकी सूची में वापस आ गया।",
+  "firstPr.undo": "वापस लाएँ",
   "firstPr.addPr": "अपने PR का लिंक जोड़ें",
   "firstPr.prUrlLabel": "आपके pull request का लिंक",
   "firstPr.prUrlInvalid": "यह pull request का लिंक नहीं है। ऐसा लिंक डालें: https://github.com/owner/repo/pull/123",
@@ -584,7 +587,7 @@
   "load.browse": "GitHub पर सूचियाँ देखें",
   "footer.updated": "Issues {date} UTC को GitHub API से एकत्र किए गए।",
   "list.checked": "GitHub से आख़िरी बार जाँचा गया: {age}।",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "यह डेटा पुराना हो सकता है।",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "GitHub यूज़रनेम से ओपन सोर्स CV | Open Source Radar",
   "contributor.metaDescription": "किसी भी GitHub यूज़रनेम के लिए: उनके अपने GitHub अकाउंट के बाहर मर्ज हुए पुल रिक्वेस्ट, प्रोजेक्ट के हिसाब से। आपके ब्राउज़र में GitHub से पढ़े गए, शेयर या प्रिंट करने के लिए तैयार।",

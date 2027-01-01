@@ -416,7 +416,7 @@
   "load.browse": "Przeglądaj listy na GitHub",
   "footer.updated": "Zgłoszenia pobrano z API GitHub dnia {date} o godzinie UTC.",
   "list.checked": "Ostatnie sprawdzenie z GitHubem: {age}.",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "Te dane mogą być nieaktualne.",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "CV open source z nazwy użytkownika GitHub | Open Source Radar",
   "contributor.metaDescription": "Dla dowolnej nazwy użytkownika GitHub: scalone pull requesty poza własnym kontem na GitHubie, według projektu. Odczytane z GitHuba w twojej przeglądarce, gotowe do udostępnienia lub wydruku.",

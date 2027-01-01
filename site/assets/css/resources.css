@@ -6,7 +6,7 @@
 .res-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-12); align-items: start; }
 
 /* ---- Topics ----------------------------------------------------------------------------------- */
-.res-side { position: sticky; top: var(--space-6); max-height: calc(100vh - var(--space-12)); overflow-y: auto; }
+.res-side { position: sticky; top: calc(var(--header-h) + var(--space-6)); max-height: calc(100vh - var(--header-h) - var(--space-12)); overflow-y: auto; }
 .res-side-title { margin: 0 0 var(--space-3); font-size: var(--step--1); font-weight: 600; }
 .res-topics { margin: 0; padding: 0; list-style: none; }
 .res-topic {
@@ -26,8 +26,8 @@
 .res-topic[aria-current] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
 .res-topic[aria-current] .chip-count { color: var(--accent-ink); }
 /* Without JavaScript the topics are plain jump links, and "All topics" has nothing to filter. */
-.res-layout:not(.res-ready) .res-topic[data-category=""] { display: none; }
-.res-layout:not(.res-ready) .res-topic[aria-current] { background: none; color: var(--ink-2); font-weight: 400; }
+html:not(.js) .res-topic[data-category=""] { display: none; }
+html:not(.js) .res-topic[aria-current] { background: none; color: var(--ink-2); font-weight: 400; }
 
 /* ---- Filters ---------------------------------------------------------------------------------- */
 .res-filters {
@@ -41,7 +41,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-1);
 }
-.res-filters[hidden] { display: none; }
+html:not(.js) .res-filters, .no-resources .res-filters { display: none; }
 .res-filters .field { display: grid; gap: var(--space-2); }
 .res-filters .field label, .res-levels legend { font-size: var(--step--1); font-weight: 500; color: var(--ink-2); }
 .res-search { grid-column: 1; }
@@ -62,6 +62,8 @@
 .res-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-10); margin: 0; padding: 0; list-style: none; }
 .res-item { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-5) 0; border-bottom: 1px solid var(--line); }
 .res-item[hidden] { display: none; }
+/* What resources.js is about to fold (FOLD_AT in resources.py), so a long topic doesn't shrink after the first paint. */
+.js:not(.no-resources) .res-layout:not(.res-ready) .res-item[data-folded] { display: none; }
 .res-title { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
 .res-title a { color: var(--ink); text-decoration: none; }
 .res-title a:hover { color: var(--accent-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 3px; }
@@ -90,7 +92,7 @@
   .res-topics { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .res-topic { border: 1px solid var(--line-2); min-height: 2.25rem; align-items: center; }
   /* With the filters on, the topic list becomes the Topic select in the filter bar. */
-  .res-ready .res-side { display: none; }
+  .js:not(.no-resources) .res-side { display: none; }
   .res-topic-field { display: grid !important; }
   .res-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .res-search { grid-column: 1 / -1; }

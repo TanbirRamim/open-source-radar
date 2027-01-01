@@ -30,6 +30,12 @@
     // Theme, tracker state and interface language before first paint, so nothing jumps when site.js runs.
     (function () {
       var d = document.documentElement; d.classList.add("js");
+      // These two fill a place the CSS keeps for them. If one fails to load, .no-site or .no-resources gives
+      // it back.
+      addEventListener("error", function (e) {
+        var f = /\/assets\/(site|resources)\.js/.exec((e.target && e.target.src) || "");
+        if (f) d.classList.add("no-" + f[1]);
+      }, true);
       try {
         var t = localStorage.getItem("radar-theme"); if (t) d.dataset.theme = t;
         var s = JSON.parse(localStorage.getItem("radar-tracked-issues") || "{}"), n = 0, m = 0;
@@ -127,8 +133,10 @@
       <a class="icon-button menu-toggle" href="#site-map" aria-label="Menu" data-i18n-aria-label="nav.menu"><svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h16M4 16h16"/></svg><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
       </div>
     </div>
-    <p class="untranslated wrap" data-i18n-html="chrome.untranslated" hidden>This page is in English for now. <a href="https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation">Help translate it</a>.</p>
   </header>
+  <aside class="untranslated" data-chrome hidden>
+    <p class="wrap" data-i18n-html="chrome.untranslated">This page is in English for now. <a href="https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation">Help translate it</a>.</p>
+  </aside>
   <!-- /chrome:header -->
   <!-- data-contributor-ready: the page shows merged pull requests, so scripts/chrome.py links it from the
        footer and "What next", and the render lists it in the sitemap and llms.txt. -->

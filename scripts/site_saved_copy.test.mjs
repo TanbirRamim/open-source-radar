@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { i18nSource } from "./i18n_source.mjs";
 
 const appSource = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
 const indexHtml = readFileSync(new URL("../site/issues/index.html", import.meta.url), "utf8");
@@ -50,4 +51,21 @@ test("the copy button is only shown for the saved view", () => {
   assert.match(indexHtml, /id="saved-copy-button"\s+data-i18n="saved.copy"/);
   assert.match(appSource, /savedListed = values\.signal === "saved" \? filtered : \[\];/);
   assert.match(appSource, /savedCopy\.hidden = savedListed\.length === 0;/);
+});
+
+test("copying the checklist doesn't say that a link was copied", () => {
+  const click = appSource.match(/savedCopyButton\.addEventListener\("click", (async \(\) => \{[\s\S]*?\n  \})\);/)?.[1];
+  assert.ok(click, "expected the click handler in site/assets/app.js");
+  const said = [...click.matchAll(/(savedCopyButton|savedCopyStatus)\.textContent = t\("([\w.]+)"\)/g)].slice(0, 2);
+  assert.deepEqual(said.map(([, where, key]) => [where, key]), [["savedCopyButton", "query.copied"], ["savedCopyStatus", "query.copied"]]);
+  const context = {};
+  vm.runInNewContext(i18nSource(), vm.createContext(Object.assign(context, {
+    window: {}, navigator: { language: "en" }, localStorage: { getItem: () => null }, location: { reload() {} },
+    document: { documentElement: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [] },
+  })));
+  const { messages } = context.window.RadarI18n;
+  assert.equal(Object.keys(messages).length, 17);
+  for (const [locale, words] of Object.entries(messages)) {
+    assert.ok(words["query.copied"] && words["query.copied"] !== words["share.copied"], locale);
+  }
 });

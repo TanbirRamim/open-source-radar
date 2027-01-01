@@ -322,11 +322,12 @@ test("the issue list has no hard-coded season left", () => {
 
 const firstPrSource = readFileSync(new URL("../site/first-pr/index.html", import.meta.url), "utf8");
 const firstPrScript = readFileSync(new URL("../site/assets/first-pr.js", import.meta.url), "utf8");
-// The checklist script adds its own strings (progress line, start over), so count those too.
-const firstPrKeys = [
+// The checklist script adds its own strings (start over, the tracked rows), so count those too. The empty
+// tracker and the progress line are in both.
+const firstPrKeys = [...new Set([
   ...[...firstPrSource.matchAll(/data-i18n(?:-html|-content)?="([^"]+)"/g)].map((match) => match[1]),
   ...[...firstPrScript.matchAll(/t\("(firstPr\.[^"]+)"/g)].map((match) => match[1]),
-].filter((key) => key.startsWith("firstPr."));
+])].filter((key) => key.startsWith("firstPr."));
 // Shared lines on the page (starNudge.*) live in every locale, so they sit outside the all-or-nothing rule.
 
 test("first-pr locales are all or nothing", () => {
@@ -346,8 +347,10 @@ test("the first-pr HTML matches the English messages", () => {
   // Crawlers and no-JS readers get the HTML, so it should be the same English the script would render.
   const squash = (text) => text.replace(/\s+/g, " ").trim();
   const { messages } = loadI18n("en");
-  for (const match of firstPrSource.matchAll(/<(\w+)[^>]*data-i18n(-html)?="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
-    assert.equal(squash(match[4]), squash(messages.en[match[3]]), match[3]);
+  for (const match of firstPrSource.matchAll(/<(\w+)[^>]*data-i18n(-html)?="([^"]+)"([^>]*)>([\s\S]*?)<\/\1>/g)) {
+    const values = JSON.parse(match[4].match(/data-i18n-values='([^']+)'/)?.[1] ?? "{}");
+    const text = messages.en[match[3]].replace(/\{(\w+)\}/g, (raw, name) => values[name] ?? raw);
+    assert.equal(squash(match[5]), squash(text), match[3]);
   }
 });
 
@@ -485,5 +488,18 @@ test("the issue list links to for-you in the site map and the hero, in every loc
   for (const locale of Object.keys(loadI18n("en").messages)) {
     const i18n = loadI18n(locale);
     for (const key of ["nav.forYou", "hero.forYou"]) assert.ok(Object.hasOwn(i18n.messages[locale], key), `${locale} is missing ${key}`);
+  }
+});
+
+test("no language file still has a sentence in English", () => {
+  const strings = (source) => [...source.matchAll(/^\s*"([\w.]+)": "((?:[^"\\]|\\.)*)"/gm)].map((match) => [match[1], match[2]]);
+  const english = new Map(strings(readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8")));
+  assert.ok(english.size > 300);
+  const sources = localeSources();
+  assert.equal(sources.length, 16);
+  for (const source of sources) {
+    // Short labels can be the same word in two languages ("Hacktoberfest"), a whole sentence can't.
+    const left = strings(source).filter(([key, text]) => text.length > 24 && text.includes(" ") && english.get(key) === text);
+    assert.deepEqual(left, [], source.slice(0, 80));
   }
 });

@@ -9,10 +9,11 @@
    the form stays away. session.js hides it when the issues can't be loaded. */
 .session-controls { display: grid; gap: var(--space-5); }
 .session-controls[hidden], html:not(.js) .session-controls { display: none; }
-/* "Your list is below": in the space over the heading, and under the header once the page is scrolled
-   (session.js sets how far down). The negative margins give its height back, so nothing moves for it. */
+/* "Your list is below": in the space over the heading, and under the header once the page is scrolled.
+   The negative margins give its height back, so nothing moves for it. */
 .session-below {
   position: sticky;
+  top: calc(var(--header-h) + var(--space-2));
   z-index: 30;
   display: flex;
   align-items: center;
@@ -62,7 +63,9 @@
 #session-status { min-height: 1.6em; margin-top: var(--space-6); scroll-margin-bottom: 12rem; }
 /* Until the list of a dealt link is in, a screen of room for it, so what is below never shows and then jumps. */
 .is-dealt #session-status { min-height: 100vh; min-height: 100svh; }
-/* The issues didn't load: the message takes the place of the form. */
+/* The list of a dealt link keeps the rest of that screen when it is short, for the same reason. */
+.is-landed #session-results { min-height: calc(100vh - 10rem); min-height: calc(100svh - 10rem); }
+/* The issues didn't load: the message takes the place of the form, and session.js gives it the form's height. */
 .session-controls[hidden] + #session-status { margin-top: 0; }
 /* The heading takes focus then, so Tab goes on from the list. It is not a control, so it shows no ring,
    like the tracker's heading on /first-pr/. */
@@ -74,7 +77,7 @@
   width: 100%;
   min-height: 8rem;
   padding: .5rem;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--field-line);
   border-radius: .4rem;
   background: var(--surface);
   color: var(--ink);
@@ -86,6 +89,7 @@
   .session-controls, .session-below, .session-note, .session-actions, .session textarea, #session-status,
   .site-header, .site-footer, .announce, .skip, .back-to-top, .next { display: none !important; }
   .session { padding: 0; max-width: none; color: #000; background: #fff; font-size: 10pt; }
+  .is-landed #session-results { min-height: 0; }
   .session .hero { display: none; }
   .session h2 { margin: 0 0 3mm; font-size: 14pt; }
   .session ol { margin: 0; padding-left: 8mm; }

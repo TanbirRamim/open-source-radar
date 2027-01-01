@@ -92,7 +92,6 @@
     if (link) link.focus();
   });
 
-  panel.hidden = false;
   update();
   if (target && !target.hidden) target.scrollIntoView();
 })();

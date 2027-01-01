@@ -178,8 +178,8 @@ function element(tag = "div") {
       remove: (...names) => names.forEach((name) => classes.delete(name)),
       toggle: (name, on) => { if (on) classes.add(name); else classes.delete(name); },
     },
-    style: {}, offsetHeight: 57, top: 0,
-    getBoundingClientRect() { return { top: this.hidden ? 0 : this.top }; },
+    style: {}, top: 0, bottom: 0,
+    getBoundingClientRect() { return this.hidden ? { top: 0, bottom: 0 } : { top: this.top, bottom: this.bottom }; },
     scrolls: [],
     scrollIntoView(options) { this.scrolls.push(options); },
     focused: [],
@@ -388,7 +388,6 @@ test("when the page stays where it is, a link at the top says that the list is b
   const moved = () => [status.scrolls.length, title?.focused.length ?? 0, below.focused.length];
   assert.equal(below.hidden, false);
   assert.deepEqual(moved(), [0, 0, 0], "it moves neither the page nor the focus");
-  assert.equal(below.style.top, "65px", "under the header once the page is scrolled");
   // A few rows of chips further down it is still there, and it goes when the list's heading comes up.
   results.top = 800;
   tapped.act("scroll");
@@ -407,10 +406,8 @@ test("when the page stays where it is, a link at the top says that the list is b
   assert.deepEqual(plain(followed.nodes["session-results-title"].focused), [{ preventScroll: true }]);
   assert.equal(followed.nodes["session-below"].hidden, true);
   assert.deepEqual(followed.pushed, []);
-  assert.equal(followed.nodes["session-status"].style.scrollMarginTop, "0px");
-  // In the other languages the header has a second line, and the list stops under that one.
-  const tall = await openPage(search, fixture(), { during: (page) => { page.nodes.top = Object.assign(element(), { offsetHeight: 120 }); } });
-  assert.equal(tall.nodes["session-status"].style.scrollMarginTop, "55px");
+  // The list stops below the header by the page's own scroll-padding (site_steady_scroll.test.mjs).
+  assert.equal(followed.nodes["session-status"].style.scrollMarginTop, undefined);
 
   // A new deal is shown where the button is, so the link about the old one goes for good.
   const again = await open(1153);
@@ -657,4 +654,29 @@ test("the slim file deals exactly what the full issue list would", () => {
   assert.deepEqual(extras(slim.issues, ["closed_pr", "comments", "created", "labels", "level", "maintainer_replied", "number", "repo", "title"]), []);
   assert.deepEqual(extras(Object.values(slim.repositories), ["contributing", "external_prs", "language", "policy", "pr_access"]), []);
   assert.deepEqual(extras([slim], ["generated_at", "issues", "repositories"]), []);
+});
+
+test("a failed load leaves what is below the form where it was", async () => {
+  // Where the form starts, where the line under it ends, and how much of that the message has to hold.
+  for (const [top, bottom, height] of [[364, 757, 393], [428, 1129, 384], [-200, 500, 700]]) {
+    const page = await openPage("", null, {
+      during({ nodes }) {
+        Object.assign(nodes["session-form"], { top, bottom: bottom - 60 });
+        Object.assign(nodes["session-status"], { top: bottom - 26, bottom });
+      },
+    });
+    assert.equal(page.nodes["session-status"].style.minHeight, height + "px", "on a screen 812px high");
+  }
+});
+
+test("a short list of a dealt link keeps what follows off the screen until the next deal", async () => {
+  const landed = (page) => page.nodes.main.classList.contains("is-landed");
+  const page = await openPage("?n=5&seed=demo", fixture());
+  assert.equal(landed(page), true);
+  page.nodes["session-count"].value = "5";
+  page.nodes["session-form"].fire("submit");
+  assert.equal(landed(page), false, "a deal from the form has no gap under it");
+  assert.equal(landed(await openPage("", fixture())), false, "no list, no gap");
+  assert.match(css, /\n\.is-landed #session-results \{[^}]*min-height: calc\(100svh - 10rem\);/);
+  assert.match(css.split("@media print")[1], /\.is-landed #session-results \{ min-height: 0; \}/, "no empty page on paper");
 });

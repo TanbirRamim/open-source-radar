@@ -897,7 +897,8 @@
         trackedIssues = tracker.untrack(trackedIssues, issue.url);
         tracker.save(storage, trackedIssues);
         renderTrack();
-        trackButton.focus();
+        // "Track this" is back in the closed More menu, so the keyboard goes to the menu's button.
+        (trackButton.closest("details")?.querySelector("summary") ?? trackButton).focus();
       });
     } else {
       trackButton.remove();
@@ -998,6 +999,8 @@
 
   function writeUrl() {
     window.history.replaceState(null, "", currentLink());
+    // Phones share the canonical address, which has no name.
+    document.querySelector('link[rel="canonical"]')?.remove();
   }
 
   async function run(login, { skip = [], mode = null, only = new Set(), focusResults = false, rememberResult = false } = {}) {

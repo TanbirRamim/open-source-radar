@@ -67,8 +67,8 @@
     done.clear();
     save(done);
     render();
+    boxes[0].focus(); // the button just hid itself, and the first step is where you start over
   });
-  progress.hidden = false;
   render();
 
   // When the reader's language comes in after this script, i18n.js writes the steps again, and the boxes
@@ -99,7 +99,10 @@
     }
   })();
   // Blocked storage means nothing to remember: the panel stays hidden and the checklist still works.
-  if (!panel || !tracker || !storage) return;
+  if (!panel || !tracker || !storage) {
+    if (panel) panel.hidden = true;
+    return;
+  }
 
   // Like pageT in i18n.js: a locale without this page's strings shows the page in English, so the
   // tracker strings (translated for the cards on the home page) can't mix in another language here.
@@ -158,6 +161,9 @@
     markDone: () => t("firstPr.markDone"),
     doneByYou: () => t("firstPr.doneByYou"),
     remove: () => t("firstPr.remove"),
+    removed: () => t("firstPr.removed"),
+    restored: () => t("firstPr.restored"),
+    undo: () => t("firstPr.undo"),
     addPr: () => t("firstPr.addPr"),
     prNotFound: () => t("firstPr.prNotFound"),
     prChange: () => t("firstPr.prChange"),
@@ -184,6 +190,7 @@
 
   const USER_KEY = "radar-github-user";
   const LIMIT_KEY = "radar-github-limit";
+  const HEIGHT_KEY = "radar-my-prs-height";
   const REFRESH_MS = 5 * 60 * 1000;
   let dayFormat, dayYearFormat, timeFormat, relative;
   function setFormats() {
@@ -219,6 +226,8 @@
   let importing = false;
   let importNote = null;
   let refillDraft = null;
+  // What Remove took out last, kept until the page closes, so a slip can be undone.
+  let removed = null;
   // The one-time star line, shown above the list once a tracked issue turns merged (see noticeMerge).
   let starLine = false;
 
@@ -555,14 +564,39 @@
     }
     const remove = named(text.remove(), `remove:${url}`);
     remove.addEventListener("click", () => {
-      const order = visibleUrls();
-      const after = order[order.indexOf(url) + 1] ?? order[order.indexOf(url) - 1];
+      const stored = Object.keys(state);
+      removed = { url, title, entry: state[url], check: checks[url], at: visibleUrls().indexOf(url), later: stored.slice(stored.indexOf(url) + 1) };
       change((fresh) => tracker.untrack(fresh, url));
       if (pasting === url) pasting = null;
-      render(after ? `title:${after}` : "heading");
+      render("undo");
+      announce(text.removed().replace("{title}", () => title));
     });
     bar.append(remove);
     return bar;
+  }
+
+  // One line where the removed row was.
+  function removedLine(tag) {
+    const line = el(tag, "my-pr-removed");
+    const undo = keyed(button(text.undo()), "undo");
+    undo.setAttribute("aria-label", `${text.undo()}: ${removed.title}`);
+    undo.addEventListener("click", () => {
+      const { url, title, entry, check, later } = removed;
+      removed = null;
+      change((fresh) => {
+        if (fresh[url]) return fresh;
+        // Rows of the same day are listed in their stored order, so it goes back in front of the ones after it.
+        const entries = Object.entries(fresh);
+        const next = entries.findIndex(([other]) => later.includes(other));
+        entries.splice(next < 0 ? entries.length : next, 0, [url, entry]);
+        return Object.fromEntries(entries);
+      });
+      if (check) changeChecks((fresh) => (fresh[url] ? fresh : { ...fresh, [url]: check }));
+      render(`title:${url}`);
+      announce(text.restored().replace("{title}", () => title));
+    });
+    line.append(fill(text.removed(), "title", el("span", "", removed.title)), " ", undo);
+    return line;
   }
 
   function row(url) {
@@ -695,7 +729,7 @@
     const describedBy = [help.id];
     form.append(label, row);
     // A typo or the outcome of the last search sits right under the field, above the help.
-    if (refillDraft !== null && refillDraft.trim() && !tracker.parseLogin(refillDraft)) {
+    if (refillDraft !== null && !tracker.parseLogin(refillDraft)) {
       const error = el("p", "my-prs-error", text.userInvalid());
       error.id = "my-prs-refill-error";
       input.setAttribute("aria-invalid", "true");
@@ -714,6 +748,7 @@
       if (!name) {
         refillDraft = raw;
         render("refill-input");
+        announce(text.userInvalid());
         return;
       }
       refillDraft = null;
@@ -790,7 +825,9 @@
     heading.dataset.focus = "heading";
     head.append(heading);
     const nodes = [head];
+    if (removed && state[removed.url]) removed = null; // tracked again in another tab
     if (!urls.length) {
+      if (removed) nodes.push(removedLine("p"));
       const empty = el("div", "my-prs-empty");
       const find = el("p");
       find.innerHTML = text.find(); // our own message, with links to the home page, For you and beginner issues
@@ -804,11 +841,14 @@
       if (warning) nodes.push(warning);
       if (starLine) nodes.push(starNote());
       const list = el("ol", "my-prs-list");
-      for (const url of urls) list.append(row(url));
+      const rows = urls.map(row);
+      if (removed) rows.splice(removed.at, 0, removedLine("li"));
+      list.append(...rows);
       nodes.push(list, userBlock());
     }
     body.replaceChildren(...nodes);
-    panel.hidden = false;
+    panel.dataset.ready = ""; // style.css: from here on the panel shows for people who track something, too
+    panel.style.minHeight = "";
     if (!kept) return;
     const target = panel.querySelector(`[data-focus="${CSS.escape(kept)}"]`) || panel.querySelector('[data-focus="heading"]');
     target?.focus(focus ? undefined : { preventScroll: true });
@@ -857,6 +897,10 @@
     refresh();
   });
   document.addEventListener("visibilitychange", refresh);
+  // The page holds this height on the next visit, until the list is drawn (the small script below the panel).
+  window.addEventListener("pagehide", () => {
+    write(HEIGHT_KEY, visibleUrls().length ? `${window.innerWidth}x${panel.offsetHeight}` : "");
+  });
   setInterval(refresh, REFRESH_MS);
   // The list was drawn in English if the reader's language came in after this script.
   document.addEventListener("radar:i18n-ready", () => {

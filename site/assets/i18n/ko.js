@@ -416,7 +416,7 @@
   "load.browse": "GitHub에서 목록 보기",
   "footer.updated": "이슈는 {date} UTC에 GitHub API에서 수집되었습니다.",
   "list.checked": "GitHub와 마지막 대조: {age}",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "이 데이터는 최신이 아닐 수 있습니다.",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "GitHub 사용자 이름으로 만드는 오픈 소스 이력서 | Open Source Radar",
   "contributor.metaDescription": "본인의 GitHub 계정 밖에서 병합된 풀 리퀘스트를 프로젝트별로 보여 줍니다. 어떤 GitHub 사용자 이름이든 됩니다. 브라우저가 GitHub에서 직접 읽어 오며, 공유하거나 인쇄할 수 있습니다.",

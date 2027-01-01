@@ -74,7 +74,7 @@ test("app.js wires accessible controls, persistence, forkUrl on forked, and focu
   assert.match(app, /trackNext\.setAttribute\("aria-label"/);
   assert.match(app, /trackStop\.setAttribute\("aria-label"/);
   assert.match(app, /if \(next === "forked"\) window\.open\(forkUrl\(repo\), "_blank", "noopener"\)/);
-  assert.match(app, /trackButton\.focus\(\)/);
+  assert.match(app, /querySelector\("summary"\) \?\? trackButton\)\.focus\(\)/);
 });
 
 test("both card pages link to the shared claim step", () => {

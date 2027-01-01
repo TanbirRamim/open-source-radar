@@ -800,6 +800,8 @@ def world_map(events: list[dict[str, Any]], today: dt.date) -> list[str]:
     return [
         '      <figure class="ev-map">',
         '        <div class="ev-map-frame">',
+        # Every pin is a link and every event is in the lists below too, so the keyboard can pass the map at once.
+        '          <a class="ev-skip" href="#regions-title" data-i18n="events.skipMap">Skip the map</a>',
         f'          <svg class="ev-map-svg" viewBox="-1 -1 {cols + 1} {rows + 1}" role="group" '
         f'aria-label="World map with {in_person} in-person events, the time zones and the night side">',
         f'            <g class="bands" aria-hidden="true">{"".join(bands)}</g>',
@@ -851,7 +853,8 @@ def regions_list(events: list[dict[str, Any]]) -> list[str]:
             f"{detail}{ICON_ARROW}</a></li>"
         )
     return [
-        '      <h3 class="h4 regions-title" data-i18n="events.regionsTitle">Next in each region</h3>',
+        '      <h3 class="h4 regions-title" id="regions-title" data-i18n="events.regionsTitle">'
+        "Next in each region</h3>",
         f'      <ul class="regions" role="list">{"".join(items)}</ul>',
     ]
 

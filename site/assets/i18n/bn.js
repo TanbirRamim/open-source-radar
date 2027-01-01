@@ -313,6 +313,9 @@
   "firstPr.markDone": "শেষ হিসেবে চিহ্নিত করুন",
   "firstPr.doneByYou": "আপনি এটি শেষ হিসেবে চিহ্নিত করেছেন।",
   "firstPr.remove": "সরান",
+  "firstPr.removed": "{title} সরানো হয়েছে।",
+  "firstPr.restored": "{title} আপনার তালিকায় ফিরে এসেছে।",
+  "firstPr.undo": "ফিরিয়ে আনুন",
   "firstPr.addPr": "আপনার PR-এর লিংক যোগ করুন",
   "firstPr.prUrlLabel": "আপনার pull request-এর লিংক",
   "firstPr.prUrlInvalid": "এটি pull request-এর লিংক নয়। এমন একটি লিংক দিন: https://github.com/owner/repo/pull/123",
@@ -491,7 +494,7 @@
   "load.browse": "GitHub-এ তালিকাগুলি দেখুন",
   "footer.updated": "Issues {date} UTC-তে GitHub API থেকে সংগ্রহ করা হয়েছে।",
   "list.checked": "GitHub-এর সাথে শেষবার মিলিয়ে দেখা হয়েছে: {age}।",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "এই তথ্য পুরোনো হয়ে থাকতে পারে।",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "GitHub ব্যবহারকারীর নাম থেকে ওপেন সোর্স CV | Open Source Radar",
   "contributor.metaDescription": "যেকোনো GitHub ব্যবহারকারীর নামের জন্য, তাঁর নিজের GitHub অ্যাকাউন্টের বাইরে মার্জ হওয়া পুল রিকোয়েস্ট, প্রকল্প অনুযায়ী সাজানো। আপনার ব্রাউজারে GitHub থেকে পড়া, শেয়ার বা প্রিন্ট করার জন্য তৈরি।",

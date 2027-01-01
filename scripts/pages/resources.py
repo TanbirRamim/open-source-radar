@@ -76,7 +76,7 @@ def _key(key: str, text: str, tag: str = "span", attrs: str = "") -> str:
     return f'<{tag} data-i18n="{key}"{attrs}>{common.esc(text)}</{tag}>'
 
 
-def item_html(item: dict[str, Any], level_names: dict[str, str]) -> str:
+def item_html(item: dict[str, Any], level_names: dict[str, str], folded: bool = False) -> str:
     kind = item.get("kind", "")
     level = item.get("level", "")
     langs = languages_of(item)
@@ -112,7 +112,7 @@ def item_html(item: dict[str, Any], level_names: dict[str, str]) -> str:
     attr_text = " ".join(f'{name}="{common.esc(value)}"' for name, value in attrs.items())
     return "".join(
         [
-            f'<li class="res-item" {attr_text}>',
+            f'<li class="res-item" {attr_text}{" data-folded" if folded else ""}>',
             f'<h3 class="res-title"><a href="{common.esc(item["url"])}" rel="noopener">{common.esc(item["title"])}'
             f"{ICON_EXTERNAL}</a></h3>",
             f'<p class="res-why">{common.esc(item.get("why", ""))}</p>',
@@ -192,11 +192,14 @@ def render(ctx: common.Context) -> bool:
     for category in categories:
         members = by_category[category["id"]]
         cid = common.esc(category["id"])
+        # The same rule as resources.js, so a long topic is folded from the first paint.
+        fold_from = FOLD_AT if len(members) > FOLD_AT + 1 else len(members)
+        rows = "".join(item_html(item, level_names, n >= fold_from) for n, item in enumerate(members))
         groups += [
             f'        <section class="res-group" id="topic-{cid}" data-category="{cid}" aria-labelledby="h-{cid}">',
             f'          <h2 class="res-group-title h3" id="h-{cid}">{common.esc(category["label"])} '
             f'<span class="chip-count">{len(members)}</span></h2>',
-            f'          <ul class="res-list" role="list">{"".join(item_html(i, level_names) for i in members)}</ul>',
+            f'          <ul class="res-list" role="list">{rows}</ul>',
             "        </section>",
         ]
 
@@ -210,7 +213,7 @@ def render(ctx: common.Context) -> bool:
         f'        <ul class="res-topics" role="list">{"".join(topics)}</ul>',
         "      </nav>",
         '      <div class="res-main" id="library">',
-        '        <form class="res-filters" role="search" aria-label="Filter resources" hidden>',
+        '        <form class="res-filters" role="search" aria-label="Filter resources">',
         '          <div class="field res-search">',
         f'            <label for="res-q">{_key("resources.search", "Search")}</label>',
         '            <input id="res-q" name="q" type="search" autocomplete="off" '

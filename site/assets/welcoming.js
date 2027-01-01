@@ -152,14 +152,20 @@
     history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
   }
 
+  let picked = false; // by the visitor, not by the address or the project
   if (form && select) {
-    form.hidden = false;
     form.addEventListener("submit", (event) => event.preventDefault());
     select.addEventListener("change", () => {
+      picked = true;
       show(select.value);
       writeUrl(select.value);
     });
-    show(pickLanguage(languages, params.get("language")));
+    // The filter shows before this script is in, so a language picked by then goes before the one in the address.
+    const linked = pickLanguage(languages, params.get("language"));
+    const language = pickLanguage(languages, select.value) || linked;
+    picked = language !== linked;
+    show(language);
+    if (picked) writeUrl(language);
   }
 
   const key = repoKey(params.get("repo"));
@@ -222,8 +228,8 @@
 
     for (const row of document.querySelectorAll(".board-row.is-current")) row.classList.remove("is-current");
     for (const row of document.querySelectorAll(`.board-row[data-repo="${CSS.escape(key)}"]`)) row.classList.add("is-current");
-    // Show the project's language next to the panel, unless the link asked for a language.
-    if (project?.language && !params.get("language") && languages.includes(project.language)) show(project.language);
+    // Show the project's language next to the panel, unless the link asked for a language or one was picked.
+    if (project?.language && !params.get("language") && !picked && languages.includes(project.language)) show(project.language);
   }
 
   fetch("projects.json")

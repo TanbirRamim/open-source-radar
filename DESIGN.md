@@ -17,7 +17,11 @@ read like a tool people use every week, not a landing page.
 - No tracked uppercase micro-labels. Small labels are sentence case at `--step--1` in `--ink-3`.
 - WCAG AA contrast in both themes (checked by `scripts/site_contrast.test.mjs`), visible focus on
   everything you can reach with the keyboard, and `prefers-reduced-motion` respected.
-- Works at 375px wide with no horizontal scroll. Test 375, 768 and 1280.
+- Works at 320px wide (a small phone, or a laptop at 400% zoom) with no horizontal scroll, in every
+  language. Test 320, 375, 768 and 1280.
+- A page holds still while it loads. Anything a script will show is in the HTML from the start, in its final
+  state (`html:not(.js) .thing { display: none; }` where it needs JavaScript), or has its height kept.
+  `scripts/site_steady_load.test.mjs` checks the parts that used to move.
 - Light and dark themes. The toggle sets `html[data-theme]`; without it the OS setting wins.
 - Copy is plain and warm, written for a person starting out. No em dashes in UI strings. Never invent
   a fact: every number is computed from data at render time, or read from a verified JSON file that
@@ -42,7 +46,8 @@ picked light). Use the tokens; do not write raw colors in page CSS.
 | `--ink-2` | `#53504A` | `#B6B2A9` | Secondary text, ledes |
 | `--ink-3` | `#6B675F` | `#959188` | Meta, captions, placeholders (still AA on `--bg`) |
 | `--line` | `#E9E7E3` | `#272724` | Dividers inside a block |
-| `--line-2` | `#DDDAD4` | `#35342F` | Borders of inputs and cards |
+| `--line-2` | `#DDDAD4` | `#35342F` | Borders of cards, chips and quiet buttons |
+| `--field-line` | `#8C8880` | `#6E6C65` | Borders of inputs, selects and text areas (3:1 on `--surface`, `--bg` and `--sunken`) |
 | `--accent` | `#0C6A5B` | `#5CC2A6` | Primary buttons, links, today line, focus |
 | `--accent-ink` | `#0A5A4D` | `#7FD3BB` | Accent text on light fills |
 | `--accent-hover` | `#095346` | `#74CDB3` | Primary hover |
@@ -73,8 +78,9 @@ license files next to them:
 - **JetBrains Mono** for time, place and data: dates, countdowns, counts in tables, repository names,
   commands. Monospace figures line up in columns and make "this is a fact from the data" visible.
 
-Both have metric-matched local fallbacks (`Radar Sans Fallback`, `Radar Code Fallback`) so text does
-not jump when the web font arrives. Scripts the two families do not cover (Bengali, Hindi, Thai,
+Both have local stand-ins scaled to the same width (`Radar Sans Fallback`, with a bold face of its own, and
+`Radar Code Fallback`), so lines break in the same places and text barely moves when the web font
+arrives. Scripts the two families do not cover (Bengali, Hindi, Thai,
 Japanese, Korean, Chinese, Cyrillic) fall through to the system font stack.
 
 Schibsted's tabular figures make commas and periods very wide, so do not set
@@ -109,6 +115,11 @@ A two-part heading is common: the first part in `--ink`, the second in `--ink-2`
   `--radius-l` 16px (panels), `--radius-xl` 20px (large feature blocks). No full pills on text.
 - Shadows: `--shadow-1` for resting cards in light mode, `--shadow-2` for menus and popovers. Dark mode
   drops `--shadow-1` and leans on borders.
+- The header is pinned, so anything else that sticks, and any jump to a place on the page, stops below it:
+  count from `--header-h` (`top: calc(var(--header-h) + var(--space-6))`), never from `top: 0`. `site.js` keeps
+  the value right where long labels wrap the nav. Scroll the page before you call it done: a bar that slides
+  under the header looks fine at the top. `scripts/site_steady_scroll.test.mjs` checks every sticky rule.
+- The filter bar on /issues/ is pinned only from 72rem wide and 45rem tall up. Elsewhere it scrolls away.
 - Tap targets are at least 44px tall: buttons, inputs and timeline rows are 2.75rem, menu and What next rows 3rem.
   A small control inside text (a tick box, a link icon, a fold summary) gets at least 24px from padding, and a
   negative margin takes the padding back, so the text around it stays where it is.
@@ -150,16 +161,24 @@ All in `site/assets/style.css` unless noted.
   `.scaffold` for a section that is still being built (one honest line and links to pages that are ready).
 - **Chrome** (stamped by `scripts/chrome.py`, styled at the end of `style.css`):
   - Announcement bar: the next real, confirmed deadline from `data/deadlines.json`, picked in the browser
-    by `site.js pickDeadline` (closing dates first, expected dates never). Hidden when there is none.
+    by `site.js pickDeadline` (closing dates first, expected dates never). Its place is held from the first
+    paint and it is one height per screen width with any message, so nothing below it moves when the line
+    arrives. With nothing to show it takes no space.
     It is a `<section>` named by `announce.label`, so it is a landmark of its own above the header.
   - Header: brand, the eight section links (Find issues, Learn, Events, Programs, Resources, Stories,
     Community, For maintainers), the theme button, then tools (tracked count, Star). The current section
     gets `aria-current="page"` on its own page and `aria-current="true"` on pages inside it. Below 75rem
     the links and the theme button fold into a Menu panel (`aria-expanded`, Escape closes and returns
-    focus). Star is a real button at every width: star glyph, the word "Star" and the live count (the count
+    focus, and it closes when focus leaves the header). The panel is never taller than the screen under the
+    header and scrolls inside. Star is a real button at every width: star glyph, the word "Star" and the live count (the count
     drops below 40rem). On phones and with the full nav, the tracked link is its icon and count; the brand
     shortens to "Radar" where the phone row would not fit. In locales with long labels the links wrap to a
     second line rather than run under the tools.
+  - English for now: the line a reader gets on a page that isn't translated yet. It sits below the header in
+    the look of the announcement bar and scrolls away with the page; only the header itself stays pinned.
+  - Keyboard: a menu closes when focus moves past it, and an action that removes the element with focus hands
+    focus to something next to it (the list, the first step), never back to the top of the page. Check menus
+    by mouse and tap in WebKit too: Safari focuses the area around a pressed button, not the button.
   - What next: the last block in `<main>` on every page except home, 2 to 4 rows that change with what
     the reader has done (tracking, merged, history).
   - Footer: an about line, a four-group site map and the meta line, plus the language picker.

@@ -416,7 +416,7 @@
   "load.browse": "Listen auf GitHub ansehen",
   "footer.updated": "Issues wurden am {date} UTC über die GitHub-API gesammelt.",
   "list.checked": "Zuletzt mit GitHub abgeglichen: {age}.",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "Diese Daten sind möglicherweise veraltet.",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "Open-Source-Lebenslauf für jeden GitHub-Benutzernamen | Open Source Radar",
   "contributor.metaDescription": "Für jeden GitHub-Benutzernamen: gemergte Pull Requests außerhalb des eigenen GitHub-Accounts, nach Projekt sortiert. In deinem Browser von GitHub gelesen, zum Teilen oder Drucken.",

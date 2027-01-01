@@ -51,11 +51,12 @@ function inSection(heading, box) {
   return box;
 }
 
-test("a table box that overflows gets focus, a region role and the heading as its name", () => {
+test("a table box that overflows gets focus, a group role and the heading as its name", () => {
   const box = inSection("Languages with the most free beginner issues", new Node("DIV", { scrollWidth: 620, clientWidth: 335 }));
   run([box]);
   assert.equal(box.getAttribute("tabindex"), "0");
-  assert.equal(box.getAttribute("role"), "region");
+  // A region would be a second landmark with the name of the section around it.
+  assert.equal(box.getAttribute("role"), "group");
   assert.equal(box.getAttribute("aria-label"), "Languages with the most free beginner issues");
 });
 

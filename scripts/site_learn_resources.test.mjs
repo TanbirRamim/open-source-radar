@@ -118,8 +118,8 @@ test("each chapter page has the chapter list, the pager and a link to its source
   }
 });
 
-test("the resources filters are in the page, hidden until the script runs, with an empty state", () => {
-  assert.match(resources, /<form class="res-filters" role="search" aria-label="Filter resources" hidden>/);
+test("the resources filters are in the page, hidden without JavaScript, with an empty state", () => {
+  assert.match(resources, /<form class="res-filters" role="search" aria-label="Filter resources">/);
   for (const name of ["q", "category", "kind", "lang", "free"]) assert.match(resources, new RegExp(`name="${name}"`), name);
   assert.match(resources, /data-level="first-timer"/);
   assert.match(resources, /<div class="empty-state res-empty" hidden>\s*<p class="h3"[^>]*>Nothing matches/);
@@ -131,7 +131,7 @@ test("the resources filters are in the page, hidden until the script runs, with 
 
 // ---- resources.js, run against a tiny fake page ------------------------------------------------
 
-function fakeResources(search) {
+function fakeResources(search, early = {}) {
   const listeners = {};
   const el = (props = {}) => ({
     hidden: false, dataset: {}, attrs: {}, children: [], classList: { add() {} },
@@ -153,10 +153,11 @@ function fakeResources(search) {
     querySelector: () => null,
   }));
   const fields = { q: el({ value: "" }), category: select(["", "git", "books"]), kind: select(["", "guide", "video", "book"]), lang: select(["", "de"]), free: el({ checked: false }) };
+  for (const [name, value] of Object.entries(early)) fields[name][name === "free" ? "checked" : "value"] = value;
   const levels = ["", "first-timer", "intermediate", "maintainer"].map((level) => el({ dataset: { level } }));
   const count = el({ dataset: { topics: "2" }, textContent: "" });
   const empty = el({ hidden: true });
-  const form = el({ hidden: true, elements: fields, querySelectorAll: () => levels });
+  const form = el({ elements: fields, querySelectorAll: () => levels });
   const layout = el({
     dataset: { fold: "6" },
     querySelectorAll: (sel) => (sel === ".res-group" ? groups : sel === ".res-item" ? items : []),
@@ -178,7 +179,6 @@ function fakeResources(search) {
 
 test("resources.js reads the filters from the URL and shows only matching resources", () => {
   const page = fakeResources("?category=git&level=first-timer");
-  assert.equal(page.form.hidden, false, "the filters appear once the script runs");
   assert.deepEqual(page.items.map((i) => i.hidden), [false, true, true]);
   assert.deepEqual(page.groups.map((g) => g.hidden), [false, true]);
   assert.equal(page.count.textContent, "1 of 3 resources matches.");
@@ -195,4 +195,34 @@ test("resources.js filters by language, free and search, and shows the empty sta
   const all = fakeResources("?category=unknown&level=nope");
   assert.deepEqual(all.items.map((i) => i.hidden), [false, false, false], "unknown values are ignored");
   assert.equal(all.count.textContent, "3 resources in 2 topics.");
+});
+
+test("what was typed or picked on /resources/ before the script is in is kept, also over the address", () => {
+  for (const [early, hidden, query] of [
+    [{ q: "public" }, [true, true, false], "q=public"],
+    [{ q: " Semester" }, [true, false, true], "q=Semester"],
+    [{ category: "books" }, [true, true, false], "category=books"],
+    [{ kind: "video" }, [true, false, true], "kind=video"],
+    [{ lang: "de" }, [false, true, true], "lang=de"],
+    [{ free: true }, [false, false, true], "free=1"],
+  ]) {
+    const [[name, value]] = Object.entries(early);
+    const view = fakeResources("", early);
+    assert.deepEqual(view.items.map((i) => i.hidden), hidden, name);
+    assert.equal(view.fields[name][name === "free" ? "checked" : "value"], value, `${name} stays as it was typed`);
+    assert.deepEqual(view.urls, [`/resources/?${query}`], "the address says what the list shows");
+  }
+  // The rest of a shared link still counts.
+  const both = fakeResources("?category=git&q=book", { q: "semester" });
+  assert.deepEqual(both.items.map((i) => i.hidden), [true, false, true]);
+  assert.deepEqual(both.urls, ["/resources/?category=git&q=semester"]);
+  // Nothing typed, or the same again after a reload: the address stays as it is.
+  assert.deepEqual(fakeResources("?q=public").urls, []);
+  assert.deepEqual(fakeResources("?q=public", { q: "public" }).urls, []);
+});
+
+test("the empty corner of a comparison table looks like the rest of its header row", () => {
+  const css = readFileSync(new URL("../site/assets/css/learn.css", import.meta.url), "utf8");
+  // The corner is a <td>, because a header with nothing in it is read out as an empty header.
+  assert.match(css, /\.prose th, \.prose thead td \{ background: var\(--sunken\);/);
 });

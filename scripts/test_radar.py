@@ -4084,8 +4084,8 @@ class AdoptPageTests(unittest.TestCase):
                 '<option value="Other">Other (1)</option>',
             ],
         )
-        # Hidden until adopt.js runs: without the script the page lists every language and needs no filter.
-        self.assertIn('<form class="board-controls" hidden>', page)
+        # In place from the first paint. Without JavaScript the style sheet hides it: every language is listed then.
+        self.assertIn('<form class="board-controls">', page)
         self.assertIn('<p class="board-note adopt-none" id="adopt-none" role="status" hidden></p>', page)
         self.assertIn('id="lang-cpp" data-language="C++"', page)
 

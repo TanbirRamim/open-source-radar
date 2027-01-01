@@ -14,7 +14,7 @@
   <meta property="og:description" data-i18n-content="firstPr.ogDescription"
     content="Claim it, fork, branch, run the tests, make a small change, open the PR, handle review.">
   <meta property="og:type" content="article">
-  <meta property="og:url" content="https://radar.tanbirramim.com/first-pr/">
+  <!-- No og:url: Facebook would file every ?pr= link under it and drop the card. -->
   <meta property="og:image" content="https://radar.tanbirramim.com/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
@@ -27,6 +27,12 @@
     // Theme, tracker state and interface language before first paint, so nothing jumps when site.js runs.
     (function () {
       var d = document.documentElement; d.classList.add("js");
+      // These two fill a place the CSS keeps for them. If one fails to load, .no-site or .no-resources gives
+      // it back.
+      addEventListener("error", function (e) {
+        var f = /\/assets\/(site|resources)\.js/.exec((e.target && e.target.src) || "");
+        if (f) d.classList.add("no-" + f[1]);
+      }, true);
       try {
         var t = localStorage.getItem("radar-theme"); if (t) d.dataset.theme = t;
         var s = JSON.parse(localStorage.getItem("radar-tracked-issues") || "{}"), n = 0, m = 0;
@@ -56,6 +62,20 @@
   <!-- Same site and maker nodes as the rendered pages (pages/common.py WEBSITE and MAKER;
        test_structured_data.py checks they match). -->
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://radar.tanbirramim.com/first-pr/#page","url":"https://radar.tanbirramim.com/first-pr/","name":"You picked an issue. Now what? | Open Source Radar","description":"A short checklist for your first open source pull request: claim the issue, fork, branch, run the tests, open the PR and handle review.","inLanguage":"en","isPartOf":{"@id":"https://radar.tanbirramim.com/#website"},"publisher":{"@id":"https://tanbirramim.com/#person"},"author":{"@id":"https://tanbirramim.com/#person"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Open Source Radar","item":"https://radar.tanbirramim.com/"},{"@type":"ListItem","position":2,"name":"Your first pull request","item":"https://radar.tanbirramim.com/first-pr/"}]}},{"@type":"WebSite","@id":"https://radar.tanbirramim.com/#website","name":"Open Source Radar","alternateName":"Radar","url":"https://radar.tanbirramim.com/","description":"Good first issues nobody has claimed yet, checked against GitHub through the day, with programs, events, a guide and stories for new open source contributors.","inLanguage":"en","license":"https://github.com/TanbirRamim/open-source-radar/blob/main/LICENSE","publisher":{"@id":"https://tanbirramim.com/#person"},"author":{"@id":"https://tanbirramim.com/#person"},"sameAs":["https://github.com/TanbirRamim/open-source-radar"],"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://radar.tanbirramim.com/issues/?q={search_term_string}"},"query-input":"required name=search_term_string"}},{"@type":"Person","@id":"https://tanbirramim.com/#person","name":"Tanbir Hossain Ramim","alternateName":"Tanbir Ramim","url":"https://tanbirramim.com","image":"https://tanbirramim.com/images/tanbir-hossain-ramim-square.jpg","sameAs":["https://github.com/TanbirRamim","https://www.linkedin.com/in/tanbirramim/","https://www.xing.com/profile/TanbirHossain_Ramim","https://dev.to/tanbirramim","https://huggingface.co/TanbirRamim","https://devpost.com/TanbirRamim","https://pypi.org/user/TanbirRamim/"]}]}</script>
+  <script>
+    // A link with ?pr= opens the card of one pull request, and that names a person. Those addresses stay out
+    // of search; only the page itself is in it. The canonical link goes too: it names the page itself, which
+    // would get the noindex along with it.
+    (function () {
+      if (!new URLSearchParams(location.search).has("pr")) return;
+      var robots = document.createElement("meta");
+      robots.name = "robots";
+      robots.content = "noindex";
+      document.head.appendChild(robots);
+      var canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) canonical.remove();
+    })();
+  </script>
 </head>
 
 <body>
@@ -93,8 +113,10 @@
       <a class="icon-button menu-toggle" href="#site-map" aria-label="Menu" data-i18n-aria-label="nav.menu"><svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h16M4 16h16"/></svg><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
       </div>
     </div>
-    <p class="untranslated wrap" data-i18n-html="chrome.untranslated" hidden>This page is in English for now. <a href="https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation">Help translate it</a>.</p>
   </header>
+  <aside class="untranslated" data-chrome hidden>
+    <p class="wrap" data-i18n-html="chrome.untranslated">This page is in English for now. <a href="https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation">Help translate it</a>.</p>
+  </aside>
   <!-- /chrome:header -->
   <main class="wrap first-pr" id="main">
     <section class="hero">
@@ -103,10 +125,31 @@
         know that. Each step links to the longer guide chapter if you want more detail.</p>
     </section>
 
-    <!-- My first PRs: the issues you track with "Track this", filled in by the page script. Hidden without JS or storage. -->
-    <section class="my-prs" id="my-prs" aria-labelledby="my-prs-title" hidden></section>
+    <!-- My first PRs: the issues you track with "Track this". This is its empty state, word for word what first-pr.js
+      draws, so the steps below don't move when the script takes over. Hidden without JavaScript or storage. -->
+    <section class="my-prs" id="my-prs" aria-labelledby="my-prs-title">
+      <div>
+        <div class="my-prs-head"><h2 id="my-prs-title" data-i18n="firstPr.mineTitle">My first PRs</h2></div>
+        <div class="my-prs-empty">
+          <p data-i18n="tracker.empty">You're not tracking any issues yet. Press Track this on an issue and it shows up here.</p>
+          <p data-i18n-html="firstPr.mineFind">Pick one from the <a href="../">full list</a>, <a href="../for-you/">issues that match your GitHub</a> or <a href="../beginner/">beginner issues by language</a>.</p>
+          <form class="my-prs-form my-prs-refill">
+            <label for="my-prs-refill-login" data-i18n="firstPr.userLabel">Your GitHub username</label>
+            <div class="my-prs-row"><input id="my-prs-refill-login" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" placeholder="octocat" aria-describedby="my-prs-refill-help"> <button type="submit" data-i18n="firstPr.importButton">Find my PRs</button></div>
+            <p class="my-prs-help" id="my-prs-refill-help" data-i18n="firstPr.importHelp">Opened a pull request already? Radar can look up yours from the last 3 months on GitHub and track the issues they fix. Your username stays in this browser.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+    <script>
+      // Someone who tracks issues gets the height their list had last time, until first-pr.js draws it.
+      try {
+        var held = (localStorage.getItem("radar-my-prs-height") || "").split("x");
+        if (document.documentElement.dataset.tracking && Number(held[0]) === innerWidth) document.getElementById("my-prs").style.minHeight = (Number(held[1]) || 0) + "px";
+      } catch (error) { /* storage blocked */ }
+    </script>
 
-    <p class="first-pr-progress" id="first-pr-progress" hidden><span id="first-pr-count" aria-live="polite"></span>
+    <p class="first-pr-progress" id="first-pr-progress"><span id="first-pr-count" aria-live="polite" data-i18n="firstPr.progress" data-i18n-values='{"done":"0","total":"7","n":0}'>0 of 7 steps done</span>
       <button type="button" class="link-button" id="first-pr-reset" hidden>Start over</button></p>
 
     <ol class="steps first-pr-steps">

@@ -142,7 +142,9 @@
     state.category = link.dataset.category;
     update();
     const target = state.category ? document.getElementById(`topic-${state.category}`) : layout;
-    const top = (target || layout).getBoundingClientRect().top + window.scrollY - 16;
+    // The page's own stop below the pinned header (scroll-padding-top in style.css).
+    const clear = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 16;
+    const top = (target || layout).getBoundingClientRect().top + window.scrollY - clear;
     if (top < window.scrollY) window.scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }));
   layout.querySelector(".res-clear")?.addEventListener("click", () => {
@@ -163,8 +165,12 @@
   const hash = location.hash.match(/^#topic-([\w-]+)$/);
   readURL();
   if (hash && optionExists(fields.category, hash[1]) && !state.category) state.category = hash[1];
-  form.hidden = false;
+  // The filters show before this script is in. What was typed or picked by then goes before the address.
+  const early = { q: fields.q.value, category: fields.category.value, kind: fields.kind.value, lang: fields.lang.value, free: fields.free.checked };
+  const changed = Object.keys(early).filter((name) => early[name] && early[name] !== state[name]);
+  for (const name of changed) state[name] = early[name];
   layout.classList.add("res-ready");
   syncControls();
   apply();
+  if (changed.length) writeURL();
 })();

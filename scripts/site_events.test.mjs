@@ -43,6 +43,17 @@ test("the events page loads only what it needs", () => {
   assert.doesNotMatch(page, /fonts\.googleapis|fonts\.gstatic/);
 });
 
+test("one link passes all the pins of the map", () => {
+  const frame = page.match(/<div class="ev-map-frame">([\s\S]*?)<\/svg>/)[1];
+  const first = frame.match(/<a\b[^>]*>[^<]*/)[0];
+  assert.equal(first, '<a class="ev-skip" href="#regions-title" data-i18n="events.skipMap">Skip the map');
+  assert.ok((frame.match(/<a class="pin/g) || []).length > 1, "the pins are links");
+  // It lands after the map, on the heading of the list the pins' events are in.
+  assert.ok(page.indexOf('id="regions-title"') > page.indexOf("</figure>"));
+  const css = read("assets/css/events.css");
+  assert.match(css, /\.ev-skip:not\(:focus\) \{[^}]*clip-path: inset\(50%\)/, "out of sight until it has focus");
+});
+
 test("every keyed string on the page is the English text in the dictionary", () => {
   const en = english();
   const keys = [];

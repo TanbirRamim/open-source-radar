@@ -56,7 +56,6 @@
     history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
   }
 
-  form.hidden = false;
   form.addEventListener("submit", (event) => event.preventDefault());
   select.addEventListener("change", () => {
     if (note) note.hidden = true;
@@ -64,9 +63,12 @@
     writeUrl(select.value);
   });
 
+  // The filter shows before this script is in, so a language picked by then goes before the one in the address.
   const asked = languageParam(location.href);
-  const language = pickLanguage(languages, asked);
+  const linked = pickLanguage(languages, asked);
+  const language = pickLanguage(languages, select.value) || linked;
   show(language);
+  if (language !== linked) writeUrl(language);
   if (note && !language) {
     note.textContent = missingNote(asked);
     note.hidden = !note.textContent;

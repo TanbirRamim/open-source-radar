@@ -97,7 +97,8 @@ test("stories: every story is listed, with the original linked and quotes under 
 
 test("stories: filters and the fold need the script, so the list works without it", () => {
   const html = PAGES.stories;
-  assert.match(html, /<div class="st-filters" hidden>/);
+  assert.match(html, /<div class="st-filters">/);
+  assert.match(readFileSync(new URL("site/assets/css/stories.css", ROOT), "utf8"), /html:not\(\.js\) \.st-filters \{ display: none; \}/);
   assert.match(html, /<p class="st-more" hidden>/);
   assert.doesNotMatch(html, /<li class="st-story"[^>]*hidden/);
   assert.match(html, /assets\/stories\.js/);

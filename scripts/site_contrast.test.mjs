@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { parse, sheet } from "./css_rules.mjs";
 
 const css = readFileSync(new URL("../site/assets/style.css", import.meta.url), "utf8");
 
@@ -47,6 +48,24 @@ for (const [name, palette] of Object.entries(themes)) {
     }
   });
 }
+
+// A field is told from the page by its outline alone, so the outline needs 3:1 (WCAG 1.4.11).
+const fieldRules = ["style.css", ...readdirSync(new URL("../site/assets/css/", import.meta.url)).map((name) => `css/${name}`)]
+  .flatMap((path) => parse(sheet(path)))
+  .filter((rule) => rule.declarations.border && rule.selectors.some((one) => /(?:^|[\s.])(?:input|select|textarea)$/.test(one)));
+
+test("every form field's outline meets 3:1 on the field and on what is behind it, in every theme", () => {
+  assert.ok(fieldRules.length >= 7, `${fieldRules.length} rules give a field its border`);
+  for (const rule of fieldRules) {
+    const token = rule.declarations.border.match(/var\(--([\w-]+)\)$/)?.[1];
+    for (const [name, palette] of Object.entries(themes)) {
+      for (const behind of ["surface", "bg", "sunken"]) {
+        const r = ratio(palette[token], palette[behind]);
+        assert.ok(r >= 3, `${rule.selectors[0]}: --${token} on --${behind} is ${r.toFixed(2)}:1 in ${name}`);
+      }
+    }
+  }
+});
 
 test("the stale data note uses the text-safe warning colour", () => {
   assert.match(css, /\.stale-note \{[^}]*color: var\(--warn\);/);

@@ -857,6 +857,12 @@ def head_html(up: str, css: str | None = None, i18n: str | None = None) -> list[
         "  // Theme, tracker state and interface language before first paint, so nothing jumps when site.js runs.",
         "  (function () {",
         '    var d = document.documentElement; d.classList.add("js");',
+        "    // These two fill a place the CSS keeps for them. If one fails to load, .no-site or .no-resources gives",
+        "    // it back.",
+        '    addEventListener("error", function (e) {',
+        r'      var f = /\/assets\/(site|resources)\.js/.exec((e.target && e.target.src) || "");',
+        '      if (f) d.classList.add("no-" + f[1]);',
+        "    }, true);",
         "    try {",
         '      var t = localStorage.getItem("radar-theme"); if (t) d.dataset.theme = t;',
         f'      var s = JSON.parse(localStorage.getItem("{TRACKER_KEY}") || "{{}}"), n = 0, m = 0;',
@@ -974,9 +980,13 @@ def header_html(up: str, page: str | None, section: str | None, site: Site) -> l
         f"{MENU_ICONS}</a>",
         "    </div>",
         "  </div>",
-        f'  <p class="untranslated wrap" data-i18n-html="chrome.untranslated" hidden>This page is in English for now. '
-        f'<a href="{DEST["translate"].href}">Help translate it</a>.</p>',
         "</header>",
+        # Below the header, not in it: the header stays pinned, and this line is for reading once. It is in the
+        # reader's language on a page that is not, so it is chrome of its own.
+        '<aside class="untranslated" data-chrome hidden>',
+        '  <p class="wrap" data-i18n-html="chrome.untranslated">This page is in English for now. '
+        f'<a href="{DEST["translate"].href}">Help translate it</a>.</p>',
+        "</aside>",
     ]
 
 

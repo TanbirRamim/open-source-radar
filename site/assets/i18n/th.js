@@ -416,7 +416,7 @@
   "load.browse": "ดูรายการบน GitHub",
   "footer.updated": "รวบรวม Issue จาก GitHub API เมื่อ {date} UTC",
   "list.checked": "ตรวจกับ GitHub ล่าสุด: {age}",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "ข้อมูลนี้อาจไม่เป็นปัจจุบัน",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "CV โอเพนซอร์สจากชื่อผู้ใช้ GitHub | Open Source Radar",
   "contributor.metaDescription": "pull request ที่ถูก merge นอกบัญชี GitHub ของตัวเอง แยกตามโปรเจกต์ ใช้ได้กับชื่อผู้ใช้ GitHub ใดก็ได้ อ่านจาก GitHub ในเบราว์เซอร์ของคุณ พร้อมแชร์หรือพิมพ์",

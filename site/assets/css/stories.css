@@ -3,7 +3,8 @@
 
 /* ---- Filters ---------------------------------------------------------------------------------- */
 .st-filters { display: grid; gap: var(--space-5); padding-bottom: var(--space-8); border-bottom: 1px solid var(--line-2); }
-.st-filters[hidden] { display: none; }
+/* On the page from the start, so the list below it doesn't move; without JavaScript it has nothing to do. */
+html:not(.js) .st-filters { display: none; }
 .st-filter { display: grid; gap: var(--space-3); }
 .st-filter-label { margin: 0; font-size: var(--step--1); color: var(--ink-2); }
 .st-filter .chip { cursor: pointer; font: inherit; font-size: 0.9375rem; }

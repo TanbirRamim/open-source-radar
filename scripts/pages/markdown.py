@@ -207,7 +207,8 @@ class Renderer:
         while i < len(lines) and lines[i].lstrip().startswith("|"):
             rows.append(cells(lines[i]))
             i += 1
-        thead = "".join(f'<th scope="col">{self.inline(c)}</th>' for c in head)
+        # The empty corner of a comparison table names nothing, so it isn't a header.
+        thead = "".join(f'<th scope="col">{self.inline(c)}</th>' if c.strip() else "<td></td>" for c in head)
         # Each cell carries its column name, so a wide table can stack into labelled rows on a phone.
         labels = [html.escape(strip_inline(c)) for c in head]
 

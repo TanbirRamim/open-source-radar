@@ -416,7 +416,7 @@
   "load.browse": "Listelere GitHub'da göz at",
   "footer.updated": "Issue'lar {date} UTC tarihinde GitHub API'sinden toplandı.",
   "list.checked": "GitHub ile son karşılaştırma: {age}.",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "Bu veriler güncel olmayabilir.",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "GitHub kullanıcı adından açık kaynak özgeçmişi | Open Source Radar",
   "contributor.metaDescription": "Her GitHub kullanıcı adı için: kendi GitHub hesabı dışında birleştirilmiş pull request'ler, projeye göre. Tarayıcınızda GitHub'dan okunur, paylaşmaya veya yazdırmaya hazırdır.",

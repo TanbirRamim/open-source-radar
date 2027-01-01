@@ -38,11 +38,24 @@
   font-display: swap;
   unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+1EA0-1EF9, U+20AB;
 }
-/* Metric-matched stand-ins until the faces arrive, so the swap barely moves the layout. */
+/* Stand-ins until the faces arrive, scaled to about the same width, so lines break in the same places and the
+   swap barely moves the layout. Bold needs a face of its own: a browser that fakes it from regular Arial sets
+   headings 6% too narrow. Schibsted Grotesk is 4% wider than Arial at 400 and as wide as Arial Bold at 600;
+   1% under that kept the most lines in place on 20 pages at 375, 768 and 1280. */
 @font-face {
   font-family: "Radar Sans Fallback";
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Helvetica");
-  size-adjust: 100.5%;
+  font-weight: 100 500;
+  size-adjust: 102.75%;
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Radar Sans Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Helvetica-Bold");
+  font-weight: 600 900;
+  size-adjust: 99%;
   ascent-override: 95%;
   descent-override: 25%;
   line-gap-override: 0%;
@@ -69,6 +82,7 @@
   --ink-3: #6B675F;
   --line: #E9E7E3;
   --line-2: #DDDAD4;
+  --field-line: #8C8880;
   --accent: #0C6A5B;
   --accent-ink: #0A5A4D;
   --accent-hover: #095346;
@@ -131,6 +145,11 @@
   --wrap: 75rem;
   --gutter: 2rem;
 
+  /* The pinned header's height with its border (row heights are in .header-inner). Everything that sticks or
+     scrolls to a stop below the header counts from here. In languages whose labels wrap the nav to a second
+     line the header is taller, so site.js writes the measured height over this one. */
+  --header-h: 4.0625rem;
+
   color-scheme: light;
 }
 
@@ -145,6 +164,7 @@
     --ink-3: #959188;
     --line: #272724;
     --line-2: #35342F;
+    --field-line: #6E6C65;
     --accent: #5CC2A6;
     --accent-ink: #7FD3BB;
     --accent-hover: #74CDB3;
@@ -181,6 +201,7 @@
   --ink-3: #959188;
   --line: #272724;
   --line-2: #35342F;
+  --field-line: #6E6C65;
   --accent: #5CC2A6;
   --accent-ink: #7FD3BB;
   --accent-hover: #74CDB3;
@@ -206,13 +227,14 @@
   color-scheme: dark;
 }
 
+@media (max-width: 75rem) { :root { --header-h: 3.5625rem; } }
 @media (max-width: 64rem) { :root { --gutter: 1.5rem; --section: 5rem; } }
 @media (max-width: 40rem) { :root { --gutter: 1.25rem; --section: 4rem; } }
 
 /* ---- Base ------------------------------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 5rem; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + var(--space-4)); }
 
 body {
   margin: 0;
@@ -389,7 +411,7 @@ code, kbd, samp, pre { font-family: var(--font-code); font-size: 0.92em; }
   width: 100%;
   min-height: 2.75rem;
   padding: 0 0.875rem;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius);
   background-color: var(--surface);
   color: var(--ink);
@@ -629,12 +651,17 @@ select:not([multiple]) {
 
 /* Filters */
 
+/* The bar scrolls with the page. Where there is room for it, it stays pinned right under the header: wide
+   enough for its fields to fit in two rows, and tall enough to leave most of the screen to the list. */
 .filters-shell {
-  position: sticky;
-  top: 0;
-  z-index: 5;
   background: var(--paper);
   border-block: 1px solid var(--rule);
+}
+@media (min-width: 72.0625rem) and (min-height: 45.0625rem) {
+  .filters-shell { position: sticky; top: var(--header-h); z-index: 5; }
+  /* A jump into the list (the skip link, j and k, Tab going back up) stops below the bar as well. The bar is
+     10.25rem tall: two rows of a label and a field. */
+  .results, .issue-list, .results :is(a, button, summary) { scroll-margin-top: 10.25rem; }
 }
 
 .filters {
@@ -707,7 +734,6 @@ select:not([multiple]) {
 .more-filters { display: none; }
 
 @media (max-width: 40rem) {
-  .filters-shell { position: static; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filters:not(.show-advanced) .field-advanced { display: none; }
   .more-filters {
@@ -1236,14 +1262,6 @@ h2 > a.anchor:focus-visible { outline-offset: calc(3px + 0.125rem - var(--anchor
   .paths-list > li { flex: 0 0 min(13.5rem, 58vw); scroll-snap-align: start; }
   .paths-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 }
-
-/* The skip link's jump to #results stops below the sticky filter bar instead of under it. The bar is
-   one row of fields on wide screens, three below 72rem, and not sticky on phones. The docs door lands
-   on #summary instead, so the match count and the active filters stay in view. */
-.results { scroll-margin-top: 10.5rem; }
-@media (max-width: 72rem) { .results { scroll-margin-top: 20rem; } }
-@media (max-width: 40rem) { .results { scroll-margin-top: 0; } }
-
 /* Start here: five best bets. Rows have a fixed height and the list reserves room for five, so
    filling it after data loads doesn't move anything below (CLS stays 0). */
 
@@ -1383,6 +1401,12 @@ h2 > a.anchor:focus-visible { outline-offset: calc(3px + 0.125rem - var(--anchor
 .first-pr-steps .step-link:focus-visible { outline-offset: -1px; }
 .first-pr-steps li:target { outline: 2px solid var(--teal); outline-offset: 0.4rem; border-radius: 0.25rem; }
 .first-pr-steps li.done strong { text-decoration: line-through; color: var(--ink-soft); }
+/* Both are filled in by first-pr.js. */
+html:not(.js) .my-prs, html:not(.js) .first-pr-progress { display: none; }
+/* Someone who tracks an issue must not read "not tracking any issues yet" first: the panel waits for the script,
+   in the height the page remembered (the style attribute) or not at all. */
+html[data-tracking] .my-prs:not([data-ready]) { visibility: hidden; }
+html[data-tracking] .my-prs:not([data-ready]) > *, html[data-tracking] .my-prs:not([data-ready], [style]) { display: none; }
 .first-pr-progress { display: flex; gap: 1rem; align-items: baseline; color: var(--ink-soft); }
 .first-pr-stuck h2 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); }
 .first-pr-done.all-done { padding: 0.75rem 1rem; border: 1px solid var(--teal); border-radius: var(--radius-l); background: var(--surface); }
@@ -1394,7 +1418,7 @@ h2 > a.anchor:focus-visible { outline-offset: calc(3px + 0.125rem - var(--anchor
 .mc-form { display: grid; gap: var(--space-2); max-width: 40rem; margin-top: var(--space-6); }
 .merge-card .mc-form label { margin: 0; font-size: var(--step--1); font-weight: 500; color: var(--ink-2); }
 .mc-row { display: flex; gap: var(--space-2); }
-.merge-card .mc-row input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 var(--space-3); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-family: var(--font-code); font-size: 0.875rem; }
+.merge-card .mc-row input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 var(--space-3); border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-family: var(--font-code); font-size: 0.875rem; }
 .mc-row input::placeholder { color: var(--ink-3); opacity: 1; }
 .mc-row input:hover { border-color: var(--ink-3); }
 .mc-row input:focus-visible, .mc-wording input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -1513,8 +1537,11 @@ span.my-pr-title { color: var(--ink-soft); }
 .my-pr-congrats { color: var(--ink); font-weight: 500; }
 .my-pr-share { font-size: var(--step--1); }
 .my-pr-share .link-button { font-weight: 500; }
-.my-pr-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; font-size: var(--step--1); }
-.my-pr-actions .link-button { color: var(--ink-soft); font-weight: 500; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
+.my-pr-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0.5rem 0 0; font-size: var(--step--1); }
+.my-pr-removed { margin: 0; padding-block: 0.75rem; font-size: var(--step--1); color: var(--ink-soft); overflow-wrap: anywhere; }
+li.my-pr-removed { border-top: 1px solid var(--rule); }
+.my-pr-removed .link-button { min-height: 1.5rem; margin-inline-start: 0.25rem; font-weight: 600; }
+.my-pr-actions .link-button { min-height: 1.5rem; color: var(--ink-soft); font-weight: 500; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
 .my-pr-actions .link-button:hover { color: var(--ink); text-decoration-color: currentColor; }
 .my-prs-user { margin: 0.75rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--rule); font-size: var(--step--1); color: var(--ink-soft); }
 .my-prs-user strong { color: var(--ink); font-weight: 600; }
@@ -1608,6 +1635,8 @@ main li code {
   font-size: 0.9rem;
 }
 
+/* Without JavaScript: no control that does nothing and no "Loading" that never ends. */
+html:not(.js) :is(.filters-shell, section.start, .query, #summary, .locale-picker, #shortcuts-open) { display: none; }
 .noscript-note {
   padding: 1rem 1.25rem;
   border: 1px solid var(--rule);
@@ -1734,23 +1763,43 @@ main li code {
     --amber-wash: #FFFFFF;
     --amber-ink: #000000;
     --warn-wash: #FFFFFF;
+    --bg: #FFFFFF;
+    --raised: #FFFFFF;
+    --sunken: #FFFFFF;
+    --ink-2: #333333;
+    --ink-3: #555555;
+    --line: #BBBBBB;
+    --line-2: #999999;
+    --field-line: #999999;
+    --accent: #0A5F57;
+    --on-accent: #FFFFFF;
+    --accent-ink: #0A5F57;
+    --accent-soft: #FFFFFF;
+    --time: #000000;
+    --time-soft: #FFFFFF;
+    --warn: #000000;
+    --danger: #000000;
+    --danger-soft: #FFFFFF;
     color-scheme: light;
   }
+  .announce, .crumbs { display: none !important; }
   .skip, .site-nav, .filters-shell, .query, .share-view, .more, .start-form, .issue-actions,
   .only-repo, .hide-repo, .save-issue, .fork-repo, .hidden-repos, .track-issue, .track-controls, .theme-toggle, .locale-picker, .first-pr-progress,
   .signals .welcome, .welcome-why, .menu-toggle, .nav-tools, nav.next, .footer-map, .untranslated,
   dialog, .back-to-top { display: none !important; }
+  h1, h2, h3, h4 { break-after: avoid; }
   .issue { break-inside: avoid; }
   .programs-filters, .programs-count, .programs-subscribe { display: none !important; }
-  .program { break-inside: avoid; }
-  .my-prs-sync, .my-pr-actions, .my-prs-user, .my-prs-form, .my-pr-share, .my-pr-bad-link .link-button { display: none !important; }
+  .program, .res-item, .irow { break-inside: avoid; }
+  .my-prs-sync, .my-pr-actions, .my-pr-removed, .my-prs-user, .my-prs-form, .my-pr-share, .my-pr-bad-link .link-button { display: none !important; }
   .issue-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
   .issue-title::after { content: " (" attr(href) ")"; font-size: var(--step--1); color: var(--ink-soft); word-break: break-all; }
 }
 .badge-page { padding-block: 1rem 4rem; }
 .badge-page > :not(.next) { max-width: 46rem; }
 .badge-page label { display: block; font-weight: 600; margin-top: 1.25rem; }
-.badge-page input, .badge-page textarea { width: 100%; font: inherit; padding: 0.5rem; border: 1px solid var(--rule); border-radius: var(--radius); background: transparent; color: inherit; }
+.badge-page input, .badge-page textarea { width: 100%; font: inherit; padding: 0.5rem; border: 1px solid var(--field-line); border-radius: var(--radius); background: transparent; color: inherit; }
+.badge-page input::placeholder { color: var(--ink-3); opacity: 1; }
 .badge-page textarea { font-family: var(--font-code); font-size: 0.85rem; resize: vertical; }
 .badge-page .badge-intro { margin: 0; max-width: 62ch; }
 .badge-page .badge-hint { margin: 0.35rem 0 0; color: var(--ink-soft); font-size: var(--step--1); }
@@ -1949,6 +1998,7 @@ main li code {
 /* Welcoming projects (/welcoming/): ranked rows, read like the issue list. */
 .welcoming { padding-bottom: 4rem; max-width: 60rem; }
 .board-controls { margin: 0 0 1.25rem; }
+html:not(.js) .board-controls { display: none; } /* it filters in the browser */
 .board-controls .field { max-width: 18rem; }
 .board h2 { margin: 2rem 0 0.25rem; font-size: var(--step-2); font-weight: 600; line-height: 1.25; }
 .board-controls + .board-project + .board h2,
@@ -2052,9 +2102,13 @@ main li code {
 
 /* ---- Site chrome: announcement, header, "What next" and footer (scripts/chrome.py) ---------- */
 
-/* One line above the header: the next real deadline from data/deadlines.json (site.js). */
+/* One line above the header: the next real deadline from data/deadlines.json (site.js). The line arrives
+   after the first paint, so the bar holds its place from the start and is the same height with any message,
+   in any language: nothing below it moves. site.js adds .is-empty when there is nothing to show. */
 .announce { border-bottom: 1px solid var(--line); background: var(--sunken); font-size: 0.875rem; }
 .announce[hidden] { display: none; }
+.js:not(.no-site) .announce[hidden] { display: block; visibility: hidden; }
+.js .announce.is-empty[hidden] { display: none; }
 .announce-inner { display: flex; align-items: center; gap: var(--space-3); min-height: 2.5rem; padding-block: var(--space-2); }
 /* The link is one line of text, about 16px tall, so padding makes its tap target 24px or more. The text box
    clips (it ends long lines with an ellipsis), so it is padded too: that leaves room for the link's padding
@@ -2068,11 +2122,16 @@ main li code {
 .announce-when { flex: none; padding: 0.0625rem 0.5rem; border-radius: var(--radius-s); background: var(--time-soft); color: var(--time); font-family: var(--font-code); font-size: 0.78125rem; white-space: nowrap; }
 .announce-more { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.5rem; margin-left: auto; flex: none; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
 .announce-more:hover { color: var(--ink); }
-@media (max-width: 40rem) {
-  .announce-inner { flex-wrap: wrap; row-gap: 0.125rem; }
-  .announce-text { white-space: normal; flex: 1 1 auto; font-size: 0.8125rem; line-height: 1.4; }
-  /* The message itself links to the program; the "All deadlines" link waits for wider screens. */
-  .announce-more { display: none; }
+/* The message itself links to the program; the "All deadlines" link waits for wider screens. */
+@media (max-width: 40rem) { .announce-more { display: none; } .announce-when { margin-left: auto; } }
+/* Phones: room for two lines beside the countdown, whether the message needs one or two. A longer one ends
+   in an ellipsis; the program page has the rest. The clamp is on the link, so that its own small padding,
+   not the text box's, sits below the last line and no third line can show in it. */
+@media (max-width: 30rem) {
+  .announce-inner { min-height: 3.375rem; }
+  .announce-text { flex: 1 1 auto; white-space: normal; font-size: 0.8125rem; line-height: 1.4; }
+  .announce-text a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-block: -0.1875rem; padding-block: 0.1875rem; text-wrap: balance; }
+  .announce-text a:focus-visible { outline-offset: 1px; }
 }
 
 .site-header {
@@ -2151,7 +2210,9 @@ html[data-tracking] .tracked-link { display: inline-flex; }
 .menu-toggle svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .menu-toggle .icon-close, .menu-open .menu-toggle .icon-menu { display: none; }
 .menu-open .menu-toggle .icon-close { display: block; }
-.untranslated { margin: 0 auto; padding-block: var(--space-2); color: var(--ink-2); font-size: var(--step--1); border-top: 1px solid var(--line); }
+/* A strip under the header, in the announcement bar's look. It scrolls away with the page. */
+.untranslated { border-bottom: 1px solid var(--line); background: var(--sunken); color: var(--ink-2); font-size: 0.875rem; }
+.untranslated p { margin-block: 0; padding-block: var(--space-2); }
 .untranslated[hidden] { display: none; }
 
 /* Below 1200px the eight links fold behind the menu button (site.js opens it in place; without
@@ -2160,7 +2221,10 @@ html[data-tracking] .tracked-link { display: inline-flex; }
 @media (max-width: 75rem) {
   .header-inner { min-height: 3.5rem; gap: var(--space-3); }
   .menu-toggle { display: inline-flex; }
-  .site-nav { display: none; position: absolute; left: 0; right: 0; top: 100%; padding: var(--space-2) var(--gutter) var(--space-4); background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-2); }
+  /* The sheet hangs from the pinned header, so scrolling the page can't bring its end into view. On a short
+     screen (a phone on its side, a desktop zoomed to 400%) it scrolls on its own instead. Its scrolling
+     carries on to the page at the end, which moves the announcement bar out of the way of the last row. */
+  .site-nav { display: none; position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100vh - var(--header-h)); max-height: calc(100dvh - var(--header-h)); overflow-y: auto; padding: var(--space-2) var(--gutter) var(--space-4); background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-2); }
   .menu-open .site-nav { display: block; }
   /* The theme button is the sheet's last row, a full-width row like the links above it. */
   .nav-theme { border-top: 1px solid var(--line); }
@@ -2237,13 +2301,22 @@ html[data-history] [data-unless~="history"] { display: none; }
 #updated { color: var(--ink-3); font-size: 0.84375rem; }
 .locale-picker { display: inline-flex; align-items: center; gap: var(--space-2); }
 .locale-label { color: var(--ink-3); font-size: 0.84375rem; }
-.locale-picker select { width: auto; min-height: 2.25rem; padding: 0 2.25rem 0 0.75rem; border: 1px solid var(--line-2); border-radius: var(--radius); background-color: var(--surface); color: var(--ink); font-size: 0.875rem; }
+.locale-picker select { width: auto; min-height: 2.25rem; padding: 0 2.25rem 0 0.75rem; border: 1px solid var(--field-line); border-radius: var(--radius); background-color: var(--surface); color: var(--ink); font-size: 0.875rem; }
 @media (max-width: 64rem) {
   .footer-inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
 }
 @media (max-width: 40rem) {
   .footer-map { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); }
   .locale-picker { width: 100%; justify-content: space-between; }
+}
+/* 320px: a small phone, or a laptop at 400% zoom. Long words and names may break so nothing runs off the side. */
+@media (max-width: 22.5rem) {
+  .footer-map ul { grid-template-columns: minmax(0, 1fr); }
+  .footer-map a, .footer-map .link-button { overflow-wrap: break-word; hyphens: auto; }
+  .locale-picker { flex-wrap: wrap; }
+  .locale-picker select { min-width: 0; max-width: 100%; }
+  .signals li { white-space: normal; }
+  .irow-meta a { overflow-wrap: anywhere; }
 }
 /* The arrow sits inside the label's end padding (negative margin), so it takes no width of its own
    and the line can't break before it. */

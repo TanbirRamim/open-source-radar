@@ -7,8 +7,7 @@
 .page-adopt .page-head { padding-block: var(--space-12) var(--space-8); }
 .adopt-layout { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--space-12); align-items: start; }
 .adopt-list, .adopt-ask { min-width: 0; }
-/* Below the site header, which is sticky too and 4rem tall. */
-.adopt-ask { position: sticky; top: calc(4rem + var(--space-6)); max-height: calc(100vh - 4rem - var(--space-12)); overflow-y: auto; }
+.adopt-ask { position: sticky; top: calc(var(--header-h) + var(--space-6)); max-height: calc(100vh - var(--header-h) - var(--space-12)); overflow-y: auto; }
 @media (max-width: 64rem) {
   .adopt-layout { grid-template-columns: minmax(0, 1fr); }
   .adopt-ask { position: static; max-width: 40rem; max-height: none; }

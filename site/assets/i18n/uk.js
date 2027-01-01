@@ -416,7 +416,7 @@
   "load.browse": "Переглянути списки на GitHub",
   "footer.updated": "Issue зібрано з GitHub API {date} UTC.",
   "list.checked": "Востаннє звірено з GitHub: {age}.",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "Ці дані можуть бути застарілими.",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "Резюме open source за іменем користувача GitHub | Open Source Radar",
   "contributor.metaDescription": "Для будь-якого імені користувача GitHub: об'єднані pull request поза власним обліковим записом GitHub, за проєктом. Прочитано з GitHub у вашому браузері, можна поширити або надрукувати.",

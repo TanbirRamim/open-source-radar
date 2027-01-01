@@ -416,7 +416,7 @@
   "load.browse": "Xem danh sách trên GitHub",
   "footer.updated": "Các vấn đề được thu thập từ GitHub API vào {date} UTC.",
   "list.checked": "Lần đối chiếu gần nhất với GitHub: {age}.",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "Dữ liệu này có thể đã cũ.",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "CV mã nguồn mở từ tên người dùng GitHub | Open Source Radar",
   "contributor.metaDescription": "Cho bất kỳ tên người dùng GitHub nào: các pull request đã merge ngoài tài khoản GitHub của chính họ, theo từng dự án. Đọc từ GitHub ngay trong trình duyệt của bạn, sẵn sàng để chia sẻ hoặc in.",

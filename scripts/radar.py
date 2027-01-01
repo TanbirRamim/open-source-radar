@@ -7417,7 +7417,9 @@ def render_welcoming_page(
         ),
         *(
             [
-                '    <form class="board-controls" hidden>',
+                # The address holds the choice. A field the browser fills in after Back would look like a pick.
+                # Safari reads this from the form, not from the select.
+                '    <form class="board-controls" autocomplete="off">',
                 '      <label class="field"><span>Language</span>',
                 '        <select id="board-language" name="language">',
                 *options,
@@ -7938,7 +7940,7 @@ def render_adopt_page(
             for language in sorted(ordered, key=lambda language: (language == "Other", language.lower()))
         ]
         body += [
-            '      <form class="board-controls" hidden>',
+            '      <form class="board-controls">',
             '        <label class="field"><span>Language</span>',
             '          <select id="adopt-language" name="language">',
             *options,

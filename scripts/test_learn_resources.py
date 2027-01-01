@@ -98,6 +98,8 @@ class MarkdownTest(unittest.TestCase):
         self.assertIn('<div class="table-wrap"><table>', html, "two columns stay a table on phones")
         wide = self.render("| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |").html
         self.assertIn('<div class="table-wrap table-stack">', wide)
+        corner = self.render("| | Large | Small |\n| --- | --- | --- |\n| Reply | slow | fast |").html
+        self.assertIn('<thead><tr><td></td><th scope="col">Large</th>', corner, "an empty corner is no header")
         self.assertIn("<blockquote><p><strong>Tip:</strong> one</p><p>two</p></blockquote>", html)
         self.assertIn("<ul><li>outer<ul><li>inner</li></ul></li></ul>", html)
         self.assertIn("<ol><li>first</li><li>second</li></ol>", html)

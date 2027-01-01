@@ -143,9 +143,56 @@ test("part labels match the page rows rendered by radar.py", () => {
   }
 });
 
+// The page with the script run on it. `picked` is what the filter says by then, because it shows before the script
+// is in. `during` runs while projects.json is on its way.
+async function open(search, { picked = "", project = null, during = () => {} } = {}) {
+  const element = (extra) => ({ hidden: false, children: [], classList: { add() {}, remove() {} }, setAttribute() {}, append() {}, replaceChildren() {}, ...extra });
+  const select = element({ value: picked, addEventListener(type, listener) { this[type] = listener; } });
+  const sections = ["", "Go", "Python", "Rust"].map((language) => element({ dataset: { language } }));
+  const panel = element({ hidden: true });
+  const urls = [];
+  const document = {
+    createElement: () => element(),
+    getElementById: (id) => ({ "board-project": panel, "board-language": select })[id] ?? null,
+    querySelector: (css) => (css === ".board-controls" ? element({ addEventListener() {} }) : null),
+    querySelectorAll: (css) => (css === ".board[data-language]" ? sections : []),
+  };
+  const choose = (language) => { select.value = language; select.change(); };
+  const fetch = async () => { during(choose, select); return { ok: true, json: async () => ({ projects: { "a/b": project }, min_prs: 10, min_authors: 3 }) }; };
+  vm.runInNewContext(script, { window: {}, document, location: { search, pathname: "/welcoming/", hash: "" }, history: { replaceState: (_state, _title, url) => urls.push(url) }, URLSearchParams, CSS: { escape: String }, fetch });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return { select, panel, urls, shown: sections.filter((section) => !section.hidden).map((section) => section.dataset.language) };
+}
+
+test("a language picked on /welcoming/ before the script is in is kept, also over the one in the address", async () => {
+  for (const search of ["", "?language=go"]) {
+    const view = await open(search, { picked: "Rust" });
+    assert.deepEqual([view.select.value, view.shown, view.urls], ["Rust", ["Rust"], ["/welcoming/?language=Rust"]], search);
+  }
+  const linked = await open("?language=go");
+  assert.deepEqual([linked.select.value, linked.shown, linked.urls], ["Go", ["Go"], []], "opening a link does not rewrite it");
+  const plain = await open("");
+  assert.deepEqual([plain.select.value, plain.shown, plain.urls], ["", [""], []]);
+});
+
+test("a link to one project opens its language, but not over one the visitor picked", async () => {
+  const project = { name: "a/b", language: "Python", score: null, reason: "few", prs: 2 };
+  const view = await open("?repo=a/b", { project });
+  assert.deepEqual([view.panel.hidden, view.select.value, view.shown], [false, "Python", ["Python"]]);
+  const early = await open("?repo=a/b", { project, picked: "Rust" });
+  assert.deepEqual([early.panel.hidden, early.select.value, early.shown], [false, "Rust", ["Rust"]], "picked before the script");
+  const waiting = await open("?repo=a/b", { project, during: (choose) => choose("Go") });
+  assert.deepEqual([waiting.panel.hidden, waiting.select.value, waiting.shown], [false, "Go", ["Go"]], "picked while the project loads");
+  const all = await open("?repo=a/b", { project, during: (choose) => choose("") });
+  assert.deepEqual([all.select.value, all.shown], ["", [""]], "every language is a choice too");
+  // A browser that fills the field in by itself after Back picks nothing. The list has to follow all the same.
+  const back = await open("?repo=a/b", { project, during: (_choose, select) => { select.value = "Python"; } });
+  assert.deepEqual([back.select.value, back.shown, back.urls], ["Python", ["Python"], []]);
+});
+
 test("the rendered page has the hooks the script needs", () => {
   for (const hook of [
-    'class="board-controls" hidden',
+    '<form class="board-controls" autocomplete="off">',
     'id="board-language"',
     'class="board-project" id="board-project" hidden',
     'data-language="',

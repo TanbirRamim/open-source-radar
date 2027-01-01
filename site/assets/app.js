@@ -468,9 +468,12 @@
       : count ? t("filters.moreCount", { count: numberFormat.format(count), n: count }) : t("filters.more");
   }
 
-  moreFiltersButton?.addEventListener("click", () => {
-    form.classList.toggle("show-advanced");
+  moreFiltersButton?.addEventListener("click", (event) => {
+    const opened = form.classList.toggle("show-advanced");
     updateMoreFilters();
+    // The fields open above the button, so Tab would walk away from them. A tap (detail is 1) keeps its
+    // place: focus on a select can open the phone's own picker.
+    if (opened && event.detail === 0) form.querySelector(".field-advanced select")?.focus();
   });
 
   function restoreFromUrl() {
@@ -578,6 +581,7 @@
   const fold = (text) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
   function applyFilters(scrollToList = false) {
+    const focused = document.activeElement;
     const values = readFilters();
     const words = fold(values.q).split(/\s+/).filter(Boolean);
     const repos = data.repositories;
@@ -631,7 +635,8 @@
     list.replaceChildren();
     shown = 0;
     renderMore();
-    if (scrollToList && list.getBoundingClientRect().top < 0) {
+    // The filter bar can be pinned over the top of the list, so its bottom edge counts as the top of the screen.
+    if (scrollToList && list.getBoundingClientRect().top < Math.max(0, form.getBoundingClientRect().bottom)) {
       list.scrollIntoView({ block: "start" });
     }
 
@@ -700,6 +705,17 @@
     renderRepoCard(values.repo);
     empty.hidden = filtered.length > 0;
     renderEmptyHints(values, matches);
+    keepFocus(focused);
+  }
+
+  // What had focus may be gone after a redraw: a label in a row that was drawn again, a Clear filters button
+  // that turned itself off or hid. Keep the keyboard at the list instead of back at the top of the page.
+  function keepFocus(focused) {
+    if (focused && (!focused.isConnected || focused.disabled || focused.closest("[hidden]"))) {
+      const results = document.getElementById("results");
+      results.focus({ preventScroll: true });
+      if (results.getBoundingClientRect().top > window.innerHeight) results.scrollIntoView(); // a low window
+    }
   }
 
   // When nothing matches, offer to drop one filter at a time, with how many issues that brings back.
@@ -1146,7 +1162,8 @@
       trackStop.addEventListener("click", () => {
         trackedIssues = tracker.update(siteStorage(), (fresh) => tracker.untrack(fresh, issue.url), trackedIssues);
         renderTrack();
-        trackButton.focus();
+        // "Track this" is back in the closed More menu, so the keyboard goes to the menu's button.
+        (trackButton.closest("details")?.querySelector("summary") ?? trackButton).focus();
       });
     }
     node.querySelector(".stars").textContent = t("repo.stars", { count: compact.format(repo.stars) });
@@ -1564,8 +1581,8 @@
     } catch (error) {
       return;
     }
-    savedCopyButton.textContent = t("saved.copied");
-    savedCopyStatus.textContent = t("saved.copied");
+    savedCopyButton.textContent = t("query.copied");
+    savedCopyStatus.textContent = t("query.copied");
     clearTimeout(savedCopyTimer);
     savedCopyTimer = setTimeout(() => {
       savedCopyButton.textContent = t("saved.copy");

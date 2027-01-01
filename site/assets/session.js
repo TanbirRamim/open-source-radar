@@ -186,12 +186,8 @@
     window.removeEventListener("scroll", pointDown);
   }
 
-  // The header is taller where it also says that the page is in English.
-  const headerHeight = () => document.getElementById("top").offsetHeight;
   function goToList() {
     const heading = document.getElementById("session-results-title");
-    // Anchors on the site stop 80px down, which clears a header of one line.
-    status.style.scrollMarginTop = Math.max(0, headerHeight() - 65) + "px";
     status.scrollIntoView({ block: "start" });
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
@@ -203,7 +199,6 @@
   function pointDown() {
     below.hidden = results.getBoundingClientRect().top < window.innerHeight - 40;
     if (below.hidden) window.removeEventListener("scroll", pointDown);
-    else below.style.top = headerHeight() + 8 + "px";
   }
 
   // A dealt link may take the visitor to its list only while they have done nothing here yet (the script
@@ -225,6 +220,7 @@
     params.set("n", groupSize(count.value));
     params.set("seed", seed);
     history.pushState(null, "", "?" + params.toString());
+    page.classList.remove("is-landed");
     show(readLink(), true);
     // With Deal near the bottom of the screen the list would start out of view.
     status.scrollIntoView({ block: "nearest" });
@@ -272,6 +268,7 @@
       const land = untouched();
       show(link);
       page.classList.remove("is-dealt");
+      if (current.length) page.classList.add("is-landed");
       // A dealt link opens on its list. The chips put the list a screen or more down on a phone, and
       // someone who only sees the form might press Deal and get a different list from the group's.
       // Focus goes with the page, so Tab carries on from the list and not from the chips above it.
@@ -282,6 +279,10 @@
       }
     })
     .catch(() => {
+      // The message takes the form's place and its height, or as much of it as is on the screen, so
+      // what follows stays where it is.
+      const end = Math.min(status.getBoundingClientRect().bottom, window.innerHeight);
+      status.style.minHeight = end - form.getBoundingClientRect().top + "px";
       form.hidden = true;
       page.classList.remove("is-dealt", "is-cut");
       status.textContent = t("session.loadFailed");

@@ -509,6 +509,10 @@ def chapter_page(ctx: common.Context, chapters: list[Chapter], index: int, guide
         f'          <summary class="ch-side-title">{_key("learn.allChapters", "All chapters")}</summary>',
         f'          <ol role="list">{"".join(nav)}</ol>',
         "        </details>",
+        # learn.js keeps the fold in step with the window; this closes it before the first paint, so the chapter
+        # doesn't jump up when that script arrives.
+        '        <script>if (matchMedia("(max-width: 64rem)").matches) '
+        "document.currentScript.previousElementSibling.open = false;</script>",
         "      </nav>",
         f'      <article class="prose ch-article" data-chapter="{common.esc(chapter.slug)}">',
         html_body,

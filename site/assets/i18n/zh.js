@@ -416,7 +416,7 @@
   "load.browse": "在 GitHub 上浏览列表",
   "footer.updated": "Issue 于 {date} UTC 从 GitHub API 收集。",
   "list.checked": "上次与 GitHub 核对：{age}。",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "这些数据可能已经过时。",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "用 GitHub 用户名生成开源简历 | Open Source Radar",
   "contributor.metaDescription": "任意 GitHub 用户名在其本人的 GitHub 账号之外已合并的 PR，按项目分组。由你的浏览器直接从 GitHub 读取，可以分享或打印。",

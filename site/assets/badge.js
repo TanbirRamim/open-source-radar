@@ -236,6 +236,7 @@
         document.execCommand?.("copy");
       }
       button.textContent = t("listed.copied");
+      window.RadarChrome?.say?.(document, button.textContent);
       setTimeout(() => { button.textContent = t("listed.copy"); }, 2000);
     });
   });

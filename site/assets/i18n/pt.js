@@ -313,6 +313,9 @@
   "firstPr.markDone": "Marcar como feito",
   "firstPr.doneByYou": "Você marcou como feito.",
   "firstPr.remove": "Remover",
+  "firstPr.removed": "Você removeu {title}.",
+  "firstPr.restored": "{title} voltou para a sua lista.",
+  "firstPr.undo": "Desfazer",
   "firstPr.addPr": "Adicionar o link do seu PR",
   "firstPr.prUrlLabel": "Link do seu pull request",
   "firstPr.prUrlInvalid": "Isso não é um link de pull request. Cole um como https://github.com/owner/repo/pull/123.",
@@ -491,7 +494,7 @@
   "load.browse": "Ver as listas no GitHub",
   "footer.updated": "Issues coletadas da API do GitHub em {date} UTC.",
   "list.checked": "Última verificação no GitHub: {age}.",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "Estes dados podem estar desatualizados.",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "Currículo de código aberto a partir de um usuário do GitHub | Open Source Radar",
   "contributor.metaDescription": "Para qualquer usuário do GitHub: pull requests aceitos fora da própria conta do GitHub, por projeto. Lidos do GitHub no seu navegador, prontos para compartilhar ou imprimir.",

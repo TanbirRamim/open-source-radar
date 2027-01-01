@@ -416,7 +416,7 @@
   "load.browse": "Lihat daftar di GitHub",
   "footer.updated": "Issue dikumpulkan dari GitHub API pada {date} UTC.",
   "list.checked": "Terakhir dicocokkan dengan GitHub: {age}.",
-  "footer.stale": "This data may be out of date.",
+  "footer.stale": "Data ini mungkin sudah usang.",
   // Contributor page (site/contributor/).
   "contributor.metaTitle": "CV open source dari nama pengguna GitHub | Open Source Radar",
   "contributor.metaDescription": "Untuk nama pengguna GitHub mana pun: pull request yang di-merge di luar akun GitHub miliknya sendiri, per proyek. Dibaca dari GitHub di browsermu, siap dibagikan atau dicetak.",
@@ -491,6 +491,9 @@
   "firstPr.markDone": "Tandai selesai",
   "firstPr.doneByYou": "Kamu menandai ini selesai.",
   "firstPr.remove": "Hapus",
+  "firstPr.removed": "{title} dihapus.",
+  "firstPr.restored": "{title} kembali ada di daftarmu.",
+  "firstPr.undo": "Urungkan",
   "firstPr.addPr": "Tambahkan tautan PR-mu",
   "firstPr.prUrlLabel": "Tautan ke pull request-mu",
   "firstPr.prUrlInvalid": "Itu bukan tautan pull request. Tempel tautan seperti https://github.com/owner/repo/pull/123.",

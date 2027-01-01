@@ -15,7 +15,7 @@ function api() {
 }
 
 // The parts of the page the script touches: the filter form, its select, the language sections and the note.
-function page(search, { languages = ["C", "C#", "C++", "Python", "Rust"], hash = "", filter = true } = {}) {
+function page(search, { languages = ["C", "C#", "C++", "Python", "Rust"], hash = "", filter = true, picked = "" } = {}) {
   const element = (extra) => ({
     hidden: false,
     listeners: {},
@@ -24,8 +24,8 @@ function page(search, { languages = ["C", "C#", "C++", "Python", "Rust"], hash =
     },
     ...extra,
   });
-  const form = element({ hidden: true });
-  const select = element({ value: "" });
+  const form = element();
+  const select = element({ value: picked });
   const note = element({ hidden: true, textContent: "" });
   const sections = languages.map((language) => element({ dataset: { language } }));
   const urls = [];
@@ -97,11 +97,22 @@ test("a # at the very end of ?language= belongs to the name", () => {
 
 test("a link to one language shows that language only", () => {
   const view = page("?language=rust");
-  assert.equal(view.form.hidden, false, "the filter shows once the script runs");
   assert.equal(view.select.value, "Rust");
   assert.deepEqual(view.shown(), ["Rust"]);
   assert.equal(view.note.hidden, true);
   assert.deepEqual(view.urls, [], "opening a link does not rewrite it");
+});
+
+test("a language picked before the script is in is kept, also over the one in the address", () => {
+  for (const [search, url] of [["", "/adopt/?language=Rust"], ["?language=python", "/adopt/?language=Rust"], ["?language=Cobol&utm=x", "/adopt/?language=Rust&utm=x"]]) {
+    const view = page(search, { picked: "Rust" });
+    assert.equal(view.select.value, "Rust", search);
+    assert.deepEqual(view.shown(), ["Rust"], search);
+    assert.deepEqual(view.urls, [url], "the address says what the list shows");
+    assert.equal(view.note.hidden, true, "nobody asks for Cobol any more");
+  }
+  // After a reload the browser puts the same language back into the field. That is not a new choice.
+  assert.deepEqual(page("?language=rust", { picked: "Rust" }).urls, []);
 });
 
 test("a hand-typed ?language=C++ or ?language=C# opens that language, not C", () => {
@@ -180,6 +191,7 @@ function copyButton(field, writeText, { platform = "Win32", status = null } = {}
   const listeners = {};
   const selected = [];
   const timers = [];
+  const page = []; // the line for screen readers that site.js adds
   const element = () => ({ setAttribute() {}, getAttribute: () => null, hasAttribute: () => false, removeAttribute() {} });
   const document = {
     ...element(),
@@ -189,7 +201,9 @@ function copyButton(field, writeText, { platform = "Win32", status = null } = {}
     },
     querySelectorAll: () => [],
     querySelector: () => null,
-    getElementById: (id) => (id === "ask-comment" ? field : null),
+    getElementById: (id) => (id === "ask-comment" ? field : id === "radar-say" ? page[0] ?? null : null),
+    createElement: element,
+    body: { append: (node) => page.push(node) },
   };
   const window = {
     __radarChromeNoRun: true,
@@ -200,13 +214,14 @@ function copyButton(field, writeText, { platform = "Win32", status = null } = {}
   };
   const context = { window, document, navigator: { clipboard: { writeText }, platform }, URLSearchParams, Intl };
   context.setTimeout = (callback) => timers.push(callback);
+  context.clearTimeout = () => {};
   vm.runInNewContext(read("../site/assets/site.js"), context);
   window.RadarChrome.run(document);
   const button = { dataset: { copyFrom: "ask-comment" }, textContent: "Copy comment" };
   button.parentElement = { querySelector: (css) => (css === "[data-copy-status]" ? status : null) };
   const target = { closest: (css) => (css === "button[data-copy-from]" ? button : null) };
   const click = () => Promise.all(listeners.click.map((listener) => listener({ target })));
-  return { button, click, selected, timers };
+  return { button, click, selected, timers, page };
 }
 
 test("Copy comment copies the comment, and selects it when the clipboard is blocked", async () => {
@@ -247,6 +262,14 @@ test("a screen reader hears what Copy comment did, and a Mac is told its own key
   assert.equal(status.textContent, "Copied");
   works.timers.forEach((callback) => callback());
   assert.equal(status.textContent, "", "so the next copy is a change again");
+  assert.equal(works.page.length, 0, "and hears it once");
+
+  // The snippets on project pages have no status of their own, so the page's line says it.
+  const snippet = copyButton({ value: "[![badge](...)](...)" }, async () => {});
+  await snippet.click();
+  assert.equal(snippet.button.textContent, "Copied");
+  snippet.timers.forEach((callback) => callback());
+  assert.deepEqual(snippet.page.map((line) => line.textContent), ["Copied"]);
 
   for (const [platform, keys] of [["MacIntel", "Cmd+C"], ["iPhone", "Cmd+C"], ["Linux x86_64", "Ctrl+C"], [undefined, "Ctrl+C"]]) {
     const blocked = copyButton(comment, async () => {
@@ -308,7 +331,7 @@ test("the render publishes the page and the two lists behind it", () => {
 
 test("the rendered page has the hooks the script needs", () => {
   for (const hook of [
-    '<form class="board-controls" hidden>',
+    '<form class="board-controls">',
     '<select id="adopt-language" name="language">',
     '<p class="board-note adopt-none" id="adopt-none" role="status" hidden></p>',
     '<section class="board adopt-lang" id="{anchor}" ',

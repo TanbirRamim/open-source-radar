@@ -51,6 +51,7 @@
         } catch (error) {
           button.textContent = t("learn.copyFailed", "Select and copy");
         }
+        window.RadarChrome?.say?.(document, button.textContent);
         setTimeout(() => { button.textContent = t("learn.copy", "Copy"); }, 1600);
       });
       pre.classList.add("has-copy");
@@ -64,7 +65,12 @@
     const fold = document.querySelector(".ch-nav-fold");
     if (!fold || !window.matchMedia) return;
     const narrow = window.matchMedia("(max-width: 64rem)");
-    const sync = () => { fold.open = !narrow.matches; };
+    const summary = fold.querySelector("summary");
+    // On wide screens the list can't be folded, so its title is a title: not a stop for the Tab key.
+    const sync = () => {
+      fold.open = !narrow.matches;
+      if (summary) summary.tabIndex = narrow.matches ? 0 : -1;
+    };
     sync();
     narrow.addEventListener?.("change", sync);
     fold.addEventListener("toggle", () => { if (!narrow.matches && !fold.open) fold.open = true; });
