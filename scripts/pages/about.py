@@ -42,8 +42,8 @@ STRINGS = {
     "about.lede": LEDE,
     "about.whatTitle": "What Radar is",
     "about.what": "Find your next open source contribution, whether it's your first PR or your fiftieth. Open, "
-    "unclaimed issues from active projects, checked twice a day. Each one shows the project's rules (CLA, AI "
-    "policy) and how fast it merges outside PRs.",
+    "unclaimed issues from active projects, checked against GitHub again through the day. Each one shows the "
+    "project's rules (CLA, AI policy) and how fast it merges outside PRs.",
     "about.sections": "Where to go from here:",
     "about.whyTitle": "Why it exists",
     "about.why": 'Finding a first issue is harder than it should be. Popular "good first issue" lists go stale, '
@@ -51,14 +51,15 @@ STRINGS = {
     "code, or auto-closes pull requests from new accounts until after you have done the work.",
     "about.howTitle": "How the data is collected and checked",
     "about.howScan": "A Python script with no dependencies searches GitHub in {languages} languages for public, "
-    "active projects. Twice a day it collects their issues with newcomer labels through the GraphQL API.",
+    "active projects and collects their issues with newcomer labels through the GraphQL API. Between those "
+    "scans it looks every listed issue up again and drops the ones that were taken.",
     "about.howDrop": "It drops any issue that is assigned, locked, linked to an open or merged pull request, "
     "held by someone who asked for it in the last {claim} days, said to be done by a maintainer, or not updated "
     "in {stale} days. It also leaves out projects that take no pull requests from outside their own team.",
     "about.howRules": "Every {refresh} days it reads each project's contribution files for AI policies, CLA and "
     "DCO rules. These badges are found automatically and can be wrong, so the AI policy badge links to the file "
     "it was found in.",
-    "about.howSafety": "If a run finds fewer than {ratio}% of the issues the last run had, it is refused, so a "
+    "about.howSafety": "If a run finds fewer than {ratio}% of the issues its projects had before, it is refused, so a "
     "GitHub outage can't empty the lists.",
     "about.howHand": "Events, programs, resources and stories are added by hand from sources we link, with the "
     "day they were checked.",

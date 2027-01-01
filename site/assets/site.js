@@ -20,7 +20,7 @@
     "announce.closes": "{program}: applications close {date}",
     "announce.opens": "{program}: applications open {date}",
     "announce.starts": "{program} starts {date}",
-    "home.scanned": "scanned {ago}",
+    "home.scanned": "checked {ago}",
   };
   const STEP_KEYS = { tracked: "go.stepClaim", claimed: "go.stepPr", forked: "go.stepPr", pr: "go.stepReview" };
 
@@ -267,7 +267,7 @@
   }
 
 
-  // ---- Dates: the page is rendered once or twice a day, the reader's clock decides what is past --
+  // ---- Dates: the page is rendered a few times a day, the reader's clock decides what is past ----
 
   const DAY = 86400000;
   function localeOf() {
@@ -303,7 +303,8 @@
 
   // data-until="YYYY-MM-DD": the row is about something that ends that day, so hide it after.
   // data-countdown on a <time datetime>: "in 5 days", and .is-soon on its row within two weeks.
-  // data-ago="<ISO timestamp>": "scanned 3 hours ago".
+  // data-ago="<ISO timestamp>": "checked 40 minutes ago", counted like dataAge in app.js. With a clock
+  // here more than ten minutes behind no age would be true, so it gives the date.
   function fillDates(doc, now = new Date()) {
     const today = todayIso(now);
     doc.querySelectorAll("[data-until]").forEach((node) => {
@@ -323,13 +324,16 @@
     doc.querySelectorAll("[data-ago]").forEach((node) => {
       const at = Date.parse(node.getAttribute("data-ago"));
       if (Number.isNaN(at)) return;
-      const minutes = Math.max(0, Math.round((now.getTime() - at) / 60000));
+      const late = Math.floor((now.getTime() - at) / 60000);
+      const minutes = Math.max(0, late);
       let ago;
       try {
         const rtf = new Intl.RelativeTimeFormat(localeOf(), { numeric: "auto" });
-        ago = minutes < 60 ? rtf.format(-minutes, "minute") : minutes < 2880 ? rtf.format(-Math.round(minutes / 60), "hour") : rtf.format(-Math.round(minutes / 1440), "day");
+        ago = minutes < 60 ? rtf.format(-minutes, "minute") : minutes < 2880 ? rtf.format(-Math.floor(minutes / 60), "hour") : rtf.format(-Math.floor(minutes / 1440), "day");
       } catch (e) { return; }
-      node.textContent = t("home.scanned", { ago });
+      if (late < -10) ago = `${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+      // Japanese and Chinese put the next word right after the time. After "UTC" it needs a space.
+      node.textContent = t("home.scanned", { ago }).replace(/UTC(?=\p{L})/u, "UTC ");
     });
   }
 

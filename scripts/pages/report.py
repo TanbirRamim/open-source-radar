@@ -27,7 +27,7 @@ from .common import ICON_ARROW, esc, num
 YEAR = 2026
 SLUG = f"report/{YEAR}"
 TITLE = f"State of beginner issues {YEAR}"
-# The day the first edition went live (#1035, merged 2026-12-26 04:35 UTC). The page re-renders twice a day
+# The day the first edition went live (#1035, merged 2026-12-26 04:35 UTC). The page re-renders with every deploy
 # while the year lasts, so datePublished stays fixed and dateModified follows the scan.
 PUBLISHED = dt.date(2026, 12, 26)
 # Projects need at least this many outside pull requests in 90 days to count in the merge-speed chart.
@@ -601,7 +601,7 @@ def method_section(ctx: common.Context, data: dict[str, Any]) -> list[str]:
         "        <p>A free beginner issue is an open issue with a newcomer label (good first issue and similar) that "
         "has nobody assigned, no open or merged pull request linked to it, no comment in the last "
         f"{claim} from someone claiming it, and some activity in the last {stale}. It comes from a project "
-        f"with a push in the last {pushed}, which Radar scans twice a day.</p>",
+        f"with a push in the last {pushed}.</p>",
         "        <p>Ages count days from when the issue was opened to the day of the scan. A maintainer reply is a "
         "comment from an owner, member or collaborator of the project. Merge times are the median over the pull "
         "requests that were merged, out of the last 100 at most from authors outside the team, opened in the last "
@@ -620,15 +620,17 @@ def frozen_path(ctx: common.Context) -> Any:
 
 
 def edition_data(ctx: common.Context) -> dict[str, Any] | None:
-    """The numbers for the page: live during the year, then frozen as of the last scan of the year."""
+    """The numbers for the page: live during the year, then frozen as of the last scan of the year. The first
+    scan of the next year can still carry a day of this one (ctx.scanned_at), and it changes nothing here."""
     path = frozen_path(ctx)
-    if ctx.today.year == YEAR:
+    scanned_in = int((ctx.scanned_at or ctx.generated_at)[:4])
+    if ctx.today.year == YEAR == scanned_in:
         data = compute(ctx)
         if data:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
         return data
-    if ctx.today.year > YEAR and path.is_file():
+    if max(ctx.today.year, scanned_in) > YEAR and path.is_file():
         try:
             return json.loads(path.read_text(encoding="utf-8"))
         except ValueError:
@@ -760,11 +762,10 @@ def render(ctx: common.Context) -> bool:
         '    <section class="wrap section rp-data" aria-labelledby="rp-data-title">',
         '      <h2 class="h3" id="rp-data-title">Use the data</h2>',
         '      <p class="soft">Each chart has its CSV above. The full scan is <a href="../../data/issues.json">'
-        'issues.json</a>, refreshed twice a day, and the monthly numbers are on <a href="../../stats/">the stats '
+        'issues.json</a>, and the monthly numbers are on <a href="../../stats/">the stats '
         "page</a>. "
         "Quote what you like, and link back so people can check.</p>",
-        '      <p><a class="arrow-link" href="../../stats/">Beginner issue statistics, updated twice a '
-        f"day{ICON_ARROW}</a></p>",
+        f'      <p><a class="arrow-link" href="../../stats/">Beginner issue statistics{ICON_ARROW}</a></p>',
         "    </section>",
         '    <script type="application/json" id="rp-data">'
         + json.dumps(

@@ -299,7 +299,7 @@ class ProjectPageTests(unittest.TestCase):
                 # Nowhere on the page, in its description or in its data for search engines.
                 self.assertNotRegex(page, MERGE_CLAIM)
                 self.assertNotIn("how fast you merge", page)
-                self.assertIn("It shows your free beginner issues, and it updates twice a day.", page)
+                self.assertIn("It shows your free beginner issues, and it updates by itself.", page)
 
     def test_the_description_for_search_engines_follows_the_same_rule(self):
         bare = {"description": ""}
@@ -311,8 +311,8 @@ class ProjectPageTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(
                     projects.meta_description("a/b", repo(figures, **bare), 2),
-                    "2 free beginner issues in a/b, a C++ project with 11,500 stars. Checked twice a day by Open "
-                    "Source Radar.",
+                    "2 free beginner issues in a/b, a C++ project with 11,500 stars. Checked against "
+                    "GitHub through the day by Open Source Radar.",
                 )
                 sentence = projects.summary_sentence("a/b", repo(figures), 2, 0, TODAY)
                 self.assertTrue(sentence.endswith("that nobody had claimed."), sentence)

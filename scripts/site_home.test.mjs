@@ -160,8 +160,8 @@ test("deadlines.json lists program dates from the render day on, soonest first",
 
 // ---- site.js: dates and the announcement bar ----
 
-function loadChrome() {
-  const window = { __radarChromeNoRun: true, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+function loadChrome(i18n) {
+  const window = { RadarI18n: i18n, __radarChromeNoRun: true, matchMedia: () => ({ matches: false, addEventListener() {} }) };
   const context = { window, document: undefined, Intl, URLSearchParams, Date };
   vm.runInNewContext(read("assets/site.js"), context);
   return window.RadarChrome;
@@ -211,6 +211,35 @@ test("countdowns and past rows follow the reader's clock", () => {
   assert.equal(undated.hidden, false);
   assert.equal(opens.textContent, "in 4 days");
   assert.ok(!opensParent.classes.has("is-soon"));
+});
+
+test("the home page counts the age of the list like /issues/ does, and gives the date when it can't", () => {
+  const { fillDates } = loadChrome();
+  const said = (now) => {
+    const node = { textContent: "checked 2027-01-10 09:00 UTC", getAttribute: () => "2027-01-10T09:00:30+00:00" };
+    fillDates({ querySelectorAll: (sel) => (sel === "[data-ago]" ? [node] : []) }, new Date(now));
+    return node.textContent;
+  };
+  assert.equal(said("2027-01-10T09:41:00Z"), "checked 40 minutes ago");
+  // 95 minutes are "1 hour ago" on both pages, not 2 hours here and 1 hour there.
+  assert.equal(said("2027-01-10T10:35:30Z"), "checked 1 hour ago");
+  assert.equal(said("2027-01-10T08:55:00Z"), "checked this minute");
+  // The clock of this computer is more than ten minutes behind.
+  assert.equal(said("2027-01-10T08:45:00Z"), "checked 2027-01-10 09:00 UTC");
+  assert.equal(said("2020-01-01T00:00:00Z"), "checked 2027-01-10 09:00 UTC");
+});
+
+test("a time that ends in UTC keeps a space before the next word", () => {
+  const late = (word) => {
+    const { fillDates } = loadChrome({ t: (key, { ago }) => word.replace("{ago}", ago) });
+    const node = { textContent: "", getAttribute: () => "2027-01-10T09:00:30+00:00" };
+    fillDates({ querySelectorAll: (sel) => (sel === "[data-ago]" ? [node] : []) }, new Date("2020-01-01T00:00:00Z"));
+    return node.textContent;
+  };
+  assert.equal(late("{ago}に確認"), "2027-01-10 09:00 UTC に確認");
+  assert.equal(late("{ago}核对"), "2027-01-10 09:00 UTC 核对");
+  assert.equal(late("{ago} 확인"), "2027-01-10 09:00 UTC 확인");
+  assert.equal(late("geprüft {ago}"), "geprüft 2027-01-10 09:00 UTC");
 });
 
 // ---- No zoom on focus in iOS Safari (#1065) ----

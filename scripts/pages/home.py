@@ -27,7 +27,8 @@ SLUG = ""
 # radar hardware projects.
 TITLE = "Open Source Radar: good first issues, programs and events"
 DESCRIPTION = (
-    "Make your first open source contribution, then your second. Beginner issues checked twice a day, a "
+    "Make your first open source contribution, then your second. Beginner issues checked against GitHub "
+    "through the day, a "
     "step-by-step guide, programs that mentor or pay you, events and stories from people who started out."
 )
 
@@ -261,7 +262,7 @@ def hero(ctx: common.Context, counts: dict[str, int], community: dict[str, Any])
         '          <h1 class="display" id="hero-title"><span data-i18n="home.title1">Make your first open source '
         'contribution.</span> <span class="muted" data-i18n="home.title2">Then your second.</span></h1>',
         f'          <p class="lede"{keyed("home.lede", projects=num(counts["projects"]))}>Radar checks '
-        f"<b>{num(counts['projects'])}</b> active projects twice a day for "
+        f"<b>{num(counts['projects'])}</b> active projects for "
         "issues that welcome newcomers. Around them: a step-by-step guide, programs that mentor or pay you, "
         "events, and stories from people who started where you are.</p>",
         '          <div class="hero-actions">',
@@ -270,7 +271,7 @@ def hero(ctx: common.Context, counts: dict[str, int], community: dict[str, Any])
         '            <a class="btn btn-quiet" href="first-pr/" data-i18n="home.ctaHow">How contributing works</a>',
         "          </div>",
         f'          <p class="proof">{proof_html}<span class="fresh" data-ago="{esc(ctx.generated_at)}">'
-        f"scanned {esc(ctx.generated_at[:16].replace('T', ' '))} UTC</span></p>",
+        f"checked {esc(ctx.generated_at[:16].replace('T', ' '))} UTC</span></p>",
         '          <form class="match" action="for-you/" method="get" role="search" aria-labelledby="match-label">',
         '            <label class="match-label" id="match-label" for="match-user" data-i18n="home.matchLabel">'
         "Already on GitHub? See issues in languages you already write</label>",

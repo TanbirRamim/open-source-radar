@@ -6,7 +6,7 @@ Leia isto em: [English](README.md)
 
 **Encontre uma issue de código aberto que você possa começar hoje e aprenda a transformá-la em um pull request mesclado (merged).**
 
-Issues abertas, não reivindicadas e amigáveis para iniciantes, de projetos de código aberto ativos, organizadas por linguagem e tópico e atualizadas a cada 12 horas, além de um guia de contribuição completo e prático.
+Issues abertas, não reivindicadas e amigáveis para iniciantes, de projetos de código aberto ativos, organizadas por linguagem e tópico, além de um guia de contribuição completo e prático.
 
 [**Navegue pelas issues no site**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Leia o guia**](guide/pt-BR/README.md) &nbsp;|&nbsp; [**Issues por linguagem**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues por tópico**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Diretório de projetos**](projects/README.md) &nbsp;|&nbsp; [**Dataset no Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 

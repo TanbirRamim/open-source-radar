@@ -28,7 +28,8 @@ WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 class Context:
     """What a page renderer gets from ``radar.py render``.
 
-    ``today`` is the day of the data scan (UTC), so a render of the same data always gives the same
+    ``generated_at`` is when the list was last checked against GitHub: the scan, or the recheck after it.
+    ``today`` is that day (UTC), so a render of the same data and taken list always gives the same
     pages. Browsers re-check dates against their own clock (assets/site.js ``data-until``).
     """
 
@@ -44,6 +45,12 @@ class Context:
     headline: dict[str, Any] = field(default_factory=dict)
     # The laid-out Radar scope (scripts/scope.py), or None when the render did not build one.
     scope: Any = None
+    # radar.last_looks(): for a project that is not on the list, the day Radar last looked at it and
+    # whether it found nothing to list, by lowercased name.
+    looks: dict[str, tuple[str, bool]] = field(default_factory=dict)
+    # When the scan behind the data finished, if the caller knows. Later than generated_at for a scan that
+    # kept projects it did not get to, until the first recheck of it (radar.without_taken).
+    scanned_at: str = ""
     today: dt.date = field(init=False)
 
     def __post_init__(self) -> None:
@@ -377,7 +384,8 @@ WEBSITE = {
     "name": "Open Source Radar",
     "alternateName": "Radar",
     "url": SITE_URL,
-    "description": "Good first issues nobody has claimed yet, checked twice a day, with programs, events, a guide "
+    "description": "Good first issues nobody has claimed yet, checked against GitHub through the day, with "
+    "programs, events, a guide "
     "and stories for new open source contributors.",
     "inLanguage": "en",
     "license": f"{REPO_URL}/blob/main/LICENSE",

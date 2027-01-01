@@ -390,7 +390,7 @@ def summary(scope: Scope, beginner_projects: int, *, lead: bool = True) -> str:
     ``lead`` False drops the opening count, for a page (/stats/) that has just printed it.
     """
     if not scope.total:
-        return "No free beginner issues right now. Radar checks again within 12 hours."
+        return "No free beginner issues right now. New ones show up here at the next check."
     week, older = scope.rings[0], scope.rings[-1]
     top = max(scope.sectors, key=lambda s: s.count if s.language != OTHER else -1)
     opening = (
@@ -551,7 +551,7 @@ def card(scope: Scope, *, beginner_projects: int, theme: str = "light", live: bo
             f'<text class="c-key" x="{x0}" y="406">middle: new, edge: older</text>',
             f'<circle class="c-dot-r" cx="{x0 + 5}" cy="436" r="5"/>',
             f'<text class="c-key" x="{x0 + 22}" y="442">maintainer replied</text>',
-            f'<text class="c-meta" x="{x0}" y="545">checked twice a day</text>',
+            f'<text class="c-meta" x="{x0}" y="545">checked through the day</text>',
         ]
     parts += [f'<text class="c-url" x="{x0}" y="573">radar.tanbirramim.com</text>', "</svg>", ""]
     return "\n".join(parts)

@@ -539,7 +539,13 @@ class SiteUrlTests(unittest.TestCase):
         self.assertLess(version, upload)
         step = steps[render + 1]
         self.assertIn("run: python scripts/radar.py render", step)
-        self.assertIn("if: ${{ !inputs.languages }}", step)
+        # Only a run that publishes renders for the deploy; a test run on a language subset never does
+        # (refresh.publish_decision, tested in test_refresh.py).
+        self.assertIn("if: ${{ steps.publish.outputs.go == 'true' }}", step)
+        publish = steps[names.index("Decide whether to deploy") + 1]
+        self.assertIn("run: python scripts/refresh.py publish ", publish)
+        self.assertLess(commit, names.index("Decide whether to deploy"))
+        self.assertLess(names.index("Decide whether to deploy"), render)
 
     def test_badge_snippets_use_site_url(self):
         script = (ROOT / "site" / "assets" / "badge.js").read_text(encoding="utf-8")

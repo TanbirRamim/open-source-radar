@@ -296,8 +296,10 @@ class EverySurfaceAgreesTests(unittest.TestCase):
         self.assertEqual((len(on_cards), sum(on_cards)), (numbers["beginner_projects"], numbers["beginner"]))
 
     def test_committed_readme_and_scope_match_the_committed_data(self):
-        payload = json.loads((ROOT / "data" / "issues.json").read_text(encoding="utf-8"))
-        numbers = radar.headline_numbers(payload["repositories"], payload["issues"], payload["generated_at"])
+        # The committed data is the scan plus the recheck a full refresh runs right before its commit
+        # (data/taken.json), and the README and the scope images were rendered from the two together.
+        payload = radar.read_listed()
+        numbers = radar.headline_numbers(payload["repositories"], payload["issues"], payload["checked_at"])
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         block = re.search(r"<!-- RADAR:SCOPE:START -->(.*?)<!-- RADAR:SCOPE:END -->", readme, re.DOTALL)
         self.assertIsNotNone(block, "README.md lost its RADAR:SCOPE block")

@@ -8,6 +8,8 @@ Notable changes to Open Source Radar. Data refreshes are not listed.
 - The page lists a pull request only when the project asked for changes, spoke last or labeled it as waiting for the author, and the author hasn't been back. Requested changes and labels come first, and a line tells the two kinds apart. The page says how many were left out and why. Chapter 9 of the guide now starts with whose turn it is.
 - It has a language filter (`/adopt/?language=Rust`), tags each row with the reason it is listed, its size and merge conflicts, shows pull requests for the same issue as one row, folds a project's others under its first one, and offers the comment to ask the author first with a Copy button.
 - Projects asking for maintainers are a second section on the same page. Both lists are published as `data/adopt.json` and `data/maintainer-wanted.json` ([format](docs/data.md#stalled-pull-requests-and-projects-asking-for-maintainers)).
+- The list is checked against GitHub again between full scans. Issues that were closed, assigned, linked to a pull request or claimed since the scan leave the site at the next check, and the site says when that check was instead of how often it runs.
+- A listed project stays listed when a scan runs out of room before it gets to it. On some scans more than 500 projects used to drop off the list that way, with their project pages, and come back a run or two later. A card now shows the day Radar last looked at that project.
 
 ## 2026-12-26
 

@@ -6,7 +6,7 @@ Pročitaj na: [English](README.md)
 
 **Pronađi open source issue na kojem možeš da počneš već danas i nauči kako da ga pretvoriš u merge-ovan pull request.**
 
-Otvoreni, nedodeljeni issue-i pogodni za početnike iz aktivnih open source projekata, razvrstani po jeziku i temi i osvežavani na svakih 12 sati, uz potpun i praktičan vodič za doprinos.
+Otvoreni, nedodeljeni issue-i pogodni za početnike iz aktivnih open source projekata, razvrstani po jeziku i temi, uz potpun i praktičan vodič za doprinos.
 
 [**Pregledaj issue-e na sajtu**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Pročitaj vodič**](guide/sr/README.md) &nbsp;|&nbsp; [**Issue-i po jeziku**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issue-i po temi**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Katalog projekata**](projects/README.md) &nbsp;|&nbsp; [**Skup podataka na Hugging Face-u**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 

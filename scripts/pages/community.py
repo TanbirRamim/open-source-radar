@@ -1,6 +1,6 @@
 """/community/: the people who build Radar, how their pull requests fare, and how to join them.
 
-Data: data/community.json, refreshed twice a day by scripts/community.py (run in refresh.yml) from
+Data: data/community.json, refreshed in every full refresh by scripts/community.py (run in refresh.yml) from
 three public GitHub API lists: contributors with their avatars, merged pull requests and open good first
 issues. ``photo`` is the hand-checked list of real-photo avatars for the home page crowd; this page
 shows everyone. Every figure on the page is computed from that file at render time.
@@ -311,7 +311,7 @@ def maintainers_section() -> list[str]:
             "community.listTitle",
             "How a project gets listed",
             "community.listBody",
-            "There is no form to fill in. Twice a day Radar searches GitHub for public projects with 200 or more "
+            "There is no form to fill in. Radar searches GitHub for public projects with 200 or more "
             "stars, commits in the last 60 days and open issues labelled good first issue or help wanted. An issue "
             "shows up while it has no assignee and no linked pull request.",
             True,

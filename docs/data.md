@@ -6,7 +6,7 @@ Everything behind the website is published as one JSON file that anyone can use 
 https://radar.tanbirramim.com/data/issues.json
 ```
 
-It is refreshed twice a day. The same data, without the website extras, is committed at [`data/issues.json`](../data/issues.json). Please cache it rather than downloading it on every request, and link back to this project when you publish something built on it.
+It is rebuilt every time Radar has checked the listed issues against GitHub again, and `checked_at` says when that was. The data as the last full scan left it, without the website extras, is committed at [`data/issues.json`](../data/issues.json). Please cache it rather than downloading it on every request, and link back to this project when you publish something built on it.
 
 The site used to live at `tanbirramim.github.io/open-source-radar`. Old links redirect here with a 301, but `curl` without `-L` doesn't follow redirects, so point scripts at the new address.
 
@@ -14,7 +14,8 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
 
 ```jsonc
 {
-  "generated_at": "2026-09-13T01:43:41+00:00",   // when the data was collected (UTC)
+  "generated_at": "2026-09-13T01:43:41+00:00",   // when the full scan that collected the data finished (UTC)
+  "checked_at": "2026-09-13T04:07:12+00:00",     // website file only: when the listed issues were last checked
   "left_out": {                                  // counted at this refresh (see "What is left out" below)
     "closed_doors": {"projects": 34, "issues": 83}
   },
@@ -35,6 +36,7 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
       "guide": "https://github.com/owner/repo/blob/HEAD/CONTRIBUTING.md", // any guide GitHub shows, or null
       "open_count": 4,                           // listed issues in this project
       "pr_access": "team",                       // optional: only the project's team can open pull requests (see below)
+      "scanned_at": "2026-09-12T13:40:02+00:00", // only when the last scan did not get to this project: its own last scan
       "external_prs": {
         "rules": 2,                              // which counting rules produced these numbers (OUTSIDE_PR_RULES)
         "capped": false,                        // true if the window holds more pull requests than Radar read
@@ -86,6 +88,8 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
   ]
 }
 ```
+
+`repositories[].scanned_at` marks a project that the last full scan did not get to. A scan checks a limited number of projects, so when more listed projects are due than fit, the rest keep their place: the entry and its issues are the ones from the project's own last scan, at the time given, and a beginner issue opened since then is not in the data yet. Their issues are looked up by number at every check like all the others, and the projects a scan left out are first in line at the next one. Without the field, the project was read in the scan stamped `generated_at`. The committed file also has `carried_checked_at` when there are such projects: when their issues were last looked up before that scan. The website file does not need it, because `checked_at` already takes it into account.
 
 `issues[].size` is optional. It is inferred from explicit `size`, `effort`, `complexity` and `difficulty` labels, not the issue body. Examples include `size/S`, `size: L`, `effort/high`, `Effort - Low`, `low effort`, `estimate: small`, `E-medium`, `S-small`, `complexity: low`, `difficulty: hard`, `difficulty::easy`, `Difficulty level/Easy` and `[Size] XS`, ignoring case and a trailing emoji. Small/low/easy labels map to `small`, medium/intermediate labels to `medium`, and large/high/hard labels to `large`. Unknown or conflicting sizes omit the key rather than guessing. This does not change `level`: for example, `E-easy` still means beginner.
 
@@ -246,17 +250,18 @@ field get one too, except for numbers counted under older `rules`, which wait fo
 
 The copy published for the website (`site/data/issues.json`, built as `site_payload` in [`scripts/radar.py`](../scripts/radar.py)) adds a few top-level fields on top of `generated_at`, `repositories`, and `issues`:
 
+- `checked_at`: when Radar last checked the listed issues against GitHub (UTC). It is the time of the last recheck, or `generated_at` when there has been none since the scan. The pages print this time as "last checked". `issues` and `repositories` in the website copy already leave out what that check found taken (see [the taken list](#the-taken-list)), and each project's `open_count` counts what is left; absent from `data/issues.json`.
 - `radar_stars`: integer star count of the `TanbirRamim/open-source-radar` repository (fetched by `fetch_radar_stars`); omitted when the GitHub API request fails (also included in `data/issues.json` when available).
 - `language_slugs`: object mapping each tracked language name to its page and feed slug (for example `"Python": "python"`) for languages that have beginner issues in the current run; absent from `data/issues.json`, and empty if no language has a feed.
 - `quickstart_slugs`: object mapping tracked language names to their quickstart guide slug (only for languages with a guide under `languages/`); absent from `data/issues.json`. The slug is the guide's file name, which can differ from the language slug: HTML and CSS both point to `html-css` (see `QUICKSTART_ALIASES`).
 - `topic_feed_slugs`: sorted list of topic slugs that have a generated RSS feed in the current run; absent from `data/issues.json`, and empty if no topic has beginner issues.
 - `topic_titles`: object mapping every configured topic slug to its display title from [`scripts/config.toml`](../scripts/config.toml) (for example `"web": "Web development"`); absent from `data/issues.json`.
 - `welcome_weights`: the most points each welcomeness part can earn (`WELCOME_WEIGHTS`), so the site can show "17/20"; absent from `data/issues.json`.
-- `headline`: the figures Radar quotes everywhere, from `headline_numbers` in [`scripts/radar.py`](../scripts/radar.py): `beginner` (free beginner issues), `beginner_projects` (projects with at least one), `issues` (every listed issue, help wanted included), `projects` (projects with at least one listed issue) and `checked` (the scan time). The headline counts in the README, on the website, in `llms.txt`, the feeds and link previews all come from here; absent from `data/issues.json`.
+- `headline`: the figures Radar quotes everywhere, from `headline_numbers` in [`scripts/radar.py`](../scripts/radar.py): `beginner` (free beginner issues), `beginner_projects` (projects with at least one), `issues` (every listed issue, help wanted included), `projects` (projects with at least one listed issue) and `checked` (the same time as `checked_at`). The headline counts in the README, on the website, in `llms.txt`, the feeds and link previews all come from here; absent from `data/issues.json`.
 
-If you only need to know which projects are listed, [`site/data/listed.json`](https://radar.tanbirramim.com/data/listed.json) has just the names, plus the page slug of every language and topic that has at least one listed issue: `{"generated_at": "...", "repos": ["owner/name", ...], "pages": ["owner/name", ...], "languages": {"cpp": "C++", ...}, "topics": {"web": "Web development", ...}}`. `repos` is sorted and holds the same projects as `repositories`. `pages` is the sorted list of projects that have a page of their own in this run, each as its folder under `/p/`: lowercase, with a `~` before a repository name that starts with a dot (so `https://radar.tanbirramim.com/p/<folder>/` exists for every entry). The file is about 1.5% of the size of `issues.json`. The contributor page uses it for its "On Radar" chips, which go to the project's page when there is one and to its issues on Radar otherwise, and the 404 page uses it to send a gone `/beginner/<slug>/` link to the matching `/issues/` filter.
+If you only need to know which projects are listed, [`site/data/listed.json`](https://radar.tanbirramim.com/data/listed.json) has just the names, plus the page slug of every language and topic that has at least one listed issue: `{"generated_at": "...", "checked_at": "...", "repos": ["owner/name", ...], "pages": ["owner/name", ...], "languages": {"cpp": "C++", ...}, "topics": {"web": "Web development", ...}}`. `repos` is sorted and holds the same projects as `repositories`. `pages` is the sorted list of projects that have a page of their own in this run, each as its folder under `/p/`: lowercase, with a `~` before a repository name that starts with a dot (so `https://radar.tanbirramim.com/p/<folder>/` exists for every entry). The file is about 1.5% of the size of `issues.json`. The contributor page uses it for its "On Radar" chips, which go to the project's page when there is one and to its issues on Radar otherwise, and the 404 page uses it to send a gone `/beginner/<slug>/` link to the matching `/issues/` filter.
 
-The [session page](https://radar.tanbirramim.com/session/) reads [`site/data/session.json`](https://radar.tanbirramim.com/data/session.json): every beginner issue and its project, in the shape of `issues.json`, cut down to the fields the deal reads. An issue keeps `repo`, `number`, `title`, `level`, `comments`, `created`, `maintainer_replied` and `closed_pr`, and of its labels only the ones that mark documentation work. A project keeps `language`, `contributing`, `policy.ai` and four fields of `external_prs` (`capped`, `merged_in_window`, `created_in_window`, `median_time_to_merge_hours`). The file is about a fifth of the size of `issues.json`. It follows what the page reads (`session_payload` in [`scripts/radar.py`](../scripts/radar.py)), so build on `issues.json` if you need more than that.
+The [session page](https://radar.tanbirramim.com/session/) reads [`site/data/session.json`](https://radar.tanbirramim.com/data/session.json): every beginner issue and its project, in the shape of `issues.json`, cut down to the fields the deal reads. An issue keeps `repo`, `number`, `title`, `level`, `comments`, `created`, `maintainer_replied` and `closed_pr`, and of its labels only the ones that mark documentation work. A project keeps `language`, `contributing`, `policy.ai` and four fields of `external_prs` (`capped`, `merged_in_window`, `created_in_window`, `median_time_to_merge_hours`). The file is about a fifth of the size of `issues.json`. Its `generated_at` is the scan time, so a shared link deals by the same clock until the next full scan; an issue that was taken since is gone. It follows what the page reads (`session_payload` in [`scripts/radar.py`](../scripts/radar.py)), so build on `issues.json` if you need more than that.
 
 The render also draws the Radar scope, one dot per free beginner issue, as [`scope.svg`](https://radar.tanbirramim.com/scope.svg) and [`scope-dark.svg`](https://radar.tanbirramim.com/scope-dark.svg) (1200×630, committed in `site/` with each data refresh). Rings are the issue's age (7 days, 30 days, 90 days, a year, older), slices are the ten languages with the most free beginner issues plus one for the rest, and larger green dots have a maintainer reply. A dot's place comes from a hash of the issue URL and its age, so the same data always draws the same picture. Between refreshes a dot moves outward as its issue ages, and a little sideways when its slice grows or shrinks. You can embed either file:
 
@@ -270,6 +275,33 @@ The render also draws the Radar scope, one dot per free beginner issue, as [`sco
 The deploy also writes [`welcoming/projects.json`](https://radar.tanbirramim.com/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, why it has no score (`reason`: `few`, `few_authors`, `capped`, `lands_elsewhere`, `team`, `none_merged`, `pending` or `no_data`), its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`; empty while `pending`, and `hours` is `null` unless the 90 days were read in full), `authors` (outside people with a merged PR, only when the reason is `few_authors`), its open `beginner` and `help_wanted` counts and its rules. The top level has `min_prs` and `min_authors`, the two minimums a score needs. The `/welcoming/` and `/badge/` pages read it.
 
 Each listed project also gets a README badge at `badges/<owner>/<name>.svg` (lowercase; a name that starts with a dot gets a `~` in front, since Pages leaves out dot files) showing its score, or "listed" when it has none. `data/badges.json` remembers every project that ever had one, so a project that leaves the list, or is renamed, keeps a badge that says "not listed now" instead of a broken image. Projects that ask to be left out lose theirs.
+
+## The taken list
+
+A full scan takes an hour or more, so Radar runs it a few times a day at most. In between, `radar.py recheck` looks every listed issue up by its number, 50 to a request, and runs the same availability rules on the answer. What it finds taken goes into one small file:
+
+```text
+https://radar.tanbirramim.com/data/taken.json
+```
+
+```jsonc
+{
+  "based_on": "2026-12-31T23:35:46+00:00",     // generated_at of the scan this list belongs to
+  "checked_at": "2027-01-01T10:45:02+00:00",   // when the lookups started (UTC)
+  "taken": {
+    "owner/repo#123": {
+      "reason": "pr",                          // pr, closed, assigned, claimed, gone or other
+      "since": "2027-01-01T06:07:31+00:00"     // the first check that found it taken
+    }
+  }
+}
+```
+
+- `pr`: an open or merged pull request is linked to the issue now. `closed`: the issue was closed. `assigned`: somebody is assigned. `claimed`: a recent comment takes it. `gone`: the issue or its repository was deleted, moved or made private. `other`: another rule drops it now, for example a maintainer said the work is done, a beginner issue was put on hold, its newcomer label was removed or it has been quiet for too long.
+- The render leaves these issues out of every page, feed, count and data file, so you don't need this file to use `issues.json`. It is there so a deploy can start from the latest check: the recheck adds no commit, and the next run (and the deploy after a merge) reads the list back from the live site. A list is used only when its `based_on` equals the `generated_at` of the data at hand and every key is a listed issue; otherwise the pages are built from the scan alone.
+- A full scan starts with an empty list. `data/taken.json` in the repository is the list as the last full refresh committed it, so it is usually older than the one on the site.
+- An issue that frees up again (a pull request closed, an assignee removed) leaves the list at the next check and shows up on the site again.
+- The recheck does not look for new issues or new projects. Those arrive with the next full scan.
 
 ## Example: five newest beginner issues in Go
 
@@ -312,7 +344,7 @@ Two smaller files fill [`/adopt/`](https://radar.tanbirramim.com/adopt/). Each c
 - [`adopt.json`](https://radar.tanbirramim.com/data/adopt.json), written by `python scripts/radar.py adopt`
 - [`maintainer-wanted.json`](https://radar.tanbirramim.com/data/maintainer-wanted.json), written by `python scripts/radar.py maintainer-wanted`
 
-Every full refresh calls both with `--if-older-than-days 6`. A scan runs when its file is missing, unreadable or older than that. Otherwise it logs one line and stops. So each list is scanned again about once a week, whatever time GitHub starts the scheduled run. A scan that can't finish leaves its file as it was and exits with 1, and the next refresh, 12 hours later, tries again. Until a first scan has finished, both published files have `"generated_at": null` and an empty list.
+Every full refresh calls both with `--if-older-than-days 6`. A scan runs when its file is missing, unreadable or older than that. Otherwise it logs one line and stops. So each list is scanned again about once a week, whatever time GitHub starts the scheduled run. A scan that can't finish leaves its file as it was and exits with 1, and the next full refresh tries again. Until a first scan has finished, both published files have `"generated_at": null` and an empty list.
 
 ```json
 {
@@ -366,7 +398,7 @@ The scan reads about 900 projects in batches of six, then asks who acted last on
 
 ## llms.txt
 
-[llms.txt](https://radar.tanbirramim.com/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every refresh (twice a day) by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
+[llms.txt](https://radar.tanbirramim.com/llms.txt) is a short markdown summary of the site for AI assistants and crawlers to read and cite. It links to the main pages, the stats page and `stats.json`, the beginner pages by language and topic, and the data file above. Only beginner pages that exist in the current run are listed, so none of its links 404. It is regenerated on every deploy by `render_llms_txt` in [`scripts/radar.py`](../scripts/radar.py), so its issue and project counts stay up to date.
 
 [llms-full.txt](https://radar.tanbirramim.com/llms-full.txt) is the same summary plus how the data is checked, the findings of the yearly report, the next program deadlines and the next events. Both files are built from the data on every refresh; neither has a number typed in by hand.
 

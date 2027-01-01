@@ -10,13 +10,14 @@ available. Set GITHUB_TOKEN to a token with public read access.
 
     python scripts/radar.py discover   # find qualifying repositories
     python scripts/radar.py fetch      # collect issues and contribution policies
+    python scripts/radar.py recheck    # look every listed issue up again, note the ones now taken
     python scripts/radar.py render     # write Markdown pages and site data
-    python scripts/radar.py all        # all three, in order
+    python scripts/radar.py all        # discover, fetch and render, in order
     python scripts/radar.py maintainer-wanted  # projects asking for maintainers
     python scripts/radar.py adopt      # stalled outside PRs that wait for their author
 
 The last two are weekly scans. ``--if-older-than-days N`` skips one while its data file is newer than
-N days, so the twice-daily refresh can call both every time.
+N days, so every full refresh can call both.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
+import http.client
 import itertools
 import json
 import math
@@ -165,7 +167,7 @@ def scan_age_days(path: Path, now: dt.datetime) -> float | None:
 def scan_is_fresh(name: str, path: Path, max_age_days: float | None, now: dt.datetime | None = None) -> bool:
     """``--if-older-than-days``: True, with a log line, when a scan's data is newer than that and can stay.
 
-    The weekly scans are steps of the twice-daily refresh. GitHub starts that job hours late, at a different
+    The weekly scans are steps of the full refresh. GitHub starts that job hours late, at a different
     time every day, so a check for "Monday morning" skipped most weeks. The age of the data doesn't depend on
     when the job starts: the first refresh after the data turns N days old scans again, and so does a manual
     run. A failed scan leaves the file and its timestamp alone, so the next refresh tries again.
@@ -186,6 +188,12 @@ def scan_is_fresh(name: str, path: Path, max_age_days: float | None, now: dt.dat
 # --------------------------------------------------------------------------- #
 # GitHub client with rate-limit handling
 # --------------------------------------------------------------------------- #
+
+
+# A request that never got an answer, or got half of one: the connection was refused, reset or timed out
+# (all OSError, like urllib's URLError), the body stopped short (http.client.IncompleteRead), or what did
+# arrive is not JSON. One of these in 434 batches used to end a whole refresh, so each is asked again.
+DROPPED_CONNECTION = (OSError, http.client.HTTPException, json.JSONDecodeError, UnicodeDecodeError)
 
 
 class GitHub:
@@ -213,7 +221,10 @@ class GitHub:
                     self.rate_limit_reset = self._reset_header(getattr(response, "headers", None))
                     return json.load(response)
             except urllib.error.HTTPError as error:
-                detail = error.read().decode(errors="replace")[:300]
+                try:
+                    detail = error.read().decode(errors="replace")[:300]
+                except DROPPED_CONNECTION:
+                    detail = ""
                 wait = self._rate_limit_wait(error, detail)
                 if wait is not None and attempt < 5:
                     log(f"rate limited, waiting {wait:.0f}s")
@@ -223,7 +234,7 @@ class GitHub:
                     time.sleep(2**attempt)
                     continue
                 raise RuntimeError(f"{method} {url} failed: {error.code} {detail}") from error
-            except (urllib.error.URLError, TimeoutError) as error:
+            except DROPPED_CONNECTION as error:
                 if attempt < 5:
                     time.sleep(2**attempt)
                     continue
@@ -319,13 +330,14 @@ def joins_team_first(full_name: str, config: dict[str, Any]) -> bool:
     return any(entry.strip().lower() == name for entry in config.get("policy", {}).get("team_first", []))
 
 
-def check_not_shrunk(previous_count: int, new_count: int, min_ratio: float) -> None:
+def check_not_shrunk(expected: int, found: int, min_ratio: float) -> None:
     """Refuse to replace good data with a result that lost most issues, which usually means API
-    errors or rate limiting rather than a real change."""
-    if previous_count and new_count < previous_count * min_ratio:
+    errors or rate limiting rather than a real change. ``expected`` is how many of the issues in the last
+    data belong to projects this scan had to find again (see fetch)."""
+    if expected and found < expected * min_ratio:
         raise SystemExit(
-            f"Refusing to overwrite data: {new_count} issues collected, previously {previous_count} "
-            f"(below {min_ratio:.0%}). Re-run later, or pass --force if the drop is expected."
+            f"Refusing to overwrite data: {found} issues collected, previously {expected} in the projects this "
+            f"scan had to check (below {min_ratio:.0%}). Re-run later, or pass --force if the drop is expected."
         )
 
 
@@ -376,6 +388,7 @@ def discovery_settings(config: dict[str, Any]) -> dict[str, Any]:
         "new_issue_days": _setting_int(section, "new_issue_days", 2),
         "new_issue_pages": _setting_int(section, "new_issue_pages", 3),
         "keep_days": _setting_int(section, "keep_days", 0),
+        "carry_days": _setting_int(section, "carry_days", 0),
         "rest_days": _setting_int(section, "rest_days", 0),
         "max_repos": _setting_int(section, "max_repos", 0),
         "reserve_percent": _setting_int(section, "reserve_percent", 0),
@@ -512,7 +525,8 @@ def update_known(
 ) -> dict[str, Any]:
     """Record what the last fetch saw: every project it got an answer for gets a `checked` date, the
     ones with listable issues also get a `listed` date. Skipped when the issue data predates the last
-    discovery, which means that fetch never finished."""
+    discovery, which means that fetch never finished. A project that fetch kept on the list without a
+    scan (see carry_over) gave no answer, so its dates stay those of its own last scan."""
     if not previous_repos or not previous_issues:
         return known
     discovered_at = previous_repos.get("discovered_at")
@@ -545,6 +559,19 @@ def update_known(
     return known
 
 
+def carried_projects(payload: Mapping[str, Any] | None) -> dict[str, str]:
+    """The projects in the issue data that its scan did not get to, with the time of their own last scan.
+    fetch() keeps them on the list (see carry_over) and marks each with ``scanned_at``."""
+    repositories = (payload or {}).get("repositories")
+    if not isinstance(repositories, dict):
+        return {}
+    return {
+        name: repo["scanned_at"]
+        for name, repo in repositories.items()
+        if isinstance(repo, dict) and isinstance(repo.get("scanned_at"), str)
+    }
+
+
 def forget_old(known: dict[str, Any], today: dt.date) -> dict[str, Any]:
     cutoff = (today - dt.timedelta(days=KNOWN_FORGET_DAYS)).isoformat()
     return {
@@ -567,6 +594,7 @@ def select_repos(
     config: dict[str, Any],
     settings: dict[str, Any],
     today: dt.date,
+    waiting: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
     """Choose which projects the fetch step checks, up to max_repos.
 
@@ -576,18 +604,22 @@ def select_repos(
     3. projects whose last check found nothing, once they have rested for rest_days
     Tiers 2 and 3 take turns and get at least reserve_percent of the cap, so a growing list can't
     squeeze them out. Tier 3 goes longest-unchecked first, so whoever misses the cut this run is near
-    the front next run. Tier 1 goes by open issues, then stars: if the list outgrows its share, the
-    projects with the fewest issues sit out, and the totals stay steady from run to run."""
+    the front next run. Tier 1 does the same: first the listed projects the last run left out
+    (``waiting``, their names with the time of their last scan, see carried_projects()), longest ago
+    first, then the rest by the day of their last check, and within a day by open issues, then stars.
+    If the list outgrows its share, the projects scanned last with the fewest issues sit out, fetch()
+    keeps their issues on the list, and they are first in line at the next run."""
     keep_since = (today - dt.timedelta(days=settings["keep_days"])).isoformat()
     rest_since = (today - dt.timedelta(days=settings["rest_days"])).isoformat()
     pushed_since = (today - dt.timedelta(days=config["discovery"]["pushed_within_days"])).isoformat()
+    waiting = waiting or {}
     pool = dict(candidates)
     for name, entry in known.items():
         if name in pool or is_excluded(name, config) or entry.get("language") not in config["languages"]:
             continue
         if (entry.get("listed") or "") >= keep_since and (entry.get("pushed") or "") >= pushed_since:
             pool[name] = {"language": entry["language"], "stars": entry.get("stars") or 0, "source": "kept"}
-    tiers: list[list[tuple[str, int, str]]] = [[], [], [], []]
+    tiers: list[list[tuple[Any, ...]]] = [[], [], [], []]
     rested = 0
     for name, info in pool.items():
         entry = known.get(name) or {}
@@ -596,7 +628,8 @@ def select_repos(
         if info.get("source") == "new-issue":
             tiers[0].append(("", stars, name))
         elif (entry.get("listed") or "") >= keep_since:
-            tiers[1].append((-(entry.get("open") or 0), stars, name))
+            turn = (0, waiting[name]) if name in waiting else (1, checked)
+            tiers[1].append((*turn, -(entry.get("open") or 0), stars, name))
         elif not checked:
             tiers[2].append(("", stars, name))
         elif checked >= rest_since:
@@ -617,6 +650,9 @@ def select_repos(
         counts[("new-issue", "listed", "new", "recheck")[tier]] += 1
     counts["resting"] = rested
     counts["over_cap"] = sum(len(tier) for tier in tiers) - len(chosen_items)
+    # Listed projects the last run left out: how many get their scan now, and how many wait once more.
+    counts["waited"] = sum(1 for name in waiting if name in chosen)
+    counts["waiting"] = sum(1 for name in waiting if name in pool and name not in chosen)
     return chosen, counts
 
 
@@ -710,9 +746,10 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
         log(f"search budget of {settings['max_searches']} requests used up; later searches were skipped")
 
     if settings["keep_days"]:
-        known = update_known(load_known(KNOWN_PATH), read_json(REPOS_PATH, None), read_json(ISSUES_PATH, None))
+        listed_before = read_json(ISSUES_PATH, None)
+        known = update_known(load_known(KNOWN_PATH), read_json(REPOS_PATH, None), listed_before)
         known = forget_old(known, today)
-        repos, counts = select_repos(repos, known, config, settings, today)
+        repos, counts = select_repos(repos, known, config, settings, today, carried_projects(listed_before))
         write_json(KNOWN_PATH, {**known, RUN_KEY: run}, compact=True)
         log(
             "selected {total} repositories: {new-issue} with new issues, {listed} listed recently, {new} new, "
@@ -720,6 +757,11 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
                 total=len(repos), **counts
             )
         )
+        if counts["waited"] or counts["waiting"]:
+            log(
+                f"{counts['waited']} listed projects the last run left out are scanned first; "
+                f"{counts['waiting']} wait once more"
+            )
 
     if not repos:
         # Every search came back empty (rate limit or API hiccup), or everything found is resting:
@@ -3389,6 +3431,24 @@ def collect_triage(github: GitHub, config: dict[str, Any], repositories: Iterabl
     log(f"triage: {len(issues)} requests from {answered} projects checked")
 
 
+def look_up_named_pulls(
+    github: GitHub, issues: Iterable[tuple[str, dict[str, Any]]], since: dt.datetime
+) -> tuple[int, int]:
+    """Fill ``issue["pulls"]`` of (repository, issue) pairs: what each number is that a "this is done"
+    comment names, so says_done() can tell a merged pull request from a try that was closed. Returns how
+    many numbers were looked up and how many requests that took."""
+    named = [(name, issue, unknown_pull_numbers(issue, since)) for name, issue in issues]
+    wanted = sorted({(name, number) for name, _, numbers in named for number in numbers})
+    states = fetch_pull_states(github, wanted) if wanted else {}
+    for name, issue, numbers in named:
+        if numbers:
+            issue["pulls"] = {
+                **linked_pulls(issue),
+                **{number: states[(name, number)] for number in numbers if (name, number) in states},
+            }
+    return len(wanted), len(list(chunked(wanted, LOOKUP_BATCH)))
+
+
 def read_threads(
     github: GitHub,
     candidates: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]],
@@ -3420,24 +3480,14 @@ def read_threads(
             deeper = threads.get((name, issue["number"]))
             if deeper:
                 issue["comments"] = deeper
-    named = {
-        (name, issue["number"]): unknown_pull_numbers(issue, updated_since)
-        for name, found in candidates.items()
-        for issue, _ in found
-    }
-    lookups = sorted({(name, number) for (name, _), numbers in named.items() for number in numbers})
-    states = fetch_pull_states(github, lookups) if lookups else {}
-    requests += len(list(chunked(lookups, LOOKUP_BATCH)))
+    lookups, lookup_requests = look_up_named_pulls(
+        github, [(name, issue) for name, found in candidates.items() for issue, _ in found], updated_since
+    )
+    requests += lookup_requests
     left_out: dict[str, int] = {}
     for name in list(candidates):
         kept = []
         for issue, item in candidates[name]:
-            numbers = named[(name, issue["number"])]
-            if numbers:
-                issue["pulls"] = {
-                    **linked_pulls(issue),
-                    **{number: states[(name, number)] for number in numbers if (name, number) in states},
-                }
             reason = why_unavailable(issue, updated_since, claimed_since)
             # A beginner list promises something to start today, so a beginner issue on hold leaves it.
             # A help wanted one stays, marked: issue_row() sets "wait".
@@ -3474,7 +3524,7 @@ def read_threads(
     return {
         "asked": len(wanted),
         "answered": len(threads),
-        "lookups": len(lookups) + len(pulls),
+        "lookups": lookups + len(pulls),
         "left_out": left_out,
         "requests": requests,
         "seconds": time.perf_counter() - started,
@@ -3517,7 +3567,48 @@ def issue_row(
     }
 
 
-def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dict[str, Any]:
+def carry_over(
+    shown: Mapping[str, Any] | None, scanned: Iterable[str], config: dict[str, Any], now: dt.datetime
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The listed projects a scan did not get to, with their issues, so that they stay on the list.
+
+    A scan checks at most max_repos projects, and more than that have listable issues, so every run some
+    sit out (select_repos). Dropping them made about 550 projects leave the list and come back a run or
+    two later, with their pages, cards and badges. They are carried from the data the scan replaces
+    instead, each marked with ``scanned_at``, the time of its own last scan, and the recheck looks their
+    issues up by number like every other.
+
+    ``shown`` is the previous data as the site showed it (without_taken), so an issue a recheck found
+    taken is not carried. ``scanned`` names every project this scan got an answer for, as asked and as
+    GitHub calls it now: one that answered and had nothing to list is not carried. Nor is a project that
+    was excluded since, that has not pushed inside the discovery window, or whose last scan is older
+    than carry_days.
+    """
+    days = discovery_settings(config)["carry_days"]
+    if not days or not shown:
+        return {}, []
+    scanned = set(scanned)
+    oldest = now - dt.timedelta(days=days)
+    window = config.get("discovery", {}).get("pushed_within_days")
+    pushed_since = (now.date() - dt.timedelta(days=window)).isoformat() if window else ""
+    carried: dict[str, Any] = {}
+    for name, repo in shown["repositories"].items():
+        if name in scanned or is_excluded(name, config) or (repo.get("pushed") or "") < pushed_since:
+            continue
+        scanned_at = repo.get("scanned_at") or shown["generated_at"]
+        when = _aware_time(scanned_at)
+        if when is not None and oldest <= when <= now:
+            carried[name] = {**repo, "scanned_at": scanned_at}
+    issues = [
+        issue
+        for issue in shown["issues"]
+        if issue.get("repo") in carried and not is_excluded_issue(issue["repo"], issue["number"], config)
+    ]
+    with_issues = {issue["repo"] for issue in issues}
+    return {name: repo for name, repo in carried.items() if name in with_issues}, issues
+
+
+def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False, carry: bool = True) -> dict[str, Any]:
     repos_payload = read_json(REPOS_PATH, None)
     if not repos_payload:
         raise SystemExit("data/repos.json is missing; run `radar.py discover` first.")
@@ -3617,7 +3708,24 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         repo["contributing"] = contributing_guide(policy.get("files"))
         repo["guide"] = policy.get("guide")
         repo["external_prs"] = external_stats[full_name]
-    generated_at = now_utc().isoformat(timespec="seconds")
+    finished = now_utc()
+    generated_at = finished.isoformat(timespec="seconds")
+    previous = read_json(ISSUES_PATH, {}) or {}
+    found, scanned_projects = len(issues), len(repositories)
+    kept: dict[str, Any] = {}
+    kept_issues: list[dict[str, Any]] = []
+    shown = None
+    if carry and previous.get("generated_at") and previous.get("repositories") and previous.get("issues"):
+        shown = without_taken(previous, read_taken(previous["generated_at"], previous["issues"]))
+        kept, kept_issues = carry_over(shown, {*fetched, *fetched.values()}, config, finished)
+        repositories.update(kept)
+        issues.extend(kept_issues)
+    # What the guard below holds this scan to: the issues of the projects it asked about. The ones it had
+    # no room for are no loss, and holding the scan to those too would refuse healthy runs once the listed
+    # projects outgrow max_repos far enough (at about a quarter more than on 2027-01-01, replaying eight
+    # real runs). A project that was asked and gave no answer is kept as well, and it counts in full, so
+    # keeping projects can't hide a scan that lost most of its answers.
+    expected = len(previous.get("issues") or []) - sum(1 for issue in kept_issues if issue["repo"] not in tracked)
     add_welcome_scores(repositories, issues, generated_at)
 
     log(
@@ -3647,8 +3755,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
 
     issues.sort(key=lambda item: (item["updated"], repositories[item["repo"]]["stars"]), reverse=True)
     if not force:
-        previous = read_json(ISSUES_PATH, {}) or {}
-        check_not_shrunk(len(previous.get("issues", [])), len(issues), config["safety"]["min_ratio"])
+        check_not_shrunk(expected, found, config["safety"]["min_ratio"])
     payload = {
         "generated_at": generated_at,
         "repositories": repositories,
@@ -3656,21 +3763,501 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         # Counted at this refresh, for the pages that say what Radar leaves out.
         "left_out": {"closed_doors": closed_doors},
     }
+    if kept and shown:
+        # When the issues that were kept were last looked up. Until the first recheck of this data, that
+        # is when the list as a whole was last checked, and not the end of this scan (without_taken).
+        payload["carried_checked_at"] = shown["checked_at"]
     radar_stars = fetch_radar_stars(github)
     if radar_stars is not None:
         payload["radar_stars"] = radar_stars
     write_json(POLICY_PATH, policies)
     write_json(REPOS_PATH, {**repos_payload, "fetched": fetched})
     write_json(ISSUES_PATH, payload, compact=True)
-    log(f"collected {len(issues)} issues from {len(repositories)} repositories")
+    # What the last recheck found taken belonged to the data this replaces.
+    write_json(taken_path(), empty_taken(generated_at))
+    log(f"collected {found} issues from {scanned_projects} repositories")
+    if kept:
+        log(
+            f"kept {len(kept_issues)} issues of {len(kept)} listed projects this scan did not get to; "
+            f"the list has {len(issues)} issues from {len(repositories)} projects"
+        )
     return payload
+
+
+# --------------------------------------------------------------------------- #
+# Recheck: every listed issue looked up again by number, between full refreshes
+# --------------------------------------------------------------------------- #
+
+# A full refresh searches GitHub for an hour or more and 2,720 GraphQL points. It runs a few times a
+# day, and an issue taken right after it stayed on the list until the next one. `radar.py recheck` asks for every
+# listed issue by number instead (a few minutes, about 250 points) and writes data/taken.json: the issues
+# that are no longer free, why, and when it looked. render leaves them out and prints that time as the
+# last check. The 4 MB data/issues.json is not rewritten, and a full refresh starts the list empty again.
+TAKEN_REASONS = ("pr", "closed", "assigned", "claimed", "gone", "other")
+# Issues per query, then the sizes for asking again when GitHub leaves part of an answer out.
+RECHECK_BATCH_SIZES = (50, 25, 5, 1)
+# As many comments as the thread pass reads, or the recheck would judge a listed issue by less than the scan
+# did, and an issue found taken by a claim would come back once people went on talking.
+RECHECK_COMMENTS = THREAD_COMMENTS
+# The token is shared with the full refresh and the weekly scans, so the recheck leaves them this much.
+RECHECK_MIN_POINTS = 1000
+# Issues GitHub gave no complete answer for are hidden until a later check answers for them. More than
+# this share of the list and the answers are not trusted at all.
+RECHECK_MAX_UNANSWERED = 0.01
+RECHECK_MAX_FAILED_REQUESTS = 3
+
+
+class RecheckStopped(Exception):
+    """The recheck gave up before it had asked about every issue. The previous list stays as it is."""
+
+
+def taken_path() -> Path:
+    """data/taken.json, always in the folder of data/issues.json."""
+    return ISSUES_PATH.with_name("taken.json")
+
+
+def issue_key(issue: Mapping[str, Any]) -> str:
+    """The name of a listed issue in data/taken.json: "owner/repo#123"."""
+    return f"{issue.get('repo')}#{issue.get('number')}"
+
+
+def empty_taken(generated_at: str) -> dict[str, Any]:
+    """The list right after a full refresh: nothing is taken, and the last check is the scan itself."""
+    return {"based_on": generated_at, "checked_at": generated_at, "taken": {}}
+
+
+def _aware_time(value: Any) -> dt.datetime | None:
+    """An ISO timestamp with a time zone as a datetime, else None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = iso_to_datetime(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
+def taken_problem(payload: Any, generated_at: str, keys: Iterable[str], now: dt.datetime | None = None) -> str | None:
+    """What is wrong with a taken list for the issue data stamped ``generated_at``; None when it can be used.
+
+    A list is good for one scan only (``based_on``), names only issues that scan listed, and gives each a
+    reason this code knows and the time it was first seen taken. The hourly list comes back from the live
+    site (scripts/refresh.py), so nothing in it is trusted until this passes.
+    """
+    if not isinstance(payload, dict) or set(payload) != {"based_on", "checked_at", "taken"}:
+        return "it is not an object with based_on, checked_at and taken"
+    if payload["based_on"] != generated_at:
+        return f"it was made from the scan of {payload['based_on']!r}, and the issue data is from {generated_at!r}"
+    scanned, checked = _aware_time(generated_at), _aware_time(payload["checked_at"])
+    if scanned is None or checked is None:
+        return f"checked_at is not a time: {payload['checked_at']!r}"
+    if checked < scanned:
+        return "checked_at is earlier than the scan it is based on"
+    if checked > (now or now_utc()) + dt.timedelta(minutes=10):
+        return f"checked_at is in the future: {payload['checked_at']!r}"
+    taken = payload["taken"]
+    if not isinstance(taken, dict):
+        return "taken is not an object"
+    listed = keys if isinstance(keys, (set, frozenset, dict)) else set(keys)
+    for key, entry in taken.items():
+        if key not in listed:
+            return f"{key!r} is not a listed issue"
+        if not isinstance(entry, dict) or set(entry) != {"reason", "since"} or entry["reason"] not in TAKEN_REASONS:
+            return f"{key!r} has no reason this version knows"
+        since = _aware_time(entry["since"])
+        if since is None or since < scanned or since > checked:
+            return f"{key!r} was first seen taken outside the time between the scan and the check"
+    return None
+
+
+def read_taken(generated_at: str, issues: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """The taken list for this issue data: data/taken.json when it fits, else an empty one.
+
+    Entries for issues that are not listed are dropped; anything else wrong with the file sets it aside whole,
+    with a log line, and the issue data is used as the scan left it.
+    """
+    path = taken_path()
+    try:
+        payload = read_json(path, None)
+    except (OSError, ValueError) as error:
+        log(f"ignoring unreadable {path.name}: {error}")
+        return empty_taken(generated_at)
+    if payload is None:
+        return empty_taken(generated_at)
+    keys = {issue_key(issue) for issue in issues}
+    if isinstance(payload, dict) and isinstance(payload.get("taken"), dict):
+        payload = {**payload, "taken": {key: entry for key, entry in payload["taken"].items() if key in keys}}
+    problem = taken_problem(payload, generated_at, keys)
+    if problem:
+        log(f"ignoring {path.name}: {problem}")
+        return empty_taken(generated_at)
+    return payload
+
+
+def without_taken(payload: dict[str, Any], taken: Mapping[str, Any]) -> dict[str, Any]:
+    """The issue data as the site shows it, after the last recheck.
+
+    Issues the recheck found taken are gone from ``issues``, a project that lost its last issue that way is
+    gone from ``repositories``, and ``open_count`` counts what is left. ``checked_at`` is when the recheck
+    looked, which is the scan time while there has been none. ``generated_at`` stays the scan time.
+
+    A scan that kept projects it did not get to (carry_over) did not look at their issues, so until a
+    recheck has, ``checked_at`` is the time those were last looked up (``carried_checked_at``, which
+    stays out of what this returns): every issue on the list was checked then or later.
+    """
+    issues = payload["issues"]
+    repositories = payload["repositories"]
+    checked_at = taken["checked_at"]
+    carried, scanned = _aware_time(payload.get("carried_checked_at")), _aware_time(payload.get("generated_at"))
+    if carried and scanned and carried < scanned and checked_at == payload["generated_at"]:
+        checked_at = payload["carried_checked_at"]
+    gone = taken["taken"]
+    if gone:
+        before = _repo_counts(issues)
+        issues = [issue for issue in issues if issue_key(issue) not in gone]
+        left = _repo_counts(issues)
+        kept = {}
+        for name, repo in repositories.items():
+            lost = before.get(name, 0) - left.get(name, 0)
+            if lost and not left.get(name):
+                continue
+            if lost and isinstance(repo.get("open_count"), int):
+                repo = {**repo, "open_count": repo["open_count"] - lost}
+            kept[name] = repo
+        repositories = kept
+    rest = {key: value for key, value in payload.items() if key != "carried_checked_at"}
+    return {**rest, "issues": issues, "repositories": repositories, "checked_at": checked_at}
+
+
+def _repo_counts(issues: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for issue in issues:
+        counts[issue["repo"]] = counts.get(issue["repo"], 0) + 1
+    return counts
+
+
+def last_looks(
+    scanned: Mapping[str, Any], listed: Mapping[str, Any], scanned_at: str, checked_at: str
+) -> dict[str, tuple[str, bool]]:
+    """For the projects that are not on the list: the day Radar last looked at each one, and whether it
+    found nothing to list that day. Keyed by lowercased name.
+
+    A project's card and badge outlive its place on the list, and the card used to say "no open beginner
+    issues, checked <the day of the render>" for a project no run had looked at that day. From the newest
+    fact to the oldest: every listed issue was taken at the last recheck (``scanned`` is the data before
+    the taken list, ``listed`` after it); the scan behind this data asked about the project and it had
+    nothing to list (data/repos.json); an earlier scan did (data/known_repos.json, where a project whose
+    last scan listed issues has ``listed`` on the day of ``checked``).
+    """
+    looks: dict[str, tuple[str, bool]] = {}
+    for name, entry in load_known(ROOT / "data" / "known_repos.json").items():
+        day = entry.get("checked")
+        if day:
+            looks[name.lower()] = (day[:10], (entry.get("listed") or "") < day)
+    repos = read_json(ROOT / "data" / "repos.json", None)
+    fetched = repos.get("fetched") if isinstance(repos, dict) else None
+    discovered, scan = _aware_time((repos or {}).get("discovered_at")), _aware_time(scanned_at)
+    # Like update_known(): issue data older than the discovery is from a fetch that never finished.
+    if isinstance(fetched, dict) and discovered and scan and discovered <= scan:
+        for name in {*fetched, *fetched.values()}:
+            if isinstance(name, str):
+                looks[name.lower()] = (scanned_at[:10], True)
+    for name in scanned:
+        looks[name.lower()] = (checked_at[:10], True)
+    for name in listed:
+        looks.pop(name.lower(), None)
+    return looks
+
+
+def read_listed() -> dict[str, Any] | None:
+    """data/issues.json with the last recheck applied (see without_taken), or None when there is no data yet.
+    For anything that picks issues to show people: the pages, the feeds, the weekly digest."""
+    payload = read_json(ISSUES_PATH, None)
+    if not payload:
+        return None
+    return without_taken(payload, read_taken(payload["generated_at"], payload["issues"]))
+
+
+def build_issue_query(targets: list[tuple[str, int]], comments: int = RECHECK_COMMENTS) -> str:
+    """Listed issues by number, as (repository, number) pairs: i0, i1, ... in the answer.
+
+    Each issue comes with the fields build_repo_query asks for, so the same rules can judge it, plus what only
+    matters for an issue that is already listed: its state, whether the project was archived, and the pull
+    requests set to close it (an open one can sit outside the last 20 timeline events).
+    """
+    parts = []
+    for index, (full_name, number) in enumerate(targets):
+        owner, name = full_name.split("/", 1)
+        parts.append(
+            f"""  i{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{
+    isArchived
+    issue(number: {int(number)}) {{
+      number title url state createdAt updatedAt locked author {{ login __typename }}
+      comments(last: {int(comments)}) {{
+        totalCount nodes {{ createdAt body authorAssociation author {{ login __typename }} }}
+      }}
+      assignees {{ totalCount }}
+      labels(first: 20) {{ totalCount nodes {{ name color }} }}
+      timelineItems(itemTypes: [CONNECTED_EVENT, CROSS_REFERENCED_EVENT], last: 20) {{
+        nodes {{
+          ... on ConnectedEvent {{ isCrossRepository subject {{ ... on PullRequest {{ number state }} }} }}
+          ... on CrossReferencedEvent {{ isCrossRepository source {{ ... on PullRequest {{ number state }} }} }}
+        }}
+      }}
+      closedByPullRequestsReferences(first: 5, includeClosedPrs: true) {{ nodes {{ state }} }}
+    }}
+  }}"""
+        )
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def recheck_gaps(response: dict[str, Any], count: int) -> tuple[set[int], set[int], set[int]]:
+    """Sort the errors of a recheck answer by the issue (i0, i1, ...) they hit: (gone, refused, incomplete).
+
+    Gone: GitHub can't find the issue or its repository (NOT_FOUND), which is an answer. Refused: it won't
+    show the repository to this token (FORBIDDEN); asking again gets the same. Incomplete: it left part of
+    the answer out (RESOURCE_LIMITS_EXCEEDED on a heavy batch), so a comment or a linked pull request may be
+    missing and the issue is worth asking about again in a smaller batch. An error without a path, such as
+    a timeout, hits every issue. Rate limits are not gaps; see rate_limited().
+    """
+    gone: set[int] = set()
+    refused: set[int] = set()
+    incomplete: set[int] = set()
+    for error in response.get("errors") or []:
+        path = (error.get("path") if isinstance(error, dict) else None) or []
+        if not path:
+            return set(), set(), set(range(count))
+        match = re.fullmatch(r"i(\d+)", str(path[0]))
+        if not match or int(match.group(1)) >= count:
+            continue
+        index = int(match.group(1))
+        if error.get("type") == "NOT_FOUND" and path[1:] in ([], ["issue"]):
+            gone.add(index)
+        elif error.get("type") == "FORBIDDEN" and len(path) == 1:
+            refused.add(index)
+        else:
+            incomplete.add(index)
+    return gone - incomplete, refused - incomplete, incomplete
+
+
+def recheck_batch(
+    github: GitHub, targets: list[tuple[str, int]], budget: dict[str, Any]
+) -> tuple[dict[tuple[str, int], Any], list[tuple[str, int]]]:
+    """One recheck query. Returns the answers that are complete ({target: repository node, or None when the
+    issue is gone}) and the targets to ask about again. A target in neither got no answer and won't get one."""
+    response = github.graphql(build_issue_query(targets))
+    if rate_limited(response):
+        raise RecheckStopped("GitHub says the GraphQL rate limit is used up")
+    data = response.get("data") or {}
+    rate = data.get("rateLimit") or {}
+    budget["requests"] = budget.get("requests", 0) + 1
+    budget["spent"] = budget.get("spent", 0) + (rate.get("cost") or 0)
+    if isinstance(rate.get("remaining"), int):
+        budget["remaining"] = rate["remaining"]
+    gone, refused, incomplete = recheck_gaps(response, len(targets))
+    answers: dict[tuple[str, int], Any] = {}
+    again = []
+    for index, target in enumerate(targets):
+        node = data.get(f"i{index}")
+        if index in gone:
+            answers[target] = None
+        elif index in refused:
+            continue
+        elif index in incomplete or not isinstance(node, dict) or not isinstance(node.get("issue"), dict):
+            again.append(target)
+        else:
+            answers[target] = node
+    return answers, again
+
+
+def recheck_issues(
+    github: GitHub, targets: list[tuple[str, int]], budget: dict[str, Any]
+) -> dict[tuple[str, int], Any]:
+    """Ask about every target, in batches, and again in smaller batches where an answer came back partial.
+
+    Returns what recheck_batch returns for each target GitHub answered for; a target that is missing got no
+    complete answer even when asked alone. Raises RecheckStopped when the shared GraphQL budget runs low or
+    GitHub stops answering, since half a check can't say when the whole list was last looked at.
+    """
+    answers: dict[tuple[str, int], Any] = {}
+    pending = list(targets)
+    for level, size in enumerate(RECHECK_BATCH_SIZES):
+        again: list[tuple[str, int]] = []
+        for batch in chunked(pending, size):
+            remaining = budget.get("remaining")
+            if isinstance(remaining, int) and remaining < RECHECK_MIN_POINTS:
+                raise RecheckStopped(
+                    f"{remaining:,} GraphQL points left, and under {RECHECK_MIN_POINTS:,} the rest belongs to "
+                    "the full refresh that shares the token"
+                )
+            try:
+                complete, partial = recheck_batch(github, batch, budget)
+            except RuntimeError as error:
+                budget["failed"] = budget.get("failed", 0) + 1
+                if budget["failed"] >= RECHECK_MAX_FAILED_REQUESTS:
+                    raise RecheckStopped(f"{budget['failed']} requests failed, the last with: {error}") from error
+                log(f"recheck: a request for {len(batch)} issues failed, asking again in smaller batches: {error}")
+                complete, partial = {}, batch
+            answers.update(complete)
+            again.extend(partial)
+        if not again or level + 1 == len(RECHECK_BATCH_SIZES):
+            break
+        log(
+            f"recheck: GitHub left {len(again)} answers incomplete at {size} issues a query, "
+            f"asking again {RECHECK_BATCH_SIZES[level + 1]} at a time"
+        )
+        pending = again
+    return answers
+
+
+def taken_reason(
+    answer: Mapping[str, Any] | None,
+    labels: Iterable[str],
+    updated_since: dt.datetime,
+    claimed_since: dt.datetime,
+) -> str | None:
+    """Why a listed issue is not free any more, going by its recheck answer; None when it still is.
+
+    The rules are the ones the full refresh lists by (why_unavailable, told_to_wait for a beginner issue,
+    not_a_task, the newcomer labels), read from fresh data. The reason names the first that fails, most
+    final first: the issue is gone, it is closed, an open or merged pull request is linked, someone is
+    assigned, someone claimed it in a comment. "other" is the rest: a locked thread, an archived project, a
+    thread that says the work is done or on hold, a newcomer label that was removed, no
+    activity inside the listing window.
+    """
+    issue = (answer or {}).get("issue")
+    if not isinstance(issue, dict):
+        return "gone"
+    if issue.get("state") != "OPEN":
+        return "closed"
+    closing = (issue.get("closedByPullRequestsReferences") or {}).get("nodes") or []
+    pulls = [*linked_pr_states(issue), *(node.get("state") for node in closing if node)]
+    if any(state in ("OPEN", "MERGED") for state in pulls):
+        return "pr"
+    if (issue.get("assignees") or {}).get("totalCount", 0) > 0:
+        return "assigned"
+    if recently_claimed(issue, claimed_since):
+        return "claimed"
+    label_data = issue.get("labels") or {}
+    names = [node["name"] for node in label_data.get("nodes") or [] if node and node.get("name")]
+    # With more labels than the query reads, the newcomer label may be one of the unread ones.
+    all_read = not isinstance(label_data.get("totalCount"), int) or label_data["totalCount"] <= len(names)
+    wanted = {label.casefold() for label in labels}
+    if (
+        (answer or {}).get("isArchived")
+        or not issue_is_available(issue, updated_since, claimed_since)
+        or not_a_task(issue.get("title") or "", names, (issue.get("comments") or {}).get("totalCount") or 0)
+        or (difficulty(names) == "beginner" and told_to_wait(issue, updated_since))
+        or (all_read and wanted.isdisjoint(name.casefold() for name in names))
+    ):
+        return "other"
+    return None
+
+
+def graphql_points(github: GitHub) -> tuple[int | None, int | None]:
+    """(GraphQL points the token has left in this hour, points it gets an hour). Left is 0 when GitHub says
+    they are used up, and either is None when it does not say. Asking costs one point at most."""
+    response = github.graphql("query { rateLimit { limit remaining resetAt } }")
+    if rate_limited(response):
+        return 0, None
+    rate = (response.get("data") or {}).get("rateLimit") or {}
+    left, limit = (
+        value if isinstance(value, int) and not isinstance(value, bool) else None
+        for value in (rate.get("remaining"), rate.get("limit"))
+    )
+    return left, limit
+
+
+def github_output(name: str, value: str) -> None:
+    """Hand a value to the next workflow steps (no-op outside GitHub Actions, where GITHUB_OUTPUT is unset)."""
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(f"{name}={value}\n")
+
+
+def recheck(github: GitHub, config: dict[str, Any], *, hide_any_number: bool = False) -> dict[str, Any] | None:
+    """Look every listed issue up again and write data/taken.json. Returns the list written, or None when
+    the previous one was kept: the GraphQL budget is low, GitHub is not answering, or the result is too odd
+    to be a real change. ``hide_any_number`` believes even a result that leaves next to nothing on the list."""
+    payload = read_json(ISSUES_PATH, None)
+    if not payload:
+        raise SystemExit("data/issues.json is missing; run `radar.py fetch` first.")
+    generated_at = payload["generated_at"]
+    listed: dict[str, tuple[str, int]] = {}
+    for issue in payload["issues"]:
+        repo, number = issue.get("repo"), issue.get("number")
+        if isinstance(repo, str) and repo.count("/") == 1 and isinstance(number, int) and not isinstance(number, bool):
+            listed.setdefault(issue_key(issue), (repo, number))
+    previous = read_taken(generated_at, payload["issues"])
+    started = time.perf_counter()
+    now = now_utc()
+    checked_at = now.isoformat(timespec="seconds")
+    updated_since = now - dt.timedelta(days=config["issues"]["updated_within_days"])
+    claimed_since = now - dt.timedelta(days=config["issues"].get("claim_within_days", 21))
+    budget: dict[str, Any] = {}
+    try:
+        try:
+            remaining, _ = graphql_points(github)
+        except RuntimeError as error:
+            raise RecheckStopped(f"GitHub did not answer: {error}") from error
+        if remaining is None:
+            raise RecheckStopped("GitHub did not say how many GraphQL points are left")
+        budget["remaining"] = remaining
+        answers = recheck_issues(github, list(listed.values()), budget)
+        look_up_named_pulls(
+            github, [(repo, answer["issue"]) for (repo, _), answer in answers.items() if answer], updated_since
+        )
+    except RecheckStopped as stopped:
+        log(f"recheck: stopped early, {stopped}. Keeping the list checked {previous['checked_at']}")
+        return None
+
+    taken: dict[str, dict[str, str]] = {}
+    reasons = dict.fromkeys(TAKEN_REASONS, 0)
+    unanswered = 0
+    for key, target in listed.items():
+        before = previous["taken"].get(key)
+        if target in answers:
+            reason = taken_reason(answers[target], config["issues"]["labels"], updated_since, claimed_since)
+        else:
+            # No complete answer: not shown as free until a check can say so.
+            unanswered += 1
+            reason = before["reason"] if before else "other"
+        if reason:
+            taken[key] = {"reason": reason, "since": before["since"] if before else checked_at}
+            reasons[reason] += 1
+    spent = f"{budget.get('requests', 0)} requests, {budget.get('spent', 0)} GraphQL points"
+    if unanswered > len(listed) * RECHECK_MAX_UNANSWERED:
+        log(
+            f"recheck: GitHub gave no complete answer for {unanswered:,} of {len(listed):,} issues ({spent}). "
+            f"Keeping the list checked {previous['checked_at']}"
+        )
+        return None
+    min_ratio = config.get("safety", {}).get("min_ratio", 0)
+    if not hide_any_number and len(listed) - len(taken) < len(listed) * min_ratio:
+        log(
+            f"recheck: {len(taken):,} of {len(listed):,} issues look taken, which would leave under "
+            f"{min_ratio:.0%} of the list ({spent}). Keeping the list checked {previous['checked_at']}; "
+            "run again later, or pass --hide-any-number if the drop is real"
+        )
+        return None
+    result = {"based_on": generated_at, "checked_at": checked_at, "taken": taken}
+    write_json(taken_path(), result)
+    counts = ", ".join(f"{reasons[reason]} {reason}" for reason in TAKEN_REASONS if reasons[reason])
+    log(
+        f"recheck: {len(taken):,} of {len(listed):,} listed issues are taken"
+        + (f" ({counts})" if counts else "")
+        + (f", {unanswered} of them because GitHub gave no complete answer" if unanswered else "")
+        + f"; {spent}, {time.perf_counter() - started:.0f}s, {budget.get('remaining')} points left"
+    )
+    return result
 
 
 # --------------------------------------------------------------------------- #
 # Daily snapshot: how long a beginner issue stays free
 # --------------------------------------------------------------------------- #
 
-# Radar sees the free beginner issues twice a day, so it can tell when one turns up and when it leaves
+# Radar sees the free beginner issues at every full scan, so it can tell when one turns up and when it leaves
 # the list. data/snapshots/free-beginner-issues.json remembers when each free issue was first seen;
 # data/snapshots/daily/<day>.json counts, per day, the issues that turned up and the ones that left,
 # with how many hours each was free. Both are committed by the refresh. The yearly report reads them.
@@ -3714,7 +4301,7 @@ def _empty_day(day: str) -> dict[str, Any]:
 
 
 def _write_free_state(path: Path, state: dict[str, Any]) -> None:
-    """One issue and one repository per line, so the twice-daily commit stays a small diff."""
+    """One issue and one repository per line, so the commit of each full refresh stays a small diff."""
     issues = state["issues"]
     lines = [
         "{",
@@ -3996,8 +4583,9 @@ def headline_numbers(
     - ``beginner_projects``: projects with at least one of them;
     - ``issues``: listed issues of any level (beginner plus help wanted);
     - ``projects``: projects with at least one listed issue;
-    - ``checked``: when the scan behind them finished (``generated_at``), and ``checked_text`` /
-      ``checked_day`` for people ("25 Dec 2026, 22:54 UTC", "25 Dec").
+    - ``checked``: when the listed issues were last checked against GitHub (the last recheck, or the
+      scan's ``generated_at`` when there has been none since), and ``checked_text`` / ``checked_day``
+      for people ("25 Dec 2026, 22:54 UTC", "25 Dec").
 
     Pages, the README and the feeds read these instead of counting for themselves, and
     scripts/test_headline.py fails if two surfaces print different figures.
@@ -4050,9 +4638,10 @@ def _xml_text(value: str) -> str:
     return _XML_ILLEGAL_CHARS.sub("", value)
 
 
-# refresh.yml rebuilds the feeds twice a day (05:17 and 17:17 UTC), so readers
-# gain nothing by polling more often than every 12 hours.
-FEED_TTL_MINUTES = 12 * 60
+# refresh.yml rebuilds the feeds whenever it has checked the listed issues again, which it is due to do
+# 50 minutes after the last check. Two hours lets a reader come back after a check without asking for
+# the same feed over and over.
+FEED_TTL_MINUTES = 120
 
 
 FEED_ITEMS = 50  # newest issues per RSS feed
@@ -4119,9 +4708,9 @@ def _build_rss_tree(
     return tree
 
 
-# The refresh runs twice a day, so data older than this means a run failed. Same limit and
-# wording as the stale note in site/assets/app.js and i18n.js.
-STALE_AFTER_DAYS = 2
+# refresh.yml has a slot every half hour, so a last check older than this means many runs in a row
+# failed or never started. Same limit and wording as the stale note in site/assets/app.js and i18n.js.
+STALE_AFTER_HOURS = 6
 STALE_NOTE = "This data may be out of date."
 # The page is static, so "now" is only known in the browser. The script reads the build time from
 # the <time> element, which keeps the generated HTML the same for the same generated_at.
@@ -4130,7 +4719,7 @@ STALE_NOTE = "This data may be out of date."
 STALE_NOTE_SCRIPT = [
     '  <script id="stale-check">',
     "    (function () {",
-    f"      var staleAfterMs = {STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;",
+    f"      var staleAfterMs = {STALE_AFTER_HOURS} * 60 * 60 * 1000;",
     '      var time = document.querySelector("main time[datetime]");',
     '      var at = time ? Date.parse(time.getAttribute("datetime")) : NaN;',
     "      if (isNaN(at) || Date.now() - at <= staleAfterMs) return;",
@@ -4157,14 +4746,15 @@ AGE_HINT_SCRIPT = [
     '      var hint = document.createElement("span");',
     '      hint.className = "age-hint";',
     # Same wording as dataAge in site/assets/app.js: "1 day ago", never "yesterday", and a
-    # clock running a little behind reads "this minute" instead of "in 3 minutes".
+    # clock up to ten minutes behind reads "this minute" instead of "in 3 minutes". Further behind, no age
+    # would be true, and the date stands alone.
     '      var rtf = new Intl.RelativeTimeFormat("en", { numeric: "always" });',
     "      function write() {",
     "        var minutes = Math.floor((Date.now() - at) / 60000);",
     '        var pair = minutes < 1 ? null : minutes < 60 ? [-minutes, "minute"] : minutes < 1440 ? ',
     '          [-Math.floor(minutes / 60), "hour"] : [-Math.floor(minutes / 1440), "day"];',
     '        var age = pair ? rtf.format(pair[0], pair[1]) : "this minute";',
-    '        hint.textContent = " (" + age + ")";',
+    '        hint.textContent = minutes < -10 ? "" : " (" + age + ")";',
     "      }",
     "      write();",
     "      time.after(hint);",
@@ -4414,11 +5004,20 @@ def render(config: dict[str, Any]) -> None:
         raise SystemExit("data/issues.json is missing; run `radar.py fetch` first.")
     repositories = payload["repositories"]
     issues = payload["issues"]
-    generated_at = payload["generated_at"]
+    scanned_at = payload["generated_at"]
     # Scored again from the same data and date, so data committed before a formula change (or before
     # the score existed) deploys with the current formula, and the site always matches the docs.
     # Outside-PR numbers counted under older OUTSIDE_PR_RULES get no score until the next refresh.
-    add_welcome_scores(repositories, issues, generated_at)
+    add_welcome_scores(repositories, issues, scanned_at)
+    # What the last recheck found taken leaves every page, feed, count and data file from here on, and
+    # the time of that recheck is the "last checked" time they print. The scores above keep the scan's
+    # view, so a badge doesn't move every time an issue is taken.
+    taken = read_taken(scanned_at, issues)
+    payload = without_taken(payload, taken)
+    looks = last_looks(repositories, payload["repositories"], scanned_at, taken["checked_at"])
+    repositories = payload["repositories"]
+    issues = payload["issues"]
+    generated_at = payload["checked_at"]
     headline = headline_numbers(repositories, issues, generated_at)
     global RADAR_STARS
     RADAR_STARS = payload.get("radar_stars") if isinstance(payload.get("radar_stars"), int) else None
@@ -4442,7 +5041,7 @@ def render(config: dict[str, Any]) -> None:
             # languages/*.md links here, so keep the page even when a refresh finds nothing
             body = page_header(
                 f"{language} issues",
-                f"No open {language} issues right now. The list refreshes twice a day, so check back soon. "
+                f"No open {language} issues right now. The list changes through the day, so check back soon. "
                 "Meanwhile, [all languages](../README.md#by-language) has plenty.",
                 generated_at,
                 quickstart_link(language, slug),
@@ -4546,6 +5145,9 @@ def render(config: dict[str, Any]) -> None:
         "headline": {key: headline[key] for key in ("beginner", "beginner_projects", "issues", "projects", "checked")},
     }
     write_json(SITE_DATA_PATH, site_payload, compact=True)
+    # The list the pages were built with, next to the data. The next recheck run and the deploy after a merge
+    # read it back from the live site (scripts/refresh.py), so the hourly list needs no commit.
+    write_json(SITE_DATA_PATH.with_name("taken.json"), taken, compact=True)
     # The names of the listed projects on their own, for pages that only need to know whether a repository
     # is on Radar (the "On Radar" chips on /contributor/), plus the page slugs of the languages and topics
     # that have at least one listed issue, so the 404 page can turn a gone /beginner/<slug>/ into an /issues/
@@ -4559,7 +5161,8 @@ def render(config: dict[str, Any]) -> None:
     write_json(
         SITE_DATA_PATH.with_name("listed.json"),
         {
-            "generated_at": generated_at,
+            "generated_at": scanned_at,
+            "checked_at": generated_at,
             "repos": sorted(repositories),
             "pages": sorted(page_projects.folder(name) for name in project_page_names(repositories, issues)),
             "languages": {slug: language for language, slug in languages.items() if language in issue_languages},
@@ -4569,8 +5172,10 @@ def render(config: dict[str, Any]) -> None:
     )
     # /session/ deals beginner issues and reads a few fields of each, so it gets a file of its own instead
     # of all of issues.json: about a fifth of the size.
+    # It deals by the time of the scan. With the time of the last recheck an issue would pass an age limit of
+    # the score in between, and a link that a group shares would deal other issues although none was taken.
     write_json(
-        SITE_DATA_PATH.with_name("session.json"), session_payload(generated_at, repositories, issues), compact=True
+        SITE_DATA_PATH.with_name("session.json"), session_payload(scanned_at, repositories, issues), compact=True
     )
     page_slugs = render_language_pages(
         {language: slug for language, slug in languages.items() if language in feed_languages},
@@ -4601,7 +5206,18 @@ def render(config: dict[str, Any]) -> None:
         programs=programs,
         kind_pages=kind_pages,
     )
-    stats = render_stats_page(repositories, issues, generated_at, headline, left_out=payload.get("left_out"))
+    # A recheck is not a scan: it commits nothing, and the first of them in a new month would otherwise
+    # start that month's archive from the runner's checkout, to be replaced by the next full refresh. Nor does
+    # the first scan of a month rewrite the month before: with kept projects, its pages say the older look.
+    keep_month = taken["checked_at"] == scanned_at and generated_at[:7] == scanned_at[:7]
+    stats = render_stats_page(
+        repositories,
+        issues,
+        generated_at,
+        headline,
+        left_out=payload.get("left_out"),
+        keep_month=keep_month,
+    )
     stats_months = render_stats_archive() if stats else {}
     ranked = render_welcoming_page(repositories, issues, generated_at, languages)
     adopt_count = render_adopt_page(
@@ -4614,6 +5230,7 @@ def render(config: dict[str, Any]) -> None:
         page_common.Context(
             root=ROOT,
             generated_at=generated_at,
+            scanned_at=scanned_at,
             repositories=repositories,
             issues=issues,
             programs=load_programs(ROOT / "data" / "programs.json", latest_check_day(generated_at)),
@@ -4621,6 +5238,7 @@ def render(config: dict[str, Any]) -> None:
             beginner_pages=language_pages_by_name(language_pages),
             headline=headline,
             scope=picture,
+            looks=looks,
         )
     )
     render_digest(generated_at, digest_weeks)
@@ -5203,7 +5821,7 @@ def _write_beginner_page(
     quiet = sum(not issue.get("comments") for issue in items)
     description = html.escape(
         f"{len(items)} open, unclaimed good first {issue_word} from {projects} active {project_label}. "
-        "Updated twice a day.",
+        "Checked against GitHub through the day.",
         quote=True,
     )
     # Link previews (Discord, WhatsApp, LinkedIn) carry the live count and the day it was checked.
@@ -5211,7 +5829,8 @@ def _write_beginner_page(
     preview_description = (
         f"From {projects} {project_word}, with {fresh} {'issue' if fresh == 1 else 'issues'} opened in the last 7 "
         "days. "
-        "Each one is open, has nobody assigned and no linked pull request. Radar checks again twice a day."
+        "Each one is open, has nobody assigned and no linked pull request. Radar checks them against GitHub "
+        "again through the day."
     )
     heading = f"Beginner {heading_name} issues"
     page_name = f"Beginner {label} issues"
@@ -5516,7 +6135,7 @@ def render_beginner_hub(
     description = (
         f"Open, unclaimed beginner issues in {len(languages)} languages and {len(topics)} topics"
         + (f", including {len(kind_entries)} non-code kinds" if kind_entries else "")
-        + ", updated twice a day."
+        + ", checked against GitHub through the day."
     )
     # The answer first, for a reader or an assistant asking "where do I find good first issues?".
     top = sorted(language_entries, key=lambda entry: (-entry[2], entry[1].lower()))[:3]
@@ -5749,7 +6368,8 @@ def issues_dataset(generated_at: str) -> dict[str, Any]:
         "description": (
             "Open GitHub issues with newcomer or help wanted labels that nobody is assigned to and no pull request "
             "is linked to, from active public projects, with each project's CLA, DCO and AI policy and how fast it "
-            "merges outside pull requests. Refreshed twice a day. Issue titles, descriptions and project metadata "
+            "merges outside pull requests. The field checked_at says when the list was last checked against "
+            "GitHub. Issue titles, descriptions and project metadata "
             "belong to their projects."
         ),
         "url": f"{SITE_URL}stats/",
@@ -5800,6 +6420,7 @@ def render_stats_page(
     numbers: Mapping[str, Any] | None = None,
     *,
     left_out: Mapping[str, Any] | None = None,
+    keep_month: bool = True,
 ) -> bool:
     """Write site/stats/index.html: a plain, linkable snapshot of the beginner issues Radar tracks.
 
@@ -5807,6 +6428,9 @@ def render_stats_page(
     unclaimed, not how long issues stay free (a single snapshot can't tell that). Merge numbers
     use the external_prs window: PRs from people outside the repo team, not first-timers only.
     Returns False when there are no beginner issues, so no page is written.
+
+    ``keep_month`` False leaves the monthly archive alone: the month's snapshot is one scan kept as it
+    was, and a render of that scan minus what a recheck found taken is not it.
     """
     beginner = free_beginner_issues(repositories, issues)
     if not beginner:
@@ -5862,7 +6486,7 @@ def render_stats_page(
     )
     preview = headline_sentence(numbers, when="day")
     # The live page; /stats/<month>/ keeps the "State of beginner issues, <month>" title for its snapshot.
-    head_title = "Beginner issue stats, updated twice a day"
+    head_title = "Beginner issue stats, updated through the day"
     structured = page_common.ld_json(
         page_common.page_node(
             url,
@@ -5910,7 +6534,7 @@ def render_stats_page(
         f"      <h1>{html.escape(title)}</h1>",
         f'      <p class="lede">{html.escape(description)}</p>',
         f'      <p class="muted">Last updated {updated_time(generated_at)}. '
-        "Radar rescans twice a day, so the numbers move.</p>",
+        "Radar checks again through the day, so the numbers move.</p>",
         "    </section>",
         section_heading("short-version", "The short version"),
         "    <ul>",
@@ -5982,7 +6606,7 @@ def render_stats_page(
         welcoming,
         returning,
     )
-    archive = save_stats_snapshot(snapshot)
+    archive = save_stats_snapshot(snapshot) if keep_month else stats_archive_months()
     if archive:
         page += [
             section_heading("monthly", "Monthly snapshots"),
@@ -5995,7 +6619,7 @@ def render_stats_page(
         section_heading("method", "How this is counted"),
         '    <p class="muted">Beginner issues are open issues with a newcomer label (good first issue and similar), '
         "no assignee, no open or merged PR linked, nobody holding a recent claim and no maintainer saying the "
-        f"work is done, from active projects Radar scans twice a day.{left_out_note} "
+        f"work is done, from the active projects Radar scans.{left_out_note} "
         "Ages are for issues "
         "still open today, so they say how long the current ones have waited, not how fast issues get picked up. "
         "Merge numbers come from authors who are not owners, members or collaborators, and only from projects "
@@ -6465,7 +7089,7 @@ def render_welcoming_page(
     title = "Open source projects that merge outside contributors' pull requests"
     description = (
         f"{len(ranking)} active open source projects that merge pull requests from people outside the team, "
-        "ranked by the share that gets merged, how fast, and whether maintainers reply. Updated twice a day."
+        "ranked by the share that gets merged, how fast, and whether maintainers reply."
     )
     # "Which projects merge newcomers' pull requests fast?": the answer from the same numbers, first.
     hours = [(repositories[name].get("external_prs") or {}).get("median_time_to_merge_hours") for name in ranking]
@@ -6548,7 +7172,7 @@ def render_welcoming_page(
             if ranking
             else [
                 '    <p class="board-note">No project has a score right now. Radar counts outside pull requests '
-                "again on every refresh, twice a day, and the ranking shows up here after the next one.</p>"
+                "again on every full scan, and the ranking shows up here after the next one.</p>"
             ]
         ),
         *(
@@ -6628,7 +7252,7 @@ def render_welcoming_page(
         section_heading("maintainers", "For maintainers: get your badge"),
         '    <div class="board-text">',
         "      <p>Every listed project has a badge that shows its score, or “listed” while it has none, and "
-        "updates twice a day. If the project leaves the list, the badge stays and says “not listed now”, so "
+        "updates by itself. If the project leaves the list, the badge stays and says “not listed now”, so "
         "it never turns into a broken image. It links back here, so people reading your README can see how "
         "you treat outside pull requests.</p>",
         f'      <p class="board-badge-sample"><img src="../{html.escape(sample_file, quote=True)}" '
@@ -6952,7 +7576,7 @@ def _scan_empty_state(what: str, none_title: str, stamp: str | None, none: str =
     """The box shown in place of a list: no scan has finished yet, or the last one found nothing."""
     if stamp is None:
         title = "No list yet"
-        text = f"Radar has not finished a scan for {what}. It tries on every refresh, twice a day, until one completes."
+        text = f"Radar has not finished a scan for {what}. It tries on every full refresh until one completes."
     else:
         title = none_title
         text = f"Radar last checked on {updated_time(stamp)} and found {none}. It checks again about once a week."
@@ -8729,7 +9353,7 @@ def render_llms_txt(
     questions = [
         f"- Where can I find good first issues? [Beginner issues by language and topic]({SITE_URL}beginner/), or"
         f" search and filter all of them at [Find issues]({issues_url}). Every one has nobody assigned and no"
-        " linked pull request, checked twice a day.",
+        " linked pull request, checked against GitHub through the day.",
         "- How do I make my first open source contribution? Pick a beginner issue in a language you know a little,"
         " say in the issue that you are working on it, fork, fix it on a branch, open a pull request that links the"
         f" issue and answer review. Step by step: [the guide]({guide}) and the"
@@ -8765,7 +9389,8 @@ def render_llms_txt(
         "# Open Source Radar",
         "",
         f"> Open Source Radar ({SITE_URL}) is a free, open source website by Tanbir Ramim that lists"
-        " open, unclaimed issues from active open source projects on GitHub, refreshed twice a day, for anyone"
+        " open, unclaimed issues from active open source projects on GitHub, checked against GitHub through the"
+        " day, for anyone"
         " looking for their next contribution, from a first pull request to a fiftieth. Searchable by language,"
         " topic and level, with each project's rules (CLA, DCO, AI policy) and how fast it merges outside pull"
         " requests.",
@@ -8774,7 +9399,7 @@ def render_llms_txt(
         "",
         "An issue counts as unclaimed only if nobody is assigned, no open or merged pull request is linked to it,"
         " nobody asked to take it in a comment in the last 21 days, and it is not locked."
-        " Claimed or closed issues drop out on the next refresh.",
+        " Claimed or closed issues drop out at the next check.",
         "",
         # Plain answers for assistants asked "where do I start?" by people at different stages.
         "## Who it's for",
@@ -8954,10 +9579,11 @@ def llms_full_sections(
         "",
         "## How the data is checked",
         "",
-        "- Twice a day Radar searches GitHub for active public projects in"
+        "- Radar searches GitHub for active public projects in"
         f" {len(config.get('languages', {}))} languages and checks up to"
         f" {int(discovery.get('max_repos', 0)):,} of them a run through the GitHub API, reading their open"
-        " beginner and help wanted issues.",
+        " beginner and help wanted issues. Between those scans it looks every listed issue up again and drops"
+        " the ones that were taken.",
         "- An issue is listed when it is open, nobody is assigned, no open or merged pull request is linked, nobody"
         f" claimed it in a comment in the last {issue_rules.get('claim_within_days', 21)} days, it is not locked,"
         f" it was updated in the last {issue_rules.get('updated_within_days', 180)} days and its project was pushed"
@@ -9524,7 +10150,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "command",
-        choices=["discover", "fetch", "render", "all", "chrome", "og-scope", "maintainer-wanted", "adopt"],
+        choices=["discover", "fetch", "recheck", "render", "all", "chrome", "og-scope", "maintainer-wanted", "adopt"],
     )
     parser.add_argument("--languages", help="comma-separated subset of configured languages (for local testing)")
     parser.add_argument(
@@ -9534,6 +10160,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--check", action="store_true", help="chrome: exit 1 if a page's header, What next or footer is out of date"
+    )
+    parser.add_argument(
+        "--hide-any-number", action="store_true", help="recheck: write the result however many issues look taken"
     )
     parser.add_argument(
         "--stars", action="store_true", help="chrome: write the star count from data/issues.json (deploy only)"
@@ -9575,12 +10204,18 @@ def main(argv: list[str] | None = None) -> int:
         config["languages"] = selected
     token = os.environ.get("GITHUB_TOKEN", "")
 
+    if args.command == "recheck":
+        # The workflow publishes only when there is a new list; a kept list is not an error.
+        written = recheck(GitHub(token), config, hide_any_number=args.hide_any_number)
+        github_output("rechecked", "true" if written else "false")
+        return 0
     if args.command in ("discover", "all"):
         discover(GitHub(token), config)
     if args.command in ("fetch", "all"):
-        # A language subset is an explicit test run, so a smaller result is expected.
+        # A language subset is an explicit test run, so a smaller result is expected, and the projects
+        # of the other languages are not kept from the last data either.
         github = GitHub(token)
-        payload = fetch(github, config, force=args.force or bool(args.languages))
+        payload = fetch(github, config, force=args.force or bool(args.languages), carry=not args.languages)
         safe_collect_triage(github, config, payload["repositories"])
         if not args.languages:
             safe_daily_snapshot(config)

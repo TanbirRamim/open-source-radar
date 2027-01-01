@@ -6,7 +6,7 @@
 
 **Tìm một issue mã nguồn mở bạn có thể bắt đầu ngay hôm nay, và học cách biến nó thành một pull request được merge.**
 
-Các issue đang mở, chưa có người nhận và thân thiện với người mới từ các dự án mã nguồn mở tích cực, được sắp xếp theo ngôn ngữ và chủ đề, cập nhật mỗi 12 giờ, cùng với hướng dẫn đóng góp thực tế và đầy đủ.
+Các issue đang mở, chưa có người nhận và thân thiện với người mới từ các dự án mã nguồn mở tích cực, được sắp xếp theo ngôn ngữ và chủ đề, cùng với hướng dẫn đóng góp thực tế và đầy đủ.
 
 [**Duyệt issue trên trang web**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Đọc hướng dẫn**](guide/vi/README.md) &nbsp;|&nbsp; [**Issue theo ngôn ngữ**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issue theo chủ đề**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Danh mục dự án**](projects/README.md) &nbsp;|&nbsp; [**Bộ dữ liệu trên Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 

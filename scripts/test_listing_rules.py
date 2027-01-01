@@ -1367,7 +1367,7 @@ class ThreadPassTests(unittest.TestCase):
         report = radar.read_threads(github, candidates, UPDATED_SINCE, CLAIMED_SINCE)
 
         self.assertEqual(len(github.lookup_queries), 1)
-        self.assertEqual(report["lookups"], 2)
+        self.assertEqual((report["lookups"], report["requests"]), (2, 1))
         self.assertEqual(report["left_out"], {"done": 1})
         self.assertEqual([node["number"] for node, _ in candidates["owner/repo"]], [2])
         self.assertEqual(candidates["owner/repo"][0][0]["pulls"], {92: "CLOSED"})

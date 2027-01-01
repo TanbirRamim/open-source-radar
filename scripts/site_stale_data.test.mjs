@@ -13,17 +13,19 @@ function loadIsStale() {
 }
 
 const now = Date.parse("2026-12-02T12:00:00Z");
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 
-test("fresh data gets no warning", () => {
+test("a list checked in the last 6 hours gets no warning", () => {
   const isStale = loadIsStale();
-  assert.equal(isStale("2026-12-02T04:30:12Z", now), false);
-  assert.equal(isStale(new Date(now - 2 * DAY).toISOString(), now), false);
+  assert.equal(isStale("2026-12-02T11:20:12Z", now), false);
+  assert.equal(isStale("2026-12-02T06:30:12Z", now), false);
+  assert.equal(isStale(new Date(now - 6 * HOUR).toISOString(), now), false);
 });
 
-test("data older than 2 days is stale", () => {
+test("a list last checked more than 6 hours ago is stale", () => {
   const isStale = loadIsStale();
-  assert.equal(isStale(new Date(now - 2 * DAY - 1000).toISOString(), now), true);
+  assert.equal(isStale(new Date(now - 6 * HOUR - 1000).toISOString(), now), true);
+  assert.equal(isStale("2026-12-02T04:30:12Z", now), true);
   assert.equal(isStale("2026-11-20T00:00:00+00:00", now), true);
 });
 
@@ -33,7 +35,7 @@ test("a missing or invalid generated_at never shows the warning", () => {
 });
 
 test("the note is appended next to the <time> element, not by rewriting textContent", () => {
-  assert.match(app, /if \(isStale\(data\.generated_at\)\)/);
+  assert.match(app, /if \(!isStale\(checkedAt\) \|\| updated\.querySelector\("\.stale-note"\)\) return;/);
   assert.match(app, /updated\.append\(" ", note\)/);
   assert.doesNotMatch(app, /updated\.textContent \+=/);
 });

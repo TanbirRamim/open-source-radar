@@ -34,7 +34,7 @@ def repo(stars, merge_rate=0.5):
 
 class WeeklyDigestTests(unittest.TestCase):
     def payload(self, issues, repos):
-        return {"issues": issues, "repositories": repos}
+        return {"generated_at": "2026-11-02T05:17:00+00:00", "issues": issues, "repositories": repos}
 
     def test_picks_fresh_quiet_beginner_issues_one_per_project_by_stars(self):
         payload = self.payload(
@@ -186,7 +186,7 @@ class WeeklyDigestTests(unittest.TestCase):
             output = StringIO()
 
             with (
-                patch.object(wd, "ISSUES_PATH", issues_path),
+                patch.object(wd.radar, "ISSUES_PATH", issues_path),
                 patch.object(wd, "GitHub") as github,
                 redirect_stdout(output),
             ):
@@ -214,7 +214,7 @@ class WeeklyDigestTests(unittest.TestCase):
             output = StringIO()
 
             with (
-                patch.object(wd, "ISSUES_PATH", issues_path),
+                patch.object(wd.radar, "ISSUES_PATH", issues_path),
                 patch.object(wd, "GitHub") as github,
                 redirect_stdout(output),
             ):

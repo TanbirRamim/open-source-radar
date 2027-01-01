@@ -6,7 +6,7 @@
 
 **Bugün başlayabileceğin bir açık kaynak issue'su bul ve onu merge edilmiş bir pull request'e nasıl dönüştüreceğini öğren.**
 
-Aktif açık kaynak projelerinden, dile ve konuya göre sıralanan, her 12 saatte bir yenilenen; açık, kimseye atanmamış, yeni başlayanlara uygun issue'lar ve eksiksiz, pratik bir katkı rehberi.
+Aktif açık kaynak projelerinden, dile ve konuya göre sıralanan; açık, kimseye atanmamış, yeni başlayanlara uygun issue'lar ve eksiksiz, pratik bir katkı rehberi.
 
 [**Issue'lara sitede göz at**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Rehberi oku**](guide/README.md) &nbsp;|&nbsp; [**Dile göre issue'lar**](issues/README.md#by-language) &nbsp;|&nbsp; [**Konuya göre issue'lar**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Proje dizini**](projects/README.md) &nbsp;|&nbsp; [**Hugging Face üzerindeki veri seti**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 

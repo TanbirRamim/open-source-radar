@@ -3799,7 +3799,7 @@ class WeeklyScanWorkflowTests(unittest.TestCase):
         for name in self.SCANS:
             with self.subTest(step=name):
                 # Not on a test run with a language subset: its issues.json only has those projects.
-                self.assertIn("if: ${{ !inputs.languages }}\n", self.code[name])
+                self.assertIn("if: ${{ steps.plan.outputs.mode == 'full' }}\n", self.code[name])
                 self.assertIn("continue-on-error: true\n", self.code[name])
                 self.assertRegex(self.code[name], r"timeout-minutes: \d+\n")
                 self.assertIn("GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}", self.code[name])
@@ -3865,7 +3865,7 @@ class WeeklyScanWorkflowTests(unittest.TestCase):
 
     def test_the_commit_step_adds_the_data_folder_and_skips_test_runs(self):
         commit = self.code["Commit updated data"]
-        self.assertIn("if: ${{ !inputs.languages }}", commit)
+        self.assertIn("if: ${{ steps.plan.outputs.mode == 'full' }}", commit)
         # Both places: the normal commit, and the retry after a merge landed during the run.
         adds = re.findall(r"git add ([^\n]+)", commit)
         self.assertEqual(len(adds), 2)
@@ -4468,7 +4468,7 @@ class AdoptPageTests(unittest.TestCase):
                 self.assertEqual(count, 0)
                 self.assertIn(
                     '<div class="empty-state"><p class="h3">No list yet</p><p>Radar has not finished a scan for '
-                    "stalled pull requests. It tries on every refresh, twice a day, until one completes.</p></div>",
+                    "stalled pull requests. It tries on every full refresh until one completes.</p></div>",
                     page,
                 )
                 self.assertNotIn("Monday", page)
@@ -4637,7 +4637,7 @@ class AdoptPageTests(unittest.TestCase):
         self.assertIn('<h2 class="h2" id="maintainers-title">Projects asking for maintainers</h2>', section)
         self.assertIn(
             '<p class="h3">No list yet</p><p>Radar has not finished a scan for projects asking for maintainers. '
-            "It tries on every refresh, twice a day, until one completes.</p>",
+            "It tries on every full refresh until one completes.</p>",
             section,
         )
         self.assertNotIn("Plus ", page)
@@ -4986,7 +4986,7 @@ class RunNumberTests(unittest.TestCase):
             saved = json.loads(known_path.read_text(encoding="utf-8"))
         return picked, saved
 
-    # When the refresh really ran: GitHub starts the twice-daily cron 7+ hours late.
+    # When the refresh really ran: GitHub started the cron 7+ hours late.
     delayed: ClassVar[list] = [
         dt.datetime(2026, 12, 24, 12, 28, tzinfo=dt.UTC),
         dt.datetime(2026, 12, 24, 21, 59, tzinfo=dt.UTC),
@@ -5199,7 +5199,8 @@ class SelectReposTests(unittest.TestCase):
             "owner/listed": {"language": "Go", "stars": 600, "listed": "2026-12-20", "pushed": "2026-12-20"},
         }
         chosen, counts = radar.select_repos(candidates, known, self.config, self.settings(max_repos=4), self.today)
-        self.assertEqual(list(chosen), ["owner/new-issue", "owner/top-stars", "owner/listed", "owner/band"])
+        # Of the two listed projects, the one that has gone longest without a check comes first.
+        self.assertEqual(list(chosen), ["owner/new-issue", "owner/listed", "owner/top-stars", "owner/band"])
         self.assertEqual(counts["over_cap"], 1)
         self.assertEqual(counts["new"], 1)
 
@@ -6972,7 +6973,7 @@ class LanguageFeedTests(unittest.TestCase):
                     root.findtext("./channel/lastBuildDate"),
                     "Sun, 04 Oct 2026 12:00:00 +0000",
                 )
-                self.assertEqual(root.findtext("./channel/ttl"), "720")
+                self.assertEqual(root.findtext("./channel/ttl"), "120")
                 self.assertEqual(
                     items[0].findtext("description"),
                     "owner/repo · 12.3k stars · good first issue, docs & examples",
@@ -7127,8 +7128,8 @@ class LanguageFeedTests(unittest.TestCase):
                 self.assertEqual([i.findtext("title") for i in root.findall("./channel/item")], ["New", "Old"])
                 self.assertEqual(root.findtext("./channel/link"), radar.SITE_URL)
                 self.assertEqual(root.findtext("./channel/language"), "en")
-                self.assertEqual(root.findtext("./channel/ttl"), "720")
-                self.assertEqual(ET.parse(feeds / "javascript.xml").getroot().findtext("./channel/ttl"), "720")
+                self.assertEqual(root.findtext("./channel/ttl"), "120")
+                self.assertEqual(ET.parse(feeds / "javascript.xml").getroot().findtext("./channel/ttl"), "120")
                 index = (feeds / "index.html").read_text(encoding="utf-8")
                 self.assertIn('<a href="all.xml">All beginner issues</a>, every language.', index)
                 # all.xml holds the newest FEED_ITEMS, so the page says so instead of promising every issue.
@@ -7198,7 +7199,7 @@ class LanguageFeedTests(unittest.TestCase):
                 )
                 self.assertEqual(channel.findtext("language"), "en")
                 self.assertEqual(channel.findtext("lastBuildDate"), "Sun, 04 Oct 2026 12:00:00 +0000")
-                self.assertEqual(channel.findtext("ttl"), "720")
+                self.assertEqual(channel.findtext("ttl"), "120")
                 self.assertEqual(channel.findtext("item/description"), "owner/repo · 100 stars")
             finally:
                 radar.ROOT = original_root
@@ -7233,17 +7234,6 @@ class LanguageFeedTests(unittest.TestCase):
                 radar.ROOT = original_root
 
 
-class FeedTtlScheduleTests(unittest.TestCase):
-    def test_ttl_matches_refresh_schedule(self):
-        workflow = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "refresh.yml"
-        match = re.search(r'cron:\s*"(\d+) ([\d,]+) \* \* \*"', workflow.read_text(encoding="utf-8"))
-        self.assertIsNotNone(match, "refresh.yml cron changed shape, update FEED_TTL_MINUTES too")
-        hours = sorted(int(h) for h in match.group(2).split(","))
-        gaps = {(b - a) % 24 or 24 for a, b in zip(hours, hours[1:] + hours[:1], strict=True)}
-        self.assertEqual(gaps, {radar.FEED_TTL_MINUTES // 60})
-        self.assertEqual(radar.FEED_TTL_MINUTES % 60, 0)
-
-
 class StaleScriptHarness:
     """Runs the shared stale-check page script in node against a fake page and clock."""
 
@@ -7273,7 +7263,8 @@ class FeedIndexStaleNoteTests(StaleScriptHarness, unittest.TestCase):
     """The feed index is static, so a script in the page compares its build time with the browser's now."""
 
     GENERATED_AT = "2026-10-04T12:00:00+00:00"
-    DAY_MS = 24 * 60 * 60 * 1000
+    HOUR_MS = 60 * 60 * 1000
+    DAY_MS = 24 * HOUR_MS
 
     def render_index(self, generated_at=GENERATED_AT) -> str:
         with tempfile.TemporaryDirectory() as tmp:
@@ -7303,9 +7294,9 @@ class FeedIndexStaleNoteTests(StaleScriptHarness, unittest.TestCase):
 
     def test_script_reads_the_limit_and_note_from_the_constants(self):
         script = self.stale_script(self.render_index())
-        self.assertIn(f"var staleAfterMs = {radar.STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;", script)
+        self.assertIn(f"var staleAfterMs = {radar.STALE_AFTER_HOURS} * 60 * 60 * 1000;", script)
         self.assertIn(json.dumps(radar.STALE_NOTE), script)
-        self.assertEqual(radar.STALE_AFTER_DAYS, 2)
+        self.assertEqual(radar.STALE_AFTER_HOURS, 6)
         self.assertEqual(radar.STALE_NOTE, "This data may be out of date.")
 
     def test_limit_and_note_match_the_main_site_footer(self):
@@ -7313,7 +7304,7 @@ class FeedIndexStaleNoteTests(StaleScriptHarness, unittest.TestCase):
         assets = Path(__file__).resolve().parent.parent / "site" / "assets"
         app_js = (assets / "app.js").read_text(encoding="utf-8")
         i18n_js = (assets / "i18n.js").read_text(encoding="utf-8")
-        self.assertIn(f"const STALE_AFTER_MS = {radar.STALE_AFTER_DAYS} * 24 * 60 * 60 * 1000;", app_js)
+        self.assertIn(f"const STALE_AFTER_MS = {radar.STALE_AFTER_HOURS} * 60 * 60 * 1000;", app_js)
         english_notes = re.findall(r'"footer\.stale": ("[^"]*")', i18n_js)
         self.assertIn(json.dumps(radar.STALE_NOTE), english_notes)
 
@@ -7322,17 +7313,17 @@ class FeedIndexStaleNoteTests(StaleScriptHarness, unittest.TestCase):
         index_html = self.render_index()
         built = self.generated_ms()
         self.assertEqual(self.run_stale_script(index_html, built), [])
-        self.assertEqual(self.run_stale_script(index_html, built + 12 * 60 * 60 * 1000), [])
+        self.assertEqual(self.run_stale_script(index_html, built + 3 * self.HOUR_MS), [])
 
     @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
-    def test_exactly_two_days_old_gets_no_warning(self):
-        self.assertEqual(self.run_stale_script(self.render_index(), self.generated_ms() + 2 * self.DAY_MS), [])
+    def test_exactly_six_hours_old_gets_no_warning(self):
+        self.assertEqual(self.run_stale_script(self.render_index(), self.generated_ms() + 6 * self.HOUR_MS), [])
 
     @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
-    def test_more_than_two_days_old_gets_a_warning(self):
+    def test_more_than_six_hours_old_gets_a_warning(self):
         index_html = self.render_index()
         built = self.generated_ms()
-        self.assertEqual(self.run_stale_script(index_html, built + 2 * self.DAY_MS + 1), [" ", radar.STALE_NOTE])
+        self.assertEqual(self.run_stale_script(index_html, built + 6 * self.HOUR_MS + 1), [" ", radar.STALE_NOTE])
         self.assertEqual(self.run_stale_script(index_html, built + 10 * self.DAY_MS), [" ", radar.STALE_NOTE])
 
 
@@ -9291,7 +9282,8 @@ class BeginnerStaleNoteTests(StaleScriptHarness, unittest.TestCase):
     """Beginner pages and the hub reuse the feed index's stale check, so they warn at the same age."""
 
     GENERATED_AT = "2026-10-04T12:00:00+00:00"
-    DAY_MS = 24 * 60 * 60 * 1000
+    HOUR_MS = 60 * 60 * 1000
+    DAY_MS = 24 * HOUR_MS
 
     def render_pages(self):
         issue = {
@@ -9322,9 +9314,9 @@ class BeginnerStaleNoteTests(StaleScriptHarness, unittest.TestCase):
                 self.assertEqual(first_time.group(1), self.GENERATED_AT, "Updated must be the first time in main")
 
     @unittest.skipUnless(shutil.which("node"), "node is needed to run the page script")
-    def test_warning_only_after_two_days(self):
+    def test_warning_only_after_six_hours(self):
         built = int(dt.datetime.fromisoformat(self.GENERATED_AT).timestamp() * 1000)
-        limit = radar.STALE_AFTER_DAYS * self.DAY_MS
+        limit = radar.STALE_AFTER_HOURS * self.HOUR_MS
         for name, page in self.render_pages().items():
             with self.subTest(page=name):
                 self.assertEqual(self.run_stale_script(page, built), [])
@@ -9991,7 +9983,8 @@ class ReadmeFactsTests(unittest.TestCase):
             f"commits in the last {discovery['pushed_within_days']} days",
             f"the most-starred projects ({discovery['min_stars']}+ stars)",
             f"projects with {discovery['floor_stars']}+ stars that opened an unassigned beginner issue",
-            f"stays on the list for {discovery['keep_days']} days",
+            f"is checked again for {discovery['keep_days']} days",
+            f"after {discovery['carry_days']} days without a scan of its own",
             f"sits out for {discovery['rest_days']} days",
             f"keeps {discovery['reserve_percent']}% of that for new projects and re-checks",
             f"checks at most {discovery['max_repos']:,} projects",
@@ -10230,6 +10223,10 @@ class FeedIndexAgeHintTests(unittest.TestCase):
     def test_the_wording_matches_the_site_footer(self):
         self.assertEqual(self.hint_at("2026-10-05T13:00:00Z"), [" (1 day ago)"])
         self.assertEqual(self.hint_at("2026-10-04T11:57:00Z"), [" (this minute)"])
+
+    def test_a_clock_far_behind_gets_the_date_alone(self):
+        self.assertEqual(self.hint_at("2026-10-04T11:49:00Z"), [""])
+        self.assertEqual(self.hint_at("2020-01-01T00:00:00Z"), [""])
 
     def test_the_age_is_recomputed_so_an_open_tab_does_not_go_stale(self):
         self.assertIn("setInterval(write, 60000)", self.age_script(self.render_index()))

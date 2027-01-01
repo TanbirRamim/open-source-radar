@@ -59,7 +59,7 @@ const dynamicKeys = [
   "contributor.onRadar", "contributor.summary",
   "badge.guide", "empty.drop", "feed.language", "feed.quickstart", "feed.topic", "footer.updated", "hidden.announcement", "issue.beginner", "issue.comments",
   "issue.helpWanted", "issue.maintainerReplied", "issue.maintainerRepliedTitle", "issue.moreLabels",
-  "issue.oneComment", "hidden.unhidden", "issue.onlyAria", "issue.unhideAria", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
+  "issue.oneComment", "hidden.unhidden", "issue.onlyAria", "issue.unhideAria", "list.checked", "pick.busy", "pick.fresh", "pick.mergeDay", "pick.mergeDays",
   "pick.quiet", "pick.stalls", "issue.searchLabel", "load.error", "more", "query.copied",
   "repo.forks", "repo.guide", "repo.openMany", "repo.openOne", "repo.showAll", "repo.stars",
   "season.all", "season.beginner", "season.firstPr", "season.closes", "season.gsoc", "season.opens", "season.starts", "season.until",

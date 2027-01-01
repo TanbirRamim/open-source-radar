@@ -13,6 +13,10 @@ Every project that ever had a badge keeps a card (names from data/badges.json, w
 just before this runs): a card for a project with no open beginner issues says so instead of breaking in
 a README. A page link that no longer exists lands on 404.html, which names the project and links to it.
 
+A card carries the day Radar last looked at that project, not the day of the render. A project that a
+scan kept on the list without getting to it (radar.carry_over) shows the day of its own last scan, and
+its page says so. A card says "no open beginner issues" only when that look found none (ctx.looks).
+
 The pages are lean on purpose (about 900 of them): no page script beyond site.js and one shared stylesheet
 (assets/css/projects.css).
 """
@@ -162,24 +166,40 @@ def last_commit(repo: dict[str, Any]) -> tuple[str, dt.date] | None:
     return None
 
 
-def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.date, help_wanted: int = 0) -> str:
+def scan_day(repo: dict[str, Any] | None, today: dt.date) -> dt.date:
+    """The day of the project's last full scan: its own for a project the last scan did not get to
+    (``scanned_at``, see radar.carry_over), else the day the list was last checked."""
+    return common.iso(str((repo or {}).get("scanned_at") or "")[:10] or None) or today
+
+
+def card_svg(
+    name: str,
+    repo: dict[str, Any] | None,
+    beginner: int,
+    checked: dt.date | None,
+    help_wanted: int = 0,
+    *,
+    found_none: bool = True,
+) -> str:
     """The README card: radar mark, project name, open beginner issues, median merge time and the date.
 
     With no merged outside pull request to time, the card shows help wanted issues or the last commit
     instead of a zero (a maintainer won't keep a card that says 0). A busy project Radar read only in
     part, or one that closes pull requests without GitHub's merge button, gets no merge claim at all.
-    A project that left the list (repo is None) keeps its card, which then says it has no open beginner
-    issues on Radar right now. Static SVG, no script, a <title> and role="img", light and dark.
+    A project that left the list (repo is None) keeps its card. It says the project has no open beginner
+    issues on Radar right now when Radar's last look found none (``found_none``), and only that it is not
+    on the list when Radar can't tell. ``checked`` is the day of that look, or None when there is no
+    record of one. Static SVG, no script, a <title> and role="img", light and dark.
     """
     stats = common.merge_figures(repo)
     merged = stats.get("merged_in_window") or 0
     hours = stats.get("median_time_to_merge_hours") if merged else None
     welcome = (repo or {}).get("welcome")
     label = esc(fit(name, 17, CARD_W - 40, bold=True))
-    date = common.day(checked, year=True)
+    date = common.day(checked, year=True) if checked else ""
     figures: list[tuple[str, str]] = []
     if repo is None:
-        summary = "no open beginner issues on Radar right now"
+        summary = "no open beginner issues on Radar right now" if found_none else "not on Radar's list right now"
     else:
         figures.append((num(beginner), "beginner issue" if beginner == 1 else "beginner issues"))
         if hours is not None:
@@ -187,7 +207,8 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
         elif help_wanted:
             figures.append((num(help_wanted), "help wanted issue" if help_wanted == 1 else "help wanted issues"))
         elif repo and (commit := last_commit(repo)):
-            figures.append((common.day(commit[1], year=commit[1].year != checked.year), commit[0].lower()))
+            shown_year = checked.year if checked else commit[1].year
+            figures.append((common.day(commit[1], year=commit[1].year != shown_year), commit[0].lower()))
         if welcome:
             figures.append((f"{welcome['score']} of 100", "welcoming score"))
         summary = plural(beginner, "open beginner issue")
@@ -198,7 +219,7 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
             summary += ", no outside pull requests merged in 90 days"
         if welcome:
             summary += f", welcoming score {welcome['score']} of 100"
-    title = esc(f"{name} on Open Source Radar: {summary}. Checked {date}.")
+    title = esc(f"{name} on Open Source Radar: {summary}." + (f" Checked {date}." if date else ""))
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{CARD_W}" height="{CARD_H}" '
         f'viewBox="0 0 {CARD_W} {CARD_H}" role="img" aria-label="{title}">',
@@ -209,7 +230,11 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
         '<circle class="blip" cx="27" cy="27" r="1.75"/>',
         f'<g font-family="{CARD_FONT}">',
         '<text class="ink2" x="42" y="31" font-size="12">Open Source Radar</text>',
-        f'<text class="ink3" x="{CARD_W - 20}" y="31" font-size="11" text-anchor="end">checked {esc(date)}</text>',
+        *(
+            [f'<text class="ink3" x="{CARD_W - 20}" y="31" font-size="11" text-anchor="end">checked {esc(date)}</text>']
+            if date
+            else []
+        ),
         f'<text class="ink" x="20" y="66" font-size="17" font-weight="bold">{label}</text>',
     ]
     if figures:
@@ -222,9 +247,8 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
             )
             parts.append(f'<text class="ink2" x="{x}" y="124" font-size="11">{esc(fit(words, 11, column - 8))}</text>')
     else:
-        parts.append(
-            '<text class="ink2" x="20" y="104" font-size="13">No open beginner issues on Radar right now.</text>'
-        )
+        words = "No open beginner issues on Radar right now." if found_none else "Not on Radar's list right now."
+        parts.append(f'<text class="ink2" x="20" y="104" font-size="13">{esc(words)}</text>')
         parts.append('<text class="ink3" x="20" y="124" font-size="11">radar.tanbirramim.com</text>')
     parts += ["</g>", "</svg>", ""]
     return "".join(parts[:-1]) + "\n"
@@ -237,8 +261,12 @@ def render_cards(
     counts: dict[str, int],
     checked: dt.date,
     help_wanted: dict[str, int] | None = None,
+    looks: dict[str, tuple[str, bool]] | None = None,
 ) -> int:
-    """site/cards/<owner>/<repo>.svg for every listed project and every name that ever had a badge."""
+    """site/cards/<owner>/<repo>.svg for every listed project and every name that ever had a badge.
+
+    ``checked`` is the day the list was last checked. ``looks`` has, for a project that is not on the list,
+    the day Radar last looked at it and whether it found nothing to list (radar.last_looks)."""
     base = site / CARDS_DIR
     if base.exists():
         shutil.rmtree(base)
@@ -254,9 +282,11 @@ def render_cards(
         repo = repositories.get(real) if real else None
         target = site / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        svg = card_svg(
-            real or wanted[key], repo, counts.get(real or "", 0), checked, (help_wanted or {}).get(real or "", 0)
-        )
+        if repo is None:
+            day, found_none = (looks or {}).get(key) or (None, False)
+            svg = card_svg(wanted[key], None, 0, common.iso(day), found_none=found_none)
+        else:
+            svg = card_svg(real, repo, counts.get(real, 0), scan_day(repo, checked), (help_wanted or {}).get(real, 0))
         target.write_text(svg, encoding="utf-8")
         written += 1
     return written
@@ -430,7 +460,7 @@ def meta_description(name: str, repo: dict[str, Any], beginner: int) -> str:
     hours = stats.get("median_time_to_merge_hours") if stats.get("merged_in_window") else None
     if hours is not None:
         text += f" that merges outside pull requests {merge_words(hours)} (median)"
-    return text + ". Checked twice a day by Open Source Radar."
+    return text + ". Checked against GitHub through the day by Open Source Radar."
 
 
 def page_title(name: str) -> str:
@@ -512,6 +542,15 @@ def project_page(
     issues_link = f"{up}issues/?{urllib.parse.urlencode({'repo': name})}"
     markdown, html_snippet = snippet(name)
     checked = common.day(ctx.today, year=True)
+    # The last scan did not get to this project: its issues were looked up by number like the rest, but
+    # nobody has looked for new ones since its own scan.
+    own_scan = ""
+    if repo.get("scanned_at"):
+        scanned = scan_day(repo, ctx.today)
+        own_scan = (
+            f'Radar last read this project\'s full issue list on <time datetime="{scanned.isoformat()}">'
+            f"{common.day(scanned, year=True)}</time>. An issue opened since then is not here yet. "
+        )
     summary = summary_sentence(name, repo, beginner, help_wanted, ctx.today)
     # The card carries a merge time only when Radar measured one (see card_svg).
     figures = common.merge_figures(repo)
@@ -544,14 +583,14 @@ def project_page(
         "      </ul>",
         *_team_first_note(repo),
         '      <p class="note">Open, nobody assigned, no linked pull request and no recent claim comment when '
-        f'Radar last checked, on <time datetime="{ctx.today.isoformat()}">{checked}</time>. Say you are on it '
-        f'before you start: <a href="{up}first-pr/">your first PR, step by step</a>.</p>',
+        f'Radar last checked, on <time datetime="{ctx.today.isoformat()}">{checked}</time>. {own_scan}Say you '
+        f'are on it before you start: <a href="{up}first-pr/">your first PR, step by step</a>.</p>',
         "    </section>",
         '    <section class="wrap section pj-card" aria-labelledby="pj-card-title">',
         '      <h2 class="h3" id="pj-card-title">Add this card to your README '
         '<span class="muted">if you maintain it</span></h2>',
         f'      <p class="soft">It shows your free beginner issues{speed}, '
-        "and it updates twice a day. When there are no beginner issues left it says so, so it never breaks.</p>",
+        "and it updates by itself. When there are no beginner issues left it says so, so it never breaks.</p>",
         f'      <img class="pj-card-img" src="{up}{card_file(name)}" width="460" height="140" '
         f'alt="The Open Source Radar card for {esc(name)}" loading="lazy" decoding="async">',
         '      <div class="pj-snippets">',
@@ -690,7 +729,9 @@ def render(ctx: common.Context) -> list[str]:
     for issue in ctx.issues:
         if issue.get("level") != "beginner" and issue.get("repo"):
             help_wanted[issue["repo"]] = help_wanted.get(issue["repo"], 0) + 1
-    render_cards(ctx.site, names if isinstance(names, list) else [], ctx.repositories, counts, ctx.today, help_wanted)
+    render_cards(
+        ctx.site, names if isinstance(names, list) else [], ctx.repositories, counts, ctx.today, help_wanted, ctx.looks
+    )
     ranked = ctx.exists("welcoming/index.html")
     pages = sorted((name for name in by_repo if has_page(name, counts)), key=str.lower)
     if not pages:

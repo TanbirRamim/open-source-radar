@@ -6,7 +6,7 @@ Baca dalam bahasa: [English](README.md)
 
 **Temukan issue open source yang bisa kamu kerjakan mulai hari ini dan pelajari bagaimana cara mengubahnya menjadi pull request yang berhasil di-merge.**
 
-Issue terbuka yang belum diklaim dan ramah bagi pemula dari proyek open source yang aktif, dikelompokkan berdasarkan bahasa pemrograman dan topik, serta diperbarui setiap 12 jam. Dilengkapi dengan panduan kontribusi yang lengkap dan praktis.
+Issue terbuka yang belum diklaim dan ramah bagi pemula dari proyek open source yang aktif, dikelompokkan berdasarkan bahasa pemrograman dan topik. Dilengkapi dengan panduan kontribusi yang lengkap dan praktis.
 
 [**Jelajahi issue di situs web**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Baca panduan**](guide/id/README.md) &nbsp;|&nbsp; [**Issue berdasarkan bahasa**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issue berdasarkan topik**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Direktori proyek**](projects/README.md) &nbsp;|&nbsp; [**Dataset di Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 

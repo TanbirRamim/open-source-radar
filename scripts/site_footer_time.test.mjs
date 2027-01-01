@@ -90,7 +90,9 @@ test("the datetime the pipeline writes is a valid ISO 8601 value", () => {
 });
 
 test("the footer is built with setUpdated, and every locale keeps the {date} placeholder", () => {
-  assert.match(app, /setUpdated\(updated, data\.generated_at, /);
+  // The time of the last check, which a recheck moves; data from before the recheck has only generated_at.
+  assert.match(app, /const checkedAt = data\.checked_at \|\| data\.generated_at;/);
+  assert.match(app, /setUpdated\(updated, checkedAt, /);
   assert.doesNotMatch(app, /updated\.textContent = t\("footer\.updated"/);
   const messages = [...i18n.matchAll(/"footer\.updated": "([^"\n]*)"/g)].map((m) => m[1]);
   assert.ok(messages.length > 1);
@@ -127,6 +129,12 @@ test("the tooltip handles minutes, days, and sub-minute or slightly future times
     );
     assert.ok(!/\bin \d/.test(element.children[1].title), "a future timestamp must not read as \"in ...\"");
   }
+});
+
+test("with a clock far behind the tooltip is the exact time alone", () => {
+  const element = fakeElement();
+  load("Issues collected on {date} UTC.", "en", Date.parse("2020-01-01T00:00:00Z"))(element, "2026-12-02T04:30:12Z", "Dec 2, 2026");
+  assert.equal(element.children[1].title.replaceAll("\u202f", " "), "Dec 2, 2026, 4:30 AM UTC");
 });
 
 test("the tooltip uses the current locale for both date and relative age", () => {

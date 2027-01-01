@@ -42,7 +42,7 @@
     "community.maintTitle1": "For maintainers.",
     "community.maintTitle2": "Help new contributors find you, and see how welcoming you look from outside.",
     "community.listTitle": "How a project gets listed",
-    "community.listBody": "There is no form to fill in. Twice a day Radar searches GitHub for public projects with 200 or more stars, commits in the last 60 days and open issues labelled good first issue or help wanted. An issue shows up while it has no assignee and no linked pull request.",
+    "community.listBody": "There is no form to fill in. Radar searches GitHub for public projects with 200 or more stars, commits in the last 60 days and open issues labelled good first issue or help wanted. An issue shows up while it has no assignee and no linked pull request.",
     "community.scoreTitle": "Your welcoming score",
     "community.scoreBody": "A score from 0 to 100 for how a project treats outside pull requests over 90 days: how many it merges, how fast, whether maintainers reply, and whether it has a contributing guide.",
     "community.badgeTitle": "A badge for your README",

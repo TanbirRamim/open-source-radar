@@ -6,7 +6,7 @@ Auch verfügbar auf: [English](README.md)
 
 **Finde ein Open-Source-Issue, mit dem du heute starten kannst, und lerne, wie daraus ein gemergter Pull Request wird.**
 
-Offene, nicht vergebene, einsteigerfreundliche Issues aus aktiven Open-Source-Projekten, nach Sprache und Thema sortiert und alle 12 Stunden aktualisiert, dazu ein vollständiger, praxisnaher Leitfaden zum Mitwirken.
+Offene, nicht vergebene, einsteigerfreundliche Issues aus aktiven Open-Source-Projekten, nach Sprache und Thema sortiert, dazu ein vollständiger, praxisnaher Leitfaden zum Mitwirken.
 
 [**Issues auf der Website durchsuchen**](https://radar.tanbirramim.com/) &nbsp;|&nbsp; [**Leitfaden lesen**](guide/README.md) &nbsp;|&nbsp; [**Issues nach Sprache**](issues/README.md#by-language) &nbsp;|&nbsp; [**Issues nach Thema**](issues/README.md#by-topic) &nbsp;|&nbsp; [**Projektverzeichnis**](projects/README.md) &nbsp;|&nbsp; [**Datensatz auf Hugging Face**](https://huggingface.co/datasets/TanbirRamim/open-source-radar)
 

@@ -50,6 +50,7 @@
   const shareLink = document.getElementById("share-link");
   const shareStatus = document.getElementById("share-status");
   const updated = document.getElementById("updated");
+  const listChecked = document.getElementById("list-checked");
   const languageFeed = document.getElementById("language-feed");
   const languageFeedLink = document.getElementById("language-feed-link");
   const languageQuickstart = document.getElementById("language-quickstart");
@@ -316,11 +317,11 @@
   }
 
   // How old the data is ("5 hours ago"), translated by Intl.RelativeTimeFormat with the page locale.
-  // Under a minute, or a clock that runs a little behind, reads as "this minute". Invalid dates give "".
+  // Under a minute, or a clock up to ten minutes behind, reads as "this minute". With a clock further
+  // behind no age would be true: that gives "", like an invalid date, and only the date is shown.
   function dataAge(isoDate, now = Date.now()) {
-    const at = Date.parse(isoDate);
-    if (Number.isNaN(at)) return "";
-    const minutes = Math.floor((now - at) / 60000);
+    const minutes = Math.floor((now - Date.parse(isoDate)) / 60000);
+    if (Number.isNaN(minutes) || minutes < -10) return "";
     if (minutes < 1) return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "minute");
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "always" });
     if (minutes < 60) return rtf.format(-minutes, "minute");
@@ -348,7 +349,8 @@
     const time = document.createElement("time");
     time.dateTime = isoDate;
     time.textContent = dateText;
-    time.title = `${exact} UTC (${dataAge(isoDate)})`;
+    const age = dataAge(isoDate);
+    time.title = age ? `${exact} UTC (${age})` : `${exact} UTC`;
     element.replaceChildren(text.slice(0, at), time, text.slice(at + DATE_MARK.length).replaceAll(DATE_MARK, dateText));
   }
 
@@ -388,12 +390,44 @@
     if (time) time.title = time.title.replace(/\([^()]*\)$/, `(${age})`);
   }
 
-  // The refresh runs twice a day, so data older than 2 days means a run failed.
-  // A missing or broken generated_at gives no warning instead of a wrong one.
-  const STALE_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
+  // The schedule has a slot every half hour (refresh.yml), so a last check older than 6 hours means
+  // many runs in a row failed or never started. A missing or broken time gives no warning instead of
+  // a wrong one.
+  const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
   function isStale(isoDate, now = Date.now()) {
     const at = Date.parse(isoDate);
     return !Number.isNaN(at) && now - at > STALE_AFTER_MS;
+  }
+
+  // "Last checked against GitHub 40 minutes ago." above the list: the footer says the same, but it is a
+  // long way from the cards. The age sits in a <time> that carries the exact moment. The translated
+  // sentence is split at {age}, so no string is parsed as HTML. Called again every minute, so a tab
+  // left open keeps the age current and gets the stale note when the data in it grows old; the line
+  // is only rebuilt when what it says changes. When the clock here is too far behind for an age, it
+  // gives the date.
+  const AGE_MARK = "\uE001";
+  function showChecked(element, isoDate, now = Date.now()) {
+    if (Number.isNaN(Date.parse(isoDate))) return;
+    const exact = new Date(isoDate).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+    const age = dataAge(isoDate, now) || `${exact} UTC`;
+    const stale = isStale(isoDate, now);
+    const said = `${age}|${stale}`;
+    if (element.dataset.said === said) return;
+    const time = document.createElement("time");
+    time.dateTime = isoDate;
+    time.textContent = age;
+    time.title = `${exact} UTC`;
+    const [before, ...after] = t("list.checked", { age: AGE_MARK }).split(AGE_MARK);
+    const parts = [before, time, after.join(age)];
+    if (stale) {
+      const note = document.createElement("strong");
+      note.className = "stale-note";
+      note.textContent = t("footer.stale");
+      parts.push(" ", note);
+    }
+    element.replaceChildren(...parts);
+    element.dataset.said = said;
+    element.hidden = false;
   }
 
   function pushedAgo(isoDate) {
@@ -1290,23 +1324,34 @@
     startForm.addEventListener("submit", (event) => event.preventDefault());
     renderStart();
 
-    const when = new Date(data.generated_at);
-    setUpdated(updated, data.generated_at, when.toLocaleString(locale, {
+    // When Radar last looked at GitHub. A recheck between two full scans moves checked_at and leaves
+    // generated_at alone; data from before the recheck has only generated_at.
+    const checkedAt = data.checked_at || data.generated_at;
+    const when = new Date(checkedAt);
+    setUpdated(updated, checkedAt, when.toLocaleString(locale, {
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: "UTC",
     }));
 
-    const age = dataAge(data.generated_at);
-    if (age) {
-      addAgeHint(updated, age);
-      setInterval(() => refreshAgeHint(updated, data.generated_at), 60 * 1000);
-    }
-    if (isStale(data.generated_at)) {
+    const age = dataAge(checkedAt);
+    if (age) addAgeHint(updated, age);
+    const markStale = () => {
+      if (!isStale(checkedAt) || updated.querySelector(".stale-note")) return;
       const note = document.createElement("strong");
       note.className = "stale-note";
       note.textContent = t("footer.stale");
       updated.append(" ", note);
+    };
+    markStale();
+    if (listChecked) showChecked(listChecked, checkedAt);
+    // A tab left open keeps both ages current, and gets the note once the data in it has grown old.
+    if (age) {
+      setInterval(() => {
+        refreshAgeHint(updated, checkedAt);
+        markStale();
+        if (listChecked) showChecked(listChecked, checkedAt);
+      }, 60 * 1000);
     }
 
     // Hide "Most welcoming project" and "Welcoming projects only" until the pipeline has scored a

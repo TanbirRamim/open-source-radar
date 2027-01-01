@@ -2,44 +2,115 @@ name: Refresh issue data
 
 on:
   schedule:
-    - cron: "17 5,17 * * *"   # twice a day, 05:17 and 17:17 UTC
+    # A slot every half hour, away from the top of the hour. GitHub starts scheduled runs hours late and
+    # drops some of them, so no slot has a job of its own: the first step looks at how old the data is
+    # and picks a full refresh, a recheck of the listed issues, or nothing. The rules are in
+    # scripts/refresh.py, with tests over fixed dates in scripts/test_refresh.py.
+    #
+    # To switch off only the rechecks: gh variable set RADAR_RECHECK --body off. Full refreshes go on without
+    # the recheck at their end, and the other runs end green and say that rechecks are off. What the last
+    # recheck hid stays hidden until a full refresh scans its project again. gh workflow run refresh.yml starts
+    # one. It brings back most of it; a project it has no room for is first in line at the one after that. To
+    # switch them on again: gh variable delete RADAR_RECHECK. A recheck started by hand works either way.
+    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "full: search GitHub again, commit and deploy. recheck: look the listed issues up again and deploy, no commit. auto: decide from the age of the data, as a scheduled run does."
+        type: choice
+        options:
+          - full
+          - recheck
+          - auto
+        default: full
       languages:
         description: "Test run on a comma-separated subset of languages. Test runs do not commit or deploy."
         required: false
         default: ""
       force:
-        description: "Publish even if far fewer issues were found than last time"
+        description: "full: publish even if far fewer issues were found than last time. A recheck keeps its limit."
+        type: boolean
+        default: false
+      hide_any_number:
+        description: "recheck: publish however many of the listed issues look taken, even all of them."
         type: boolean
         default: false
 
 permissions:
   contents: read
 
+# One run at a time. While it works, GitHub keeps one more waiting, and a newer one takes its place: the
+# slots that pass during a full refresh show up as cancelled, which loses nothing, since each run decides
+# from the data. A run started by hand can be replaced the same way. If it shows as cancelled, start it again.
 concurrency:
   group: refresh
   cancel-in-progress: false
 
 jobs:
   refresh:
+    # A fork that turned its schedule on would start a run every half hour for nothing. By hand still works.
+    if: ${{ github.event_name != 'schedule' || !github.event.repository.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     permissions:
       contents: write
       pages: write
       id-token: write
+      # To start pages.yml when every deploy attempt failed or main moved during the deploy, and to
+      # read how the earlier runs of this workflow ended.
+      actions: write
     steps:
       - uses: actions/checkout@v7
+
+      # A run that waited behind another one was created on the commit main had back then, and that is
+      # what checkout gives it. Start from main as it is now, or the plan below would be made from data
+      # the other run has replaced since.
+      - name: Start from the tip of the branch
+        run: git pull --ff-only
 
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
+      # full: the last full scan is 8 hours old (at most three a day, the only runs that commit).
+      # recheck: the list was last checked against GitHub 50 minutes ago or more. skip: neither.
+      # test: a language subset was asked for. It reads the taken list of the live site to know when the
+      # last check was, and changes nothing in the checkout.
+      - name: Decide what this run does
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
+          ACTIONS_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          LANGUAGES: ${{ inputs.languages }}
+          RADAR_RECHECK: ${{ vars.RADAR_RECHECK }}
+        run: python scripts/refresh.py plan --mode "$MODE" --languages "$LANGUAGES"
+
+      # These two only leave a mark. When this run fails, the next ones read from its steps what it was
+      # (MODE_STEPS in scripts/refresh.py): after a failed full refresh the next full one waits four hours
+      # and rechecks go on, and a failed recheck never holds a full refresh back. Keep the names.
+      - name: This run is a full refresh
+        if: ${{ steps.plan.outputs.mode == 'full' }}
+        run: echo "Searching GitHub again, then commit and deploy."
+      - name: This run is a recheck
+        if: ${{ steps.plan.outputs.mode == 'recheck' }}
+        run: echo "Looking the listed issues up again, then deploy."
+
       - name: Test the pipeline
+        if: ${{ steps.plan.outputs.mode != 'skip' }}
         run: python -m unittest discover scripts
 
+      # Between full refreshes the taken list lives on the site, not in the repository: the last
+      # recheck deployed it as data/taken.json. Bring it into the checkout so a recheck keeps the time
+      # each issue was first seen taken, and so a run that must stop early still has the list. A full
+      # refresh reads it too: a listed project the scan does not get to keeps its issues on the list,
+      # except the ones the last recheck found taken.
+      - name: Use the taken list of the live site
+        if: ${{ steps.plan.outputs.mode == 'full' || steps.plan.outputs.mode == 'recheck' }}
+        run: python scripts/refresh.py pull
+
       - name: Collect issues
+        if: ${{ steps.plan.outputs.mode == 'full' || steps.plan.outputs.mode == 'test' }}
         env:
           # Prefer a fine-grained personal access token with public read access (secret RADAR_TOKEN):
           # the built-in token has a much lower API rate limit, so full runs take hours.
@@ -56,7 +127,7 @@ jobs:
       # Radar's own contributors, merged pull requests and good first issues for /community/. Keeps the
       # committed data/community.json if the API can't be reached, so it never blocks the refresh.
       - name: Refresh the community page data
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.plan.outputs.mode == 'full' }}
         # The API client waits out rate limits, and the issue scan just used most of the budget. Cap it,
         # and keep going with the committed data/community.json if it runs out of time.
         timeout-minutes: 10
@@ -76,7 +147,7 @@ jobs:
       # next refresh tries again ("force" skips that last check, as it does for the issues). The commit step
       # below picks up data/.
       - name: Find stalled outside pull requests
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.plan.outputs.mode == 'full' }}
         timeout-minutes: 60
         continue-on-error: true
         env:
@@ -88,14 +159,43 @@ jobs:
       # data/maintainer-wanted.json is less than 6 days old. A handful of searches and one small GraphQL
       # batch. Keeps the committed file if it fails; the commit step below picks up data/.
       - name: Find projects asking for maintainers
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.plan.outputs.mode == 'full' }}
         timeout-minutes: 10
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
         run: python scripts/radar.py maintainer-wanted --if-older-than-days 6
 
+      # ---- More steps of the full refresh go here, right above this line ----
+      # Each needs `if: ${{ steps.plan.outputs.mode == 'full' }}`, a timeout-minutes, and
+      # continue-on-error: true when the refresh can do without it. Write to data/: the commit and the
+      # render below pick it up. test_refresh.py adds up the limits of all steps and fails when they no
+      # longer fit into the job's.
+
+      # Look every listed issue up by number again and write data/taken.json: the ones that got a pull
+      # request, a claim or an assignee, or were closed or deleted, since the scan. About 250 GraphQL
+      # points and ten minutes. It keeps the previous list and deploys nothing new when the token has
+      # fewer than 1,000 points left, when GitHub is not answering, or when the answer is too odd to
+      # believe. In a full refresh this runs right before the commit, so what goes live is minutes old
+      # and not an hour or more; if it fails there, the scan is published as it is.
+      - name: Check the listed issues again
+        id: recheck
+        if: ${{ steps.plan.outputs.mode == 'recheck' || (steps.plan.outputs.mode == 'full' && steps.plan.outputs.rechecks == 'on') }}
+        timeout-minutes: 25
+        continue-on-error: ${{ steps.plan.outputs.mode == 'full' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
+          HIDE_ANY_NUMBER: ${{ inputs.hide_any_number && '--hide-any-number' || '' }}
+        run: python scripts/radar.py recheck $HIDE_ANY_NUMBER
+
+      # The collect step rendered before the recheck. Render again so the README, issues/, projects/ and
+      # the scope images that get committed count what the recheck left.
+      - name: Render with the recheck
+        if: ${{ steps.plan.outputs.mode == 'full' && steps.recheck.outputs.rechecked == 'true' }}
+        run: python scripts/radar.py render
+
       - name: Summary
+        if: ${{ steps.plan.outputs.mode != 'skip' }}
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
@@ -114,7 +214,7 @@ jobs:
           PY
 
       - name: Commit updated data
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.plan.outputs.mode == 'full' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -148,49 +248,134 @@ jobs:
             exit 1
           fi
 
-      # The collect step rendered site/ with the radar.py this run started on, and the pull above only
-      # updates tracked files, so the gitignored output (sitemap, robots.txt, feeds, beginner and stats
-      # pages) would still be the old render. Render again so the deploy matches HEAD, not a radar.py
-      # that a merge during the run has since replaced (a site URL change, say).
+      # A full refresh always deploys. A recheck deploys when it wrote a new list, or when the live site
+      # still shows an older scan than the committed one.
+      - name: Decide whether to deploy
+        id: publish
+        if: ${{ steps.plan.outputs.mode != 'skip' }}
+        env:
+          MODE: ${{ steps.plan.outputs.mode }}
+          RECHECKED: ${{ steps.recheck.outputs.rechecked }}
+          SITE_BEHIND: ${{ steps.plan.outputs.site_behind }}
+        run: python scripts/refresh.py publish --mode "$MODE" --rechecked "$RECHECKED" --site-behind "$SITE_BEHIND"
+
+      # A recheck commits nothing, so it has not pulled. Deploy the code main has now, not the checkout
+      # from ten minutes ago, or this deploy would put a merge made in between back to the older pages.
+      - name: Catch up with main
+        if: ${{ steps.publish.outputs.go == 'true' && steps.plan.outputs.mode == 'recheck' }}
+        run: git pull --ff-only || echo "::warning::could not fast-forward to main; deploying the checkout of this run"
+
+      # The steps above rendered site/ with the radar.py this run started on, and a pull only updates
+      # tracked files, so the gitignored output (sitemap, robots.txt, feeds, beginner and stats pages)
+      # would still be the old render. Render again so the deploy matches HEAD, not a radar.py that a
+      # merge during the run has since replaced (a site URL change, say).
       - name: Render the site from HEAD
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.publish.outputs.go == 'true' }}
         run: python scripts/radar.py render
       # Same as pages.yml: the header's Star count, stamped for the deploy only (not committed).
       - name: Star count in the header
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.publish.outputs.go == 'true' }}
         run: python scripts/radar.py chrome --stars
 
       # Same cache-busting as pages.yml: stamp every asset link with the commit so a refresh deploy
       # doesn't overwrite the versioned pages with plain assets/*.js links (#977).
-      # Use HEAD, not GITHUB_SHA: the commit step above may have pulled newer commits, so site/
+      # Use HEAD, not GITHUB_SHA: the steps above may have pulled newer commits, so site/
       # can be ahead of the commit this run started on.
       - name: Version asset links
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.publish.outputs.go == 'true' }}
         run: |
           v=$(git rev-parse HEAD | cut -c1-8)
           find site -name '*.html' -exec sed -i -E "s#(assets/[a-z0-9/-]+\.(js|css))\"#\1?v=$v\"#g" {} +
       # Same as pages.yml: which pages changed since the live build, and real lastmod dates in the sitemap.
       - name: IndexNow, find changed pages
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.publish.outputs.go == 'true' }}
         continue-on-error: true
         timeout-minutes: 3
         run: python scripts/indexnow.py prepare "$RUNNER_TEMP/indexnow.txt"
 
       - uses: actions/configure-pages@v6
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.publish.outputs.go == 'true' }}
       - uses: actions/upload-pages-artifact@v5
-        if: ${{ !inputs.languages }}
+        if: ${{ steps.publish.outputs.go == 'true' }}
         with:
           path: site
-      - uses: actions/deploy-pages@v5
-        if: ${{ !inputs.languages }}
+      # deploy-pages sometimes fails with "No artifacts named github-pages were found" right after the
+      # upload. This step had no retry, and eight refresh runs committed data that stayed off the site for
+      # up to 80 hours. Same cure as pages.yml, with a third attempt.
+      - id: deploy
+        if: ${{ steps.publish.outputs.go == 'true' }}
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: ${{ steps.deploy.outcome == 'failure' }}
+        run: sleep 30
+      - id: deploy2
+        if: ${{ steps.deploy.outcome == 'failure' }}
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: ${{ steps.deploy2.outcome == 'failure' }}
+        run: sleep 120
+      - id: deploy3
+        if: ${{ steps.deploy2.outcome == 'failure' }}
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # No attempt worked: three failures, or a step before the deploy failed (the render, the upload).
+      # When committed data is not live (a full refresh, or a site that was already behind), pages.yml
+      # can still publish it: it deploys main on its own and has the same retry. A push made with the
+      # workflow token starts no workflow, a dispatch does. A recheck that could not deploy committed
+      # nothing, and the next slot checks again.
+      - name: Last resort, start pages.yml
+        id: handover
+        if: ${{ !cancelled() && steps.publish.outputs.go == 'true' && steps.deploy.outcome != 'success' && steps.deploy2.outcome != 'success' && steps.deploy3.outcome != 'success' && (steps.plan.outputs.mode == 'full' || steps.plan.outputs.site_behind == 'true') }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run pages.yml --ref "$GITHUB_REF_NAME"
+      # Fails the run unless the live site serves the data this run rendered, so no run ends green with
+      # committed data that is not live. The run summary says which deploy attempt worked.
+      - name: Check that the site serves this run's data
+        if: ${{ !cancelled() && steps.publish.outputs.go == 'true' }}
+        env:
+          ATTEMPTS: ${{ steps.deploy.outcome }},${{ steps.deploy2.outcome }},${{ steps.deploy3.outcome }}
+          HANDED_OVER: ${{ steps.handover.outcome }}
+        run: python scripts/refresh.py live --attempts "$ATTEMPTS" --handed-over "$HANDED_OVER"
+      # A merge that landed after this run's last pull was deployed by pages.yml, and the deploy above
+      # then put the older pages back. Start pages.yml once more so the newest code is what stays live;
+      # it renders with the taken list this run just published.
+      - name: Hand over to pages.yml if main moved
+        if: ${{ steps.publish.outputs.go == 'true' && steps.handover.outcome != 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          git fetch --quiet origin "$GITHUB_REF_NAME"
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+            echo "main moved during the deploy, starting pages.yml"
+            gh workflow run pages.yml --ref "$GITHUB_REF_NAME"
+          fi
       # Tell Bing and the other IndexNow engines which pages changed. The Pages CDN caches for up to 10
-      # minutes, but IndexNow only queues the URLs; the crawl comes later. Never fails the run.
+      # minutes, but IndexNow only queues the URLs; the crawl comes later. Never fails the run. Only
+      # after a full refresh: a recheck changes the same counts on the same pages every hour, and
+      # IndexNow asks not to be sent one URL many times a day. The pages a recheck changed are not sent
+      # later either, since the hashes it deployed are the new ones. The sitemap has their new date.
       - name: IndexNow, submit changed pages
-        if: ${{ success() && !inputs.languages }}
+        if: ${{ success() && steps.publish.outputs.go == 'true' && steps.plan.outputs.mode == 'full' }}
         continue-on-error: true
         timeout-minutes: 5
         run: |
           [ -f "$RUNNER_TEMP/indexnow.txt" ] || exit 0
           sleep 60
           python scripts/indexnow.py submit "$RUNNER_TEMP/indexnow.txt"
+
+      # Too few GraphQL points have held the full refresh back for 12 hours (OVERDUE_AFTER in
+      # scripts/refresh.py). This run has done its work, and it ends red so that somebody looks at the token.
+      # The runs of the next 12 hours find this step in its list and stay green, so it is two mails a day.
+      # Last on purpose: a run that comes this far does not count as a failed recheck. Keep the name.
+      - name: Fail if the full refresh is long overdue
+        if: ${{ steps.plan.outputs.overdue != '' }}
+        env:
+          OVERDUE: ${{ steps.plan.outputs.overdue }}
+        run: |
+          echo "::error::$OVERDUE"
+          exit 1

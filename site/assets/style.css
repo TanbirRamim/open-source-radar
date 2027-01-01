@@ -617,6 +617,8 @@ select:not([multiple]) {
   font-size: var(--step--1);
 }
 .summary strong { color: var(--ink); }
+/* When the list was last checked against GitHub, right under the count. */
+.list-checked { margin: var(--space-1) 0 0; color: var(--ink-3); font-size: var(--step--1); }
 
 .language-feed,
 .topic-feed {

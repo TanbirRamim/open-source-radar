@@ -2,7 +2,7 @@
 
 # Open Source Radar
 
-**Beginner issues you can still pick up, checked twice a day.**
+**Beginner issues you can still pick up, checked against GitHub through the day.**
 
 <!-- RADAR:SCOPE:START -->
 <a href="https://radar.tanbirramim.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/scope-dark.svg"><img src="site/scope.svg" width="880" alt="The Radar scope: one dot for each of the 2,736 free beginner issues in 1,169 projects, grouped by language and placed by age. Checked 1 Jan 2027, 16:10 UTC."></picture></a>
@@ -32,7 +32,7 @@ Every issue on Radar is open, has nobody assigned and no linked pull request, an
 
 ## What's on Radar
 
-- [Issue search](https://radar.tanbirramim.com/): every listed issue with its project's rules (CLA, DCO, AI policy) and how fast the project merges outside PRs, refreshed twice a day. The site itself is in 17 languages.
+- [Issue search](https://radar.tanbirramim.com/): every listed issue with its project's rules (CLA, DCO, AI policy) and how fast the project merges outside PRs. The list says when it was last checked against GitHub. The site itself is in 17 languages.
 - [Match my GitHub](https://radar.tanbirramim.com/for-you/): issues that fit the languages and topics of your public repos. Once you have merged PRs elsewhere, its Next step view starts with the projects that merged them, then help wanted issues. Your browser asks GitHub directly; nothing goes to Radar.
 - [Your first PR](https://radar.tanbirramim.com/first-pr/): a checklist from claiming an issue to the merge, and a tracker that tells you when your PR is merged.
 - [Welcoming projects](https://radar.tanbirramim.com/welcoming/): projects in each language ranked by a score out of 100 for how they treat outside PRs (how many get merged, how fast, whether maintainers reply).
@@ -77,7 +77,7 @@ Open Source Radar fixes the first part with data and the second part with a guid
 - **A directory of welcoming projects.** Every active project with open newcomer issues, grouped by language, with stars and rules: [projects directory](projects/README.md).
 - **Organized the way you search.** By [language](issues/README.md#by-language), by [topic](issues/README.md#by-topic) (web, developer tools, AI, data, DevOps, security, mobile, games, systems, docs, science, finance), by label level, and by project rules.
 - **Project rules up front.** Each project is scanned for AI policies, Contributor License Agreements and DCO sign-off requirements, so you know what you are signing up for before you start.
-- **Refreshed twice a day.** A GitHub Actions workflow rebuilds everything every 12 hours.
+- **Checked again through the day.** A GitHub Actions workflow scans GitHub for projects and issues, and between those scans it asks GitHub about every listed issue again and takes out the ones that were claimed or closed. The site says when the last check was.
 - **A guide for the parts people skip.** Besides fork and clone, it covers how to tell whether a project will review you, how to check an issue is really free, how to handle CLAs, DCO, AI policies and anti-spam bots, and what to do when your pull request is ignored or closed.
 
 ## Find the right chapter
@@ -120,7 +120,7 @@ The [data pipeline](scripts/radar.py) is a single Python script with no dependen
    - the most-starred projects (500+ stars) with an open `good first issue` or `help wanted` issue
    - projects with 200+ stars that opened an unassigned beginner issue in the last two days
    - one star range per run (200 to 499, then 500 to 1,999, then 2,000 to 9,999, then 10,000 and up), most recently updated first, so projects outside the top of each language get a turn
-2. **Remembers what it found.** A project with listable issues (beginner or help wanted) stays on the list for 14 days while it keeps pushing commits, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits, and keeps 30% of that for new projects and re-checks, which take turns so none waits long.
+2. **Remembers what it found.** A project that had listable issues (beginner or help wanted) is checked again for 14 days while it keeps pushing commits, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits, and keeps 30% of that for new projects and re-checks, which take turns so none waits long. When more listed projects are due than fit, the ones a run leaves out stay on the list with the issues from their last scan, and they are first in line at the next run. A project leaves the list when a scan finds nothing to list, when every listed issue of it is taken, or after 7 days without a scan of its own.
 3. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
 4. **Drops issues that are not available:** assigned, locked, opened by a bot, linked to an open or merged pull request, or not updated in 180 days. Then it reads the last ten comments of each issue that is left and drops it when:
    - someone asked to work on it in the last 21 days, offered to, or used a claim command such as `/take`, or a maintainer gave it to them, and they still hold it. A thank-you, a hint, a progress note or a second person asking doesn't free it. Giving it back does, and so does a maintainer opening it to others ("up for grabs again") or the project saying that nobody holds issues ("we don't assign issues")
@@ -136,6 +136,8 @@ The [data pipeline](scripts/radar.py) is a single Python script with no dependen
    - issues from projects that take no pull requests from outside their own team (GitHub's own setting: pull requests off, or limited to collaborators). A project whose guide says how to join the team first can stay, marked "Join the team first"
 5. **Scans contribution files** (`CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, pull request templates) for AI policies, CLA and DCO requirements, weekly.
 6. **Renders** the Markdown pages in [`issues/`](issues/README.md) and the JSON behind the website.
+
+Between those scans a lighter run checks the list again. It looks every listed issue up by its number, applies the same rules, and publishes the site without the ones that were closed, assigned, linked to a pull request or claimed since the scan. It adds no commit: the result is one small file on the site, [`data/taken.json`](docs/data.md#the-taken-list). [`scripts/refresh.py`](scripts/refresh.py) decides from the age of the data whether a run scans, checks again or does nothing.
 
 The five start picks on the website are more cautious than the main list: they skip any detected claim in the last 21 days, even one that was given back, and any issue whose fetched comments do not cover that window. Each pick has a different repository owner.
 
@@ -165,7 +167,7 @@ python3 -m http.server -d site 8000                   # then open http://localho
 
 ## Use the data
 
-The full dataset behind the website is one JSON file, refreshed twice a day and free to use in your own bots, newsletters, dashboards or Discord servers:
+The full dataset behind the website is one JSON file, free to use in your own bots, newsletters, dashboards or Discord servers. Its `checked_at` field says when the list was last checked against GitHub:
 
 ```bash
 curl -s https://radar.tanbirramim.com/data/issues.json | jq '.issues | length'

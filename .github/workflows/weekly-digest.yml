@@ -1,7 +1,7 @@
 name: weekly digest
 
-# Posts the week's freshest beginner issues to Discussions → Announcements every Monday, after the
-# morning refresh. See scripts/weekly_digest.py.
+# Posts the week's freshest beginner issues to Discussions → Announcements every Monday.
+# See scripts/weekly_digest.py.
 
 on:
   schedule:
@@ -21,6 +21,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      # The digest picks from the list as the site shows it: the committed scan without the issues the
+      # last recheck found taken. That list is on the live site, not in the repository.
+      - name: Use the taken list of the live site
+        run: python3 scripts/refresh.py pull
       - name: Post the digest
         run: python3 scripts/weekly_digest.py
         env:

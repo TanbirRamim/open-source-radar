@@ -6,7 +6,7 @@ The easiest way is the [badge page](https://radar.tanbirramim.com/badge/): type 
 
 ## Your project's own badge
 
-Every listed project gets a badge at `https://radar.tanbirramim.com/badges/<owner>/<repo>.svg`, with the owner and repository in lowercase. Once Radar has scored the project, the badge shows its welcomeness score out of 100, which mostly comes from the share of pull requests outside contributors opened in the last 90 days that got merged, and how fast ([how the score works](../README.md#how-the-welcomeness-score-works)). Until then it says "listed". The image is rebuilt with every data refresh, twice a day, so you add it once. If the project leaves the list, the badge stays and says "not listed now" until it's back. After a rename the old address keeps working the same way, and the new one shows the score.
+Every listed project gets a badge at `https://radar.tanbirramim.com/badges/<owner>/<repo>.svg`, with the owner and repository in lowercase. Once Radar has scored the project, the badge shows its welcomeness score out of 100, which mostly comes from the share of pull requests outside contributors opened in the last 90 days that got merged, and how fast ([how the score works](../README.md#how-the-welcomeness-score-works)). Until then it says "listed". The image is rebuilt with every data refresh, so you add it once. If the project leaves the list, the badge stays and says "not listed now" until it's back. After a rename the old address keeps working the same way, and the new one shows the score.
 
 By hand it looks like this, for example for `astral-sh/ruff`:
 

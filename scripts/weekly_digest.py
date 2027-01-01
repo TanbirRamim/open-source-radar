@@ -1,6 +1,6 @@
 """Post the week's freshest beginner issues as a Discussion.
 
-Run every Monday by .github/workflows/weekly-digest.yml, after the morning refresh. Picks up to PICKS
+Run every Monday by .github/workflows/weekly-digest.yml. Picks up to PICKS
 beginner issues opened in the last week, at most one per project, from projects that merge outside
 pull requests, and posts them in the Announcements category so people watching the repository get them.
 
@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import json
 import os
 import re
 
-from radar import ISSUES_PATH, SITE_URL, GitHub
+import radar
+from radar import SITE_URL, GitHub
 
 PICKS = 10
 MAX_COMMENTS = 2
@@ -123,7 +123,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="print the post instead of creating it")
     args = parser.parse_args(argv)
-    payload = json.loads(ISSUES_PATH.read_text(encoding="utf-8"))
+    # With the last recheck applied, so the post doesn't lead with an issue that has since been taken.
+    payload = radar.read_listed()
+    if payload is None:
+        raise SystemExit("data/issues.json is missing; run `radar.py fetch` first.")
     today = dt.date.today()
     picks = pick(payload, today)
     if not picks:

@@ -112,8 +112,7 @@
       case "pending":
         return {
           state: "pending", facts,
-          note: "Radar is counting its outside pull requests again, so its score shows up after the next refresh, " +
-            "within 12 hours.",
+          note: "Radar is counting its outside pull requests again, so its score shows up after the next refresh.",
         };
       default:
         return { state: "unknown", facts, note: "Radar couldn't read its pull requests on the last refresh, so there's no score right now." };

@@ -25,10 +25,17 @@ test("the age is written in hours, minutes or days", () => {
   assert.equal(dataAge(ago(3 * DAY), now), "3 days ago");
 });
 
-test("data from this minute, or from the future, reads as now", () => {
+test("data from this minute reads as now, also on a clock up to ten minutes behind", () => {
   const dataAge = loadDataAge("en");
   assert.equal(dataAge(ago(10 * 1000), now), "this minute");
   assert.equal(dataAge(ago(-5 * MINUTE), now), "this minute");
+  assert.equal(dataAge(ago(-10 * MINUTE), now), "this minute");
+});
+
+test("a clock further behind gives no age, because none would be true", () => {
+  const dataAge = loadDataAge("en");
+  assert.equal(dataAge(ago(-11 * MINUTE), now), "");
+  assert.equal(dataAge(ago(-5 * 365 * DAY), now), "");
 });
 
 test("the text follows the page locale", () => {
@@ -42,8 +49,8 @@ test("a missing or invalid generated_at gives no hint", () => {
 });
 
 test("the hint is added to the footer only when there is one", () => {
-  assert.match(app, /const age = dataAge\(data\.generated_at\);/);
-  assert.match(app, /if \(age\) \{\n      addAgeHint\(updated, age\);/);
+  assert.match(app, /const age = dataAge\(checkedAt\);/);
+  assert.match(app, /if \(age\) addAgeHint\(updated, age\);/);
   assert.doesNotMatch(app, /updated\.textContent \+=/);
 });
 
@@ -128,7 +135,7 @@ test("without a <time> element the hint goes at the end", () => {
 
 test("the visible hint and the hover title share one dataAge, so they never disagree", () => {
   assert.equal(app.match(/function dataAge\(/g)?.length, 1);
-  assert.match(app, /time\.title = `\$\{exact\} UTC \(\$\{dataAge\(isoDate\)\}\)`;/);
+  assert.match(app, /const age = dataAge\(isoDate\);\n    time\.title = age \? `\$\{exact\} UTC \(\$\{age\}\)` : `\$\{exact\} UTC`;/);
 });
 
 test("the hint is its own element, so a tab left open can refresh it", () => {
@@ -137,7 +144,7 @@ test("the hint is its own element, so a tab left open can refresh it", () => {
   const hint = element.querySelector(".age-hint");
   assert.ok(hint, "the hint is not wrapped in its own element");
   assert.equal(hint.textContent, " (5 hours ago)");
-  assert.match(app, /setInterval\(\(\) => refreshAgeHint\(updated, data\.generated_at\), 60 \* 1000\);/);
+  assert.match(app, /setInterval\(\(\) => \{\n        refreshAgeHint\(updated, checkedAt\);[\s\S]*?\n      \}, 60 \* 1000\);/);
 });
 
 test("a refresh updates both the visible hint and the hover title", () => {

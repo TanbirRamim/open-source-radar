@@ -3,7 +3,16 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "scripts/radar.py", "scripts/scope.py", "scripts/chrome.py", "scripts/pages/**", "scripts/config.toml", "data/programs.json", "data/events.json", "data/resources.json", "data/stories.json", "data/community.json", "guide/*.md"]
+    # Everything a page is made from. Whole folders, so that a new script or data file is in without a line
+    # here. A refresh commits to data/ and site/ too, but with the workflow token, and that starts no workflow.
+    paths:
+      - "site/**"
+      - "scripts/*.py"
+      - "!scripts/test_*.py"
+      - "scripts/pages/**"
+      - "scripts/config.toml"
+      - "data/**"
+      - "guide/*.md"
   workflow_dispatch:
 
 permissions:
@@ -25,6 +34,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      # Between full refreshes the hourly recheck deploys its taken list with the site and commits
+      # nothing (refresh.yml). Read that list back from the live site, so a deploy after a merge does not
+      # bring back issues the last recheck found taken. It is used only when it was made from the scan in
+      # this checkout and names nothing but listed issues; if it can't be read, the committed list is used.
+      - name: Use the taken list of the live site
+        run: python scripts/refresh.py pull
       - name: Build site data from the committed issue data
         run: python scripts/radar.py render
       # The header's Star link shows the count from the committed data, on every page. Deploy only.
