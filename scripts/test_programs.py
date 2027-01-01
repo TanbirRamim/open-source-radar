@@ -16,6 +16,7 @@ import radar
 ROOT = Path(__file__).resolve().parent.parent
 CASES = json.loads((Path(__file__).resolve().parent / "programs_test_cases.json").read_text(encoding="utf-8"))
 DAY = dt.date.fromisoformat
+STEPS = CASES["prepare"]["steps"]
 
 
 def program(**overrides):
@@ -138,6 +139,24 @@ class ProgramsDataTests(unittest.TestCase):
             (program(dates=[{**dates[0], "when": "soon"}]), "dates[1].when"),
             (program(dates=[dates[0], dict(dates[0])]), "dates[2].label"),
             (program(dates=[{**dates[0], "status": "expected"}]), "dates_note"),
+            (program(prepare=["Read the guide"]), "prepare[1]"),
+            (program(prepare=[{**STEPS[0], "txt": "Typo"}]), "prepare[1].txt"),
+            (program(prepare=[{**STEPS[0], "text": "x" * 281}]), "prepare[1].text"),
+            (program(prepare=[{**STEPS[0], "source": "http://example.org"}]), "prepare[1].source"),
+            (program(prepare=[{**STEPS[0], "links": "https://example.org"}]), "prepare[1].links"),
+            (program(prepare=[{**STEPS[0], "links": {"the list": "https://example.org"}}]), "prepare[1].links"),
+            (program(prepare=[{**STEPS[0], "links": {"guides": "http://example.org"}}]), "prepare[1].links"),
+            (
+                program(
+                    prepare=[
+                        {**STEPS[0], "links": {"guides": "https://example.org", "the guides": "https://example.org/2"}}
+                    ]
+                ),
+                "prepare[1].links",
+            ),
+            (program(prepare=[{**STEPS[0], "start": "soon"}]), "prepare[1].start"),
+            (program(prepare=[{**STEPS[0], "end": "2026-12-01"}]), "prepare[1].end"),
+            (program(prepare=[{**STEPS[0], "end": STEPS[1]["start"]}, STEPS[1]]), "prepare[2].start"),
         ]
         for entry, field in cases:
             with self.subTest(field=field):
@@ -166,6 +185,16 @@ class ProgramsDataTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "^gsoc: checked: is in the future"),
             ):
                 radar.render_programs("2026-12-20T13:00:00Z")
+
+    def test_llms_full_takes_a_check_made_after_the_last_data_refresh(self):
+        # A re-check merged in the morning, with issue data from the night before, must not stop the deploy.
+        with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):
+            (Path(tmp) / "data").mkdir()
+            (Path(tmp) / "data" / "programs.json").write_text(json.dumps([program(checked="2027-01-01")]))
+            lines = radar.llms_full_sections(
+                {"checked": "2026-12-31T23:35:46+00:00"}, {}, programs=True, events=False, report=None
+            )
+        self.assertIn("- 15 Mar 2027: Google Summer of Code 2027: Contributor applications (opens, confirmed)", lines)
 
     def test_rolling_programs_may_have_no_dates(self):
         self.assertEqual(self.load([program(dates=[], rolling=True)])[0]["dates"], [])
@@ -216,6 +245,19 @@ class ProgramsScheduleTests(unittest.TestCase):
                 for key in radar.PROGRAM_SECTIONS:
                     self.assertEqual([p["id"] for p in sections[key]], case[key], key)
                 self.assertEqual(radar.later_heading(sections["later"], today), case["later_heading"])
+
+    def test_the_answer_at_the_top_matches_the_shared_cases(self):
+        for case in CASES["answer"]["cases"]:
+            with self.subTest(today=case["today"]):
+                self.assertEqual(radar.programs_answer(CASES["answer"]["programs"], DAY(case["today"])), case["text"])
+
+    def test_the_preparation_step_matches_the_shared_cases(self):
+        entry = program(prepare=STEPS)
+        for case in CASES["prepare"]["cases"]:
+            with self.subTest(today=case["today"]):
+                wanted = None if case["step"] is None else STEPS[case["step"]]
+                self.assertEqual(radar.program_step(entry, DAY(case["today"])), wanted)
+        self.assertIsNone(radar.program_step(program(), DAY("2027-01-01")))
 
     def test_an_opens_date_stays_open_until_the_programs_next_date(self):
         entry = program(dates=copy.deepcopy(OPENS_DATES))
@@ -423,6 +465,72 @@ class ProgramsPageTests(unittest.TestCase):
         self.assertIn('<span class="date-countdown warn">Due in 9 days</span>', card)
         self.assertIn('<span class="date-countdown">Due in 9 weeks</span>', card)
 
+    def test_a_card_shows_what_to_do_now_and_keeps_the_other_steps_for_the_browser(self):
+        _, page = self.render([program(prepare=STEPS)], "2027-03-01T05:17:00Z")
+        card = self.card(page, "gsoc")
+        self.assertEqual(card.count('class="program-now"'), 3)
+        self.assertIn(
+            '<p class="program-now" data-step-start="2027-02-18" data-step-end="2027-03-14"><strong>Now:</strong> '
+            'Write a proposal. <a href="https://example.org/guide">Official page</a></p>',
+            card,
+        )
+        self.assertIn('data-step-start="2027-01-01" data-step-end="2027-02-17" hidden>', card)
+        self.assertIn('data-step-start="2027-03-31" data-step-end="2027-04-29" hidden>', card)
+        _, page = self.render([program()], "2027-03-01T05:17:00Z")
+        self.assertNotIn("program-now", page)
+
+    def test_words_of_a_step_can_be_a_link(self):
+        step = {
+            **STEPS[0],
+            "text": "Use last year's list & read <the guide>.",
+            "links": {"last year's list": "https://example.org/2026?a=1&b=2"},
+        }
+        _, page = self.render([program(prepare=[step])], "2027-01-05T05:17:00Z")
+        self.assertIn(
+            '<strong>Now:</strong> Use <a href="https://example.org/2026?a=1&amp;b=2">last year&#x27;s list</a> &amp; '
+            'read &lt;the guide&gt;. <a href="https://example.org/guide">Official page</a></p>',
+            self.card(page, "gsoc"),
+        )
+
+    def test_two_links_in_a_step_leave_each_other_alone(self):
+        # The words of the second link also occur in the first one's address and in its HTML.
+        step = {
+            **STEPS[0],
+            "text": "Read the guide, then the href & amp notes.",
+            "links": {"the guide": "https://example.org/href?x=1&amp=2", "href": "https://example.org/b"},
+        }
+        _, page = self.render([program(prepare=[step])], "2027-01-05T05:17:00Z")
+        self.assertIn(
+            'Read <a href="https://example.org/href?x=1&amp;amp=2">the guide</a>, then the '
+            '<a href="https://example.org/b">href</a> &amp; amp notes.',
+            self.card(page, "gsoc"),
+        )
+
+    def test_a_deadline_inside_a_window_is_drawn_on_top_of_it_on_the_timeline(self):
+        entry = program(
+            dates=[
+                {"label": "January call", "type": "apply", "start": "2027-01-03", "status": "confirmed"},
+                {"label": "First", "type": "apply", "start": "2027-01-03", "end": "2027-03-03", "status": "confirmed"},
+            ]
+        )
+        _, page = self.render([entry], "2027-01-01T05:17:00Z")
+        track = page.split('<div class="gantt-track">')[1].split("</div>")[0]
+        layers = {name: int(layer) for layer, name in re.findall(r'--z:(\d+)" title="([^:"]+)', track)}
+        self.assertEqual(layers, {"January call": 1, "First": 0})
+        # The page keeps the order of the dates, whatever is drawn on top.
+        self.assertLess(track.index("January call: "), track.index("First: "))
+
+    def test_a_long_window_listed_last_keeps_its_place_in_the_page(self):
+        entry = program(
+            dates=[
+                {"label": "Apply", "type": "apply", "start": "2027-01-10", "end": "2027-01-20", "status": "confirmed"},
+                {"label": "Work", "type": "event", "start": "2027-02-01", "end": "2027-04-30", "status": "confirmed"},
+            ]
+        )
+        _, page = self.render([entry], "2027-01-01T05:17:00Z")
+        track = page.split('<div class="gantt-track">')[1].split("</div>")[0]
+        self.assertLess(track.index("Apply: "), track.index("Work: "))
+
     def test_rolling_programs_lead_with_apply_any_time(self):
         entry = program(
             rolling=True,
@@ -616,6 +724,9 @@ class ProgramsCalendarTests(unittest.TestCase):
             ],
         )
 
+    def test_preparation_steps_are_not_calendar_events(self):
+        self.assertEqual(self.render([program(prepare=STEPS)]), self.render([program()]))
+
     def test_coding_periods_are_left_out(self):
         summaries = [e["SUMMARY"] for e in self.events(self.render(fixture_programs()))]
         self.assertNotIn("Summer Code: coding period starts", summaries)
@@ -698,6 +809,38 @@ class CheckProgramsTests(unittest.TestCase):
         self.assertEqual(found[1]["title"], "Re-check Old Program 2026 dates")
         self.assertIn("checked 207 days ago", found[1]["why"])
         self.assertIn("every date has passed", found[0]["why"])
+
+    def test_an_expected_date_that_is_close_or_running_needs_a_look(self):
+        import check_programs
+
+        window = {"label": "Applications", "type": "apply", "start": "2027-02-05", "end": "2027-02-12"}
+        note = "These follow last year."
+        entry = program(dates=[{**window, "status": "expected"}], dates_note=note, checked="2026-12-25")
+
+        def why(today, **overrides):
+            found = check_programs.find_problems([{**entry, **overrides}], DAY(today))
+            return found[0]["why"] if found else None
+
+        self.assertIsNone(why("2027-01-21"))
+        wanted = "still marked expected, and close: Applications (5 to 12 Feb 2027)"
+        for today in ("2027-01-22", "2027-02-05", "2027-02-12"):
+            self.assertEqual(why(today), wanted, today)
+        # Somebody read the page this week and it still says nothing: ask again once that is a week old.
+        self.assertIsNone(why("2027-01-29", checked="2027-01-22"))
+        self.assertEqual(why("2027-01-30", checked="2027-01-22"), wanted)
+        # A confirmed date needs nothing.
+        self.assertIsNone(why("2027-02-01", dates=[{**window, "status": "confirmed"}]))
+        # The day applications open, with no closing day, stays open until the program's next date.
+        opens = [
+            {"label": "Spring applications open", "type": "opens", "start": "2027-01-11", "status": "expected"},
+            {"label": "Spring session", "type": "info", "start": "2027-03-15", "status": "confirmed"},
+        ]
+        kernel = program(dates=opens, dates_note=note)
+        radar.fill_open_ends(kernel)
+        self.assertIn(
+            "Spring applications open (11 Jan 2027)",
+            check_programs.find_problems([kernel], DAY("2027-02-20"))[0]["why"],
+        )
 
 
 if __name__ == "__main__":

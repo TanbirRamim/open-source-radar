@@ -87,5 +87,49 @@
     {"today": "2027-04-15", "pick": null},
     {"today": "2027-09-15", "pick": null, "why": "October Fest's dates are expected, and the banner has no room to say so"},
     {"today": "2027-10-05", "pick": null}
-  ]
+  ],
+  "answer": {
+    "_comment": "The sentence at the top of /programs/. On 1 January it must not name the deadline that passed the day before.",
+    "programs": [
+      {"id": "gsoc", "name": "Google Summer of Code", "edition": "2027", "paid": true, "dates": [
+        {"label": "Accepted organizations announced", "type": "info", "start": "2027-02-18", "status": "confirmed"},
+        {"label": "Contributor applications", "type": "apply", "start": "2027-03-15", "end": "2027-03-30", "status": "confirmed"}
+      ]},
+      {"id": "outreachy", "name": "Outreachy", "edition": "2027", "paid": true, "dates": [
+        {"label": "May cohort initial applications", "type": "apply", "start": "2027-02-05", "end": "2027-02-12", "status": "expected"},
+        {"label": "December cohort initial applications", "type": "apply", "start": "2027-08-23", "end": "2027-09-02", "status": "expected"}
+      ]},
+      {"id": "winter", "name": "Winter of Code", "edition": "Season 7", "paid": false, "dates": [
+        {"label": "Contributor registrations", "type": "apply", "start": "2026-08-20", "end": "2026-12-31", "status": "confirmed"}
+      ]},
+      {"id": "calls", "name": "Open calls", "paid": true, "dates": [
+        {"label": "January call deadline", "type": "apply", "start": "2027-01-03", "status": "confirmed"},
+        {"label": "February call deadline", "type": "apply", "start": "2027-02-03", "status": "expected"},
+        {"label": "GeoCommons applications", "type": "apply", "start": "2027-01-03", "end": "2027-03-03", "status": "confirmed"}
+      ]}
+    ],
+    "cases": [
+      {"today": "2026-12-31", "text": "Google Summer of Code 2027 contributor applications: 15 to 30 Mar 2027. Outreachy 2027 May cohort initial applications: 5 to 12 Feb 2027 (expected from last year, not announced yet). Next deadline of the other programs: Winter of Code Season 7, contributor registrations, 31 Dec 2026. 4 programs in all, 3 of them paid."},
+      {"today": "2027-01-01", "text": "Google Summer of Code 2027 contributor applications: 15 to 30 Mar 2027. Outreachy 2027 May cohort initial applications: 5 to 12 Feb 2027 (expected from last year, not announced yet). Next deadline of the other programs: Open calls, January call deadline, 3 Jan 2027. 4 programs in all, 3 of them paid."},
+      {"today": "2027-02-13", "text": "Google Summer of Code 2027 contributor applications: 15 to 30 Mar 2027. Outreachy 2027 December cohort initial applications: 23 Aug to 2 Sep 2027 (expected from last year, not announced yet). Next deadline of the other programs: Open calls, GeoCommons applications, 3 Mar 2027. 4 programs in all, 3 of them paid."},
+      {"today": "2027-03-31", "text": "Outreachy 2027 December cohort initial applications: 23 Aug to 2 Sep 2027 (expected from last year, not announced yet). 4 programs in all, 3 of them paid."},
+      {"today": "2027-09-03", "text": ""}
+    ]
+  },
+  "prepare": {
+    "steps": [
+      {"text": "Read the guides.", "start": "2027-01-01", "end": "2027-02-17", "source": "https://example.org/guide"},
+      {"text": "Write a proposal.", "start": "2027-02-18", "end": "2027-03-14", "source": "https://example.org/guide"},
+      {"text": "Wait for an answer.", "start": "2027-03-31", "end": "2027-04-29", "source": "https://example.org/dates"}
+    ],
+    "cases": [
+      {"today": "2026-12-31", "step": null},
+      {"today": "2027-01-01", "step": 0},
+      {"today": "2027-02-17", "step": 0},
+      {"today": "2027-02-18", "step": 1},
+      {"today": "2027-03-20", "step": null},
+      {"today": "2027-04-29", "step": 2},
+      {"today": "2027-04-30", "step": null}
+    ]
+  }
 }
