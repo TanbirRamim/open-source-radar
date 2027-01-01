@@ -4639,7 +4639,7 @@ def _welcoming_row(rank: int, name: str, repo: dict[str, Any], counts: dict[str,
         f'        <span class="board-rank">{rank}</span>',
         '        <div class="board-main">',
         f'          <p class="board-name">{repo_link(name)}</p>',
-        *([f'          <p class="board-desc">{html.escape(description)}</p>'] if description else []),
+        *([f'          <p class="board-desc quoted">{html.escape(description)}</p>'] if description else []),
         '          <div class="board-facts">'
         + " ".join(f"<span>{html.escape(fact)}</span>" for fact in facts)
         + " "
