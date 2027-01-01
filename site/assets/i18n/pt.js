@@ -507,7 +507,7 @@
   "forYou.label": "Nome de usuário do GitHub",
   "forYou.submit": "Encontrar issues",
   "forYou.remember": "Lembrar neste dispositivo",
-  "forYou.privacy": "Seu navegador consulta o GitHub diretamente: ele lê os repositórios públicos e as estrelas da conta e pesquisa os pull requests mesclados. O Radar nunca vê seu nome de usuário, e a consulta é esquecida quando você fecha a aba, a menos que escolha lembrar neste dispositivo.",
+  "forYou.privacy": "Seu navegador consulta o GitHub diretamente: ele lê os repositórios públicos e as estrelas da conta e pesquisa os pull requests mesclados. O Radar nunca vê seu nome de usuário, e a consulta é esquecida quando você fecha a aba, a menos que escolha lembrar neste dispositivo. Se a conta que você consultar tiver dado uma estrela ao Radar, este navegador guarda uma nota para não pedir uma estrela.",
   "forYou.emptyBrowse": "Você também pode explorar todas as issues para iniciantes:",
   "forYou.how": "Como funciona a correspondência",
   "forYou.loading": "Consultando {login} no GitHub…",

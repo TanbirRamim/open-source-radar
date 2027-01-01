@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import { i18nSource } from "./i18n_source.mjs";
@@ -710,4 +710,14 @@ test("the share link stays on the address the page was opened from", () => {
     assert.equal(link.search, "?u=octocat");
     assert.equal(link.hash, "");
   }
+});
+
+test("the privacy note says as much in every language as in English", () => {
+  const note = (source) => source.match(/"forYou\.privacy": "([^"]+)"/)?.[1];
+  const sentences = (text) => text.split(/[.।](?:\s|$)/).filter(Boolean).length;
+  const english = sentences(note(read("../site/assets/i18n.js")));
+  const found = readdirSync(new URL("../site/assets/i18n/", import.meta.url)).filter((file) => file.endsWith(".js"))
+    .map((file) => [file, note(read(`../site/assets/i18n/${file}`))]).filter(([, text]) => text);
+  assert.ok(found.length >= 3);
+  for (const [file, text] of found) assert.ok(sentences(text) >= english, `${file} leaves a sentence out`);
 });
