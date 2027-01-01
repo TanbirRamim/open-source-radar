@@ -41,6 +41,12 @@ const index = {
     "zero/score": { name: "zero/score", score: 0, reason: null, prs: 12, capped: false },
     "no/merges": { name: "No/Merges", score: null, reason: "none_merged", prs: 38, capped: false },
     "old/rules": { name: "old/rules", score: null, reason: "pending", prs: null, capped: false },
+    // golang/go: a bot closes each pull request once the change has landed through Gerrit.
+    "lands/elsewhere": { name: "lands/elsewhere", score: null, reason: "lands_elsewhere", prs: 99, capped: true },
+    // hackforla/website: only the team can open pull requests, so nobody outside it opened one.
+    "team/only": { name: "team/only", score: null, reason: "team", prs: 0, capped: false },
+    // jenkins-x/jx: 21 of 22 merged, all from one account.
+    "one/regular": { name: "one/regular", score: null, reason: "few_authors", prs: 22, authors: 1, capped: false },
   },
 };
 
@@ -90,14 +96,17 @@ test("lookup finds listed projects case-insensitively and keeps GitHub's spellin
   const { lookup } = badgeApi();
   assert.deepEqual(
     { ...lookup(index, "RUST-LANG/Rust") },
-    { state: "scored", canonical: "rust-lang/rust", project: true, scored: true, score: 87, reason: null, capped: false, prs: 24 },
+    { state: "scored", canonical: "rust-lang/rust", project: true, scored: true, score: 87, reason: null, capped: false, prs: 24, authors: null },
   );
   assert.deepEqual(
     { ...lookup(index, "owner/new-tool") },
-    { state: "listed", canonical: "Owner/New-Tool", project: true, scored: false, score: null, reason: "few", capped: false, prs: 4 },
+    { state: "listed", canonical: "Owner/New-Tool", project: true, scored: false, score: null, reason: "few", capped: false, prs: 4, authors: null },
   );
   assert.equal(lookup(index, "big/busy").capped, true);
   assert.equal(lookup(index, "no/stats").prs, null);
+  assert.equal(lookup(index, "one/regular").authors, 1);
+  // Only a whole number counts: a broken file must not put its own words in the sentence.
+  assert.equal(lookup({ projects: { "a/b": { name: "a/b", reason: "few_authors", authors: "<b>" } } }, "a/b").authors, null);
   // A score of 0 is still a score.
   assert.equal(lookup(index, "zero/score").state, "scored");
   assert.equal(lookup(index, "zero/score").score, 0);
@@ -107,7 +116,7 @@ test("lookup falls back to the plain badge when a project isn't listed or the li
   const { lookup } = badgeApi();
   assert.deepEqual(
     { ...lookup(index, "someone/else") },
-    { state: "unlisted", canonical: "someone/else", project: false, scored: false, score: null, reason: null, capped: false, prs: null },
+    { state: "unlisted", canonical: "someone/else", project: false, scored: false, score: null, reason: null, capped: false, prs: null, authors: null },
   );
   assert.equal(lookup(null, "rust-lang/rust").state, "unknown");
   assert.equal(lookup(null, "rust-lang/rust").project, false);
@@ -120,7 +129,7 @@ test("lookup falls back to the plain badge when a project isn't listed or the li
 });
 
 test("the status line explains each lookup result", () => {
-  const { lookup, statusText, minPrs } = badgeApi();
+  const { lookup, statusText, minPrs, minAuthors } = badgeApi();
   const scored = statusText(lookup(index, "rust-lang/rust"), t, minPrs(index));
   assert.equal(scored, "rust-lang/rust scores 87 out of 100 right now. The badge links to its score and open issues on Radar.");
   // Too few outside PRs: say how many it had against the minimum.
@@ -130,7 +139,24 @@ test("the status line explains each lookup result", () => {
   // Too busy to read in full: a score won't come with more PRs, so don't promise one.
   const busy = statusText(lookup(index, "big/busy"), t, minPrs(index));
   assert.match(busy, /^Radar lists big\/busy but doesn't score it/);
-  assert.match(busy, /100 or more pull requests in 90 days/);
+  assert.match(busy, /It gets more pull requests in 90 days than Radar reads for one project\.$/);
+  // No count of pull requests is given for a partial read: it would read as a rate.
+  assert.doesNotMatch(busy, /\d+ (?:or more )?pull requests|\d+ of /);
+  // Changes land outside GitHub's merge button: say so, and that it is no verdict.
+  const elsewhere = statusText(lookup(index, "lands/elsewhere"), t, minPrs(index), minAuthors(index));
+  assert.match(elsewhere, /^Radar lists lands\/elsewhere but can't score it/);
+  assert.match(elsewhere, /get closed, not merged with GitHub's button/);
+  assert.doesNotMatch(elsewhere, /none|\d/i);
+  // Pull requests from the team only: not "it had 0, it needs 10", which no newcomer can change.
+  const team = statusText(lookup(index, "team/only"), t, minPrs(index), minAuthors(index));
+  assert.equal(team, "Radar lists team/only but doesn't score it, so its badge says “listed”. Only its own team can open pull requests there, so there are none from outside to count.");
+  // Every merge came from one or two people: say how many, against the minimum.
+  const regular = statusText(lookup(index, "one/regular"), t, minPrs(index), minAuthors(index));
+  assert.match(regular, /^Radar lists one\/regular but can't score it yet/);
+  assert.match(regular, /merged pull requests from at least 3 outside contributors in the last 90 days, and it had them from 1\.$/);
+  // An index from before the author count falls back to the general sentence.
+  const older = { projects: { "one/regular": { ...index.projects["one/regular"], authors: undefined } } };
+  assert.equal(statusText(lookup(older, "one/regular"), t), t("listed.statusListed", { repo: "one/regular" }));
   // Outside PRs, but none merged: no score, and the badge says why without promising one.
   const none = statusText(lookup(index, "no/merges"), t, minPrs(index));
   assert.match(none, /^Radar lists No\/Merges but doesn't score it/);
@@ -142,7 +168,7 @@ test("the status line explains each lookup result", () => {
   assert.match(statusText(lookup(index, "someone/else"), t), /^someone\/else isn't listed on Radar right now/);
   assert.match(statusText(lookup(null, "rust-lang/rust"), t), /^Couldn't check Radar's list/);
   assert.equal(statusText(lookup(index, ""), t), english["listed.statusEmpty"]);
-  for (const text of [scored, few, busy, none, general]) assert.doesNotMatch(text, /\{\w+\}/);
+  for (const text of [scored, few, busy, elsewhere, regular, none, general]) assert.doesNotMatch(text, /\{\w+\}/);
 });
 
 test("minPrs reads the minimum from projects.json and defaults to 10", () => {
@@ -152,6 +178,18 @@ test("minPrs reads the minimum from projects.json and defaults to 10", () => {
   assert.equal(minPrs({ min_prs: 0 }), 10);
   assert.equal(minPrs(null), 10);
   assert.equal(minPrs(undefined), 10);
+});
+
+test("minAuthors reads the minimum from projects.json and defaults to 3", () => {
+  const { minAuthors } = badgeApi();
+  assert.equal(minAuthors({ min_authors: 4 }), 4);
+  assert.equal(minAuthors({ min_authors: "4" }), 3);
+  assert.equal(minAuthors({ min_authors: 0 }), 3);
+  assert.equal(minAuthors(null), 3);
+  // The same number as WELCOME_MIN_AUTHORS in scripts/radar.py.
+  assert.equal(Number(read("radar.py").match(/^WELCOME_MIN_AUTHORS = (\d+)$/m)[1]), 3);
+  // The page passes what the index says on to the status line.
+  assert.ok(read("../site/assets/badge.js").includes("setStatus(statusText(result, t, minPrs(index), minAuthors(index)));"));
 });
 
 test("badge image is a flat static SVG", () => {
@@ -187,7 +225,7 @@ test("every page key exists in all locales, so the page never falls back to Engl
   keys.push(
     "listed.copied", "listed.checking", "listed.statusEmpty", "listed.statusScored",
     "listed.statusListed", "listed.statusFew", "listed.statusNoMerges", "listed.statusBusy", "listed.statusNotListed",
-    "listed.statusUnknown",
+    "listed.statusUnknown", "listed.statusElsewhere", "listed.statusFewAuthors", "listed.statusTeam",
   );
   // Every status key badge.js can show has to be on that list too.
   for (const [, key] of script.matchAll(/t\("(listed\.[\w.]+)"/g)) assert.ok(keys.includes(key), key);
@@ -200,7 +238,7 @@ test("every page key exists in all locales, so the page never falls back to Engl
 test("every locale translates the badge page's sentences, so no page shows two languages", () => {
   const all = messages();
   const sentences = Object.keys(all.en).filter((key) => /^listed\.(scoreIntro|checking|status)/.test(key));
-  assert.equal(sentences.length, 10);
+  assert.equal(sentences.length, 13);
   for (const [locale, table] of Object.entries(all)) {
     if (locale === "en") continue;
     for (const key of sentences) {

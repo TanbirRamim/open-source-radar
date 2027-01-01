@@ -54,6 +54,7 @@ function localeSelectValues() {
 
 const dynamicKeys = [
   "badge.aiDisclose", "badge.aiPolicy", "badge.aiRestricted", "badge.closedPr", "badge.dco",
+  "badge.teamFirst", "badge.teamFirstTitle", "pick.attempts", "pick.wait",
   "contributor.mergedCount", "contributor.projectCount", "contributor.prNumber", "contributor.prs",
   "contributor.onRadar", "contributor.summary",
   "badge.guide", "empty.drop", "feed.language", "feed.quickstart", "feed.topic", "footer.updated", "hidden.announcement", "issue.beginner", "issue.comments",

@@ -12,6 +12,8 @@
   const REPO = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
   // Same minimum as STATS_MIN_EXTERNAL_PRS in scripts/radar.py, for when projects.json doesn't say.
   const DEFAULT_MIN_PRS = 10;
+  // WELCOME_MIN_AUTHORS in scripts/radar.py, for an index written before it carried min_authors.
+  const DEFAULT_MIN_AUTHORS = 3;
 
   // Accepts "owner/name" or a github.com URL and returns "owner/name", or "" if it isn't one.
   function parseRepo(input) {
@@ -52,9 +54,10 @@
   // What welcoming/projects.json says about `repo`. `index` is the parsed file, or null when it
   // couldn't be loaded. state is "empty" (no repository), "unknown" (no list to check against),
   // "unlisted", "listed" (listed but not scored) or "scored". reason says why a listed project has
-  // no score (welcome_gap() in scripts/radar.py), and prs how many outside PRs it had.
+  // no score (welcome_gap() in scripts/radar.py), prs how many outside PRs it had, and authors how
+  // many outside people had one merged (only given when that is the reason).
   function lookup(index, repo) {
-    const result = { state: "empty", canonical: repo || "", project: false, scored: false, score: null, reason: null, capped: false, prs: null };
+    const result = { state: "empty", canonical: repo || "", project: false, scored: false, score: null, reason: null, capped: false, prs: null, authors: null };
     if (!repo) return result;
     const projects = index && typeof index.projects === "object" ? index.projects : null;
     if (!projects) return { ...result, state: "unknown" };
@@ -72,6 +75,7 @@
       reason: scored || typeof entry.reason !== "string" ? null : entry.reason,
       capped: entry.capped === true || entry.reason === "capped",
       prs: Number.isInteger(entry.prs) && entry.prs >= 0 ? entry.prs : null,
+      authors: Number.isInteger(entry.authors) && entry.authors >= 0 ? entry.authors : null,
     };
   }
 
@@ -80,13 +84,25 @@
     return Number.isInteger(value) && value > 0 ? value : DEFAULT_MIN_PRS;
   }
 
+  function minAuthors(index) {
+    const value = index?.min_authors;
+    return Number.isInteger(value) && value > 0 ? value : DEFAULT_MIN_AUTHORS;
+  }
+
   // The sentence under the preview for a lookup result. `t` is RadarI18n.t.
-  function statusText(result, t, min = DEFAULT_MIN_PRS) {
+  function statusText(result, t, min = DEFAULT_MIN_PRS, authors = DEFAULT_MIN_AUTHORS) {
     const repo = result.canonical;
     switch (result.state) {
       case "scored": return t("listed.statusScored", { repo, score: String(result.score) });
       case "listed":
+        // Pull requests from the team only, or closed without GitHub's merge button: nothing to
+        // measure, whatever else is known.
+        if (result.reason === "team") return t("listed.statusTeam", { repo });
+        if (result.reason === "lands_elsewhere") return t("listed.statusElsewhere", { repo });
         if (result.capped) return t("listed.statusBusy", { repo });
+        if (result.reason === "few_authors" && result.authors !== null) {
+          return t("listed.statusFewAuthors", { repo, min: String(authors), authors: String(result.authors) });
+        }
         if (result.reason === "none_merged" && result.prs !== null) return t("listed.statusNoMerges", { repo, prs: String(result.prs) });
         if (result.prs !== null && result.prs < min) return t("listed.statusFew", { repo, min: String(min), prs: String(result.prs) });
         return t("listed.statusListed", { repo });
@@ -107,7 +123,7 @@
     return `${path}${text ? `?${text}` : ""}${hash !== undefined ? `#${hash}` : ""}`;
   }
 
-  const api = { parseRepo, badgeUrl, snippets, lookup, minPrs, statusText, withRepo, IMAGE, SITE, PROJECTS_URL };
+  const api = { parseRepo, badgeUrl, snippets, lookup, minPrs, minAuthors, statusText, withRepo, IMAGE, SITE, PROJECTS_URL };
   if (typeof window !== "undefined") window.RadarBadge = api;
   if (typeof document === "undefined" || !document.getElementById("badge-repo")) return;
 
@@ -195,7 +211,7 @@
       result = { ...result, state: "unknown", project: false };
     }
     show(result);
-    setStatus(statusText(result, t, minPrs(index)));
+    setStatus(statusText(result, t, minPrs(index), minAuthors(index)));
   }
 
   // Wait for a pause in typing, so "r", "ru", "rus" don't each get read out as "isn't listed".

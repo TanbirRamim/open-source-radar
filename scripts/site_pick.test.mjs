@@ -7,7 +7,7 @@ import { i18nSource } from "./i18n_source.mjs";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, isWelcoming, smallProject, anyKeepsContributors, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled } = context.window.RadarPick;
+const { mergesFast, isWelcoming, smallProject, anyKeepsContributors, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled, risks, manyAttempts, teamFirst } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
@@ -414,4 +414,112 @@ test("the welcoming signal is wired into the issue filter", () => {
   assert.match(html, /<option value="welcoming-only" data-i18n="filters.welcomingOnly">/);
   assert.match(app, /signal === "welcoming-only"\) return isWelcoming\(repo\)/);
   assert.match(i18n, /"filters.welcomingOnly": "Welcoming projects only"/);
+});
+
+test("a project that lands its changes outside GitHub's merge button gets no merge chip", () => {
+  // golang/go: a bot closes each pull request once the change has landed through Gerrit. Read in full
+  // or in part, zero merges there say nothing, so the card must not say the project stalls.
+  const gerrit = { ...stalled, created_in_window: 30, lands_elsewhere: { closed: 76, merged: 0 } };
+  assert.equal(mergeHealth(repo({ external_prs: stalled })).kind, "stalls");
+  assert.equal(mergeHealth(repo({ external_prs: gerrit })), null);
+  assert.ok(!keys(signals(issue(), repo({ external_prs: gerrit }), NOW)).includes("pick.stalls"));
+  assert.equal(mergesFast(repo({ external_prs: { ...fast, lands_elsewhere: { closed: 40, merged: 0 } } })), false);
+});
+
+test("a project that takes pull requests from its own team only gets no merge chip", () => {
+  // Nobody outside the team can open one there, so "outside PRs rarely merged" would blame the project
+  // for its own setting.
+  const team = repo({ external_prs: stalled, pr_access: "team" });
+  assert.equal(mergeHealth(team), null);
+  assert.ok(!keys(signals(issue(), team, NOW)).includes("pick.stalls"));
+  assert.equal(mergesFast(repo({ external_prs: fast, pr_access: "team" })), false);
+});
+
+test("a busy project read in full gets its merge chip, and one read in part gets none", () => {
+  // Radar reads up to 500 pull requests per project now, so capped is left for the very busy ones.
+  // activist-org/activist on 1 January 2027: 51 of 70 merged, median 7.2 h, out of 160 pull requests.
+  const busy = { merged_in_window: 51, created_in_window: 70, median_time_to_merge_hours: 7.2, capped: false };
+  assert.deepEqual(keys(signals(issue(), repo({ external_prs: busy }), NOW)).slice(0, 1), ["pick.mergeDay"]);
+  const partial = { ...busy, capped: true, read: 100, total: 1697 };
+  assert.equal(mergeHealth(repo({ external_prs: partial })), null);
+  assert.ok(!keys(signals(issue(), repo({ external_prs: partial }), NOW)).some((key) => /^pick\.(merge|stalls)/.test(key)));
+});
+
+test("three or more closed pull requests show as a warning with their count", () => {
+  assert.equal(manyAttempts(issue({ closed_pr: true, closed_prs: 3 })), true);
+  assert.equal(manyAttempts(issue({ closed_pr: true, closed_prs: 2 })), false);
+  // Fewer than three have no count in the data, and junk never counts.
+  for (const value of [undefined, null, "7", 3.5, Number.NaN]) {
+    assert.equal(manyAttempts(issue({ closed_pr: true, closed_prs: value })), false, String(value));
+  }
+  assert.equal(manyAttempts(undefined), false);
+  // actualbudget/actual#3536 had several closed attempts behind one "Earlier PR closed" chip.
+  const out = signals(issue({ closed_pr: true, closed_prs: 7 }), repo(), NOW);
+  const attempts = out.find((signal) => signal.key === "pick.attempts");
+  assert.deepEqual({ ...attempts, values: { ...attempts.values } }, { key: "pick.attempts", tone: "warn", values: { count: "7" } });
+  assert.ok(!keys(signals(issue({ closed_pr: true, closed_prs: 2 }), repo(), NOW)).includes("pick.attempts"));
+});
+
+test("a maintainer asking people to wait shows as a warning", () => {
+  const out = signals(issue({ wait: true }), repo(), NOW);
+  assert.equal(out.find((signal) => signal.key === "pick.wait")?.tone, "warn");
+  for (const value of [undefined, false, "true", 1]) {
+    assert.ok(!keys(signals(issue({ wait: value }), repo(), NOW)).includes("pick.wait"), String(value));
+  }
+  assert.deepEqual(keys(risks(issue({ wait: true, closed_prs: 4 }))), ["pick.attempts", "pick.wait"]);
+  assert.deepEqual([...risks(issue())], []);
+});
+
+test("warnings come before the neutral Docs chip", () => {
+  const out = signals(issue({ labels: ["documentation"], wait: true, closed_pr: true, closed_prs: 3 }), repo(), NOW);
+  assert.deepEqual(keys(out), ["pick.mergeDay", "pick.fresh", "pick.attempts", "pick.wait", "pick.docs"]);
+});
+
+test("the warnings say what the pipeline saw and change no order", () => {
+  const plain = issue();
+  const flagged = issue({ number: 2, wait: true, closed_pr: true, closed_prs: 5 });
+  const unflagged = issue({ number: 2, closed_pr: true });
+  // The same score as the same issue without the two fields: ranking is not this change's business.
+  assert.equal(score(flagged, repo(), NOW), score(unflagged, repo(), NOW));
+  const repos = { "a/one": repo() };
+  const order = (list) => [...list].sort(byScore(repos, NOW)).map((i) => i.number);
+  assert.deepEqual(order([flagged, plain]), order([unflagged, plain]));
+  assert.deepEqual(order([plain, flagged]), order([plain, unflagged]));
+});
+
+test("teamFirst reads the project's pull request access", () => {
+  assert.equal(teamFirst({ pr_access: "team" }), true);
+  for (const value of [{}, { pr_access: "open" }, { pr_access: true }, undefined, null]) assert.equal(teamFirst(value), false);
+});
+
+test("the card shows the team-first chip and swaps the closed-PR chip for the count", () => {
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  // The chip opens the guide that says how to join, and its tooltip says why.
+  assert.match(app, /if \(teamFirst\(repo\)\) badge\(badges, t\("badge\.teamFirst"\), guide \? fileUrl\(guide\) : repo\.url, null, t\("badge\.teamFirstTitle"\)\);/);
+  assert.ok(app.indexOf('t("badge.teamFirst")') < app.indexOf('t("badge.guide")'), "team first comes before the guide chip");
+  // From three closed pull requests up the warning among the signals says it, so the chip isn't repeated.
+  assert.match(app, /if \(issue\.closed_pr && !manyAttempts\(issue\)\) badge\(badges, t\("badge\.closedPr"\), issue\.url\);/);
+  // Chip text is set with textContent, never as markup.
+  const badge = app.match(/  function badge\(listElement, text, href, className, title\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(badge, /inner\.textContent = text;/);
+  assert.doesNotMatch(badge, /innerHTML/);
+});
+
+test("every locale has the new chips, and the count keeps its placeholder", () => {
+  const window = {};
+  const document = { querySelectorAll: () => [], getElementById: () => null, documentElement: {} };
+  vm.runInNewContext(i18nSource(), { window, document, navigator: { languages: ["en"] }, localStorage: { getItem: () => null }, Intl });
+  const all = window.RadarI18n.messages;
+  assert.equal(Object.keys(all).length, 17);
+  assert.equal(all.en["pick.attempts"], "{count} earlier PRs for this were closed");
+  assert.equal(all.en["pick.wait"], "A maintainer asked to wait");
+  assert.equal(all.en["badge.teamFirst"], "Join the team first");
+  for (const [locale, table] of Object.entries(all)) {
+    for (const key of ["pick.attempts", "pick.wait", "badge.teamFirst", "badge.teamFirstTitle"]) {
+      assert.ok(typeof table[key] === "string" && table[key].trim(), `${locale} misses ${key}`);
+      if (locale !== "en") assert.notEqual(table[key], all.en[key], `${locale} has ${key} in English`);
+      assert.doesNotMatch(table[key], /[<>]|\u2014/, `${locale} ${key}`);
+    }
+    assert.ok(table["pick.attempts"].includes("{count}"), `${locale} pick.attempts lost {count}`);
+  }
 });

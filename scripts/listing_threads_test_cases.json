@@ -1,0 +1,308 @@
+{
+ "about": "Threads of issues that were on Radar's list on 1 January 2027. Who wrote when (to the day), their role, the labels and the linked pull requests are as GitHub answered that morning. The words are not: each comment by a person is rewritten and keeps only the phrase a rule reacts to, and logins are replaced by roles. Notes by service accounts are quoted. scripts/test_listing_rules.py reads this file.",
+ "read_at": "2026-12-31T22:48:51Z",
+ "cases": [
+  {
+   "issue": "reticlehq/reticle#2275",
+   "shows": "One comment: someone asks to investigate it.",
+   "expect": "claimed",
+   "labels": ["bug", "help wanted"],
+   "comment_count": 1,
+   "comments": [
+    ["2026-12-30T08:00:00Z", "NONE", "contributor-1", "I'd like to investigate the cause and write a regression test."]
+   ]
+  },
+  {
+   "issue": "rizinorg/cutter#3269",
+   "shows": "A second person asks, the first says they are on it, the second steps back. The last comment is not a claim.",
+   "expect": "claimed",
+   "labels": ["good first issue", "UI", "Debug"],
+   "comment_count": 6,
+   "comments": [
+    ["2026-03-10T08:00:00Z", "NONE", "contributor-1", "Ping."],
+    ["2026-11-08T09:00:00Z", "CONTRIBUTOR", "contributor-2", "I'd like to work on this. Greying the buttons out would make clear they aren't broken."],
+    ["2026-12-31T10:00:00Z", "NONE", "contributor-3", "Hello, is this free?"],
+    ["2026-12-31T11:00:00Z", "CONTRIBUTOR", "contributor-2", "Yes, I'm working on it. My other pull request has to land first."],
+    ["2026-12-31T12:00:00Z", "NONE", "contributor-3", "No problem, good to know!"]
+   ]
+  },
+  {
+   "issue": "trinodb/trino#32851",
+   "shows": "Claimed on 18 December; a second person asks on the 31st whether it is still free.",
+   "expect": "claimed",
+   "labels": ["good first issue", "mongodb", "Flaky Tests"],
+   "comment_count": 2,
+   "comments": [
+    ["2026-12-18T08:00:00Z", "NONE", "contributor-1", "Hello, I'd like to look into this issue."],
+    ["2026-12-31T09:00:00Z", "NONE", "contributor-2", "Is it still free? I'm interested in contributing and would like to investigate."]
+   ]
+  },
+  {
+   "issue": "mattermost/mattermost#41244",
+   "shows": "A maintainer hands it to the person who asked: 'feel free to pick it up'.",
+   "expect": "claimed",
+   "labels": ["Up For Grabs", "Help Wanted"],
+   "comment_count": 3,
+   "linked_pulls": [[41291, "CLOSED"]],
+   "comments": [
+    ["2026-12-18T08:00:00Z", "NONE", "contributor-1", "Got it."],
+    ["2026-12-20T09:00:00Z", "NONE", "contributor-2", "I'd like to work on this issue. Is it free?"],
+    ["2026-12-30T10:00:00Z", "CONTRIBUTOR", "contributor-3", "@contributor-2, feel free to pick it up. A test would be good."]
+   ]
+  },
+  {
+   "issue": "backstage/backstage#13402",
+   "shows": "A maintainer says 'feel free to move forward', then two more comments follow.",
+   "expect": "claimed",
+   "labels": ["type:suggestion", "good first issue", "priority:contrib-needed", "area:techdocs"],
+   "comment_count": 74,
+   "comments": [
+    ["2026-12-15T08:00:00Z", "COLLABORATOR", "maintainer-1", "Owning a plugin means looking after it for years, the first pull request is the small part."],
+    ["2026-12-16T09:00:00Z", "CONTRIBUTOR", "contributor-1", "I'm definitely willing to take it on, also in the long run. Is the plugin proposal the right next step?"],
+    ["2026-12-17T10:00:00Z", "COLLABORATOR", "maintainer-1", "Feel free to move forward with the proposal."],
+    ["2026-12-18T11:00:00Z", "CONTRIBUTOR", "contributor-1", "Great, will do."],
+    ["2026-12-22T12:00:00Z", "COLLABORATOR", "maintainer-1", "Thank you!"]
+   ]
+  },
+  {
+   "issue": "AcademySoftwareFoundation/OpenImageIO#2933",
+   "shows": "'currently working on its approach', then a maintainer pushes back and the claimer answers.",
+   "expect": "claimed",
+   "labels": ["file formats", "core APIs", "feature request", "help wanted"],
+   "comment_count": 5,
+   "comments": [
+    ["2023-09-27T08:00:00Z", "COLLABORATOR", "maintainer-1", "Sorry that nobody answered here."],
+    ["2026-12-25T09:00:00Z", "CONTRIBUTOR", "contributor-1", "No pull request so far. I started investigating, a proposal follows."],
+    ["2026-12-25T10:00:00Z", "CONTRIBUTOR", "contributor-1", "I'm currently working on it and have some questions about the approach."],
+    ["2026-12-25T11:00:00Z", "COLLABORATOR", "maintainer-1", "That way would be slow, because it decodes and encodes the whole picture again. Please write a proposal we can discuss."],
+    ["2026-12-26T12:00:00Z", "CONTRIBUTOR", "contributor-1", "Thanks, I'll start with the proposal."]
+   ]
+  },
+  {
+   "issue": "golang/go#33133",
+   "shows": "The author of the old change: 'I'm picking this back up now'.",
+   "expect": "claimed",
+   "labels": ["help wanted", "NeedsFix"],
+   "comment_count": 6,
+   "comments": [
+    ["2019-08-02T08:00:00Z", "CONTRIBUTOR", "contributor-1", "I'll take this."],
+    ["2019-09-14T09:00:00Z", "CONTRIBUTOR", "gopherbot", "Change https://golang.org/cl/195201 mentions this issue: `cmd/doc: show documentation for explicitly-requested identifiers regardless of the `-u` flag`"],
+    ["2026-12-21T10:00:00Z", "NONE", "contributor-2", "Still the same at tip."],
+    ["2026-12-21T11:00:00Z", "CONTRIBUTOR", "contributor-1", "I'm picking this back up, the change needs an update."],
+    ["2026-12-21T12:00:00Z", "CONTRIBUTOR", "contributor-1", "I've updated the CL, it covers the new flag too."]
+   ]
+  },
+  {
+   "issue": "sandstorm-org/sandstorm#3863",
+   "shows": "The claimer gives it back: 'I'll leave it for someone else'.",
+   "expect": "free",
+   "labels": ["bite-size", "shell", "good first issue"],
+   "comment_count": 2,
+   "comments": [
+    ["2026-12-31T08:00:00Z", "NONE", "contributor-1", "Can I take this one? I can open a PR today."],
+    ["2026-12-31T09:00:00Z", "NONE", "contributor-1", "This doesn't work out for me, so I'll leave it for someone else."]
+   ]
+  },
+  {
+   "issue": "dotnet/roslyn#60114",
+   "shows": "A maintainer answers a request: 'We don't assign. Just open a PR'.",
+   "expect": "free",
+   "labels": ["Bug", "help wanted", "Area-IDE", "Feature - IDE0059"],
+   "comment_count": 2,
+   "comments": [
+    ["2026-12-27T08:00:00Z", "NONE", "contributor-1", "I'd like to work on this issue. Can it be assigned to me?"],
+    ["2026-12-28T09:00:00Z", "CONTRIBUTOR", "contributor-2", "We don't assign @contributor-1. Just open a PR and ping me there."]
+   ]
+  },
+  {
+   "issue": "grafana/mimir#10295",
+   "shows": "A comment names the pull request that fixed it, and GitHub reports that one as merged.",
+   "expect": "done",
+   "labels": ["bug", "good first issue", "component/querier"],
+   "comment_count": 3,
+   "linked_pulls": [[11026, "CLOSED"]],
+   "looked_up": {"11074": "MERGED"},
+   "comments": [
+    ["2025-01-24T08:00:00Z", "NONE", "contributor-1", "Same error here with the default values."],
+    ["2025-03-27T09:00:00Z", "CONTRIBUTOR", "contributor-2", "There is a PR for this now."],
+    ["2026-07-21T10:00:00Z", "CONTRIBUTOR", "contributor-3", "This looks already fixed on `main` by #11074, which adds the missing settings."]
+   ]
+  },
+  {
+   "issue": "jcabi/jcabi-github#1146",
+   "shows": "A member: it no longer reproduces.",
+   "expect": "done",
+   "labels": ["bug", "DEV", "help wanted", "good first issue"],
+   "comment_count": 2,
+   "comments": [
+    ["2015-07-14T08:00:00Z", "NONE", "contributor-1", "Please give this to somebody."],
+    ["2026-10-30T09:00:00Z", "MEMBER", "maintainer-1", "This no longer reproduces on master, so it can go."]
+   ]
+  },
+  {
+   "issue": "hluk/CopyQ#1351",
+   "shows": "The owner: already implemented.",
+   "expect": "done",
+   "labels": ["feature", "macOS", "help wanted"],
+   "comment_count": 9,
+   "comments": [
+    ["2020-04-18T08:00:00Z", "OWNER", "maintainer-1", "I won't build this myself, it helps on few systems only."],
+    ["2020-04-18T09:00:00Z", "NONE", "contributor-1", "Understood, thank you."],
+    ["2023-02-05T10:00:00Z", "NONE", "contributor-2", "I'd like to have this too."],
+    ["2026-07-17T11:00:00Z", "NONE", "contributor-3", "Still waiting."],
+    ["2026-07-27T12:00:00Z", "OWNER", "maintainer-1", "This was already implemented and is on master, see the settings."]
+   ]
+  },
+  {
+   "issue": "kysely-org/kysely#731",
+   "shows": "'This was implemented in #1734', but that pull request was closed without merging.",
+   "expect": "free",
+   "labels": ["enhancement", "good first issue", "sqlite", "postgres", "api", "greenlit"],
+   "comment_count": 4,
+   "looked_up": {"1734": "CLOSED"},
+   "comments": [
+    ["2024-05-11T08:00:00Z", "CONTRIBUTOR", "contributor-1", "Could the insert type accept an expression too?"],
+    ["2025-02-04T09:00:00Z", "NONE", "contributor-2", "I'd like that as well."],
+    ["2026-08-13T10:00:00Z", "NONE", "contributor-3", "I'd like to work on this. Is it free?"],
+    ["2026-11-24T11:00:00Z", "NONE", "contributor-4", "This was implemented in #1734 before. I'd like to work on it, which of the two ways do you prefer?"]
+   ]
+  },
+  {
+   "issue": "santiquiroz/gears-of-war-2-pc-port#7",
+   "shows": "The owner shipped a first part and writes 'Leaving this open' for the rest.",
+   "expect": "free",
+   "labels": ["enhancement", "help wanted"],
+   "comment_count": 4,
+   "comments": [
+    ["2026-10-22T08:00:00Z", "OWNER", "maintainer-1", "**Phase 0 is done**, the notes are in the docs folder."],
+    ["2026-10-23T09:00:00Z", "OWNER", "maintainer-1", "Shipped in [v0.3.0](https://example.com/releases/v0.3.0): on by default on AMD. Still open: NVIDIA and Intel need measuring."],
+    ["2026-10-23T10:00:00Z", "OWNER", "maintainer-1", "Android has it since [v0.3.1](https://example.com/releases/v0.3.1)."],
+    ["2026-10-24T11:00:00Z", "OWNER", "maintainer-1", "Leaving this open for the other cards."]
+   ]
+  },
+  {
+   "issue": "Ruben2776/PicView#331",
+   "shows": "'released with 5.0', and the reporter answers that it is still broken.",
+   "expect": "free",
+   "labels": ["bug", "enhancement", "help wanted", "no-stale"],
+   "comment_count": 3,
+   "comments": [
+    ["2026-07-26T08:00:00Z", "OWNER", "maintainer-1", "Color profiles are supported now, this was released with 5.0 last night."],
+    ["2026-08-31T09:00:00Z", "NONE", "contributor-1", "With a JXL picture the colors are still wrong for me, 8 and 16 bit."],
+    ["2026-09-22T10:00:00Z", "NONE", "contributor-1", "Tried 5.06: the same picture still has wrong colors."]
+   ]
+  },
+  {
+   "issue": "ray-project/ray#64880",
+   "shows": "A member: 'you can't really pick this up' until the upstream release.",
+   "expect": "wait",
+   "labels": ["good-first-issue", "data", "help-wanted"],
+   "comment_count": 7,
+   "comments": [
+    ["2026-07-20T08:00:00Z", "MEMBER", "maintainer-1", "Once the library has a new release, two steps are left here."],
+    ["2026-09-22T09:00:00Z", "NONE", "contributor-1", "No pull request is linked. Can I pick this up?"],
+    ["2026-09-22T10:00:00Z", "MEMBER", "maintainer-1", "The library has to release first, so you can't really pick this up yet."],
+    ["2026-09-29T11:00:00Z", "NONE", "contributor-2", "I can take one of the two."],
+    ["2026-11-28T12:00:00Z", "MEMBER", "maintainer-1", "Their issue is closed and the version we need is on their main branch."]
+   ]
+  },
+  {
+   "issue": "future-agi/future-agi#579",
+   "shows": "'needs to be settled first', from somebody GitHub reports as a contributor.",
+   "expect": "wait",
+   "labels": ["enhancement", "good first issue"],
+   "comment_count": 3,
+   "comments": [
+    ["2026-05-20T08:00:00Z", "NONE", "contributor-1", "I'd love to take this up. Could you assign it to me?"],
+    ["2026-08-21T09:00:00Z", "NONE", "contributor-2", "I'm interested in taking this on. Which versioning model do you have in mind?"],
+    ["2026-12-04T10:00:00Z", "CONTRIBUTOR", "contributor-3", "This touches three layers, so the design needs to be settled first. Please hold off until then."]
+   ]
+  },
+  {
+   "issue": "mlflow/mlflow#16892",
+   "shows": "A collaborator: 'Please hold off on a pull request'. A help wanted issue, so it stays listed with the note.",
+   "expect": "wait",
+   "labels": ["enhancement", "help wanted", "domain/deep-learning"],
+   "comment_count": 8,
+   "linked_pulls": [[16899, "CLOSED"]],
+   "comments": [
+    ["2026-07-14T08:00:00Z", "NONE", "contributor-1", "I'd like to work on this feature."],
+    ["2026-09-24T09:00:00Z", "NONE", "contributor-2", "If nobody is on it, I would like to work on it."],
+    ["2026-09-26T10:00:00Z", "CONTRIBUTOR", "contributor-3", "Nobody has written for a while, so I'm picking this up."],
+    ["2026-09-29T11:00:00Z", "COLLABORATOR", "maintainer-1", "Please hold off on a pull request until we have seen the prototype."],
+    ["2026-09-30T12:00:00Z", "CONTRIBUTOR", "contributor-3", "Screenshots follow next week, and I hold off on the rest until we agree."]
+   ]
+  },
+  {
+   "issue": "Kazama-Suichiku/Houdini-Agent#52",
+   "shows": "'already assigned to someone, so please hold off', 22 days before the read: a claim that lapsed, not a hold.",
+   "expect": "free",
+   "labels": ["documentation", "good first issue"],
+   "comment_count": 4,
+   "comments": [
+    ["2026-12-08T08:00:00Z", "NONE", "contributor-1", "I'd like to take this one. May I?"],
+    ["2026-12-08T09:00:00Z", "OWNER", "maintainer-1", "Thank you, it's yours!"],
+    ["2026-12-08T10:00:00Z", "NONE", "contributor-2", "I'd like to work on this and add the Japanese README."],
+    ["2026-12-09T11:00:00Z", "OWNER", "maintainer-1", "This is already assigned to @contributor-1, so please hold off, or we get duplicate work."]
+   ]
+  },
+  {
+   "issue": "ChurchCRM/CRM#11475",
+   "shows": "'Start after #31 lands': an invitation with an order to work in.",
+   "expect": "free",
+   "labels": ["Security", "UI", "good first issue", "help wanted"],
+   "comment_count": 1,
+   "comments": [
+    ["2026-12-30T08:00:00Z", "CONTRIBUTOR", "contributor-1", "Help is welcome here. Start after #31 lands, please."]
+   ]
+  },
+  {
+   "issue": "Regncreative/PulseDiagnostics#106",
+   "shows": "The owner describes the work ('I'd like to add Spanish') and looks for a speaker. That is no claim.",
+   "expect": "free",
+   "labels": ["enhancement", "help wanted"],
+   "comment_count": 1,
+   "comments": [
+    ["2026-12-25T08:00:00Z", "OWNER", "maintainer-1", "Translations work now, and I'd like to add Spanish next. What is missing is somebody who speaks it."]
+   ]
+  },
+  {
+   "issue": "Zaneham/Booth#35",
+   "shows": "The owner would love to accept an offer of help. That is no claim either.",
+   "expect": "free",
+   "labels": ["enhancement", "help wanted"],
+   "comment_count": 5,
+   "comments": [
+    ["2026-03-10T08:00:00Z", "NONE", "contributor-1", "I can lend a card, no promise when."],
+    ["2026-04-01T09:00:00Z", "NONE", "contributor-2", "Is the older family easier?"],
+    ["2026-12-24T10:00:00Z", "OWNER", "maintainer-1", "It is. And if you both still want to help, I'd love to take the offer."],
+    ["2026-12-24T11:00:00Z", "NONE", "contributor-1", "Maybe over the holidays, no promise."],
+    ["2026-12-29T12:00:00Z", "NONE", "contributor-1", "You have mail."]
+   ]
+  },
+  {
+   "issue": "stdlib-js/stdlib#16453",
+   "shows": "The project's bot and a maintainer say that issues can't be claimed there, so the later request holds nothing.",
+   "expect": "free",
+   "labels": ["Good First Issue"],
+   "comment_count": 6,
+   "comments": [
+    ["2026-11-02T08:00:00Z", "CONTRIBUTOR", "stdlib-bot", "This is a good first issue and open to everybody. **You cannot \"claim\" issues.** Please read the guide before you start."],
+    ["2026-11-02T09:00:00Z", "NONE", "contributor-1", "I would like to contribute. Could this be mine?"],
+    ["2026-11-02T10:00:00Z", "MEMBER", "maintainer-1", "As the bot says, we don't assign issues. If it suits you, feel free to work on it."],
+    ["2026-12-24T11:00:00Z", "NONE", "contributor-2", "I'd like to investigate this issue and run the linter locally first."]
+   ]
+  },
+  {
+   "issue": "ShisatoYano/AutonomousVehicleControlBeginnersGuide#205",
+   "shows": "The project's bot answers a '/claim' with no.",
+   "expect": "free",
+   "labels": ["documentation", "help wanted"],
+   "comment_count": 2,
+   "comments": [
+    ["2026-12-30T08:00:00Z", "NONE", "contributor-1", "/claim\nThe first section would be mine."],
+    ["2026-12-30T09:00:00Z", "CONTRIBUTOR", "github-actions", "This issue wasn't assigned to you: it is done in several PRs. Please claim one of its child issues.", "Bot"]
+   ]
+  }
+ ]
+}

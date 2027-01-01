@@ -122,17 +122,24 @@ The [data pipeline](scripts/radar.py) is a single Python script with no dependen
    - one star range per run (200 to 499, then 500 to 1,999, then 2,000 to 9,999, then 10,000 and up), most recently updated first, so projects outside the top of each language get a turn
 2. **Remembers what it found.** A project with listable issues (beginner or help wanted) stays on the list for 14 days while it keeps pushing commits, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits, and keeps 30% of that for new projects and re-checks, which take turns so none waits long.
 3. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
-4. **Drops issues that are not available:** assigned, locked, opened by a bot, linked to an open or merged pull request, with a claim or its confirmation in the latest human comment (within 21 days, among the last two fetched comments), or not updated in 180 days. It also leaves out issues that aren't tasks you can pick up:
+4. **Drops issues that are not available:** assigned, locked, opened by a bot, linked to an open or merged pull request, or not updated in 180 days. Then it reads the last ten comments of each issue that is left and drops it when:
+   - someone asked to work on it in the last 21 days, offered to, or used a claim command such as `/take`, or a maintainer gave it to them, and they still hold it. A thank-you, a hint, a progress note or a second person asking doesn't free it. Giving it back does, and so does a maintainer opening it to others ("up for grabs again") or the project saying that nobody holds issues ("we don't assign issues")
+   - a maintainer says the work is done, or a comment points to a merged pull request that did it. A reply that the problem is still there cancels that
+   - a maintainer or a past contributor asked people to wait, neither they nor the team have lifted that since, and the issue has a beginner label. A help wanted issue stays, and its card says so when a maintainer asked
+
+   It also leaves out issues that aren't tasks you can pick up:
    - issues labeled in progress, blocked, on hold, waiting for feedback or a decision, won't fix, invalid or duplicate
    - trackers and epics
    - issues titled `[Question]`, `[Help]`, `[Support]` or `[Discussion]`, or labeled as support requests, unless they also have a bug, feature, docs or other work label
+   - titles that ask for something else (store reviews, a test report), issue forms nobody filled in, and standing threads: roll-calls, "who is using this" lists, calls for maintainers, and beginner issues with 40 or more comments and no label that names the work, such as bug or enhancement
    - issues from projects that describe themselves as legacy or deprecated
+   - issues from projects that take no pull requests from outside their own team (GitHub's own setting: pull requests off, or limited to collaborators). A project whose guide says how to join the team first can stay, marked "Join the team first"
 5. **Scans contribution files** (`CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`, pull request templates) for AI policies, CLA and DCO requirements, weekly.
 6. **Renders** the Markdown pages in [`issues/`](issues/README.md) and the JSON behind the website.
 
-The five start picks on the website are more cautious than the main list: they skip any detected claim in the last 21 days and any issue whose fetched comments do not cover that window. A later human reply can clear a claim for the main list but not for the start picks. Each pick has a different repository owner.
+The five start picks on the website are more cautious than the main list: they skip any detected claim in the last 21 days, even one that was given back, and any issue whose fetched comments do not cover that window. Each pick has a different repository owner.
 
-Thresholds, the newcomer labels and excluded projects live in [`scripts/config.toml`](scripts/config.toml). The claim phrases and the not-a-task rules are in [`scripts/radar.py`](scripts/radar.py). The badges are detected automatically and can be wrong, so always read the project's own contributing guide. If you spot a mistake, [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose).
+Thresholds, the newcomer labels, excluded projects and the "Join the team first" list live in [`scripts/config.toml`](scripts/config.toml). The claim phrases and the not-a-task rules are in [`scripts/radar.py`](scripts/radar.py), and [`docs/data.md`](docs/data.md#what-is-left-out) says what each rule reads. The badges are detected automatically and can be wrong, so always read the project's own contributing guide. If you spot a mistake, [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose).
 
 ### How the welcomeness score works
 
@@ -144,7 +151,7 @@ Each listed project can carry a 0–100 welcomeness score that shows how it trea
 - **15 points:** a commit on the default branch in the last 30 days (pushes to other branches don't count)
 - **10 points:** a contributing guide, in the repository or the default one its owner set up on GitHub
 
-A project gets **no score** when there is not enough reliable signal: fewer than 10 outside pull requests in the 90-day window, or capped search results. It also gets none when it merged none of its outside pull requests, so it can't rank as welcoming on the other parts alone. The score is a hint to help you compare activity, not a verdict on a project.
+A project gets **no score** when there is not enough reliable signal: fewer than 10 outside pull requests in the 90-day window, merged ones from fewer than 3 different people, or more pull requests in the window than Radar reads (up to 500 per project). A project that closes pull requests and lands the changes somewhere else gets none either, because Radar can't see those merges. For all of these the pages say "not measured", never "none merged". A project also gets no score when it merged none of its outside pull requests, so it can't rank as welcoming on the other parts alone. The score is a hint to help you compare activity, not a verdict on a project.
 
 ### Run it yourself
 

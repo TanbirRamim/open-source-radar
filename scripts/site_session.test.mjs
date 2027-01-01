@@ -84,6 +84,17 @@ function englishMessages() {
   return sandbox.__m.en;
 }
 
+test("skips projects where only the team can open pull requests", () => {
+  const data = fixture();
+  const [closed] = new Set(dealIssues(data, { count: 60, seed: "s", now }).map((issue) => issue.repo));
+  data.repositories[closed] = { ...data.repositories[closed], pr_access: "team" };
+  for (const seed of ["s", "t", "u"]) {
+    const result = plain(dealIssues(data, { count: 60, seed, now }));
+    assert.ok(result.length > 0);
+    assert.equal(result.some((issue) => issue.repo === closed), false);
+  }
+});
+
 test("the link previews in a chat, and the page stays out of search", () => {
   const head = html.split("</head>")[0];
   assert.match(head, /<meta name="robots" content="noindex">/);
@@ -592,6 +603,20 @@ test("print shows the list and nothing else of the page", () => {
 
 // ---- The slim data file (session_payload in scripts/radar.py) ----
 
+// The test below only sees a missing field once some project in the data has it. This one reads the code.
+test("the slim file keeps every field pick.js judges a project's merging by", () => {
+  const body = (name) => read("site/assets/pick.js").match(new RegExp(`\\n  function ${name}\\([^]*?\\n  }\\n`))[0];
+  const radar = read("scripts/radar.py");
+  const quoted = (pattern) => [...radar.match(pattern)[1].matchAll(/"([a-z_]+)"/g)].map((match) => match[1]);
+  const stats = quoted(/SESSION_REPO_PARTS = \{\s*"external_prs": \(([^)]*)\)/);
+  const used = new Set([...body("mergeHealth").matchAll(/\bstats\.([a-z_]+)/g)].map((match) => match[1]));
+  assert.ok(used.size >= 5, [...used].join());
+  assert.deepEqual([...used].filter((field) => !stats.includes(field)), []);
+  const own = [...body("teamFirst").matchAll(/\brepo\??\.([a-z_]+)/g)].map((match) => match[1]);
+  assert.ok(own.length);
+  assert.deepEqual(own.filter((field) => !quoted(/SESSION_REPO_FIELDS = \(([^)]*)\)/).includes(field)), []);
+});
+
 test("the slim file deals exactly what the full issue list would", () => {
   for (const file of ["site/data/issues.json", "site/data/session.json"]) {
     assert.ok(existsSync(new URL("../" + file, import.meta.url)), file + " is missing: run `python scripts/radar.py render` first");
@@ -630,6 +655,6 @@ test("the slim file deals exactly what the full issue list would", () => {
   // (labels are kept only when they mark documentation work), so this checks for extras, not for an exact set.
   const extras = (records, allowed) => [...new Set(records.flatMap((record) => Object.keys(record)))].filter((key) => !allowed.includes(key));
   assert.deepEqual(extras(slim.issues, ["closed_pr", "comments", "created", "labels", "level", "maintainer_replied", "number", "repo", "title"]), []);
-  assert.deepEqual(extras(Object.values(slim.repositories), ["contributing", "external_prs", "language", "policy"]), []);
+  assert.deepEqual(extras(Object.values(slim.repositories), ["contributing", "external_prs", "language", "policy", "pr_access"]), []);
   assert.deepEqual(extras([slim], ["generated_at", "issues", "repositories"]), []);
 });

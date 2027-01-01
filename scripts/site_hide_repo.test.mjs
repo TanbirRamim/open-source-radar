@@ -53,7 +53,27 @@ test("broken or blocked storage hides nothing", () => {
 
 test("the filter skips hidden projects unless that project is picked", () => {
   assert.match(app, /if \(!values\.repo && hiddenRepos\.has\(issue\.repo\)\) return false;/);
-  assert.match(app, /const visible = data\.issues\.filter\(\(issue\) => !hiddenRepos\.has\(issue\.repo\)\);/);
+});
+
+test("the start picks skip hidden projects and projects whose team takes you in first", () => {
+  const block = app.match(/  function renderStart\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(block, "renderStart is present");
+  const shelf = { window: {} };
+  vm.runInNewContext(readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8"), shelf);
+  const dealt = [];
+  const context = {
+    FormData: class { entries() { return [["language", ""], ["comfort", "new"]]; } },
+    startForm: {}, startList: { replaceChildren() {} }, startEmpty: {},
+    teamFirst: shelf.window.RadarPick.teamFirst,
+    bestBets: (issues) => { dealt.push(...issues.map((issue) => issue.repo)); return []; },
+    hiddenRepos: new Set(["b/hidden"]),
+    data: {
+      repositories: { "a/open": {}, "b/hidden": {}, "c/team": { pr_access: "team" } },
+      issues: ["a/open", "b/hidden", "c/team", "d/unknown"].map((repo) => ({ repo })),
+    },
+  };
+  vm.runInNewContext(`${block}\nrenderStart();`, context);
+  assert.deepEqual(dealt, ["a/open", "d/unknown"]);
 });
 
 test("each card has a hide button and the page has a way back", () => {

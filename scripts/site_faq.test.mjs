@@ -26,8 +26,11 @@ test("the availability FAQ explains the stricter start picks in both HTML and th
   const english = readFileSync(new URL("../site/assets/i18n.js", import.meta.url), "utf8");
   const answer = index.match(/<dd data-i18n="faq\.unclaimedA">([^<]+)<\/dd>/)?.[1];
   assert.ok(answer);
-  assert.match(answer, /last two comments/);
-  assert.match(answer, /start picks also skip earlier claims within those 21 days/);
+  assert.match(answer, /last ten comments/);
+  // A later comment no longer clears a claim: only giving it back or an open invitation does.
+  assert.match(answer, /unless they gave it back or a maintainer said anyone may send a pull request/);
+  assert.match(answer, /a maintainer says the work is done/);
+  assert.match(answer, /start picks are stricter: any claim in those 21 days counts, even one that was given back/);
   assert.match(answer, /period is not fully checked/);
   assert.match(answer, /at most one issue per owner/);
   const translated = english.match(/"faq\.unclaimedA": ("[^"]+"),/)?.[1];

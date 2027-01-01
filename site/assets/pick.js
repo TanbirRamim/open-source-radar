@@ -10,10 +10,12 @@
   }
 
   // How the project treats pull requests from people outside the team. null when we can't tell:
-  // too few PRs to judge, or the search hit its cap and the numbers are partial.
+  // too few PRs to judge, more pull requests in the window than Radar read (the numbers are partial),
+  // a project that closes pull requests without GitHub's merge button, so merges can't be seen, or
+  // one where only the team can open pull requests.
   function mergeHealth(repo) {
     const stats = repo.external_prs;
-    if (!stats || stats.capped) return null;
+    if (!stats || stats.capped || stats.lands_elsewhere || teamFirst(repo)) return null;
     const merged = stats.merged_in_window || 0;
     const created = stats.created_in_window || 0;
     if (merged >= 2 && typeof stats.median_time_to_merge_hours === "number") {
@@ -53,6 +55,27 @@
     return health?.kind === "merges" ? health.hours : Infinity;
   }
 
+  // What the pipeline recorded about an issue that a reader should know before starting: three or
+  // more pull requests that would have closed it were closed without merging (closed_prs), or a
+  // maintainer asked people to wait (wait). Each is { key, values }. The cards say it; nothing is ranked by it here.
+  const MANY_ATTEMPTS = 3;
+  function manyAttempts(issue) {
+    return Number.isInteger(issue?.closed_prs) && issue.closed_prs >= MANY_ATTEMPTS;
+  }
+
+  function risks(issue) {
+    const out = [];
+    if (manyAttempts(issue)) out.push({ key: "pick.attempts", values: { count: String(issue.closed_prs) } });
+    if (issue?.wait === true) out.push({ key: "pick.wait", values: {} });
+    return out;
+  }
+
+  // A project that takes pull requests only from its own team, kept on the list because its guide
+  // says how a newcomer joins first ([policy] team_first in scripts/config.toml).
+  function teamFirst(repo) {
+    return repo?.pr_access === "team";
+  }
+
   // Signals, best first. Each is { key, tone: "good" | "warn" | "neutral", values }.
   // Docs work (README fixes, missing examples, typos) is a gentle first PR, especially for people
   // still learning the language. Matches "documentation", "docs", "kind/documentation" and similar.
@@ -72,6 +95,7 @@
     if (issue.comments === 0 && !issue.closed_pr) out.push({ key: "pick.quiet", tone: "good", values: {} });
     if (age <= 14) out.push({ key: "pick.fresh", tone: "good", values: {} });
     if (issue.comments >= 8) out.push({ key: "pick.busy", tone: "warn", values: {} });
+    for (const risk of risks(issue)) out.push({ key: risk.key, tone: "warn", values: risk.values });
     if (health?.kind === "stalls") out.push({ key: "pick.stalls", tone: "warn", values: {} });
     // Neutral goes last: the start list clips overflow, and a warning matters more than a label.
     if (isDocsIssue(issue)) out.push({ key: "pick.docs", tone: "neutral", values: {} });
@@ -234,7 +258,7 @@
 
   const api = {
     mergesFast, isWelcoming, smallProject, keepsContributors, anyKeepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming,
-    hasWelcomeScores, welcomeScore, welcomeTone, welcomeParts, WELCOME_WEIGHTS, mergeHealth, demoteStalled,
+    hasWelcomeScores, welcomeScore, welcomeTone, welcomeParts, WELCOME_WEIGHTS, mergeHealth, demoteStalled, risks, manyAttempts, teamFirst,
   };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;

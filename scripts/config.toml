@@ -91,17 +91,33 @@ labels = [
 ]
 
 [exclude]
-# Projects whose maintainers asked not to be listed, and practice repos or issue farms whose issues
-# aren't a real first contribution: "owner/repo" or "owner/*", each with a one-line reason.
+# Projects whose maintainers asked not to be listed, or that take no outside pull requests (or only by
+# invitation), and practice repos or issue farms whose issues aren't a real first contribution:
+# "owner/repo" or "owner/*", each with a one-line reason. Where it says "for now", look again when you pass by.
 repositories = [
+  "cockroachdb/cockroach",  # takes no outside code since it moved to a private repository: https://www.cockroachlabs.com/blog/source-code-protection/
+  "thisnick/agent-wechat",  # paused for now, pull requests too (README, December 2026)
+  "tisfeng/Easydict",  # by invitation only for now, a bot closes the others: https://github.com/tisfeng/Easydict/issues/1493
+  "uwuclxdy/clauth",  # pull requests are paused for now, until 1.0: https://github.com/uwuclxdy/clauth/issues/211
   "fork-commit-merge/fork-commit-merge",  # practice repo: a bot resets its tasks after every merge
   "lingdojo/kana-dojo",  # issue farm: ~40 generated "Add new Japanese Idiom N" issues in two days
   "practical-tutorials/project-based-learning",  # link list: merged 0 of 49 outside PRs in 90 days
+  "Scottcjn/*",  # bounty board: paid promotion tasks for a token ("Share a video on social media"), not contributions
+]
+# Single issues that are not tasks and that no rule catches: "owner/repo#123", each with a one-line reason.
+issues = [
+  "microsoft/markitdown#2386",  # "Autonomous Agents, Unite!": a roll-call for agents, nothing to fix
 ]
 
 [policy]
 # Contribution files are re-scanned only when older than this.
 refresh_days = 7
+# A project whose GitHub settings let only its own team open pull requests is left out: a newcomer
+# can't finish any of its issues. The ones below stay, with a "Join the team first" chip, because
+# their guide says how a newcomer joins the team. "owner/repo", each with a one-line reason.
+team_first = [
+  "hackforla/website",  # volunteers fill in an onboarding form and join the repository team before a first issue
+]
 
 [external_contributions]
 # Window for PRs created by people outside the repository team.

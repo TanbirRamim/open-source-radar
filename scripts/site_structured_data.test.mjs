@@ -54,7 +54,9 @@ test("every JSON-LD block on every page is valid JSON with a schema.org context"
       count += 1;
     }
   }
-  assert.ok(count > 900, `found ${count} blocks`);
+  // Every page in search has one (the next test), so a shorter list needs no lower number here.
+  assert.ok(INDEXED.length > 100, `${INDEXED.length} pages in search`);
+  assert.ok(count >= INDEXED.length, `found ${count} blocks on ${INDEXED.length} pages in search`);
 });
 
 test("every indexed page has a graph that points at the shared site and maker by @id", () => {

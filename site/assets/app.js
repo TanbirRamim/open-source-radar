@@ -11,7 +11,7 @@
   const GLOSSARY_FOLDERS = { bn: "bn", es: "es", hi: "hi", pl: "pl", pt: "pt-BR" };
   const GLOSSARY_URL = "https://github.com/TanbirRamim/open-source-radar/blob/main/guide/" +
     (GLOSSARY_FOLDERS[locale] ? `${GLOSSARY_FOLDERS[locale]}/` : "") + "glossary.md";
-  const { signals: pickSignals, bestBets, byScore, byWelcoming, hasWelcomeScores, demoteStalled, mergesFast, isWelcoming, smallProject, keepsContributors, anyKeepsContributors, mergeSpeed, isDocsIssue } = window.RadarPick;
+  const { signals: pickSignals, bestBets, byScore, byWelcoming, hasWelcomeScores, demoteStalled, mergesFast, isWelcoming, smallProject, keepsContributors, anyKeepsContributors, mergeSpeed, isDocsIssue, manyAttempts, teamFirst } = window.RadarPick;
   const PAGE_SIZE = 50;
   const CONTRIBUTING_PATHS = new Set([
     "CONTRIBUTING.md",
@@ -918,7 +918,8 @@
 
   function renderStart() {
     const values = Object.fromEntries(new FormData(startForm).entries());
-    const visible = data.issues.filter((issue) => !hiddenRepos.has(issue.repo));
+    // Five things to start on today, so none from a project whose team takes you in first.
+    const visible = data.issues.filter((issue) => !hiddenRepos.has(issue.repo) && !teamFirst(data.repositories[issue.repo]));
     const picks = bestBets(visible, data.repositories, { language: values.language, comfort: values.comfort });
     startList.replaceChildren();
     for (const issue of picks) {
@@ -1199,8 +1200,11 @@
     if (policy.cla) badge(badges, "CLA", GLOSSARY_URL, null, t("glossary.cla"));
     if (policy.dco) badge(badges, t("badge.dco"), GLOSSARY_URL, null, t("glossary.dco"));
     const guide = contributingPath(repo);
+    // The team takes you in before a first issue: the chip opens the guide that says how.
+    if (teamFirst(repo)) badge(badges, t("badge.teamFirst"), guide ? fileUrl(guide) : repo.url, null, t("badge.teamFirstTitle"));
     if (guide) badge(badges, t("badge.guide"), fileUrl(guide));
-    if (issue.closed_pr) badge(badges, t("badge.closedPr"), issue.url);
+    // From three closed pull requests up the count is a warning among the signals instead.
+    if (issue.closed_pr && !manyAttempts(issue)) badge(badges, t("badge.closedPr"), issue.url);
     if (!badges.children.length) badges.remove();
 
     return node;

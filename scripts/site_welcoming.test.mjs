@@ -92,6 +92,44 @@ test("an unscored project says why, and never shows a made-up score", () => {
   assert.match(missing.note, /isn't listed on Radar right now/);
 });
 
+test("a busy project, one that lands changes elsewhere and one with too few people each say so fairly", () => {
+  const { describe } = api();
+  // astral-sh/uv: 1,697 pull requests in 90 days, 100 read. No number from a partial read is shown.
+  const busy = describe({ name: "a/b", score: null, reason: "capped", prs: 39, merged: 0, hours: null, capped: true }, 10, 3);
+  assert.equal(busy.state, "capped");
+  assert.deepEqual([...busy.facts], []);
+  assert.match(busy.note, /^It gets more pull requests in 90 days than Radar reads for one project/);
+  assert.match(busy.note, /not enough data, not a bad project\.$/);
+  assert.doesNotMatch(busy.note, /\b(?:39|100|0)\b|none/i);
+  // golang/go: closed by a bot once the change has landed through Gerrit.
+  const gerrit = describe({ name: "a/b", score: null, reason: "lands_elsewhere", prs: 99, merged: 0, hours: null, capped: true }, 10, 3);
+  assert.equal(gerrit.state, "elsewhere");
+  assert.deepEqual([...gerrit.facts], []);
+  assert.match(gerrit.note, /^Its pull requests get closed, not merged with GitHub's button\./);
+  assert.match(gerrit.note, /No score here means no data, not a bad project\.$/);
+  // The same when its 90 days were read in full: "Merged 0 of the 30" would be a verdict on nothing.
+  const whole = describe({ name: "a/b", score: null, reason: "lands_elsewhere", prs: 30, merged: 0, hours: null, capped: false }, 10, 3);
+  assert.deepEqual([...whole.facts], []);
+  // hackforla/website: only the team can open pull requests. "Merged 0 of the 0" would say nothing true.
+  const team = describe({ name: "a/b", score: null, reason: "team", prs: 0, merged: 0, hours: null, capped: false }, 10, 3);
+  assert.equal(team.state, "team");
+  assert.deepEqual([...team.facts], []);
+  assert.equal(team.note, "Only its own team can open pull requests, so there are none from outside to measure. No score here means no data, not a bad project.");
+  // jenkins-x/jx: 21 of 22 merged, all from one account. The facts stay, the score waits for more people.
+  const regular = describe({ name: "a/b", score: null, reason: "few_authors", prs: 22, merged: 21, hours: 0.1, authors: 1, capped: false }, 10, 3);
+  assert.equal(regular.state, "few-authors");
+  assert.equal(regular.score, undefined);
+  assert.deepEqual([...regular.facts], ["Merges outside PRs in under an hour", "Merged 21 of the 22 opened in 90 days"]);
+  assert.equal(regular.note, "Its merged pull requests from outside the team came from 1 person in the last 90 days. A score needs at least 3, so for now it has none.");
+  const two = describe({ name: "a/b", score: null, reason: "few_authors", prs: 16, merged: 15, hours: 90.7, authors: 2, capped: false }, 10, 4);
+  assert.match(two.note, /came from 2 people in the last 90 days\. A score needs at least 4,/);
+});
+
+test("the page passes the minimum number of people from projects.json", () => {
+  assert.match(script, /describe\(project, data\.min_prs, data\.min_authors\)/);
+  assert.match(radar, /"min_authors": WELCOME_MIN_AUTHORS,/);
+});
+
 test("ordinals", () => {
   const { ordinal } = api();
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ordinal),

@@ -267,7 +267,7 @@ class EverySurfaceAgreesTests(unittest.TestCase):
             on_cards = [
                 int(count.replace(",", ""))
                 for path in (root / "site" / "cards").rglob("*.svg")
-                for count in re.findall(r"<title>[^<]*: ([\d,]+) open beginner issues?, ", path.read_text("utf-8"))
+                for count in re.findall(r"<title>[^<]*: ([\d,]+) open beginner issues?[,.] ", path.read_text("utf-8"))
             ]
         seen = {}
         for name, text in surfaces.items():

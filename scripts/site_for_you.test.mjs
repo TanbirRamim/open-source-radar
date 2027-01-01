@@ -126,6 +126,16 @@ test("only beginner issues, no 20-comment threads, one per project, and hidden p
   assert.deepEqual(plain(picks.map((pick) => [pick.issue.repo, pick.issue.number])), [["x/one", 2]]);
 });
 
+test("a project whose team takes you in first is in neither list, however well it matches", () => {
+  const profile = buildProfile([own("a", "Rust")], [], { now: NOW });
+  const radarData = data([["x/open", repo("Rust")], ["x/team", repo("Rust", { pr_access: "team" })]]);
+  const names = (matches) => plain(matches.map((match) => match.issue.repo));
+  assert.deepEqual(names(rankIssues(radarData, profile, { now: NOW, pick })), ["x/open"]);
+  assert.deepEqual(names(rankIssues(radarData, profile, { now: NOW, pick, levels: ["beginner", "help-wanted"] })), ["x/open"]);
+  const known = new Map(["x/open", "x/team"].map((name) => [name, { count: 2, last: "2026-12-01T00:00:00Z" }]));
+  assert.deepEqual(names(rankKnown(radarData, known, profile, { now: NOW, pick })), ["x/open"]);
+});
+
 test("a dropped language is left out, even for starred projects, and related languages still match", () => {
   const profile = buildProfile(
     [own("a", "TypeScript"), own("b", "Python")],

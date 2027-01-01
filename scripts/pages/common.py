@@ -85,6 +85,54 @@ def num(value: int) -> str:
     return f"{value:,}"
 
 
+def merge_figures(repo: Mapping[str, Any] | None) -> Mapping[str, Any]:
+    """A project's outside pull request figures when a page may state them, else an empty mapping.
+
+    Radar reads up to 500 pull requests per project. For a busier one the read is partial
+    (``capped``), so its counts are a floor. A project that closes pull requests without GitHub's
+    merge button (``lands_elsewhere``) shows no merges at all, and one that takes pull requests from
+    its own team only (``pr_access``) has none from outside to count. From none of these may a page
+    state a merge rate, a median or "none merged": merge_gap_words() says what is known instead.
+    """
+    stats = (repo or {}).get("external_prs") or {}
+    unmeasured = stats.get("capped") or stats.get("lands_elsewhere") or (repo or {}).get("pr_access") == "team"
+    return {} if unmeasured else stats
+
+
+def merge_gap_words(repo: Mapping[str, Any] | None) -> str:
+    """Why a project has no merge figures, in words a maintainer would call fair, or "" when it has them."""
+    if (repo or {}).get("pr_access") == "team":
+        return "Only this project's own team can open pull requests, so there are none from outside to measure."
+    stats = (repo or {}).get("external_prs") or {}
+    capped = bool(stats.get("capped"))
+    # Data from before Radar stored how much it read: one page of 100.
+    read = stats.get("read") or 100
+    elsewhere = stats.get("lands_elsewhere")
+    if elsewhere:
+        counts = (
+            f": {num(elsewhere['closed'])} closed and {num(elsewhere['merged'])} merged "
+            + (f"among the {num(read)} Radar read" if capped else "in the last 90 days")
+            if isinstance(elsewhere, Mapping)
+            else ""
+        )
+        return (
+            f"Pull requests here get closed, not merged with GitHub's button{counts}. Projects that review "
+            "changes somewhere else work this way, so Radar can't measure merges here."
+        )
+    if not capped:
+        return ""
+    total = stats.get("total")
+    volume = num(total) if isinstance(total, int) and total > read else f"{num(read)} or more"
+    words = (
+        f"A busy project: {volume} pull requests in the last 90 days. Radar read {num(read)} of them, "
+        "so it has no merge rate or merge time for it."
+    )
+    merged = stats.get("merged_in_window") or 0
+    if merged:
+        words += f" At least {num(merged)} of them came from outside the team and got merged."
+    return words
+
+
 def free_beginner_issues(repositories: Mapping[str, Any], issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """The issues Radar calls "free beginner issues": listed, beginner label, project in the scan.
 
@@ -92,6 +140,15 @@ def free_beginner_issues(repositories: Mapping[str, Any], issues: Iterable[dict[
     the daily snapshot pick them with this same test, so no surface counts a different set.
     """
     return [issue for issue in issues if issue.get("level") == "beginner" and issue.get("repo") in repositories]
+
+
+def startable_issues(repositories: Mapping[str, Any], issues: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The listed issues without those of projects that take pull requests only from their own team.
+
+    Such a project stays on /issues/, where its cards say "Join the team first". Lists of things to start
+    on today (the home page, the feeds, the /beginner/ pages) leave it out.
+    """
+    return [issue for issue in issues if (repositories.get(issue.get("repo")) or {}).get("pr_access") != "team"]
 
 
 def headline_sentence(numbers: Mapping[str, Any], *, when: str = "text") -> str:

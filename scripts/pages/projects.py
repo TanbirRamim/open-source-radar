@@ -166,11 +166,12 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
     """The README card: radar mark, project name, open beginner issues, median merge time and the date.
 
     With no merged outside pull request to time, the card shows help wanted issues or the last commit
-    instead of a zero (a maintainer won't keep a card that says 0). A project that left the list (repo is
-    None) keeps its card, which then says it has no open beginner issues on Radar right now. Static SVG, no
-    script, a <title> and role="img", light and dark.
+    instead of a zero (a maintainer won't keep a card that says 0). A busy project Radar read only in
+    part, or one that closes pull requests without GitHub's merge button, gets no merge claim at all.
+    A project that left the list (repo is None) keeps its card, which then says it has no open beginner
+    issues on Radar right now. Static SVG, no script, a <title> and role="img", light and dark.
     """
-    stats = (repo or {}).get("external_prs") or {}
+    stats = common.merge_figures(repo)
     merged = stats.get("merged_in_window") or 0
     hours = stats.get("median_time_to_merge_hours") if merged else None
     welcome = (repo or {}).get("welcome")
@@ -189,11 +190,12 @@ def card_svg(name: str, repo: dict[str, Any] | None, beginner: int, checked: dt.
             figures.append((common.day(commit[1], year=commit[1].year != checked.year), commit[0].lower()))
         if welcome:
             figures.append((f"{welcome['score']} of 100", "welcoming score"))
-        summary = f"{plural(beginner, 'open beginner issue')}, " + (
-            f"outside pull requests merged in a median of {merge_short(hours)}"
-            if hours is not None
-            else "no outside pull requests merged in 90 days"
-        )
+        summary = plural(beginner, "open beginner issue")
+        if hours is not None:
+            summary += f", outside pull requests merged in a median of {merge_short(hours)}"
+        elif stats:
+            # Only from a full read of the 90 days: a partial one can't say "none".
+            summary += ", no outside pull requests merged in 90 days"
         if welcome:
             summary += f", welcoming score {welcome['score']} of 100"
     title = esc(f"{name} on Open Source Radar: {summary}. Checked {date}.")
@@ -289,8 +291,9 @@ def _facts(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, up:
     merged = stats.get("merged_in_window") or 0
     opened = stats.get("created_in_window") or 0
     hours = stats.get("median_time_to_merge_hours") if merged else None
-    # Radar reads the last 100 at most, so a busy project opened more than that.
-    of_opened = f"the last {num(opened)}" if stats.get("capped") else f"the {num(opened)}"
+    authors = stats.get("outside_authors")
+    by = f", by {plural(authors, 'person', 'people')}" if isinstance(authors, int) and authors else ""
+    gap = common.merge_gap_words(repo)
     rows = [
         (
             "Free beginner issues",
@@ -298,14 +301,18 @@ def _facts(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, up:
             plural(help_wanted, "help wanted issue") + " as well" if help_wanted else "",
         )
     ]
-    if opened:
+    if gap:
+        # Partial or unmeasurable: say what Radar knows, never a rate, a median or "none merged".
+        rows.append(("Median merge time", "Not measured", gap))
+    elif opened:
         rows.append(
             (
                 "Median merge time",
                 merge_short(hours) if hours is not None else "None merged yet",
-                f"For pull requests from outside the team: {num(merged)} of {of_opened} opened in 90 days were merged."
+                f"For pull requests from outside the team: {num(merged)} of the {num(opened)} opened in 90 days "
+                f"{'was' if merged == 1 else 'were'} merged{by}."
                 if hours is not None
-                else f"None of {of_opened} pull requests from outside the team in 90 days was merged.",
+                else f"None of the {num(opened)} pull requests from outside the team in 90 days was merged.",
             )
         )
     else:
@@ -335,6 +342,8 @@ def _rules(repo: dict[str, Any]) -> list[str]:
     policy = repo.get("policy") or {}
     chips = []
     url = repo.get("url") or ""
+    if repo.get("pr_access") == "team":
+        chips.append('<li><span class="tag">Join the team first</span></li>')
     if repo.get("guide"):
         chips.append(f'<li><a class="chip" href="{esc(repo["guide"])}">Contributing guide{ICON_EXTERNAL}</a></li>')
     if policy.get("cla"):
@@ -351,6 +360,21 @@ def _rules(repo: dict[str, Any]) -> list[str]:
     if not chips:
         return []
     return [f'      <ul class="chips pj-rules" aria-label="Project rules">{"".join(chips)}</ul>']
+
+
+def _team_first_note(repo: dict[str, Any]) -> list[str]:
+    """For a project that takes pull requests only from its own team: say so before the reader picks an issue."""
+    if repo.get("pr_access") != "team":
+        return []
+    how = (
+        f'<a href="{esc(repo["guide"])}">Its contributing guide says how</a>.'
+        if repo.get("guide")
+        else "Its contributing guide says how."
+    )
+    return [
+        '      <p class="note">Only this project\'s own team can open pull requests, so join the team before you '
+        f"pick an issue. {how}</p>"
+    ]
 
 
 def snippet(name: str) -> tuple[str, str]:
@@ -375,13 +399,14 @@ def summary_sentence(name: str, repo: dict[str, Any], beginner: int, help_wanted
     if help_wanted:
         sentence += f" and {plural(help_wanted, 'help wanted issue')}"
     sentence += " that nobody had claimed."
-    stats = repo.get("external_prs") or {}
+    stats = common.merge_figures(repo)
     merged, opened = stats.get("merged_in_window") or 0, stats.get("created_in_window") or 0
     hours = stats.get("median_time_to_merge_hours") if merged else None
     if hours is not None and opened:
+        were = "was" if merged == 1 else "were"
         sentence += (
             f" Of the {num(opened)} pull requests people outside the team opened in the last 90 days, "
-            f"{num(merged)} were merged, with a median merge time of {merge_short(hours)}."
+            f"{num(merged)} {were} merged, with a median merge time of {merge_short(hours)}."
         )
     return sentence
 
@@ -401,7 +426,7 @@ def meta_description(name: str, repo: dict[str, Any], beginner: int) -> str:
         text += (
             ", a" + (f" {language}" if language else "") + " project" + (f" with {num(stars)} stars" if stars else "")
         )
-    stats = repo.get("external_prs") or {}
+    stats = common.merge_figures(repo)
     hours = stats.get("median_time_to_merge_hours") if stats.get("merged_in_window") else None
     if hours is not None:
         text += f" that merges outside pull requests {merge_words(hours)} (median)"
@@ -488,6 +513,10 @@ def project_page(
     markdown, html_snippet = snippet(name)
     checked = common.day(ctx.today, year=True)
     summary = summary_sentence(name, repo, beginner, help_wanted, ctx.today)
+    # The card carries a merge time only when Radar measured one (see card_svg).
+    figures = common.merge_figures(repo)
+    timed = figures.get("merged_in_window") and figures.get("median_time_to_merge_hours") is not None
+    speed = " and how fast you merge outside pull requests" if timed else ""
     meta_bits = [b for b in (language, f"{num(repo['stars'])} stars" if repo.get("stars") else "") if b]
     head = [
         '    <header class="page-head wrap pj-head">',
@@ -513,6 +542,7 @@ def project_page(
         '      <ul class="pj-issues" role="list">',
         *(_issue_row(issue, ctx.today) for issue in issues),
         "      </ul>",
+        *_team_first_note(repo),
         '      <p class="note">Open, nobody assigned, no linked pull request and no recent claim comment when '
         f'Radar last checked, on <time datetime="{ctx.today.isoformat()}">{checked}</time>. Say you are on it '
         f'before you start: <a href="{up}first-pr/">your first PR, step by step</a>.</p>',
@@ -520,7 +550,7 @@ def project_page(
         '    <section class="wrap section pj-card" aria-labelledby="pj-card-title">',
         '      <h2 class="h3" id="pj-card-title">Add this card to your README '
         '<span class="muted">if you maintain it</span></h2>',
-        '      <p class="soft">It shows your free beginner issues and how fast you merge outside pull requests, '
+        f'      <p class="soft">It shows your free beginner issues{speed}, '
         "and it updates twice a day. When there are no beginner issues left it says so, so it never breaks.</p>",
         f'      <img class="pj-card-img" src="{up}{card_file(name)}" width="460" height="140" '
         f'alt="The Open Source Radar card for {esc(name)}" loading="lazy" decoding="async">',

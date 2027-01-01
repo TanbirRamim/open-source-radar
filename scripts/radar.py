@@ -294,6 +294,31 @@ def is_excluded(full_name: str, config: dict[str, Any]) -> bool:
     return False
 
 
+def is_excluded_issue(full_name: str, number: int, config: dict[str, Any]) -> bool:
+    """Single issues that are not tasks and that no rule catches. Entries are `owner/repo#123`."""
+    key = f"{full_name}#{number}".lower()
+    return any(entry.strip().lower() == key for entry in config.get("exclude", {}).get("issues", []))
+
+
+def pull_request_access(repo: dict[str, Any]) -> str:
+    """Who can open a pull request, from the repository's own GitHub settings.
+
+    "off": pull requests are switched off. "team": only people with write access can open one.
+    "open": anyone can, and also the answer when GitHub doesn't say.
+    """
+    if repo.get("hasPullRequestsEnabled") is False:
+        return "off"
+    if repo.get("pullRequestCreationPolicy") == "COLLABORATORS_ONLY":
+        return "team"
+    return "open"
+
+
+def joins_team_first(full_name: str, config: dict[str, Any]) -> bool:
+    """True for a team-only project whose guide says how a newcomer joins the team ([policy] team_first)."""
+    name = full_name.lower()
+    return any(entry.strip().lower() == name for entry in config.get("policy", {}).get("team_first", []))
+
+
 def check_not_shrunk(previous_count: int, new_count: int, min_ratio: float) -> None:
     """Refuse to replace good data with a result that lost most issues, which usually means API
     errors or rate limiting rather than a real change."""
@@ -733,6 +758,7 @@ def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
         parts.append(
             f"""  r{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{
     nameWithOwner url description stargazerCount forkCount isArchived pushedAt
+    hasPullRequestsEnabled pullRequestCreationPolicy
     defaultBranchRef {{ target {{ ... on Commit {{ committedDate }} }} }}
     primaryLanguage {{ name }}
     licenseInfo {{ spdxId }}
@@ -746,8 +772,8 @@ def build_repo_query(repos: list[str], labels: list[str], per_repo: int) -> str:
         labels(first: 10) {{ nodes {{ name color }} }}
         timelineItems(itemTypes: [CONNECTED_EVENT, CROSS_REFERENCED_EVENT], last: 20) {{
           nodes {{
-            ... on ConnectedEvent {{ subject {{ ... on PullRequest {{ state }} }} }}
-            ... on CrossReferencedEvent {{ source {{ ... on PullRequest {{ state }} }} }}
+            ... on ConnectedEvent {{ isCrossRepository subject {{ ... on PullRequest {{ number state }} }} }}
+            ... on CrossReferencedEvent {{ isCrossRepository source {{ ... on PullRequest {{ number state }} }} }}
           }}
         }}
       }}
@@ -919,16 +945,24 @@ def find_guide(repo: dict[str, Any], files: list[str] | None = None) -> str | No
     return None
 
 
-def build_external_merge_query(repos: list[str], since: dt.date) -> str:
-    """Build one shallow, recent PR search per repository in a GraphQL batch."""
+def build_external_merge_query(repos: list[str], since: dt.date, *, cursors: Mapping[str, str] | None = None) -> str:
+    """Build one page of a recent PR search per repository in a GraphQL batch.
+
+    Newest first by creation date: that order doesn't move while the pages are read, so following
+    ``cursors`` (repository to endCursor) reads each pull request of the window once.
+    """
     parts = []
     for index, full_name in enumerate(repos):
-        search = f"repo:{full_name} is:pr created:>={since.isoformat()} sort:updated-desc"
+        search = f"repo:{full_name} is:pr created:>={since.isoformat()} sort:created-desc"
+        cursor = (cursors or {}).get(full_name)
+        after = f", after: {gql_string(cursor)}" if cursor else ""
         parts.append(
-            f"""  external{index}: search(type: ISSUE, first: 100, query: {gql_string(search)}) {{
+            f"""  external{index}: search(type: ISSUE, first: 100{after}, query: {gql_string(search)}) {{
+    issueCount
+    pageInfo {{ hasNextPage endCursor }}
     nodes {{
       ... on PullRequest {{
-        createdAt mergedAt state authorAssociation author {{ __typename login }} mergedBy {{ login }}
+        number createdAt mergedAt state authorAssociation author {{ __typename login }} mergedBy {{ login }}
       }}
     }}
   }}"""
@@ -1033,6 +1067,141 @@ def opened_by_bot(issue: dict[str, Any]) -> bool:
     return author.get("__typename") == "Bot" or login.endswith("[bot]") or login in SCANNER_ACCOUNTS
 
 
+# The core scan reads two comments per issue, for up to 180 issues a request; ten there would make
+# answers fail. So the issues that passed it get a second, deeper look by number: the thread pass.
+THREAD_COMMENTS = 10
+THREAD_BATCH = 50
+LOOKUP_BATCH = 90
+
+
+def build_thread_query(batch: list[tuple[str, int]]) -> str:
+    """Ask for the newest comments of issues, each named by repository and number."""
+    parts = []
+    for index, (full_name, number) in enumerate(batch):
+        owner, name = full_name.split("/", 1)
+        parts.append(
+            f"""  t{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{
+    issue(number: {int(number)}) {{
+      comments(last: {THREAD_COMMENTS}) {{
+        totalCount nodes {{ createdAt body authorAssociation author {{ login __typename }} }}
+      }}
+    }}
+  }}"""
+        )
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def fetch_threads(
+    github: GitHub, wanted: list[tuple[str, int]]
+) -> tuple[dict[tuple[str, int], dict[str, Any]], float, int]:
+    """The newest comments of each (repository, issue number), with the time and requests it took.
+
+    An issue GitHub gives no answer for is left out, and the caller keeps the two comments it has:
+    a failed look must not take an issue off the list. A batch that fails is tried once more in halves.
+    """
+    threads: dict[tuple[str, int], dict[str, Any]] = {}
+    started = time.perf_counter()
+    requests = 0
+    queue = [(batch, True) for batch in chunked(wanted, THREAD_BATCH)]
+    while queue:
+        batch, may_split = queue.pop(0)
+        requests += 1
+        try:
+            data = github.graphql(build_thread_query(batch)).get("data") or {}
+        except RuntimeError as error:
+            if may_split and len(batch) > 1:
+                log(f"thread batch of {len(batch)} failed, trying it in halves: {error}")
+                half = len(batch) // 2
+                queue[:0] = [(batch[:half], False), (batch[half:], False)]
+            else:
+                log(f"skipping {len(batch)} threads: {error}")
+            continue
+        for index, key in enumerate(batch):
+            comments = ((data.get(f"t{index}") or {}).get("issue") or {}).get("comments")
+            if comments and isinstance(comments.get("nodes"), list):
+                threads[key] = comments
+    return threads, time.perf_counter() - started, requests
+
+
+def build_pull_lookup_query(batch: list[tuple[str, int]]) -> str:
+    """Ask what the numbers named in threads are. Only pull requests answer with a state."""
+    by_repo: dict[str, list[int]] = {}
+    for full_name, number in batch:
+        by_repo.setdefault(full_name, []).append(int(number))
+    parts = []
+    for index, (full_name, numbers) in enumerate(by_repo.items()):
+        owner, name = full_name.split("/", 1)
+        inner = " ".join(
+            f"n{number}: issueOrPullRequest(number: {number}) {{ ... on PullRequest {{ state }} }}"
+            for number in numbers
+        )
+        parts.append(f"  look{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{ {inner} }}")
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def fetch_pull_states(github: GitHub, wanted: list[tuple[str, int]]) -> dict[tuple[str, int], str]:
+    """State (OPEN, CLOSED or MERGED) of each (repository, number) that is a pull request.
+
+    Numbers that are issues, that don't exist or that GitHub didn't answer for are left out.
+    """
+    states: dict[tuple[str, int], str] = {}
+    for batch in chunked(wanted, LOOKUP_BATCH):
+        try:
+            data = github.graphql(build_pull_lookup_query(batch)).get("data") or {}
+        except RuntimeError as error:
+            log(f"skipping {len(batch)} pull request lookups: {error}")
+            continue
+        repos = list(dict.fromkeys(full_name for full_name, _ in batch))
+        for index, full_name in enumerate(repos):
+            for alias, answer in (data.get(f"look{index}") or {}).items():
+                if answer and answer.get("state"):
+                    states[(full_name, int(alias[1:]))] = answer["state"]
+    return states
+
+
+def build_closing_query(batch: list[tuple[str, int]]) -> str:
+    """Ask which issues each pull request would close when merged. GitHub still knows it for closed ones."""
+    by_repo: dict[str, list[int]] = {}
+    for full_name, number in batch:
+        by_repo.setdefault(full_name, []).append(int(number))
+    parts = []
+    for index, (full_name, numbers) in enumerate(by_repo.items()):
+        owner, name = full_name.split("/", 1)
+        inner = " ".join(
+            f"n{number}: pullRequest(number: {number}) "
+            "{ closingIssuesReferences(first: 10) { nodes { number repository { nameWithOwner } } } }"
+            for number in numbers
+        )
+        parts.append(f"  close{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{ {inner} }}")
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def fetch_closing_issues(github: GitHub, wanted: list[tuple[str, int]]) -> dict[tuple[str, int], set[int]]:
+    """The issues of its own repository that each (repository, number) pull request would have closed.
+
+    A pull request GitHub gives no answer for is left out.
+    """
+    closing: dict[tuple[str, int], set[int]] = {}
+    for batch in chunked(wanted, LOOKUP_BATCH):
+        try:
+            data = github.graphql(build_closing_query(batch)).get("data") or {}
+        except RuntimeError as error:
+            log(f"skipping what {len(batch)} closed pull requests were for: {error}")
+            continue
+        repos = list(dict.fromkeys(full_name for full_name, _ in batch))
+        for index, full_name in enumerate(repos):
+            for alias, answer in (data.get(f"close{index}") or {}).items():
+                if not answer:
+                    continue
+                nodes = (answer.get("closingIssuesReferences") or {}).get("nodes") or []
+                closing[(full_name, int(alias[1:]))] = {
+                    node["number"]
+                    for node in nodes
+                    if node and node["repository"]["nameWithOwner"].lower() == full_name.lower()
+                }
+    return closing
+
+
 def linked_pr_states(issue: dict[str, Any]) -> list[str]:
     states = []
     for node in (issue.get("timelineItems") or {}).get("nodes") or []:
@@ -1044,21 +1213,45 @@ def linked_pr_states(issue: dict[str, Any]) -> list[str]:
     return states
 
 
+def linked_pulls(issue: dict[str, Any]) -> dict[int, str]:
+    """Number and state of each pull request of this repository that GitHub links to the issue.
+
+    A pull request in a fork or in another project can mention the issue too. Its number means
+    nothing here ("#12" in a comment is this repository's #12), so those are left out.
+    """
+    pulls = {}
+    for node in (issue.get("timelineItems") or {}).get("nodes") or []:
+        if not node or node.get("isCrossRepository"):
+            continue
+        pull = node.get("subject") or node.get("source") or {}
+        if pull.get("number") and pull.get("state"):
+            pulls[pull["number"]] = pull["state"]
+    return pulls
+
+
 # "this", but not "this project": "I just started on this project" is not a claim on the issue.
 THIS_ISSUE = r"this(?! (?:project|repo|repository|code ?base|library|framework|package)\b)"
+# Claim commands that project bots answer: "/claim", ".take-issue", "/attempt #12", "@rustbot claim". A command
+# ends at a space, the end of the line or "#12", so the path /take/one and a pasted .take(3) are none.
+CLAIM_COMMAND = (
+    r"(?:^|\n)[ \t]*/assign(?:[ \t]+@me)?[ \t]*(?:\r?\n|$)|"
+    r"(?:^|\n)[ \t]*[./](?:claim|take(?:-issue)?|assign-me|attempt)(?=\s|#[0-9]|$)|"
+    r"(?:^|\n)[ \t]*@[\w-]+ claim[!.]?[ \t]*(?:\r?\n|$)"
+)
 CLAIM_PATTERN = re.compile(
     r"\b(?:can|could|may) i give (?:(?:it|this|the issue) a try|a try)\b|"
     r"\b(?:can|could|may) i (?:work on|take|pick up|tackle|handle|try)\b|"
     r"\bi(?:'d| would) (?:like|love) to (?:work on|take|pick up|tackle|try)\b|"
     r"\bi(?:'d| would) (?:like|love) to (?:give (?:this|it) a (?:try|go|shot)|implement (?:this|that|it))\b|"
     r"\bi(?:'m| am)\b[^.!?\n]{0,60}?\band would (?:like|love) to (?:work on|take|pick up|tackle)\b|"
-    r"\bi(?:'ll| will| shall| want to| wanna| can) (?:work on|take|pick up|tackle|handle)\b|"
+    r"\bi(?:'ll| will| shall| want to| wanna| can) (?:work on|take|pick up|tackle|handle)\b"
+    r"(?! (?:another|a different|something else)\b)|"
     rf"\bi(?:'m| am) (?:currently |still |now |already )?working on (?:{THIS_ISSUE}|it|a fix|the fix|a pr|a patch)\b|"
     r"(?:^|[\n.!?])[ \t]*working on (?:this|it)(?: one)?(?: now)?[ \t]*(?:[.!,:;]|\r?\n|$)|"
     rf"\bi(?:'ve| have)? (?:already |just )?started (?:working )?on (?:{THIS_ISSUE}|it|a pr|a fix)\b|"
     rf"\bi(?:'ve| have) [^.!?\n]{{0,60}}\band (?:have )?started (?:working )?on (?:{THIS_ISSUE}|it)\b|"
     r"\bi(?:'m| am) (?:now )?(?:picking|taking) (?:this|it) (?:up|on)\b|"
-    r"(?:^|\n)[ \t]*/assign(?:[ \t]+@me)?[ \t]*(?:\r?\n|$)|"
+    rf"{CLAIM_COMMAND}|"
     r"\bi(?:'m| am) (?:very |really |also )?interested (?:to (?:work on|take|pick up|tackle|handle)|"
     r"in (?:working on|taking|picking up|tackling|handling)) (?:this|it|the issue)\b|"
     r"\bi(?:'d| would) be happy to (?:work on|take|pick up|tackle|handle) (?:this|it|the issue)\b|"
@@ -1078,12 +1271,73 @@ CLAIM_PATTERN = re.compile(
     r"\blet me (?:work on|take|handle|try)\b|"
     r"\b(?:(?:can|could|may) i|i(?:'d| would) (?:like|love) to|i(?:'ll| will| can)) "
     r"(?:pick|take) (?:this|it) (?:up|on)\b|"
-    r"\bi(?:'m| am) interested in (?:picking|taking) (?:this|it) (?:up|on)\b",
+    r"\bi(?:'m| am) interested in (?:picking|taking) (?:this|it) (?:up|on)\b|"
+    # Wordings the list above missed, each seen on a listed issue in the January 2027 audit:
+    # "I'd like to fix this", "I'd love to take a look at it", "I'd like to claim this".
+    r"\bi(?:'d| would) (?:like|love) to (?:contribute to|help (?:with|on|out with)|fix|solve|resolve|address|"
+    r"investigate|look into|prototype|take(?: a (?:look|stab|crack|shot) at)?) "
+    r"(?:this|it|that|the (?:issue|bug|fix))\b|"
+    r"\bi(?:'d| would) (?:like|love) to (?:claim|investigate|prototype|contribute"
+    r"(?! (?:(?:to )?(?:a|an|some|my) |financially\b|money\b)))\b|"
+    r"\bi(?:'m| am) (?:definitely |more than |very |really )?(?:willing|happy|glad|keen|ready) to "
+    r"(?:take (?:this|it)(?: one)?(?: on| up)?|work on (?:this|it)|pick (?:this|it) up)\b|"
+    # Saying the work has begun or is about to: "I'll start working on it", "I've opened a PR".
+    r"\bi(?:'ll| will| am going to|'m going to|'m gonna) (?:start|begin|be) (?:working|work) on\b|"
+    r"\bi(?:'ll| will) (?:start|begin) (?:on )?(?:this|it|the implementation|implementing)\b|"
+    r"\bi(?:'m| am) (?:now |just )?(?:starting|beginning) (?:on |with )?(?:this|it|the implementation|implementing)\b|"
+    r"\bi(?:'m| am) (?:picking|taking) (?:this|it) back up\b|"
+    r"\bi(?:'d| would) (?:like|love) to (?:pick|take) (?:this|the) (?:issue|one|bug) (?:up|on)\b|"
+    r"\bi(?:'ve| have) (?:updated|uploaded|sent|mailed|pushed|opened|submitted|created|raised|prepared) "
+    r"(?:the|a|an|my) (?:cl|pr|pull request|patch|fix|draft(?: pr)?)\b|"
+    r"\bi(?:'ve| have)? (?:already |just )?started (?:investigating|implementing|looking into|digging into)\b|"
+    r"\b(?:i(?:'m| am)|we(?:'re| are)) (?:also |still |now |already )?currently working on (?:this|it|its|the|a)\b|"
+    r"\bi(?:'ll| will) (?:open|send|submit|raise|put up|file) (?:a|the) (?:pr|pull request|patch|fix|cl)\b|"
+    # Plain requests: "I'd like to add a page about printing", "I'd like to finish the remaining item".
+    r"\bi(?:'d| would) (?:like|love) to (?:"
+    r"add(?! (?:that|some|more (?:info|information|details?|context)|"
+    r"(?:an?|one|my|another)(?: [\w-]+){0,2} (?:use case|comment|question|point|data point))\b)|"
+    r"finish|complete|continue|write|start(?! by)|"
+    r"send (?:a|the)|help (?:fix|finish|implement|extend|resolve|close))\b|"
+    r"(?:^|[\n.!?,])[ \t]*would (?:like|love) to (?:work on|contribute|fix|implement|"
+    r"(?:take|pick) (?:this|it) (?:on|up)|give (?:this|it) a)\b|"
+    # "I think I can solve this issue", but not "so I can fix it" or "I can fix it by going back to 2.1".
+    r"(?<!so )(?<!that )\bi can (?:solve|fix|resolve|implement|help with|do(?! it)) (?:this|it)(?: one| issue| bug)?\b"
+    r"(?! (?:by|because|with|when|if i|locally)\b)|"
+    r"\b(?:can|could|may) i (?:fix|solve|implement|contribute|claim|continue|start (?:on|with|working on)) "
+    r"(?:to |on |with )?(?:this|it|the (?:issue|ticket))\b|"
+    r"\b(?:can|could|may) i have (?:this|it|the (?:issue|ticket))(?: one| issue)?(?=[ \t]*(?:[?.!,]|please\b|\r?\n|$))|"
+    r"\bmind if i (?:take|work on|pick|try|give|tackle|fix|implement|open|send)\b|"
+    # Offers: "I'd be happy to look into adding this", "I'm interested in contributing to this issue".
+    r"\bi(?:'d| would|'m| am|'ll| will) (?:also |very |really |more than )?(?:be )?(?:more than |very |really )?"
+    r"(?:happy|glad|keen|eager|excited|willing|interested) (?:to|in) (?:"
+    r"look(?:ing)? into|implement(?:ing)?|fix(?:ing)?|solv(?:e|ing)|"
+    r"work(?:ing)? on(?! (?:my|your|our|other|another|some)\b)|"
+    r"try(?:ing)? (?:this|it|to (?:fix|implement|solve)|implementing|fixing)|"
+    r"tak(?:e|ing) (?:this|it|on|a (?:first|stab))|"
+    r"pick(?:ing)? (?:this|it)(?: one)? up|giv(?:e|ing) (?:this|it) a|"
+    r"contribut(?:e|ing)(?= (?:to|a (?:fix|pr|patch|focused|small)|here|as|towards)\b|[.,!]|[ \t]*(?:\r?\n|$))|"
+    r"add(?:ing)?(?! (?:my|this|it|that|to)\b)|"
+    r"(?:open|submit|send|put up|put together|prepare|make|raise)(?:ing)? (?:a|an|the)(?: [\w-]+){0,2} "
+    r"(?:pr|pull request|patch|fix|cl))\b|"
+    # "Working on a fix, PR soon", "On it", "PR incoming".
+    r"(?:^|[\n.!?])[ \t]*working on (?:a|the|my) (?:fix|pr|patch|solution)\b|"
+    r"(?:^|[\n.!?])[ \t]*(?:i'm |i am )?on it(?=[ \t]*(?:[^\w \t]|$))|"
+    r"\b(?:pr|pull request) (?:incoming|coming (?:soon|shortly)|shortly)\b|"
+    # The same in Spanish and Portuguese, only with "this" after the verb.
+    r"\b(?:me gustar.a|quiero|quisiera|puedo|podr.a) (?:trabajar en|encargarme de|tomar|resolver) est[aeo]\b|"
+    r"\b(?:gostaria de|quero|queria|posso|vou) (?:trabalhar n|pegar |resolver |assumir )(?:isso|es[st][ae])\b",
     re.IGNORECASE,
+)
+# The same in Chinese: a comment that starts with "taking this" (接单, 认领), or "I'd like to do / try / fix".
+# Apart from CLAIM_PATTERN because JavaScript reads that one too, and its \b knows ASCII letters only.
+CLAIM_PATTERN_ZH = re.compile(
+    r"(?:^|\n)[ \t#*]*(?:接单|认领(?!方式|说明|规则|流程|后|者|人))|"
+    r"我(?:先)?(?:来|想|可以|愿意)(?:先|来)?"
+    r"(?:认领|做|试|解决|处理|修复|实现|参与)"
 )
 # A reply that okays a claim ("Go for it", "Assigned to you") confirms it instead of clearing it.
 GO_AHEAD = re.compile(
-    r"(?<!n't )(?<!not )(?<!never )\b(?:go for it|go ahead|assigned (?:this |it )?(?:to )?you)\b|"
+    r"(?<!n't )(?<!not )(?<!never )\b(?:go for it|go ahead|sure thing|assigned (?:this |it )?(?:to )?you)\b|"
     r"\ball yours\b|"
     r"\bsounds (?:good|great|ok|okay|fine)\b|"
     r"\bthat would be (?:great|awesome|amazing|wonderful)\b",
@@ -1097,12 +1351,15 @@ REFUSAL = re.compile(
     re.IGNORECASE,
 )
 QUOTED_REPLY = re.compile(r"^ {0,3}>[^\n]*$|\n[ \t]*On .{0,120}wrote:.*", re.MULTILINE | re.DOTALL)
+# A fenced code block is a program, a log or an example of a command, not something its writer says.
+FENCED_CODE = re.compile(r"(?:^|\n)[ \t]*(```|~~~)(?![^\n]*```)[\s\S]*?(?:\n[ \t]*\1[^\n]*|$)")
 
 
 def has_maintainer_reply(issue: dict[str, Any]) -> bool:
     """True when a fetched comment is from an owner, member or collaborator.
 
-    The query fetches only the latest two comments, so older replies can be missed.
+    The fetch reads the latest ten comments of a thread (two when the thread pass got no answer), so
+    older replies can be missed.
     """
     nodes = (issue.get("comments") or {}).get("nodes") or []
     return any(node and node.get("authorAssociation") in ("OWNER", "MEMBER", "COLLABORATOR") for node in nodes)
@@ -1116,55 +1373,563 @@ def is_bot_comment(node: dict[str, Any]) -> bool:
 
 
 def comment_text(node: dict[str, Any]) -> str:
-    body = QUOTED_REPLY.sub("", node.get("body") or "")
+    """What a comment says in its writer's own words: without quoted replies and fenced code."""
+    body = FENCED_CODE.sub("\n", QUOTED_REPLY.sub("", node.get("body") or ""))
     # Phone keyboards type curly apostrophes like U+2019; match them like straight ones.
     return body.replace("\u2019", "'")
 
 
-def recently_claimed(issue: dict[str, Any], claimed_since: dt.datetime) -> bool:
-    """True when the latest human comment is a recent request to take the issue, or a recent
-    go-ahead ("Go for it", "Assigned to you") right after one. Any other later reply, such as a
-    maintainer saying "we don't assign issues, just open a PR", clears the claim.
-    Bot comments (stale or ping bots) are skipped so they don't hide a claim."""
-    nodes = [node for node in (issue.get("comments") or {}).get("nodes") or [] if node and not is_bot_comment(node)]
-    if not nodes:
-        return False
-    latest = nodes[-1]
-    if iso_to_datetime(latest["createdAt"]) < claimed_since:
-        return False
-    text = comment_text(latest)
-    if CLAIM_PATTERN.search(text):
-        return True
-    return (
-        len(nodes) > 1
-        and bool(GO_AHEAD.search(text))
-        and not REFUSAL.search(text)
-        and bool(CLAIM_PATTERN.search(comment_text(nodes[-2])))
+# Somebody in the team describes work and offers help all day ("I'd like to add Spanish, but I don't speak
+# it"), so from them only a command or a plain statement that they are on it counts: "I'm working on
+# this", "I'll take this one". "I'll fix this when I have time" is no such statement.
+_TEAM_NOT_NOW = (
+    r"(?![^.!?\n]{0,80}\b(?:when|once|if|unless|after|until|later|some ?day|sometime|some point|eventually|"
+    r"next (?:week|month|year|release)|in the future)\b)"
+)
+TEAM_CLAIM_PATTERN = re.compile(
+    rf"{CLAIM_COMMAND}|"
+    r"\bi(?:'m| am) (?:currently |still |now |already |actively )?working on "
+    rf"(?:{THIS_ISSUE}|it|a fix|the fix|a pr|a patch)\b|"
+    r"(?:^|[\n.!?])[ \t]*working on (?:this|it|a fix)(?: one)?(?: now)?[ \t]*(?:[.!,:;]|\r?\n|$)|"
+    r"(?<!\bif )(?<!\bhow )(?<!\bwhether )\bi(?:'ll| will) "
+    r"(?:(?:take|handle|tackle|fix|do|implement|work on|pick up|start on|start working on) "
+    rf"(?:{THIS_ISSUE}|it)\b(?! (?:to|into|up with|with)\b)|pick (?:this|it)(?: one)? up\b){_TEAM_NOT_NOW}|"
+    r"\bi(?:'m| am) (?:now )?(?:picking|taking) (?:this|it)(?: one)? (?:back )?(?:up|on|over)\b|"
+    rf"\bi(?:'ve| have)? (?:already |just )?started (?:working )?on (?:{THIS_ISSUE}|it|a pr|a fix)\b|"
+    r"\bi(?:'ve| have) (?:just )?(?:opened|submitted|pushed|sent|created|raised) (?:a|the|my) "
+    r"(?:draft )?(?:pr|pull request|cl|patch|fix)\b|"
+    r"(?:^|[\n.!?])[ \t]*(?:i'm |i am )?on it(?=[ \t]*(?:[^\w \t]|$))",
+    re.IGNORECASE,
+)
+# "take it" and "take this" have many other meanings: "take this to Discord", "take it with a grain of salt".
+_TAKE_IT = r"take (?:it|this)(?: one| issue)?(?: on| up| over)?(?=[ \t]*(?:[^\w \t]|$)| (?:and|if)\b)"
+# A maintainer handing the issue to whoever spoke just before, in words that leave no doubt: "It's yours",
+# "Sure, go ahead", "Feel free to pick this up". Unlike GO_AHEAD this needs no claim wording before it,
+# so "sounds good" is not enough here, and neither is "go ahead and check" or "of course you can".
+HANDOVER = re.compile(
+    r"(?<!n't )(?<!not )(?<!never )\b(?:go for it|"
+    r"go ahead(?! and (?:check|test|verify|see|confirm|reproduce|close|ask)\b)|"
+    r"assigned (?:this |it )?(?:to )?you)\b|"
+    r"\ball yours\b|"
+    r"\b(?:it(?:'s| is)|this(?: one)? is|that(?:'s| is)) (?:all )?yours\b|\byours to take\b|"
+    rf"\bfeel free to (?:{_TAKE_IT}|(?:work on|pick up|tackle|implement|grab|start on) (?:this|it|that)\b(?! up)|"
+    r"pick (?:this|it|that)(?: one)? up|move forward|proceed)|"
+    rf"\b(?:please|yes,?|sure,?|ok,?) (?:do )?(?:{_TAKE_IT}|proceed\b)|"
+    r"\b(?:of course|sure),? you can (?:take|work on|pick|have|start|grab|tackle) (?:this|it|on (?:this|it)|working)\b",
+    re.IGNORECASE,
+)
+# The claimer giving the issue back: "I'll leave it for someone else", "I'd like to withdraw my request".
+WITHDRAW = re.compile(
+    r"\bi(?:'ll| will|'m| am)? ?(?:leave|leaving) (?:it|this)(?: one| issue)?(?: open)? (?:for|to) "
+    r"(?:someone|somebody|others|anyone|another)|"
+    r"\bi(?:'m| am|'ll| will|'d like to| would like to| want to| need to| have to)? ?(?:\w+ly )?"
+    r"(?:withdraw(?:ing)?|drop(?:ping)?|releas(?:e|ing)|giv(?:e|ing) up(?: on)?|step(?:ping)? (?:back|away) from|"
+    r"unassign(?:ing)?|unclaim(?:ing)?) "
+    r"(?:my (?:request|claim)|myself|this(?: one| issue| claim)?\b|the (?:issue|claim)|it\b)|"
+    r"\b(?:free|open|available|up) for (?:anyone|someone|somebody|others)(?: else)? to (?:pick|take|grab)|"
+    r"\b(?:someone|somebody|anyone) else (?:can|is welcome to|should|may|could) (?:take|pick|have)|"
+    r"\bi (?:won't|will not|can't|cannot|don't think i can|am not able to|'m not able to|am unable to|'m unable to) "
+    r"(?:be able to )?"
+    r"(?:continue|finish|complete|work on (?:this|it)|take (?:this|it)|"
+    r"open (?:a|the|an?other|a separate) (?:pr|pull request))|"
+    r"\b(?:please )?unassign me\b|\bi(?:'m| am) stopping\b|"
+    r"\bno (?:more )?time (?:after all|any ?more)\b|\bsomeone else,? please\b|"
+    r"(?:^|\n)[ \t]*/(?:unclaim|unassign|unassign-me|remove-assignment)\b",
+    re.IGNORECASE,
+)
+# The project saying that nobody holds issues there: "We don't assign issues", "You cannot claim issues". It
+# is a rule of the project, so it counts wherever it stands in a thread, and many projects let a bot say
+# it. "This issue can't be claimed, somebody is already on it" is about one issue and doesn't count.
+NO_CLAIMING = re.compile(
+    r"\b(?:we|i|the project|this project) (?:\w+ly )?(?:don't|do not|doesn't|does not|never|no longer) "
+    r"(?:\w+ly |really |usually |actually )*assign (?!(?:you|this|it|that|the)\b|@)|"
+    r"\byou (?:can't|cannot|can not) \W?claim\W? issues\b|"
+    r"\bissues (?:can't|cannot|can not|are not|aren't|are never) (?:be )?(?:claimed|assigned|reserved)\b",
+    re.IGNORECASE,
+)
+# A bot answering a claim with no: "This issue wasn't assigned to you: claim one of its child issues."
+CLAIM_REFUSED = re.compile(r"\b(?:wasn't|was not|hasn't been|has not been) assigned to you\b", re.IGNORECASE)
+# The project answering a claim with "nobody holds it" or "not now": "just open a PR", "please don't start yet".
+NO_HOLD = re.compile(
+    r"\b(?:we|i) (?:don't|do not|never|no longer) assign\b|\bno need to (?:ask|be assigned|wait|claim)\b|"
+    r"\bjust (?:open|send|submit|file) (?:a|an|the) (?:pr|pull request|patch)\b|"
+    r"\banyone (?:is welcome to|can) (?:send|open|submit) (?:a|an) (?:pr|pull request|patch)\b|"
+    r"\bnot for (?:robots|agents|bots|ai)\b|"
+    r"\bplease (?:don't|do not) (?:proceed|start|work on)\b|\bask you not to work on\b|"
+    r"\b(?:isn't|is not|not) (?:available|ready)(?: right now| yet| for (?:contribution|implementation|work))",
+    re.IGNORECASE,
+)
+
+
+# A maintainer opening a claimed issue to the next person: "up for grabs again", "I've unassigned @x",
+# "anyone can take this". "Feel free to send a PR" is missing on purpose: after a request it is a yes.
+OPEN_AGAIN = re.compile(
+    r"\b(?:up for grabs|(?:open|free|available)(?: for (?:anyone|anybody|everyone|grabs|others))?) again\b|"
+    r"\bany(?:one|body)(?: else)? (?:can|may|could|is (?:free|welcome) to) (?:now )?"
+    r"(?:take|pick|grab|work on|claim|tackle|start) (?:this|it|on (?:this|it))\b|"
+    r"\b(?:open|free|available) (?:for|to) (?:anyone|anybody|everyone|everybody|others|someone else|"
+    r"other (?:contributors|people|volunteers))\b|"
+    r"\b(?:let|for|so|so that) (?:someone|somebody|anyone|anybody) else "
+    r"(?:to |can |could |may )?(?:pick|take|grab|work|try|have)\b|"
+    r"\bif (?:someone|somebody|anyone|anybody) else (?:wants?|would like|is interested)\b|"
+    r"\bunassigning\b|\bunassigned (?:@|you\b|them\b|myself\b|due to\b|because\b)|"
+    r"(?:^|\n)[ \t]*/unassign\b|"
+    r"\b(?:is|are) no longer (?:working on|looking at|assigned to) (?:this|it)\b|\b(?:gave|given) up on (?:this|it)\b|"
+    r"\bstill looking for (?:someone|somebody|anyone|a (?:new )?(?:volunteer|contributor))\b|"
+    r"\bre-?open(?:ing|ed)? (?:this |it )?(?:for|to) (?:other|new|anyone|everyone|others)\b|"
+    r"\b(?:prs?|pull requests?|contributions?) (?:(?:are|is) )?(?:\w+ )?welcomed? from (?:anyone|anybody|everyone)\b",
+    re.IGNORECASE,
+)
+# The one who lost the issue, when a maintainer says who: "I've unassigned @x", "@x is no longer working on this".
+LOST_IT = re.compile(
+    r"\bunassign(?:ed|ing)? @([\w-]+)|(?:^|\n)[ \t]*/unassign[ \t]+@?([\w-]+)|"
+    r"@([\w-]+)[^.!?\n@]{0,40}? you(?:'re| are) no longer\b|"
+    r"@([\w-]+),? (?:is no longer|is not|isn't|has not|hasn't|did not|didn't|does not|doesn't|has given up|gave up|"
+    r"stopped|seems)\b",
+    re.IGNORECASE,
+)
+# What makes a maintainer's reply a yes to the person who asked just before: it starts with one, or it thanks them.
+SAYS_YES = re.compile(
+    r"^[^\w@]*(?:@[\w-]+[^\w@-][^\w@]*)*(?:yes|yep|yeah|yup|sure|absolutely|of course)\b|"
+    r"\bthank(?:s| you) for (?:getting involved|stepping (?:in|up)|offering|volunteering|helping|picking|taking|"
+    r"(?:your|the) (?:interest|offer|help)|wanting)\b",
+    re.IGNORECASE,
+)
+# How long after a request "it's up for grabs again, go ahead" still answers it.
+ANSWER_DAYS = 7
+# A maintainer saying the thing an issue waited for is there, or inviting people to start: "#12 is merged, so
+# this is unblocked", "ready for implementation", "PRs welcome".
+UNBLOCKED = re.compile(
+    r"\bunblocked\b|\b(?:no longer|not) blocked\b(?! (?:only|just)\b)|"
+    r"\b(?:is|it's|are|be|now) (?:now )?ready (?:to be (?:worked on|implemented|picked(?: up)?|started|taken)|"
+    r"to (?:implement|pick up|start|work on)|for (?:implementation|work|contributions?|development|a pr|prs))\b|"
+    r"\bgood to go\b|\bno (?:more )?need to (?:wait|hold off)\b|"
+    r"\byou can (?:now )?(?:start|begin|proceed|go ahead|(?:work on|take|pick up) (?:this|it)|pick (?:this|it) up)\b|"
+    r"\b(?:reached (?:a )?consensus|consensus (?:is |was |has been )?reached)\b|"
+    r"\b(?:prs?|pull requests?|contributions?|patches) (?:(?:are|is|would be) )?(?:\w+ )?welcomed?\b|"
+    r"\b(?:happy|glad) to (?:accept|review|merge|take) (?:a|an|any|prs?|pull requests?|contributions?|patches)\b|"
+    r"\bfeel free to (?:(?:open|send|submit|raise|create|make|put up) (?:an? |the |your )?"
+    r"(?:pr|pull request|patch|fix)|(?:take|pick|grab|work on|tackle|implement|start on) (?:this|it|that)\b|"
+    r"start\b|take over\b)|"
+    r"\b(?:still|is|it's) (?:still )?(?:available|up for grabs|open to work on)\b|\bgo (?:ahead|for it)\b",
+    re.IGNORECASE,
+)
+# What turns either into the opposite or into a plan: "once this is unblocked", "if it is still up for grabs",
+# "not ready for implementation"; and behind it, "feel free to open a PR once #12 is merged".
+_ONLY_IF = re.compile(
+    r"\b(?:once|when|after|until|till|before|as soon as|unless)\b[^.!?;\n]{0,90}$|"
+    r"\b(?:if|whether) (?:it|this|that|the|there)\b[^.!?,;\n]{0,40}$|"
+    r"(?:n't|\b(?:not|never|cannot))(?: \w+){0,2} $|\b(?:will|would|might|may)(?: \w+){0,2} be (?:made )?$",
+    re.IGNORECASE,
+)
+_ONLY_LATER = re.compile(r"^[^.!?\n]{0,80}?\b(?:once|after|until|till|as soon as|when(?! you))\b", re.IGNORECASE)
+
+
+def _states(pattern: re.Pattern[str], text: str) -> bool:
+    """True when a comment says it as a fact: not as a question, a condition, a plan or a no."""
+    for match in pattern.finditer(text):
+        rest = text[match.end() :]
+        end = re.search(r"[.!?\n]", rest)
+        asks = end is not None and end.group(0) == "?"
+        if not asks and not _ONLY_IF.search(_before(text, match)) and not _ONLY_LATER.search(rest):
+            return True
+    return False
+
+
+def in_team(node: dict[str, Any]) -> bool:
+    return node.get("authorAssociation") in TEAM_AUTHOR_ASSOCIATIONS
+
+
+def speaks_for_project(node: dict[str, Any]) -> bool:
+    """The team, and past contributors: GitHub reports a maintainer with a private membership as one."""
+    return node.get("authorAssociation") not in ("NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR", "MANNEQUIN")
+
+
+def asks_for_it(text: str, team: bool = False) -> bool:
+    """True when a comment (see comment_text) asks for the issue, offers to do it or says the work has begun.
+
+    ``team`` says an owner, member or collaborator wrote it. From them only a command or a plain
+    statement that they are on it counts (TEAM_CLAIM_PATTERN), not a wish or an offer.
+    """
+    if team:
+        return bool(TEAM_CLAIM_PATTERN.search(text))
+    return bool(CLAIM_PATTERN.search(text) or CLAIM_PATTERN_ZH.search(text))
+
+
+def claims(node: dict[str, Any]) -> bool:
+    return asks_for_it(comment_text(node), in_team(node))
+
+
+def _login(node: dict[str, Any]) -> str:
+    return ((node.get("author") or {}).get("login") or "").lower()
+
+
+def live_claim(issue: dict[str, Any], claimed_since: dt.datetime) -> dict[str, Any] | None:
+    """The newest comment since ``claimed_since`` that gives somebody the issue, if they still hold it.
+
+    Three things give somebody the issue: asking for it (asks_for_it), a go-ahead right after such
+    a request (GO_AHEAD), and a maintainer handing it to whoever spoke just before (HANDOVER).
+    The holder keeps it until they give it back (WITHDRAW), until the request is turned down
+    (REFUSAL), until the project says that nobody holds it (NO_HOLD) or until a maintainer opens it
+    to the next person (OPEN_AGAIN). Every other later comment leaves the claim standing: thanks,
+    guidance, a progress note or a second person asking are what a taken issue looks like.
+
+    Where the project says anywhere in the thread that issues can't be claimed (NO_CLAIMING), only
+    the team's own word that they are on it counts. Apart from that and from a claim it refuses, what
+    a bot writes is skipped.
+    """
+    nodes = [node for node in (issue.get("comments") or {}).get("nodes") or [] if node]
+    nobody_claims = any(
+        (is_bot_comment(node) or speaks_for_project(node)) and NO_CLAIMING.search(comment_text(node)) for node in nodes
     )
+    humans = [node for node in nodes if not is_bot_comment(node)]
+    for index in range(len(humans) - 1, -1, -1):
+        node = humans[index]
+        if not node.get("createdAt") or iso_to_datetime(node["createdAt"]) < claimed_since:
+            break
+        previous = humans[index - 1] if index else None
+        if claims(node):
+            holder = node
+        elif previous is not None and _gives_to_previous(node, previous):
+            holder = previous
+        else:
+            continue
+        if nobody_claims and not in_team(holder):
+            continue
+        before = node
+        for later in nodes[nodes.index(node) + 1 :]:
+            if _ends_claim(later, before, holder):
+                break
+            if not is_bot_comment(later):
+                before = later
+        else:
+            return node
+    return None
+
+
+def _gives_to_previous(node: dict[str, Any], previous: dict[str, Any]) -> bool:
+    """A go-ahead right after a request, or a maintainer handing the issue to whoever spoke before."""
+    text = comment_text(node)
+    if REFUSAL.search(text) or (in_team(node) and _opens_again(node, previous, previous)):
+        return False
+    if _login(previous) == _login(node):
+        return False
+    # An offer by somebody in the team counts once the team accepts it.
+    if GO_AHEAD.search(text) and (claims(previous) or (in_team(node) and asks_for_it(comment_text(previous)))):
+        return True
+    return in_team(node) and bool(HANDOVER.search(text))
+
+
+def _opens_again(node: dict[str, Any], previous: dict[str, Any] | None, holder: dict[str, Any]) -> bool:
+    """True when a maintainer's comment takes the issue from ``holder`` and opens it to the next person.
+
+    "I've unassigned @x, go ahead" takes it from @x and gives it to whoever asked. So does "it's up for
+    grabs again, thanks for stepping in": said to somebody who asked just before, that is a yes.
+    """
+    text = comment_text(node)
+    if not _states(OPEN_AGAIN, text):
+        return False
+    lost = {name.lower() for names in LOST_IT.findall(text) for name in names if name}
+    if _login(holder) in lost:
+        return True
+    hands_over = HANDOVER.search(text) or GO_AHEAD.search(text)
+    if previous is not None and _login(previous) == _login(holder) and _says_yes(node, previous, bool(hands_over)):
+        return False
+    return not lost or not hands_over
+
+
+def _says_yes(node: dict[str, Any], previous: dict[str, Any], hands_over: bool) -> bool:
+    """True when a comment answers the request right before it with a yes, and not with somebody's removal."""
+    if not claims(previous) or not previous.get("createdAt") or not node.get("createdAt"):
+        return False
+    waited = iso_to_datetime(node["createdAt"]) - iso_to_datetime(previous["createdAt"])
+    text = comment_text(node)
+    named = f"@{_login(previous)}" in re.findall(r"@[\w-]+", text.lower()) and "unassign" not in text.lower()
+    return waited <= dt.timedelta(days=ANSWER_DAYS) and bool(hands_over or named or SAYS_YES.search(text))
+
+
+def _ends_claim(later: dict[str, Any], previous: dict[str, Any] | None, holder: dict[str, Any]) -> bool:
+    """True when ``later`` takes the claim from ``holder``; ``previous`` is the human comment before it."""
+    text = comment_text(later)
+    if is_bot_comment(later):
+        return bool(CLAIM_REFUSED.search(text))
+    if REFUSAL.search(text) or (speaks_for_project(later) and NO_HOLD.search(text)):
+        return True
+    if in_team(later) and _opens_again(later, previous, holder):
+        return True
+    return _login(later) == _login(holder) and bool(WITHDRAW.search(text))
+
+
+def recently_claimed(issue: dict[str, Any], claimed_since: dt.datetime) -> bool:
+    """True when somebody was given the issue since ``claimed_since`` and still holds it.
+
+    The rule reads every comment it is handed, so it sees as far as the thread does: two comments
+    from the core query, ten after the thread pass. See live_claim() for what starts and ends a claim.
+    """
+    return live_claim(issue, claimed_since) is not None
+
+
+# What a "done" sentence is about. "The tooltip fix shipped in 3.2.1" and "`ERR` was fixed in #430" are
+# news about something else, so the words have to start the sentence or have the issue as their subject.
+_ABOUT_THIS = (
+    r"(?:(?:^|[\n.!?:;])[ \t*>]*(?:(?:already|confirmed|now|all) )?|"
+    r"\b(?:this|it|(?:this|the) (?:issue|bug|problem|feature|request|proposal|one)(?: itself)?)"
+    r"(?: (?!not\b|never\b|only\b|will\b|won't\b|would\b|until\b|once\b|when\b|if\b)\w+){0,4} )"
+)
+# A comment that says the work is finished: "already fixed by #12", "shipped in v2.1", "this can be closed".
+# "Closing as completed" is left out: an issue that is open after those words was opened again.
+DONE_PATTERN = re.compile(
+    _ABOUT_THIS + r"(?:(?:fixed|resolved|addressed|implemented|solved|shipped|released|landed)\b"
+    r"[^.!?\n]{0,60}?(?:#[0-9]+|https://github\.com/\S+/(?:pull/[0-9]|commit/[0-9a-f]{7})|\bv?[0-9]+\.[0-9]+(?:\.[0-9]+)?\b|"
+    r"\bon `?(?:main|master|develop|dev|trunk|tip)\b)|"
+    r"no longer (?:reproduces|reproducible|an issue|relevant|needed|applies)\b)|"
+    r"\b(?:this|it|the issue|this issue) (?:can|could|may) (?:now |probably |likely )?be closed\b"
+    r"(?! (?:once|when|after|if|as soon)\b)|"
+    r"\bcan (?:this|we|it|this issue) be closed\b|\bplease close (?:this|it|the issue)\b|\bsafe to close\b|"
+    r"\b(?:close|suggest closing) (?:this |it )?as (?:fixed|resolved|implemented|completed|done)\b|"
+    r"\b(?:main|master)\W{0,2} no longer reproduces\b",
+    re.IGNORECASE,
+)
+# The project asking people not to start yet: "please hold off", "blocked on #12", "we're waiting for
+# upstream". "Blocked" and "waiting" need something to wait for (an issue, a link, upstream), so "the door is
+# blocked on this side" and "we're waiting for someone to pick this up" don't count. "I can't work on this"
+# is one person stepping back, so only "you can't". "Start after #12 lands" is left out on purpose:
+# maintainers write it on issues they are inviting people to, as the order to work in.
+_WAITS_FOR = r"(?:#[0-9]+|https?://|upstream\b|[\w-]+/[\w.-]+#[0-9]+)"
+HOLD_PATTERN = re.compile(
+    r"\bhold off\b|"
+    rf"\bblocked (?:on|by|until|pending) {_WAITS_FOR}|"
+    rf"\b(?:we're|we are|this is|it's|it is) (?:still |currently )?waiting (?:for|on) (?:changes\b|{_WAITS_FOR})|"
+    r"\bnot (?:yet )?ready (?:for|to be) (?:implementation|implemented|work(?:ed on)?|picked up|contribution)|"
+    rf"\b(?:you should|please) wait (?:(?:till|until)(?! (?:you|it is|it's|this is) )|for {_WAITS_FOR})|"
+    r"\byou (?:really )?(?:can't|cannot) (?:really )?(?:pick (?:this|it)|work on (?:this|it))\b|"
+    r"\bneeds to be settled first\b|\bno consensus\b|\b(?:isn't|is not) available right now\b",
+    re.IGNORECASE,
+)
+# "I'll hold off until you answer" is a contributor pausing their own work, not the project asking. "No
+# longer blocked by #12", "this was blocked on #12" and "no need to hold off" say the opposite.
+OWN_PAUSE = re.compile(
+    r"\b(?:i'll|i will|i can|we'll|happy to|glad to)\b[^.!?\n]{0,60}$|"
+    r"(?:\b(?:not|no longer|no need to|never|was|were|used to be|previously)|n't)\b[^.!?,;\n]{0,25}$",
+    re.IGNORECASE,
+)
+# "Already assigned to @x, so please hold off" keeps a second volunteer off somebody's claim. That is
+# the claim rule's business, and it lapses with the claim instead of holding the issue for months.
+HELD_FOR_SOMEONE = re.compile(
+    r"\b(?:already|currently) (?:assigned|taken|claimed|reserved)\b|\bassigned to @|"
+    r"\bduplicat(?:e|ing) (?:work|effort)",
+    re.IGNORECASE,
+)
+# A "done" comment doesn't count when it says that only part is done, or invites people to the rest.
+DONE_IN_PART = re.compile(
+    r"\b(?:partly|partially|partial|largely|mostly|in part|part of (?:this|it|the)|(?:first|second|one) half|the rest|"
+    r"remaining (?:work|items?|parts?|pieces?|tasks?|gaps?|steps?)|"
+    r"(?:two|three|some|most) (?:items|of (?:this|these|them|it)))\b|"
+    r"\bstill (?:no|not|open|missing|broken|an issue|wrong)\b|"
+    r"\b(?:leav|keep)(?:e|ing) (?:this|it)(?: one| issue)? open\b|\b(?:stays?|remains?|remain) open\b|"
+    r"\bgo ahead\b|\bup for grabs\b|\bready to be picked up\b|\bhelp wanted\b|"
+    r"\b(?:prs?|pull requests?|contributions?) (?:are )?welcome\b|"
+    r"\bfeel free to (?:take|work|pick|open|send|submit|start|grab|implement)\b|"
+    r"\bnot (?:yet )?(?:ported|done|implemented|fixed|covered|supported)\b|\bneeds? a design decision\b",
+    re.IGNORECASE,
+)
+# ...or when it asks ("whether this is fixed in 2.1") or looks ahead ("once this is merged, #45 can start").
+DONE_IS_A_QUESTION = re.compile(
+    r"\b(?:if|whether|unless|wondering)\b[^.!?\n]{0,90}$|"
+    r"\b(?:once|when|after|until|before|as soon as)\b[^.!?,\n]{0,40}$",
+    re.IGNORECASE,
+)
+# ...and not when somebody answers that the problem is still there.
+DONE_DISPUTED = re.compile(
+    r"\bstill (?:happen|occur|reproduc|broken|fail|wrong|an issue|not|present|exist|there)|"
+    r"\bi(?:'m| am)? still (?:see|seeing|get|getting|have|having)\b|"
+    r"\bnot (?:fixed|resolved|solved|working)\b|\b(?:doesn't|does not|didn't|did not) (?:work|fix|help)\b|"
+    r"\b(?:wrong|broken|incorrect)\b|\bsame (?:issue|problem|bug|error)\b|\bre-?open",
+    re.IGNORECASE,
+)
+# The team taking a "done" back later: "Reopening, the fix was reverted", "we had to roll that back".
+DONE_UNDONE = re.compile(
+    r"\breverted\b|\broll(?:ed|ing)? (?:(?:it|this|that) )?back\b|\bre-?open(?:ing|ed)?\b|"
+    r"\bstill (?:happen|occur|reproduc|broken|fail|needed|wanted|an issue)|\bonly (?:covers|fixes|works)\b",
+    re.IGNORECASE,
+)
+PULL_NUMBER = re.compile(r"(?<![\w/])#(\d{1,7})\b|github\.com/([\w.-]+/[\w.-]+)/pull/(\d{1,7})\b", re.IGNORECASE)
+# How many of the newest human comments the "done" and "wait" rules read.
+VERDICT_COMMENTS = 3
+
+
+def _recent_humans(issue: dict[str, Any], since: dt.datetime, count: int = VERDICT_COMMENTS) -> list[dict[str, Any]]:
+    nodes = [node for node in (issue.get("comments") or {}).get("nodes") or [] if node and not is_bot_comment(node)]
+    return [node for node in nodes[-count:] if node.get("createdAt") and iso_to_datetime(node["createdAt"]) >= since]
+
+
+def pull_numbers(text: str, issue: Mapping[str, Any] | None = None) -> list[int]:
+    """The numbers of this repository a comment names, as "#12" or as a link to a pull request.
+
+    A link to a pull request somewhere else names another project's #12, so it is left out. ``issue``
+    says which repository "here" is, by its ``url``; without one every link is left out.
+    """
+    here = "/".join(((issue or {}).get("url") or "").split("/")[3:5]).lower()
+    return list(
+        dict.fromkeys(
+            int(short or linked)
+            for short, repo, linked in PULL_NUMBER.findall(text)
+            if short or (here and repo.lower() == here)
+        )
+    )
+
+
+def _before(text: str, match: re.Match[str]) -> str:
+    """The words right before a match, as far back as the rules that read them look."""
+    return text[max(0, match.start() - 160) : match.start()]
+
+
+def _disputes(later: dict[str, Any], node: dict[str, Any]) -> bool:
+    """True when a later comment says the work is not done after all.
+
+    Anybody else can say the problem is still there; "if it still happens, ..." says no such thing.
+    The team, and whoever said "done", can also take it back or invite people to the rest.
+    """
+    text = comment_text(later)
+    same = _login(later) == _login(node)
+    if not same and any(not DONE_IS_A_QUESTION.search(_before(text, match)) for match in DONE_DISPUTED.finditer(text)):
+        return True
+    return (same or in_team(later)) and any(
+        _states(pattern, text) for pattern in (DONE_UNDONE, DONE_IN_PART, OPEN_AGAIN, UNBLOCKED)
+    )
+
+
+def says_done(issue: dict[str, Any], since: dt.datetime) -> dict[str, Any] | None:
+    """The newest of the last three human comments since ``since`` that says the work is finished.
+
+    Returns {"at", "team", "merged"}: when it was said, whether an owner, member or collaborator
+    said it, and whether the comment names a merged pull request. ``issue["pulls"]`` maps the
+    numbers a thread names to their state; the fetch fills it from the timeline and one lookup, and
+    without it only the timeline counts. A comment doesn't count when it says only part is done,
+    when it asks whether the issue can be closed, when somebody answers that the problem is still
+    there, when the team takes it back, or when the pull requests its sentence names were all closed
+    without merging.
+    """
+    states = issue.get("pulls") or linked_pulls(issue)
+    recent = _recent_humans(issue, since)
+    for index in range(len(recent) - 1, -1, -1):
+        node = recent[index]
+        text = comment_text(node)
+        match = DONE_PATTERN.search(text)
+        if not match or DONE_IN_PART.search(text) or DONE_IS_A_QUESTION.search(_before(text, match)):
+            continue
+        named = pull_numbers(match.group(0), issue)
+        if named and all(states.get(number) == "CLOSED" for number in named):
+            continue
+        if any(_disputes(later, node) for later in recent[index + 1 :]):
+            continue
+        return {
+            "at": node["createdAt"],
+            "team": node.get("authorAssociation") in TEAM_AUTHOR_ASSOCIATIONS,
+            "merged": any(states.get(number) == "MERGED" for number in pull_numbers(text, issue)),
+        }
+    return None
+
+
+def done_elsewhere(issue: dict[str, Any], since: dt.datetime) -> bool:
+    """True when the thread says the work is done and that can be trusted: the team said it, or the
+    comment names a pull request that GitHub reports as merged."""
+    verdict = says_done(issue, since)
+    return bool(verdict and (verdict["team"] or verdict["merged"]))
+
+
+def told_to_wait(issue: dict[str, Any], since: dt.datetime, *, team_only: bool = False) -> dict[str, Any] | None:
+    """The newest of the last three human comments since ``since`` in which the project asks to wait.
+
+    Owners, members, collaborators and past contributors count as the project: GitHub reports a
+    maintainer with a private membership as a plain contributor. With ``team_only`` the contributors
+    are left out, for the note that says "a maintainer asked". A contributor whose comment asks
+    anything is asking the project, not speaking for it. Questions ("is this blocked on #12?"), the
+    writer pausing their own work and "hold off, it is assigned to @x" (a claim, which
+    recently_claimed() times out) don't count. The team, or whoever asked to wait, lifts it by
+    saying later that the issue is unblocked, ready or open to anyone.
+    """
+    recent = _recent_humans(issue, since)
+    for index in range(len(recent) - 1, -1, -1):
+        node = recent[index]
+        text = comment_text(node)
+        if not in_team(node):
+            contributor = node.get("authorAssociation") == "CONTRIBUTOR"
+            if team_only or not contributor or re.search(r"\?(?=\s|$)", text):
+                continue
+        match = HOLD_PATTERN.search(text)
+        if not match or OWN_PAUSE.search(_before(text, match)) or HELD_FOR_SOMEONE.search(text):
+            continue
+        rest = re.search(r"[.!?\n]", text[match.end() :])
+        if rest and rest.group(0) == "?":
+            continue
+        lifted = any(
+            (in_team(later) or _login(later) == _login(node)) and _lifts_wait(comment_text(later))
+            for later in recent[index + 1 :]
+        )
+        if not lifted:
+            return {"at": node["createdAt"]}
+    return None
+
+
+def _lifts_wait(text: str) -> bool:
+    return any(_states(pattern, text) for pattern in (UNBLOCKED, OPEN_AGAIN, HANDOVER))
+
+
+# A card says "3 earlier PRs for this were closed" from this many on (MANY_ATTEMPTS in site/assets/pick.js).
+MANY_ATTEMPTS = 3
+
+
+def closed_pulls(issue: dict[str, Any]) -> set[int]:
+    """Pull requests of this repository that are linked to the issue and were closed without merging.
+
+    A link can be a mere mention ("see #12"), so this is not yet how many people tried.
+    """
+    return {number for number, state in linked_pulls(issue).items() if state == "CLOSED"}
+
+
+def closed_attempts(issue: dict[str, Any]) -> int:
+    """How many of those pull requests would have closed the issue, had they been merged.
+
+    read_threads() asks GitHub and leaves the answer under "attempts"; without an answer it is 0.
+    """
+    return len(issue.get("attempts") or ())
+
+
+def unknown_pull_numbers(issue: dict[str, Any], since: dt.datetime) -> set[int]:
+    """Numbers named by comments that may say the work is done, whose state the timeline doesn't give.
+
+    The fetch asks GitHub what they are in one request, so says_done() can tell a merged pull
+    request from an issue or from a try that was closed.
+    """
+    known = linked_pulls(issue)
+    numbers: set[int] = set()
+    for node in _recent_humans(issue, since):
+        text = comment_text(node)
+        if DONE_PATTERN.search(text):
+            numbers.update(number for number in pull_numbers(text, issue) if number not in known)
+    return numbers
 
 
 def start_claim_history(issue: dict[str, Any], since: dt.datetime) -> dict[str, Any]:
     """The start picks use a stricter rule than the main list: any recent human claim counts.
 
-    Reuse the existing two-comment query without adding API requests. If earlier comments could
-    fall inside the window, the picker should leave the issue out rather than assume it is free.
+    It reads the comments the fetch already has: two from the core scan, ten after the thread pass.
+    If earlier comments could fall inside the window, the picker should leave the issue out rather
+    than assume it is free.
     """
     comments = issue.get("comments") or {}
     nodes = comments.get("nodes") or []
     dated = [node for node in nodes if node and node.get("createdAt")]
     latest = next(
-        (
-            node["createdAt"]
-            for node in reversed(dated)
-            if not is_bot_comment(node) and CLAIM_PATTERN.search(comment_text(node))
-        ),
+        (node["createdAt"] for node in reversed(dated) if not is_bot_comment(node) and claims(node)),
         None,
     )
     count = comments.get("totalCount")
     complete = len(dated) == len(nodes) and (
         len(nodes) == count
         or (
-            len(nodes) == 2
+            len(nodes) >= 2
             and isinstance(count, int)
             and count > len(nodes)
             and iso_to_datetime(dated[0]["createdAt"]) < since
@@ -1173,20 +1938,46 @@ def start_claim_history(issue: dict[str, Any], since: dt.datetime) -> dict[str, 
     return {"latest_claim_at": latest, "claim_history_complete": complete}
 
 
+def why_unavailable(
+    issue: dict[str, Any],
+    updated_since: dt.datetime,
+    claimed_since: dt.datetime | None = None,
+) -> str | None:
+    """Why an issue is not free to pick up, or None when it is.
+
+    "locked", "bot" (a bot opened it), "assigned", "linked_pr" (an open or merged pull request is
+    linked), "claimed" (somebody holds a claim), "done" (the thread says the work is finished) or
+    "stale" (no activity for too long).
+
+    Every rule reads only the issue it is given, so the same call judges the two comments of the core
+    scan, the ten of the thread pass and a fresh answer for an issue that is already listed.
+    """
+    if issue.get("locked"):
+        return "locked"
+    if opened_by_bot(issue):
+        return "bot"
+    if (issue.get("assignees") or {}).get("totalCount", 0) > 0:
+        return "assigned"
+    if any(state in ("OPEN", "MERGED") for state in linked_pr_states(issue)):
+        return "linked_pr"
+    if claimed_since is not None and recently_claimed(issue, claimed_since):
+        return "claimed"
+    if done_elsewhere(issue, updated_since):
+        return "done"
+    if iso_to_datetime(issue["updatedAt"]) < updated_since:
+        return "stale"
+    return None
+
+
 def issue_is_available(
-    issue: dict[str, Any], updated_since: dt.datetime, claimed_since: dt.datetime | None = None
+    issue: dict[str, Any],
+    updated_since: dt.datetime,
+    claimed_since: dt.datetime | None = None,
 ) -> bool:
     """An issue is worth listing when a person opened it, nobody is assigned, no open or merged PR is
-    linked, nobody claimed it in a recent comment, it is not locked, and it saw activity recently."""
-    if issue.get("locked") or opened_by_bot(issue):
-        return False
-    if (issue.get("assignees") or {}).get("totalCount", 0) > 0:
-        return False
-    if any(state in ("OPEN", "MERGED") for state in linked_pr_states(issue)):
-        return False
-    if claimed_since is not None and recently_claimed(issue, claimed_since):
-        return False
-    return iso_to_datetime(issue["updatedAt"]) >= updated_since
+    linked, nobody holds a claim on it, the thread doesn't say the work is done, it is not
+    locked, and it saw activity recently. why_unavailable() names the reason."""
+    return why_unavailable(issue, updated_since, claimed_since) is None
 
 
 def label_key(name: str) -> str:
@@ -1229,11 +2020,40 @@ TRACKER_TITLE = re.compile(
 )
 
 
-def not_a_task(title: str, labels: list[str]) -> str | None:
+# Titles that ask for something other than a change to the project: store reviews, a user's test report.
+ASK_TITLE = re.compile(
+    r"\b(?:reviews?|ratings?|stars?|upvotes?|testimonials?) (?:wanted|needed|requested)\b"
+    r"(?=.*\b(?:stores?|marketplace|product hunt|chrome|firefox|trustpilot|g2)\b)|"
+    r"^\W*(?:release test|test report|test results?|status (?:report|update)|"
+    r"weekly (?:report|update|digest|sync)|meeting notes?)\s*:",
+    re.IGNORECASE,
+)
+# An issue form nobody filled in: the title is only its tag ("[ACTION]") or still has the placeholder.
+FORM_TITLE = re.compile(
+    r"^\s*[\[(【][^\])】]{1,40}[\])】]\s*$|\b(?:change-?me|[a-z]+-name-here|your[- ]title[- ]here|title[- ]here)\b",
+    re.IGNORECASE,
+)
+# Standing threads: a roll-call, a users list, a call for maintainers. People reply, nobody finishes them.
+STANDING_TITLE = re.compile(
+    r"\bwho(?:'s| is| are) using\b|\b(?:report|share|post) your\b.*\bhere\b|"
+    r"\b(?:looking for|seeking) (?:new |additional |more )?"
+    r"(?:contributors?|(?:co-?)?maintainers?|collaborators?|code reviewers?)\b|"
+    r"\b(?:developers?|maintainers?)(?:\(s\))? (?:needed|wanted)\b|"
+    r"\b(?:please )?(?:don't|do not) open (?:new )?issues\b",
+    re.IGNORECASE,
+)
+# A beginner label on a thread this long, with no bug, feature or other work label next to it, marks a
+# standing thread or a long argument, not a first task. With a work label it can be a list of small ones.
+STANDING_THREAD_COMMENTS = 40
+
+
+def not_a_task(title: str, labels: list[str], comments: int = 0) -> str | None:
     """Why an issue with a newcomer label is still not something to pick up, or None.
 
     Covers maintainer status labels (in progress, blocked, waiting for the reporter, won't fix,
-    duplicate), trackers and epics, and questions or support requests without a bug or feature label.
+    duplicate), trackers and epics, questions or support requests without a bug or feature label,
+    titles that ask for something else or were never filled in, and standing threads: by title, or a
+    beginner label without a work label on a thread of STANDING_THREAD_COMMENTS comments or more.
     """
     keys = [label_key(label) for label in labels]
     if any(WAITING_LABEL.search(key) for key in keys):
@@ -1245,6 +2065,14 @@ def not_a_task(title: str, labels: list[str]) -> str | None:
     has_work_label = any(WORK_LABEL.search(key) for key in keys)
     if not has_work_label and (QUESTION_TITLE.search(title) or any(SUPPORT_LABEL.fullmatch(key) for key in keys)):
         return "question"
+    plain = title.replace("\u2019", "'")
+    if ASK_TITLE.search(plain):
+        return "ask"
+    if FORM_TITLE.search(plain):
+        return "form"
+    long_thread = comments >= STANDING_THREAD_COMMENTS and not has_work_label and difficulty(labels) == "beginner"
+    if STANDING_TITLE.search(plain) or long_thread:
+        return "standing"
     return None
 
 
@@ -1446,14 +2274,34 @@ def is_automated_login(login: str) -> bool:
 OUTSIDE_PR_RULES = 2
 
 
+# Pages of 100 pull requests Radar reads per project: a window of up to 500 is read in full.
+OUTSIDE_PR_PAGES = 5
+OUTSIDE_PR_BATCH = 10
+# A project that closes pull requests without merging them on GitHub, its own team's included, lands
+# its changes some other way: Gerrit, a mirror of an internal repository, a bot that pushes the commit.
+# From this many closed ones, with at most this share merged, its merge figures say nothing.
+LANDS_ELSEWHERE_MIN_OUTSIDE = 3
+LANDS_ELSEWHERE_MIN_CLOSED = 20
+LANDS_ELSEWHERE_MAX_MERGED = 0.05
+
+
 def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> dict[str, Any]:
     """Summarise merge outcomes for recent PRs from human authors outside the repository team.
 
     authorAssociation hides private org membership (a maintainer shows up as CONTRIBUTOR), so an author
     who merged one of their own PRs counts as team: only people with write access can do that. Service
     accounts like weblate are left out too. Both would make a project look far more open than it is.
+
+    ``capped`` is true when the window holds more pull requests than were read. The counts are then a
+    floor ("at least 12 merged") and nothing more: no rate, median or "none merged" may be stated from
+    them. ``read`` and ``total`` say how many were read and how many the window holds.
+    ``lands_elsewhere`` marks a project that closes pull requests without GitHub's merge button.
     """
     nodes = (search or {}).get("nodes") or []
+    # GitHub says whether it has more than was read. An answer without page info is one page of 100.
+    page = (search or {}).get("pageInfo")
+    capped = bool(page.get("hasNextPage")) if page else len(nodes) >= 100
+    total = (search or {}).get("issueCount")
     writers = {
         (pull.get("author") or {}).get("login")
         for pull in nodes
@@ -1490,9 +2338,9 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
         external_merge_hours.append((merged_at - created_at).total_seconds() / 3600)
         if login:
             outside_merged_authors[login] = outside_merged_authors.get(login, 0) + 1
-    return {
+    stats = {
         "rules": OUTSIDE_PR_RULES,
-        "capped": len(nodes) >= 100,
+        "capped": capped,
         "created_in_window": external_created,
         "merged_in_window": len(external_merged),
         "outside_authors": len(outside_merged_authors),
@@ -1503,36 +2351,94 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
         if external_merge_hours
         else None,
     }
+    if capped:
+        # Every figure above then describes the pull requests read, not the 90 days.
+        stats["read"] = len(nodes)
+        if isinstance(total, int) and not isinstance(total, bool) and total > len(nodes):
+            stats["total"] = total
+    closed = sum(1 for pull in nodes if pull and pull.get("state") == "CLOSED" and not pull.get("mergedAt"))
+    merged = sum(1 for pull in nodes if pull and pull.get("mergedAt"))
+    if (
+        external_created >= LANDS_ELSEWHERE_MIN_OUTSIDE
+        and not external_merged
+        and closed >= LANDS_ELSEWHERE_MIN_CLOSED
+        and merged <= LANDS_ELSEWHERE_MAX_MERGED * closed
+    ):
+        stats["lands_elsewhere"] = {"closed": closed, "merged": merged}
+    return stats
+
+
+def _outside_pr_pages(github: GitHub, names: list[str], since: dt.date, cursors: Mapping[str, str] | None = None):
+    """One page of the outside-PR search for each project, or None for a project GitHub didn't answer for.
+
+    A request that fails is tried again one project at a time, so one bad project costs one answer.
+    """
+    try:
+        data = github.graphql(build_external_merge_query(names, since, cursors=cursors)).get("data") or {}
+        return {name: data.get(f"external{index}") for index, name in enumerate(names)}
+    except RuntimeError as error:
+        log(f"external PR batch failed, retrying one repository at a time: {error}")
+    pages = {}
+    for name in names:
+        try:
+            single = github.graphql(build_external_merge_query([name], since, cursors=cursors))
+            pages[name] = (single.get("data") or {}).get("external0")
+        except RuntimeError as single_error:
+            log(f"skipping external PR activity for {name}: {single_error}")
+            pages[name] = None
+    return pages
 
 
 def fetch_external_merge_stats(
     github: GitHub, repositories: list[str], since: dt.datetime
 ) -> tuple[dict[str, dict[str, Any]], float, float, int]:
-    """Fetch activity only for repositories that survived the issue scan."""
-    stats: dict[str, dict[str, Any]] = {}
+    """Fetch activity only for repositories that survived the issue scan.
+
+    The first page tells how many pull requests the window holds. Up to OUTSIDE_PR_PAGES * 100 the
+    rest is read too, page after page, so the figures cover the whole window. Busier projects keep
+    their first page and are marked capped, and so is a project whose later page failed.
+    """
     started = time.perf_counter()
     api_seconds = 0.0
     batches = 0
-    for batch in chunked(repositories, 6):
-        batches += 1
-        request_started = time.perf_counter()
-        try:
-            response = github.graphql(build_external_merge_query(batch, since.date()))
-        except RuntimeError as error:
-            log(f"external PR batch failed, retrying one repository at a time: {error}")
-            response = {"data": {}}
-            for index, name in enumerate(batch):
-                try:
-                    single = github.graphql(build_external_merge_query([name], since.date()))
-                    response["data"][f"external{index}"] = (single.get("data") or {}).get("external0")
-                except RuntimeError as single_error:
-                    log(f"skipping external PR activity for {name}: {single_error}")
-        api_seconds += time.perf_counter() - request_started
-        data = response.get("data") or {}
-        for index, name in enumerate(batch):
-            search = data.get(f"external{index}")
-            # A failed search is unknown, not "no outside PRs", so it stays None instead of zeros.
-            stats[name] = external_merge_stats(search, since) if search is not None else None
+    searches: dict[str, dict[str, Any] | None] = {}
+    cursors: dict[str, str] = {}
+    pending = list(repositories)
+    for page_number in range(1, OUTSIDE_PR_PAGES + 1):
+        following: list[str] = []
+        for batch in chunked(pending, OUTSIDE_PR_BATCH):
+            batches += 1
+            request_started = time.perf_counter()
+            pages = _outside_pr_pages(github, batch, since.date(), cursors if page_number > 1 else None)
+            api_seconds += time.perf_counter() - request_started
+            for name in batch:
+                page = pages.get(name)
+                if page_number == 1:
+                    # A failed search is unknown, not "no outside PRs", so it stays None instead of zeros.
+                    searches[name] = page and {**page, "nodes": list(page.get("nodes") or [])}
+                    if not page:
+                        continue
+                elif page:
+                    seen = {pull.get("number") for pull in searches[name]["nodes"] if pull}
+                    searches[name]["nodes"] += [
+                        pull for pull in page.get("nodes") or [] if pull and pull.get("number") not in seen
+                    ]
+                    searches[name]["pageInfo"] = page.get("pageInfo") or {}
+                else:
+                    # The rest of the window is unread: leave hasNextPage as the page before set it.
+                    continue
+                info = page.get("pageInfo") or {}
+                count = page.get("issueCount")
+                fits = isinstance(count, int) and count <= OUTSIDE_PR_PAGES * 100
+                if info.get("hasNextPage") and info.get("endCursor") and fits:
+                    cursors[name] = info["endCursor"]
+                    following.append(name)
+        pending = following
+        if not pending:
+            break
+    stats = {
+        name: external_merge_stats(search, since) if search is not None else None for name, search in searches.items()
+    }
     return stats, time.perf_counter() - started, api_seconds, batches
 
 
@@ -2228,6 +3134,8 @@ WELCOME_WEIGHTS = {"merge_rate": 40, "merge_speed": 20, "replies": 15, "recent_c
 WELCOME_FAST_DAYS = 3
 WELCOME_SLOW_DAYS = 30
 WELCOME_COMMIT_DAYS = 30
+# Outside authors with a merged pull request a score needs. One or two is a regular, not a pattern.
+WELCOME_MIN_AUTHORS = 3
 
 
 def _welcome_points(weight: int, fraction: float) -> int:
@@ -2240,22 +3148,33 @@ def welcome_gap(repo: dict[str, Any]) -> str | None:
 
     "no_data": the outside-PR search failed. "pending": the numbers were counted before the current
     OUTSIDE_PR_RULES (data from an older refresh), so they may still include bots and maintainers;
-    the next refresh counts them again. "capped": the search hit 100 PRs, so open PRs crowd out older
-    merged ones and the merge rate would look too low. "few": under STATS_MIN_EXTERNAL_PRS outside PRs.
-    "none_merged": none of them got merged, and a project that merges no outside PRs isn't welcoming,
-    whatever else it does. A missing score never means a low score.
+    the next refresh counts them again. "team": only the project's own team can open pull requests,
+    so there are none from outside to measure. "lands_elsewhere": the project closes pull requests without
+    GitHub's merge button, so what it merges can't be seen. "capped": the window holds more pull
+    requests than Radar read, so a merge rate would be a guess. "few": under STATS_MIN_EXTERNAL_PRS
+    outside PRs. "none_merged": none of them got merged, and a project that merges no outside PRs
+    isn't welcoming, whatever else it does. "few_authors": every merged one came from fewer than
+    WELCOME_MIN_AUTHORS people, which shows a regular without write access, not a welcome for
+    newcomers. A missing score never means a low score.
     """
     stats = repo.get("external_prs")
     if not stats:
         return "no_data"
     if stats.get("rules") != OUTSIDE_PR_RULES:
         return "pending"
+    if repo.get("pr_access") == "team":
+        return "team"
+    if stats.get("lands_elsewhere"):
+        return "lands_elsewhere"
     if stats.get("capped"):
         return "capped"
     if (stats.get("created_in_window") or 0) < STATS_MIN_EXTERNAL_PRS:
         return "few"
     if not stats.get("merged_in_window"):
         return "none_merged"
+    authors = stats.get("outside_authors")
+    if isinstance(authors, int) and authors < WELCOME_MIN_AUTHORS:
+        return "few_authors"
     return None
 
 
@@ -2402,15 +3321,20 @@ def radar_releases_link() -> str:
 
 
 def available_issues(
-    repo: dict[str, Any], incomplete: set[int], updated_since: dt.datetime, claimed_since: dt.datetime
+    repo: dict[str, Any],
+    incomplete: set[int],
+    updated_since: dt.datetime,
+    claimed_since: dt.datetime,
 ) -> Iterable[tuple[dict[str, Any], dict[str, Any]]]:
     """Yield each available GraphQL node and the public fields both issue lists use."""
     # GitHub returns null nodes for hidden or deleted issues.
     for position, issue in enumerate((repo.get("issues") or {}).get("nodes") or []):
-        if position in incomplete or not issue or not issue_is_available(issue, updated_since, claimed_since):
+        if position in incomplete or not issue:
+            continue
+        if not issue_is_available(issue, updated_since, claimed_since):
             continue
         labels = [label["name"] for label in issue["labels"]["nodes"]]
-        if not_a_task(issue["title"], labels):
+        if not_a_task(issue["title"], labels, (issue.get("comments") or {}).get("totalCount") or 0):
             continue
         yield (
             issue,
@@ -2450,7 +3374,8 @@ def collect_triage(github: GitHub, config: dict[str, Any], repositories: Iterabl
                 continue
             answered += 1
             count = 0
-            for _, item in available_issues(repo, incomplete.get(index, set()), updated_since, claimed_since):
+            unread = incomplete.get(index, set())
+            for _, item in available_issues(repo, unread, updated_since, claimed_since):
                 if wanted.isdisjoint(label.casefold() for label in item["labels"]):
                     continue
                 issues.append(item)
@@ -2464,6 +3389,134 @@ def collect_triage(github: GitHub, config: dict[str, Any], repositories: Iterabl
     log(f"triage: {len(issues)} requests from {answered} projects checked")
 
 
+def read_threads(
+    github: GitHub,
+    candidates: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]],
+    updated_since: dt.datetime,
+    claimed_since: dt.datetime,
+) -> dict[str, Any]:
+    """The thread pass: read deeper into the issues that passed the core scan, then judge them again.
+
+    ``candidates`` maps a repository to its (GraphQL node, public fields) pairs and is changed in
+    place. An issue with more comments than the core scan read gets its latest THREAD_COMMENTS, and
+    every number a "this is done" comment names is looked up once, so the same pure rules can see a
+    claim a later comment hid and tell a merged pull request from a try that was closed. An issue
+    GitHub gives no answer for keeps what the core scan read.
+
+    Returns what the pass did: threads asked for and answered, numbers looked up, issues left out by
+    reason, requests and seconds.
+    """
+    started = time.perf_counter()
+    wanted = [
+        (name, issue["number"])
+        for name, found in candidates.items()
+        for issue, _ in found
+        if ((issue.get("comments") or {}).get("totalCount") or 0)
+        > len((issue.get("comments") or {}).get("nodes") or [])
+    ]
+    threads, _, requests = fetch_threads(github, wanted)
+    for name, found in candidates.items():
+        for issue, _ in found:
+            deeper = threads.get((name, issue["number"]))
+            if deeper:
+                issue["comments"] = deeper
+    named = {
+        (name, issue["number"]): unknown_pull_numbers(issue, updated_since)
+        for name, found in candidates.items()
+        for issue, _ in found
+    }
+    lookups = sorted({(name, number) for (name, _), numbers in named.items() for number in numbers})
+    states = fetch_pull_states(github, lookups) if lookups else {}
+    requests += len(list(chunked(lookups, LOOKUP_BATCH)))
+    left_out: dict[str, int] = {}
+    for name in list(candidates):
+        kept = []
+        for issue, item in candidates[name]:
+            numbers = named[(name, issue["number"])]
+            if numbers:
+                issue["pulls"] = {
+                    **linked_pulls(issue),
+                    **{number: states[(name, number)] for number in numbers if (name, number) in states},
+                }
+            reason = why_unavailable(issue, updated_since, claimed_since)
+            # A beginner list promises something to start today, so a beginner issue on hold leaves it.
+            # A help wanted one stays, marked: issue_row() sets "wait".
+            if not reason and difficulty(item["labels"]) == "beginner" and told_to_wait(issue, updated_since):
+                reason = "wait"
+            if reason:
+                left_out[reason] = left_out.get(reason, 0) + 1
+            else:
+                kept.append((issue, item))
+        if kept:
+            candidates[name] = kept
+        else:
+            del candidates[name]
+    # Three or more linked pull requests were closed: ask which of them were for this issue. One that
+    # somebody linked by hand (ConnectedEvent, with a "subject") was.
+    tried = [
+        (name, issue)
+        for name, found in candidates.items()
+        for issue, _ in found
+        if len(closed_pulls(issue)) >= MANY_ATTEMPTS
+    ]
+    pulls = sorted({(name, number) for name, issue in tried for number in closed_pulls(issue)})
+    closing = fetch_closing_issues(github, pulls) if pulls else {}
+    requests += len(list(chunked(pulls, LOOKUP_BATCH)))
+    for name, issue in tried:
+        by_hand = {
+            node["subject"].get("number") for node in issue["timelineItems"]["nodes"] if node and node.get("subject")
+        }
+        issue["attempts"] = {
+            number
+            for number in closed_pulls(issue)
+            if number in by_hand or issue["number"] in closing.get((name, number), ())
+        }
+    return {
+        "asked": len(wanted),
+        "answered": len(threads),
+        "lookups": len(lookups) + len(pulls),
+        "left_out": left_out,
+        "requests": requests,
+        "seconds": time.perf_counter() - started,
+    }
+
+
+def last_comment(issue: dict[str, Any]) -> dict[str, Any] | None:
+    """When a person last commented on an issue, and whether they are outside the project's team.
+
+    None when nobody did in the fetched comments; a bot's comment is not news about the work.
+    """
+    people = [node for node in issue["comments"]["nodes"] if node.get("createdAt") and not is_bot_comment(node)]
+    if not people:
+        return None
+    latest = max(people, key=lambda node: node["createdAt"])
+    return {"at": latest["createdAt"], "outside": latest.get("authorAssociation") not in TEAM_AUTHOR_ASSOCIATIONS}
+
+
+def issue_row(
+    issue: dict[str, Any], item: dict[str, Any], now: dt.datetime, updated_since: dt.datetime
+) -> dict[str, Any]:
+    """The public row of one listed issue: the fields of available_issues() plus what the thread says."""
+    label_names = item["labels"]
+    size = issue_size(label_names)
+    attempts = closed_attempts(issue)
+    last = last_comment(issue)
+    return {
+        **item,
+        **({"size": size} if size is not None else {}),
+        "level": difficulty(label_names),
+        "kind": work_kind(label_names, issue["title"]),
+        "maintainer_replied": has_maintainer_reply(issue),
+        # The five start picks have their own fixed 21-day rule (see site/assets/pick.js).
+        **start_claim_history(issue, now - dt.timedelta(days=21)),
+        "closed_pr": "CLOSED" in linked_pr_states(issue),
+        # The three below are written only when they say something, so many rows stay as short as before.
+        **({"last_comment": last} if last else {}),
+        **({"closed_prs": attempts} if attempts >= MANY_ATTEMPTS else {}),
+        **({"wait": True} if told_to_wait(issue, updated_since, team_only=True) else {}),
+    }
+
+
 def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dict[str, Any]:
     repos_payload = read_json(REPOS_PATH, None)
     if not repos_payload:
@@ -2473,14 +3526,16 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
     refresh_before = now_utc() - dt.timedelta(days=config["policy"]["refresh_days"])
     updated_since = now_utc() - dt.timedelta(days=config["issues"]["updated_within_days"])
     claimed_since = now_utc() - dt.timedelta(days=config["issues"].get("claim_within_days", 21))
-    # The five start picks have their own fixed 21-day rule (see site/assets/pick.js).
-    start_claim_since = now_utc() - dt.timedelta(days=21)
     external_since = now_utc() - dt.timedelta(days=config.get("external_contributions", {}).get("window_days", 90))
     labels = config["issues"]["labels"]
     per_repo = config["issues"]["per_repo"]
 
     repositories: dict[str, Any] = {}
-    issues: list[dict[str, Any]] = []
+    # Each listed project's (GraphQL node, public fields) pairs, until the thread pass has judged them.
+    candidates: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
+    # Names GitHub answered with. After a rename two tracked names answer as one repository.
+    seen: set[str] = set()
+    closed_doors = {"projects": 0, "issues": 0}
     names = sorted(name for name in tracked if not is_excluded(name, config))
     # Which projects answered, and under which name; discovery reads it to know what was really checked.
     fetched: dict[str, str] = {}
@@ -2497,25 +3552,28 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
             if not repo or repo.get("isArchived") or is_legacy_project(repo.get("description")):
                 continue
             full_name = repo["nameWithOwner"]
+            # List and count a renamed repository once, and leave it out when the exclude list names
+            # it under its new name only.
+            if full_name in seen or is_excluded(full_name, config):
+                continue
+            seen.add(full_name)
             topics = [node["topic"]["name"] for node in repo["repositoryTopics"]["nodes"]]
-            available = []
-            for issue, item in available_issues(repo, incomplete.get(index, set()), updated_since, claimed_since):
-                label_names = item["labels"]
-                size = issue_size(label_names)
-                available.append(
-                    {
-                        **item,
-                        **({"size": size} if size is not None else {}),
-                        "level": difficulty(label_names),
-                        "kind": work_kind(label_names, issue["title"]),
-                        "maintainer_replied": has_maintainer_reply(issue),
-                        **start_claim_history(issue, start_claim_since),
-                        "closed_pr": "CLOSED" in linked_pr_states(issue),
-                    }
-                )
+            available = [
+                (issue, item)
+                for issue, item in available_issues(repo, incomplete.get(index, set()), updated_since, claimed_since)
+                if not is_excluded_issue(full_name, issue["number"], config)
+            ]
             if not available:
                 continue
-            issues.extend(available)
+            # A project that takes pull requests only from its own team has no issue a newcomer can
+            # finish. The few whose guide says how to join the team stay, marked.
+            access = pull_request_access(repo)
+            team_first = access == "team" and joins_team_first(full_name, config)
+            if access != "open" and not team_first:
+                closed_doors["projects"] += 1
+                closed_doors["issues"] += len(available)
+                continue
+            candidates[full_name] = available
             repositories[full_name] = {
                 "url": repo["url"],
                 "description": (repo.get("description") or "").strip(),
@@ -2527,13 +3585,25 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
                 "committed": last_commit_date(repo),
                 "topics": topics,
                 "buckets": topic_buckets(topics, config),
-                "open_count": len(available),
+                **({"pr_access": "team"} if team_first else {}),
             }
         rate = data.get("rateLimit") or {}
         if batch_index % 20 == 0:
-            log(f"batch {batch_index}: {len(issues)} issues so far, graphql remaining {rate.get('remaining')}")
+            so_far = sum(len(found) for found in candidates.values())
+            log(f"batch {batch_index}: {so_far} issues so far, graphql remaining {rate.get('remaining')}")
 
     core_elapsed = time.perf_counter() - core_started
+    threads = read_threads(github, candidates, updated_since, claimed_since)
+    now = now_utc()
+    issues: list[dict[str, Any]] = []
+    for full_name in list(repositories):
+        found = candidates.get(full_name)
+        if not found:
+            # Every issue the core scan kept turned out to be taken or done.
+            del repositories[full_name]
+            continue
+        issues.extend(issue_row(issue, item, now, updated_since) for issue, item in found)
+        repositories[full_name]["open_count"] = len(found)
     policy_targets = [
         full_name for full_name in repositories if policy_needs_refresh(policies.get(full_name), refresh_before)
     ]
@@ -2555,6 +3625,18 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         f"api {core_api_seconds:.1f}s, elapsed {core_elapsed:.1f}s"
     )
     log(
+        f"timing threads: {threads['asked']} asked, {threads['answered']} answered, "
+        f"{threads['lookups']} numbers looked up, {threads['requests']} requests, elapsed {threads['seconds']:.1f}s"
+    )
+    log(
+        "left out by the thread pass: "
+        + (", ".join(f"{count} {reason}" for reason, count in sorted(threads["left_out"].items())) or "none")
+    )
+    log(
+        f"left out, pull requests from the team only: {closed_doors['projects']} projects, "
+        f"{closed_doors['issues']} issues"
+    )
+    log(
         f"timing policy: {len(policy_targets)} repositories, {policy_batches} batches, "
         f"api {policy_api_seconds:.1f}s, elapsed {policy_elapsed:.1f}s"
     )
@@ -2571,6 +3653,8 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
         "generated_at": generated_at,
         "repositories": repositories,
         "issues": issues,
+        # Counted at this refresh, for the pages that say what Radar leaves out.
+        "left_out": {"closed_doors": closed_doors},
     }
     radar_stars = fetch_radar_stars(github)
     if radar_stars is not None:
@@ -2896,6 +3980,7 @@ def updated_time(generated_at: str) -> str:
 # The issues Radar calls "free beginner issues" (listed, beginner label, project in the scan). Defined with
 # the page helpers so the project pages and the yearly report count the same issues as everything here.
 free_beginner_issues = page_common.free_beginner_issues
+startable_issues = page_common.startable_issues
 
 
 def headline_numbers(
@@ -2904,8 +3989,8 @@ def headline_numbers(
     """The figures every surface prints (README, home, stats, about, llms.txt, feeds, link previews).
 
     Every listed issue already passed the checks in "How issues are selected": open, nobody assigned,
-    no open or merged pull request linked, no recent claim comment, updated in the last 180 days, from an
-    active project. On top of that:
+    no open or merged pull request linked, nobody holding a claim, not said to be done, updated in the last
+    180 days, from an active project that takes pull requests from outside its team. On top of that:
 
     - ``beginner``: listed issues with a beginner label ("free beginner issues"), the headline number;
     - ``beginner_projects``: projects with at least one of them;
@@ -3110,7 +4195,8 @@ def render_language_feeds(
     feeds_dir.mkdir(parents=True, exist_ok=True)
 
     # Group the beginner issues once; the <head> autodiscovery links and the feeds both use them.
-    beginner = [issue for issue in issues if issue["level"] == "beginner"]
+    # A feed is a list of things to start on, so it skips projects whose team takes you in first.
+    beginner = free_beginner_issues(repositories, startable_issues(repositories, issues))
     beginner.sort(key=lambda issue: issue["created"], reverse=True)
     language_issues = {
         language: [issue for issue in beginner if repositories[issue["repo"]]["language"] == language]
@@ -3286,9 +4372,15 @@ def render_language_feeds(
 # mergeHealth() in site/assets/pick.js. A field they start reading has to be added here as well;
 # scripts/site_session.test.mjs fails when an issue scores differently from this file than from issues.json.
 SESSION_ISSUE_FIELDS = ("repo", "number", "title", "level", "comments", "created", "maintainer_replied", "closed_pr")
-SESSION_REPO_FIELDS = ("language", "contributing")
+SESSION_REPO_FIELDS = ("language", "contributing", "pr_access")
 SESSION_REPO_PARTS = {
-    "external_prs": ("capped", "merged_in_window", "created_in_window", "median_time_to_merge_hours"),
+    "external_prs": (
+        "capped",
+        "lands_elsewhere",
+        "merged_in_window",
+        "created_in_window",
+        "median_time_to_merge_hours",
+    ),
     "policy": ("ai",),
 }
 
@@ -3425,14 +4517,15 @@ def render(config: dict[str, Any]) -> None:
     (ROOT / "issues" / "README.md").write_text("\n".join(index), encoding="utf-8")
 
     render_projects(repositories, issues, config, generated_at)
-    update_readme_stats(headline, language_rows, topic_rows)
+    update_readme_stats(headline, language_rows, topic_rows, left_out=payload.get("left_out"))
     picture = render_scope(repositories, issues, headline)
     # Only link feeds that the feed index lists; the others are empty.
-    feed_languages = {repositories[issue["repo"]]["language"] for issue in issues if issue["level"] == "beginner"}
+    startable = startable_issues(repositories, issues)
+    feed_languages = {repositories[issue["repo"]]["language"] for issue in startable if issue["level"] == "beginner"}
     # Repos can carry buckets that are no longer configured topics; those have no feed file.
     feed_topic_slugs = {
         bucket
-        for issue in issues
+        for issue in startable
         if issue["level"] == "beginner"
         for bucket in repositories[issue["repo"]]["buckets"]
         if bucket in config["topics"]
@@ -3508,7 +4601,7 @@ def render(config: dict[str, Any]) -> None:
         programs=programs,
         kind_pages=kind_pages,
     )
-    stats = render_stats_page(repositories, issues, generated_at, headline)
+    stats = render_stats_page(repositories, issues, generated_at, headline, left_out=payload.get("left_out"))
     stats_months = render_stats_archive() if stats else {}
     ranked = render_welcoming_page(repositories, issues, generated_at, languages)
     adopt_count = render_adopt_page(
@@ -3703,10 +4796,11 @@ def render_language_pages(
     links. Returns the slugs written, for the sitemap.
     """
     written = []
+    startable = startable_issues(repositories, issues)
     pages = {
         language: [
             issue
-            for issue in issues
+            for issue in startable
             if issue["level"] == "beginner" and repositories[issue["repo"]]["language"] == language
         ]
         for language in languages
@@ -3745,9 +4839,12 @@ def render_topic_pages(
     ``topics`` maps a configured topic slug to its title. Returns the slugs written.
     """
     written = []
+    startable = startable_issues(repositories, issues)
     pages = {
         slug: [
-            issue for issue in issues if issue["level"] == "beginner" and slug in repositories[issue["repo"]]["buckets"]
+            issue
+            for issue in startable
+            if issue["level"] == "beginner" and slug in repositories[issue["repo"]]["buckets"]
         ]
         for slug in topics
     }
@@ -3786,7 +4883,7 @@ BEGINNER_KIND_MIN = 5
 
 def render_kind_pages(repositories: dict[str, Any], issues: list[dict[str, Any]], generated_at: str) -> dict[str, int]:
     """Write a page for each non-code kind with enough beginner issues; return written counts."""
-    beginner = free_beginner_issues(repositories, issues)
+    beginner = free_beginner_issues(repositories, startable_issues(repositories, issues))
     pages = {kind: [issue for issue in beginner if issue.get("kind") == kind] for kind in BEGINNER_KIND_NAMES}
     eligible = {kind: items for kind, items in pages.items() if len(items) >= BEGINNER_KIND_MIN}
     with_page = project_page_names(repositories, issues)
@@ -3851,7 +4948,8 @@ def render_gsoc_page(
     Returns how many issues the page lists (0 means no page was written).
     """
     wanted = {owner.lower() for owner in owners}
-    items = [i for i in issues if i["level"] == "beginner" and i["repo"].split("/")[0].lower() in wanted]
+    startable = startable_issues(repositories or {}, issues)
+    items = [i for i in startable if i["level"] == "beginner" and i["repo"].split("/")[0].lower() in wanted]
     stars = {name: repo["stars"] for name, repo in (repositories or {}).items() if "stars" in repo}
     # Owners match case-insensitively above, so count them that way too: "apache/a" and "Apache/b"
     # are one org, shown with the spelling of its first issue.
@@ -4360,7 +5458,7 @@ def beginner_page_counts(
 
     The beginner hub and llms.txt both show these numbers, so they share one count and never disagree.
     """
-    beginner = [issue for issue in issues if issue["level"] == "beginner" and issue["repo"] in repositories]
+    beginner = free_beginner_issues(repositories, startable_issues(repositories, issues))
     language_counts = {
         slug: sum(repositories[i["repo"]]["language"] == name for i in beginner) for slug, name in languages.items()
     }
@@ -4492,7 +5590,7 @@ def render_beginner_hub(
     for i in sorted(
         (
             i
-            for i in beginner
+            for i in startable_issues(repositories, beginner)
             if i.get("created") and i.get("url") and scope.opened_in_last(scope.age_days(i["created"], today), 7)
         ),
         key=lambda i: i["created"],
@@ -4578,7 +5676,8 @@ def stats_returning_projects(repositories: dict[str, Any]) -> list[dict[str, Any
     """Rank projects by repeat outside contributors who had PRs merged in the measured window."""
     rows = []
     for name, repo in repositories.items():
-        ext = repo.get("external_prs") or {}
+        # Only projects whose 90 days Radar read in full: a partial read can't be ranked.
+        ext = page_common.merge_figures(repo)
         if (
             (ext.get("created_in_window") or 0) < STATS_MIN_EXTERNAL_PRS
             or not ext.get("returning_authors")
@@ -4677,11 +5776,30 @@ def issues_dataset(generated_at: str) -> dict[str, Any]:
     }
 
 
+def left_out_sentence(left_out: Mapping[str, Any] | None) -> str:
+    """How many projects the last refresh left out because nobody outside their team can open a pull request.
+
+    "" when the data has no count (it was collected before Radar read that setting) or nothing was left out.
+    """
+    doors = (left_out or {}).get("closed_doors") if isinstance(left_out, Mapping) else None
+    doors = doors if isinstance(doors, Mapping) else {}
+    projects, issues = doors.get("projects"), doors.get("issues")
+    if not isinstance(projects, int) or not isinstance(issues, int) or projects <= 0:
+        return ""
+    if projects == 1:
+        who = "1 project that takes no pull requests from outside its own team"
+    else:
+        who = f"{projects:,} projects that take no pull requests from outside their own team"
+    return f"Left out at this check: {who}, with {issues:,} issue{'' if issues == 1 else 's'}."
+
+
 def render_stats_page(
     repositories: dict[str, Any],
     issues: list[dict[str, Any]],
     generated_at: str,
     numbers: Mapping[str, Any] | None = None,
+    *,
+    left_out: Mapping[str, Any] | None = None,
 ) -> bool:
     """Write site/stats/index.html: a plain, linkable snapshot of the beginner issues Radar tracks.
 
@@ -4697,6 +5815,9 @@ def render_stats_page(
         numbers = headline_numbers(repositories, issues, generated_at)
     picture = scope.build(beginner, repositories, generated_at)
     today = iso_to_datetime(generated_at).date()
+    # Said only when the refresh counted it: data from before that rule has no count to give.
+    left_out_words = left_out_sentence(left_out)
+    left_out_note = f" {html.escape(left_out_words)}" if left_out_words else ""
 
     def age(issue: dict[str, Any]) -> int:
         return (today - dt.date.fromisoformat(issue["created"])).days
@@ -4712,7 +5833,7 @@ def render_stats_page(
         beginner_counts[issue["repo"]] = beginner_counts.get(issue["repo"], 0) + 1
     welcoming = []
     for name, count in beginner_counts.items():
-        ext = repositories[name].get("external_prs") or {}
+        ext = page_common.merge_figures(repositories[name])
         if (ext.get("created_in_window") or 0) < STATS_MIN_EXTERNAL_PRS or ext.get("merge_rate") is None:
             continue
         if ext.get("median_time_to_merge_hours") is None:
@@ -4873,10 +5994,12 @@ def render_stats_page(
     page += [
         section_heading("method", "How this is counted"),
         '    <p class="muted">Beginner issues are open issues with a newcomer label (good first issue and similar), '
-        "no assignee, no open or merged PR linked and no recent claim comment, from active projects Radar "
-        "scans twice a day. Ages are for issues "
+        "no assignee, no open or merged PR linked, nobody holding a recent claim and no maintainer saying the "
+        f"work is done, from active projects Radar scans twice a day.{left_out_note} "
+        "Ages are for issues "
         "still open today, so they say how long the current ones have waited, not how fast issues get picked up. "
-        "Merge numbers cover the last 100 PRs at most, from authors who are not owners, members or collaborators. "
+        "Merge numbers come from authors who are not owners, members or collaborators, and only from projects "
+        "whose last 90 days of pull requests Radar read in full. "
         'The same numbers are in <a href="stats.json">stats.json</a> if you want to chart or quote them.</p>',
         *(
             [
@@ -5225,8 +6348,10 @@ def welcoming_index(repositories: dict[str, Any], issues: list[dict[str, Any]], 
             "ranked": seen.get(repo.get("language") or "Other", 0),
             "prs": stats.get("created_in_window") if stats else None,
             "merged": stats.get("merged_in_window"),
-            "hours": stats.get("median_time_to_merge_hours"),
+            # A median only from a full read of the 90 days.
+            "hours": page_common.merge_figures(repo).get("median_time_to_merge_hours") if stats else None,
             "capped": bool(stats.get("capped")),
+            **({"authors": stats.get("outside_authors")} if reason == "few_authors" else {}),
             "beginner": counts.get(name, {}).get("beginner", 0),
             "help_wanted": counts.get(name, {}).get("help-wanted", 0),
         }
@@ -5241,6 +6366,7 @@ def welcoming_index(repositories: dict[str, Any], issues: list[dict[str, Any]], 
         "generated_at": generated_at,
         "weights": WELCOME_WEIGHTS,
         "min_prs": STATS_MIN_EXTERNAL_PRS,
+        "min_authors": WELCOME_MIN_AUTHORS,
         "projects": projects,
     }
 
@@ -5487,11 +6613,13 @@ def render_welcoming_page(
         "file in the repository, or the default one its owner set up for all their projects.</li>",
         "      </ul>",
         f"      <p>A project needs at least {STATS_MIN_EXTERNAL_PRS} pull requests from outside contributors in "
-        "those 90 days to get a score, and at least one of them merged. One that merged none isn't ranked, "
-        "whatever else it does well. Very busy projects get no score either: Radar reads the latest 100 pull "
-        "requests per project, and for them that's only a few weeks, which makes the merge rate look worse "
-        "than it is. For those, no score means not enough data, not a bad project. Rules like a CLA or an AI "
-        "policy are shown next to each project but don't change the score.</p>",
+        f"those 90 days to get a score, with merged ones from at least {WELCOME_MIN_AUTHORS} different people. "
+        "One that merged none isn't ranked, whatever else it does well. Very busy projects get no score "
+        "either: they get more pull requests in 90 days than Radar reads for one project, and a partial read "
+        "would make the merge rate look worse than it is. Projects that close pull requests and land the "
+        "changes somewhere else get none, because Radar can't see those merges. For both, no score means not "
+        "enough data, not a bad project. Rules like a CLA or an AI policy are shown next to each project but "
+        "don't change the score.</p>",
         "      <p>It's a hint for choosing where to start, not a verdict. More in the <a href=\"https://github.com/"
         'TanbirRamim/open-source-radar/blob/main/guide/faq.md#what-does-the-welcomeness-score-mean">FAQ</a> '
         'and the <a href="https://github.com/TanbirRamim/open-source-radar#how-the-welcomeness-score-works">'
@@ -7970,6 +9098,8 @@ def readme_stats_block(
     numbers: Mapping[str, Any],
     language_rows: list[tuple[str, str, int, int, int]],
     topic_rows: list[tuple[str, str, int, int, int]],
+    *,
+    left_out: Mapping[str, Any] | None = None,
 ) -> str:
     top_languages = " · ".join(
         f"[{name}](issues/by-language/{slug}.md) ({count})" for name, slug, count, _, _ in language_rows[:12]
@@ -7977,7 +9107,8 @@ def readme_stats_block(
     top_topics = " · ".join(f"[{name}](issues/by-topic/{slug}.md) ({count})" for name, slug, count, _, _ in topic_rows)
     return (
         "<!-- RADAR:STATS:START -->\n"
-        f"{page_common.headline_paragraph(numbers, bold=True)}\n\n"
+        f"{page_common.headline_paragraph(numbers, bold=True)}"
+        f"{(' ' + left_out_sentence(left_out)) if left_out_sentence(left_out) else ''}\n\n"
         f"**All open issues by language (beginner and help wanted):** {top_languages} · "
         "[all languages](issues/README.md#by-language)\n\n"
         f"**By topic:** {top_topics}\n"
@@ -7989,14 +9120,19 @@ def update_readme_stats(
     numbers: Mapping[str, Any],
     language_rows: list[tuple[str, str, int, int, int]],
     topic_rows: list[tuple[str, str, int, int, int]],
+    *,
+    left_out: Mapping[str, Any] | None = None,
 ) -> None:
-    """Rewrite the two generated blocks of README.md (the hero and "Right now on the radar") from ``numbers``."""
+    """Rewrite the two generated blocks of README.md (the hero and "Right now on the radar") from ``numbers``.
+
+    ``left_out`` is what the refresh counted as left out; its sentence goes under the headline.
+    """
     readme = ROOT / "README.md"
     if not readme.exists():
         return
     text = readme.read_text(encoding="utf-8")
     for name, block in (
-        ("STATS", readme_stats_block(numbers, language_rows, topic_rows)),
+        ("STATS", readme_stats_block(numbers, language_rows, topic_rows, left_out=left_out)),
         ("SCOPE", readme_scope_block(numbers)),
     ):
         text = re.sub(

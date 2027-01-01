@@ -150,6 +150,8 @@ def fresh_issues(ctx: common.Context, limit: int = FRESH_ISSUES) -> list[dict[st
         and issue.get("comments", 0) <= 3
         and (ctx.today - dt.date.fromisoformat(issue["created"][:10])).days <= FRESH_DAYS
         and not _claimed_lately(issue, ctx.today)
+        # Something to start on today, so not from a project whose team takes you in first.
+        and (ctx.repositories.get(issue["repo"]) or {}).get("pr_access") != "team"
     ]
 
     def score(issue: dict[str, Any]) -> tuple:

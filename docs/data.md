@@ -15,6 +15,9 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
 ```jsonc
 {
   "generated_at": "2026-09-13T01:43:41+00:00",   // when the data was collected (UTC)
+  "left_out": {                                  // counted at this refresh (see "What is left out" below)
+    "closed_doors": {"projects": 34, "issues": 83}
+  },
   "topic_titles": { "web": "Web development" },  // website file only: topic slug to title
   "repositories": {
     "owner/repo": {
@@ -31,9 +34,10 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
       "contributing": "CONTRIBUTING.md",          // detected contributing guide path, or null
       "guide": "https://github.com/owner/repo/blob/HEAD/CONTRIBUTING.md", // any guide GitHub shows, or null
       "open_count": 4,                           // listed issues in this project
+      "pr_access": "team",                       // optional: only the project's team can open pull requests (see below)
       "external_prs": {
         "rules": 2,                              // which counting rules produced these numbers (OUTSIDE_PR_RULES)
-        "capped": false,                        // true if the search returned its 100-PR limit
+        "capped": false,                        // true if the window holds more pull requests than Radar read
         "created_in_window": 12,                  // non-team human PRs created in the configured window
         "merged_in_window": 3,                   // those PRs currently merged
         "outside_authors": 2,                    // distinct outside authors with a merged PR in the window
@@ -41,6 +45,8 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
         "open_in_window": 4,                     // those PRs still open
         "merge_rate": 0.25,                      // merged_in_window / created_in_window
         "median_time_to_merge_hours": 36.5
+        // only when capped:      "read": 100, "total": 1234
+        // only when it applies:  "lands_elsewhere": {"closed": 88, "merged": 0}
       },
       "welcome": {                               // welcomeness score, or null when there isn't enough data
         "score": 87,                             // 0-100, the sum of the parts
@@ -70,7 +76,12 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
       "maintainer_replied": true,                 // a fetched comment is from an owner, member or collaborator
       "latest_claim_at": "2026-09-07T10:00:00Z",  // most recent human claim in the fetched comments, or null
       "claim_history_complete": true,            // fetched comments cover the last 21 days
-      "closed_pr": false                         // a pull request for it was closed without merging
+      "closed_pr": true,                         // a pull request for it was closed without merging
+      "closed_prs": 3,                           // optional: how many would have closed it, from three up
+      "last_comment": {                          // optional: the newest fetched comment by a person
+        "at": "2026-09-12T08:30:00Z", "outside": true
+      },
+      "wait": true                               // optional: a maintainer asked people to wait
     }
   ]
 }
@@ -78,26 +89,97 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
 
 `issues[].size` is optional. It is inferred from explicit `size`, `effort`, `complexity` and `difficulty` labels, not the issue body. Examples include `size/S`, `size: L`, `effort/high`, `Effort - Low`, `low effort`, `estimate: small`, `E-medium`, `S-small`, `complexity: low`, `difficulty: hard`, `difficulty::easy`, `Difficulty level/Easy` and `[Size] XS`, ignoring case and a trailing emoji. Small/low/easy labels map to `small`, medium/intermediate labels to `medium`, and large/high/hard labels to `large`. Unknown or conflicting sizes omit the key rather than guessing. This does not change `level`: for example, `E-easy` still means beginner.
 
+**How far Radar reads into a thread.** The scan of all tracked projects reads the latest two
+comments of each issue (`comments(last: 2)`). Issues that pass it and have more than two comments
+get a second look, the thread pass: their latest ten comments, 50 issues to a request. "Fetched
+comments" below means those ten, or the two when GitHub gave no answer for the second look. A
+failed look never takes an issue off the list.
+
 `issues[].maintainer_replied` is `true` when a fetched comment has GitHub's
 `authorAssociation` of `OWNER`, `MEMBER` or `COLLABORATOR`; otherwise it is `false`.
-The query fetches only the latest two comments on each issue (`comments(last: 2)`),
-so an older maintainer reply can be missed. A `false`
+A reply older than the fetched comments can be missed. A `false`
 value does not mean a maintainer has never replied, and a `true` value does not
-guarantee a future response. Older datasets can omit the field. The site shows a
+guarantee a future response. Older datasets can omit the field, and datasets from before the
+thread pass read two comments only. The site shows a
 **Maintainer replied** hint only when the value is `true`.
 
-`issues[].latest_claim_at` is the UTC timestamp of the latest claim found in those
-two comments, or `null` if none was detected. It uses the same claim phrases, quoted-text
-handling and bot filter as the main list. The main list still lets a later human reply
-clear a claim; the start picks skip any detected claim in the previous 21 days.
+`issues[].latest_claim_at` is the UTC timestamp of the latest claim found in the fetched
+comments, or `null` if none was detected. It uses the same claim phrases, handling of
+quotes and code blocks, and bot filter as the main list. The main list drops an issue while
+somebody holds a claim from the last 21 days: they asked for it, or a maintainer gave it to
+them. From an owner, member or collaborator only a command or a plain "I'm working on this"
+counts, not a wish or an offer. A later thank-you, a hint, a progress note or a second person
+asking leaves the claim standing. It ends when the holder gives the issue back, when the
+request is turned down, when the project says nobody holds it ("just open a PR"), or when a
+maintainer opens it to others ("up for grabs again", "I've unassigned @x"). Where the project
+says that issues can't be claimed ("we don't assign issues"), before or after the claim and also
+through a bot, only the team's own word that they are on it counts. An issue with an ended claim is listed again and keeps its `latest_claim_at`, so the start picks, which skip
+any detected claim in the previous 21 days, still leave it out.
 
 `issues[].claim_history_complete` says whether the fetched comments cover the whole
 21-day window at collection time: all comments were fetched, or the oldest fetched
 comment predates the window. If false, an unseen claim could still be recent, so the
-start picks leave the issue out without removing it from the main list. This avoids
-additional API requests. Older datasets can omit both fields; only their comment-free
+start picks leave the issue out without removing it from the main list. Older datasets
+can omit both fields; only their comment-free
 issues are eligible for start picks until the next refresh. The start picks show at
 most one issue per repository owner.
+
+`issues[].closed_pr` is `true` when GitHub links a pull request to the issue that was closed
+without merging, in this repository or in another one. `issues[].closed_prs` is how many of
+them are in this repository and would have closed the issue when merged, as GitHub's
+`closingIssuesReferences` says ("fixes #12"), or were linked to it by hand. It reads the issue's
+last 20 timeline events and is written from three up; the card then says "3 earlier PRs for this
+were closed". A pull request that only mentions the issue doesn't count, even when its author
+meant it as a fix, so the real number can be higher. The key is absent when there were fewer, or
+when GitHub gave no answer.
+
+`issues[].last_comment` is the newest fetched comment written by a person: `at` is its UTC time,
+and `outside` is `true` unless GitHub's `authorAssociation` for its author is `OWNER`, `MEMBER` or
+`COLLABORATOR`. Bots don't count. GitHub reports a maintainer whose organization membership is
+private as a plain contributor, so `outside: true` can also be a maintainer. Recent and outside
+together often means that somebody is asking about the issue or working on it in words no rule
+knows. The key is absent when no person wrote one of the fetched comments, and the site doesn't
+show it.
+
+`issues[].wait` is `true` when, in the last three human comments, an owner, member or
+collaborator of the project asked people to wait ("please hold off", "blocked on #12", "not
+ready for implementation") and neither the team nor the person who asked lifted it after that
+("this is unblocked now", "ready for implementation", "PRs welcome"). "Waiting for someone to
+pick this up", "no longer blocked by #12", questions and somebody pausing their own work don't
+count. A help wanted issue in that state stays and carries this field, and its card says "A
+maintainer asked to wait". A beginner issue is left out of the list, also when a past
+contributor asked to wait: GitHub reports a maintainer whose organization membership is private
+as one. The card doesn't repeat a contributor's request, because it couldn't say who asked. The
+key is absent otherwise.
+
+## What is left out
+
+An issue is left out while any of these holds, and comes back when it no longer does:
+it is locked or assigned, a bot opened it, an open or merged pull request is linked, somebody
+holds a claim (above), a maintainer says the work is done or a comment names a merged pull
+request of the same repository that did it (unless a later reply says the problem is still there,
+the team takes it back, or a comment of theirs invites people to the rest), or it
+saw no activity for 180 days. `why_unavailable()`
+in [`scripts/radar.py`](../scripts/radar.py) returns the reason, and every rule reads only the
+issue it is given.
+
+Issues that are not tasks are left out by label or title (`not_a_task()`): status labels such
+as blocked or won't fix, trackers, questions, titles that ask for something else (store
+reviews, a test report), issue forms nobody filled in, and standing threads such as roll-calls,
+"who is using" lists and calls for maintainers. A beginner label on a thread of 40 or more
+comments counts as a standing thread too, unless a bug, feature or other work label sits next to it. `[exclude] issues` in
+[`scripts/config.toml`](../scripts/config.toml) names single issues no rule catches.
+
+Projects whose GitHub settings take no pull requests from outside the team are left out:
+pull requests switched off, or limited to collaborators (GitHub's "pull request creation"
+setting, read with every scan). `left_out.closed_doors` counts them and their issues at this
+refresh; `/stats/` and the README print that count. A project on the short `[policy] team_first`
+list in `scripts/config.toml` stays, because its guide says how a newcomer joins the team
+before a first issue. It carries `repositories[repo].pr_access: "team"`, its cards say
+"Join the team first", and it is kept out of the home page picks, the start picks, the `/beginner/`
+pages, `/for-you/`, the weekly digest and the feeds. Nobody outside its team can open a pull request, so it gets no merge figures and no
+welcomeness score. The key is absent for every other project. Older datasets have neither
+`left_out` nor `pr_access`.
 
 `repositories[repo].contributing` is the first detected, nonempty contributing
 guide in the configured lookup order: `CONTRIBUTING.md`,
@@ -118,16 +200,30 @@ for an empty repository. Unlike `pushed`, a push to another branch (a bot's upda
 doesn't change it.
 
 `repositories[repo].external_prs` is a recent non-maintainer contribution signal. The pipeline
-runs one GitHub PR search per displayed repository for PRs created in the configured window,
-ordered by recent updates. It includes GitHub users who are not an `OWNER`, `MEMBER`, or
+searches each displayed repository for PRs created in the configured window, newest first,
+and reads them 100 to a page. It includes GitHub users who are not an `OWNER`, `MEMBER`, or
 `COLLABORATOR`, and excludes bots. It also leaves out service accounts that GitHub lists as users (`weblate`, logins ending in `bot`) and anyone who merged one of their own PRs in the sample: only people with write access can, and GitHub reports a maintainer with a private org membership as a plain contributor. `merged_in_window` counts PRs created in the window that have
 since merged; it does not include PRs created earlier and merged during this window. `merge_rate` is the share of those PRs
 that are currently merged. `median_time_to_merge_hours` is the median time between
 opening and merging them. `outside_authors` counts distinct outside authors with a merged PR in the window,
 and `returning_authors` counts those with at least two merged PRs. Only the two counts are stored, never logins.
-Results are bounded to the first 100 search results per repository, so
-counts and rates are recent-sample signals rather than full-window totals when `capped` is true.
-The flag is set when the search returns 100 PRs, before filtering out team members and bots.
+A window of up to 500 PRs is read in full (five pages). `capped` is `true` when the window holds more
+PRs than were read: a project with more than 500, which keeps its first page of 100, or one whose
+later page failed. The count is of all PRs, before team members and bots are filtered out. For a capped
+project `read` is how many PRs were read and `total` how many the window holds, and every other number
+describes only the PRs read. They are a floor ("at least 12 merged"), so no merge rate, median or
+"none merged" should be stated from them, and Radar's pages state none (the 2026 report, frozen when
+that year ended, is older than this rule). Use
+`merged_in_window` as "at least" and ignore `merge_rate` and `median_time_to_merge_hours`. Two lists do
+use the rate of a capped project, only to pick candidates and never to print it: `/adopt/`
+and the weekly digest, which skips projects that merged less than 30% of the PRs read. Data from
+before January 2027 read one page of 100 ordered by recent updates, has no `read` or `total`, and is
+capped from 100 PRs.
+`lands_elsewhere` is present for a project that closes pull requests without GitHub's merge button:
+at least 3 outside PRs, none of them merged, 20 or more PRs closed unmerged by anyone, and at most 5%
+as many merged. It holds the two counts (`closed`, `merged`) among the PRs read. Projects that review
+on Gerrit, mirror an internal repository or land changes with a bot look like this, so their zero
+merges say nothing, and Radar shows "not measured" for them instead of "none merged".
 `external_prs` is `null` when the search for that repository failed in the last run. `rules` says
 which counting rules produced the numbers: 2 leaves out bots and people who merge their own PRs. Data
 without it was counted under older rules.
@@ -137,9 +233,12 @@ without it was counted under older rules.
 weights in `WELCOME_WEIGHTS`: merge rate (40), merge speed (20, full at a median of 3 days or less, none at
 30 days or more, multiplied by the merge rate), the share of the project's listed issues with
 `maintainer_replied` (15), a commit on the default branch (`committed`) in the last 30 days (15) and a
-contributing guide (`guide`, 10). It is `null` when `external_prs` is missing or capped, has fewer than 10
-PRs in the window, was counted under older `rules`, or has none merged: a project that merges no outside
-PRs isn't welcoming, whatever else it does. Otherwise no score means not enough data, never a low score.
+contributing guide (`guide`, 10). It is `null` when `external_prs` is missing, capped or marked
+`lands_elsewhere`, when only the project's team can open pull requests (`pr_access`), when it has fewer
+than 10 PRs in the window, was counted under older `rules`, has none merged
+(a project that merges no outside PRs isn't welcoming, whatever else it does), or when every merged one
+came from fewer than 3 people (`outside_authors`): one or two people with many merged PRs are regulars,
+not a sign of how a newcomer is treated. Otherwise no score means not enough data, never a low score.
 CLA, DCO and AI rules don't change it. The site recomputes it at deploy, so older datasets without the
 field get one too, except for numbers counted under older `rules`, which wait for the next refresh.
 
@@ -168,7 +267,7 @@ The render also draws the Radar scope, one dot per free beginner issue, as [`sco
 </picture>
 ```
 
-The deploy also writes [`welcoming/projects.json`](https://radar.tanbirramim.com/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, why it has no score (`reason`: `few`, `capped`, `none_merged`, `pending` or `no_data`), its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`; empty while `pending`), its open `beginner` and `help_wanted` counts and its rules. The `/welcoming/` and `/badge/` pages read it.
+The deploy also writes [`welcoming/projects.json`](https://radar.tanbirramim.com/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, why it has no score (`reason`: `few`, `few_authors`, `capped`, `lands_elsewhere`, `team`, `none_merged`, `pending` or `no_data`), its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`; empty while `pending`, and `hours` is `null` unless the 90 days were read in full), `authors` (outside people with a merged PR, only when the reason is `few_authors`), its open `beginner` and `help_wanted` counts and its rules. The top level has `min_prs` and `min_authors`, the two minimums a score needs. The `/welcoming/` and `/badge/` pages read it.
 
 Each listed project also gets a README badge at `badges/<owner>/<name>.svg` (lowercase; a name that starts with a dot gets a `~` in front, since Pages leaves out dot files) showing its score, or "listed" when it has none. `data/badges.json` remembers every project that ever had one, so a project that leaves the list, or is renamed, keeps a badge that says "not listed now" instead of a broken image. Projects that ask to be left out lose theirs.
 

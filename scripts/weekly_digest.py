@@ -74,6 +74,8 @@ def pick(payload: dict, today: dt.date) -> list[dict]:
         and not issue.get("closed_pr")
         and readable_title(issue["title"])
         and merges_outside_prs(repositories[issue["repo"]])
+        # Not a pick to start on this week: the team takes you in first.
+        and repositories[issue["repo"]].get("pr_access") != "team"
     ]
     candidates.sort(
         key=lambda issue: (

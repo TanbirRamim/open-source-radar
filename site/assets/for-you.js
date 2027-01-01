@@ -263,14 +263,14 @@
   }
 
   // Shared by every list: open issues worth showing at all. Skips 20+ comment threads, trackers,
-  // the user's own repositories, projects hidden on the home page and projects where outside PRs
-  // stall. Returns the repository, or null.
+  // the user's own repositories, projects hidden on the home page, projects where outside PRs stall
+  // and projects whose team takes you in first. Returns the repository, or null.
   function eligible(issue, data, { login, hidden, pick }) {
     // A thread with 20+ comments is rarely a calm pick, whatever the label says.
     if (issue.comments >= 20 || hidden.has(issue.repo) || isMetaIssue(issue.title)) return null;
     if (login && issue.repo.toLowerCase().startsWith(`${login}/`)) return null;
     const repo = data.repositories?.[issue.repo];
-    if (!repo || (pick && pick.mergeHealth(repo)?.kind === "stalls")) return null;
+    if (!repo || (pick && (pick.teamFirst(repo) || pick.mergeHealth(repo)?.kind === "stalls"))) return null;
     return repo;
   }
 

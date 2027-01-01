@@ -46,7 +46,7 @@
   }
 
   // Plain-words summary of one project from projects.json, or of a project that isn't listed.
-  function describe(project, minPrs = 10) {
+  function describe(project, minPrs = 10, minAuthors = 3) {
     if (!project) {
       return {
         state: "missing",
@@ -56,7 +56,8 @@
     }
     const facts = [];
     const speed = mergeWords(project.hours);
-    if (typeof project.prs === "number" && !project.capped) {
+    // Figures only from a full read of the 90 days, and only where merges happen on GitHub.
+    if (typeof project.prs === "number" && !project.capped && !["lands_elsewhere", "team"].includes(project.reason)) {
       if (speed) facts.push(`Merges outside PRs ${speed}`);
       facts.push(`Merged ${project.merged ?? 0} of the ${project.prs} opened in 90 days`);
     }
@@ -71,9 +72,31 @@
       case "capped":
         return {
           state: "capped", facts,
-          note: "It gets more pull requests than Radar reads per project (the latest 100 in 90 days), so the " +
-            "numbers would be partial. No score here means not enough data, not a bad project.",
+          note: "It gets more pull requests in 90 days than Radar reads for one project, so the numbers would " +
+            "be partial. No score here means not enough data, not a bad project.",
         };
+      case "team":
+        return {
+          state: "team", facts,
+          note: "Only its own team can open pull requests, so there are none from outside to measure. No score " +
+            "here means no data, not a bad project.",
+        };
+      case "lands_elsewhere":
+        return {
+          state: "elsewhere", facts,
+          note: "Its pull requests get closed, not merged with GitHub's button. Projects that review changes " +
+            "somewhere else work this way, so Radar can't measure merges there. No score here means no data, " +
+            "not a bad project.",
+        };
+      case "few_authors": {
+        const authors = typeof project.authors === "number" ? project.authors : 0;
+        return {
+          state: "few-authors", facts,
+          note: `Its merged pull requests from outside the team came from ${authors} ` +
+            `${authors === 1 ? "person" : "people"} in the last 90 days. A score needs at least ${minAuthors}, ` +
+            "so for now it has none.",
+        };
+      }
       case "few":
         return {
           state: "few", facts,
@@ -161,7 +184,7 @@
     if (!data?.projects) return;
     const project = data.projects[key];
     const name = project?.name ?? params.get("repo").trim();
-    const summary = describe(project, data.min_prs);
+    const summary = describe(project, data.min_prs, data.min_authors);
     panel.replaceChildren();
     panel.setAttribute("role", "region");
     panel.setAttribute("aria-label", name);

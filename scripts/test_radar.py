@@ -383,11 +383,14 @@ class AvailabilityTests(unittest.TestCase):
     def test_any_reply_after_claim_keeps_issue_listed(self):
         nodes = [
             comment("Can I work on this?"),
-            comment("We don't assign issues, just open a PR."),
+            comment("No need to ask, just open a PR."),
         ]
         self.assertTrue(radar.issue_is_available(issue(comments={"nodes": nodes}), SINCE, CLAIM_SINCE))
         nodes.append(comment("I'd like to work on this issue."))
         self.assertFalse(radar.issue_is_available(issue(comments={"nodes": nodes}), SINCE, CLAIM_SINCE))
+        # Where the project says that it assigns no issues, a later request holds nothing either.
+        nodes[1] = comment("We don't assign issues, just open a PR.")
+        self.assertTrue(radar.issue_is_available(issue(comments={"nodes": nodes}), SINCE, CLAIM_SINCE))
 
     def test_claims_are_ignored_without_a_cutoff(self):
         claimed = issue(comments={"nodes": [comment("Can I work on this?")]})
@@ -1872,11 +1875,22 @@ class QueryTests(unittest.TestCase):
         query = radar.build_external_merge_query(["owner/one", "other/two"], dt.date(2026, 7, 15))
 
         self.assertEqual(query.count(": search(type: ISSUE, first: 100"), 2)
-        self.assertIn("repo:owner/one is:pr created:>=2026-07-15 sort:updated-desc", query)
-        self.assertIn("repo:other/two is:pr created:>=2026-07-15 sort:updated-desc", query)
+        # Newest first by creation: an order that stays put while the pages are read.
+        self.assertIn("repo:owner/one is:pr created:>=2026-07-15 sort:created-desc", query)
+        self.assertIn("repo:other/two is:pr created:>=2026-07-15 sort:created-desc", query)
+        self.assertEqual(query.count("issueCount"), 2)
+        self.assertEqual(query.count("pageInfo { hasNextPage endCursor }"), 2)
         self.assertIn(
-            "createdAt mergedAt state authorAssociation author { __typename login } mergedBy { login }", query
+            "number createdAt mergedAt state authorAssociation author { __typename login } mergedBy { login }", query
         )
+        self.assertNotIn("after:", query)
+
+    def test_external_merge_query_follows_a_cursor_for_the_repository_that_has_one(self):
+        query = radar.build_external_merge_query(
+            ["owner/one", "other/two"], dt.date(2026, 7, 15), cursors={"other/two": 'Y3Vyc29yOjEwMA"=='}
+        )
+        self.assertIn('external0: search(type: ISSUE, first: 100, query: "repo:owner/one', query)
+        self.assertIn('external1: search(type: ISSUE, first: 100, after: "Y3Vyc29yOjEwMA\\"==", query:', query)
 
 
 class ExternalMergeStatsTests(unittest.TestCase):
@@ -2171,6 +2185,162 @@ class ExternalMergeStatsTests(unittest.TestCase):
         stats = radar.external_merge_stats({"nodes": [team_pr] * 100}, self.since)
         self.assertTrue(stats["capped"])
         self.assertEqual(stats["created_in_window"], 0)
+
+    def pulls(self, first, count, **overrides):
+        """Outside pull requests numbered from ``first`` down, one a day, merged after two days."""
+        nodes = []
+        for offset in range(count):
+            number = first - offset
+            created = dt.datetime(2026, 10, 12, tzinfo=dt.UTC) - dt.timedelta(hours=4 * offset)
+            nodes.append(
+                {
+                    "number": number,
+                    "createdAt": created.isoformat().replace("+00:00", "Z"),
+                    "mergedAt": (created + dt.timedelta(hours=48)).isoformat().replace("+00:00", "Z"),
+                    "state": "MERGED",
+                    "authorAssociation": "CONTRIBUTOR",
+                    "author": {"__typename": "User", "login": f"author{number % 7}"},
+                    **overrides,
+                }
+            )
+        return nodes
+
+    def paged_github(self, windows, broken=()):
+        """A GitHub whose search serves each repository's window 100 at a time, by cursor."""
+        test = self
+
+        class FakeGitHub:
+            def __init__(self):
+                self.queries = []
+
+            def graphql(self, query):
+                self.queries.append(query)
+                data = {}
+                for alias, cursor, name in re.findall(
+                    r'(external\d+): search\(type: ISSUE, first: 100(?:, after: "(\d+)")?, query: "repo:(\S+) ', query
+                ):
+                    start = int(cursor or 0)
+                    if (name, start) in broken:
+                        raise RuntimeError("502 Bad Gateway")
+                    window = windows[name]
+                    test.assertIn("sort:created-desc", query)
+                    data[alias] = {
+                        "issueCount": len(window),
+                        "pageInfo": {"hasNextPage": start + 100 < len(window), "endCursor": str(start + 100)},
+                        "nodes": window[start : start + 100],
+                    }
+                return {"data": data}
+
+        return FakeGitHub()
+
+    def test_capped_comes_from_github_when_it_says_whether_there_is_more(self):
+        full = {
+            "issueCount": 100,
+            "pageInfo": {"hasNextPage": False, "endCursor": "100"},
+            "nodes": self.pulls(100, 100),
+        }
+        stats = radar.external_merge_stats(full, self.since)
+        self.assertFalse(stats["capped"])
+        self.assertNotIn("read", stats)
+        more = {"issueCount": 727, "pageInfo": {"hasNextPage": True, "endCursor": "100"}, "nodes": self.pulls(727, 100)}
+        stats = radar.external_merge_stats(more, self.since)
+        self.assertTrue(stats["capped"])
+        self.assertEqual((stats["read"], stats["total"]), (100, 727))
+
+    def test_a_three_page_project_is_read_in_full(self):
+        # PrismLauncher had 307 pull requests in its 90 days on 1 January 2027. Radar read the 100 that
+        # were updated last and said "4 of 25 merged, median under 1 h"; the window held 21 of 79.
+        window = self.pulls(300, 250) + self.pulls(50, 30, mergedAt=None, state="OPEN")
+        github = self.paged_github({"owner/busy": window, "owner/small": self.pulls(9, 9)})
+
+        stats, _, _, batches = radar.fetch_external_merge_stats(github, ["owner/busy", "owner/small"], self.since)
+
+        self.assertEqual(batches, 3)
+        # Only the project with more to read is asked again.
+        self.assertIn("repo:owner/small ", github.queries[0])
+        self.assertNotIn("repo:owner/small ", github.queries[1])
+        self.assertIn('after: "100"', github.queries[1])
+        self.assertIn('after: "200"', github.queries[2])
+        busy = stats["owner/busy"]
+        self.assertFalse(busy["capped"])
+        self.assertEqual((busy["created_in_window"], busy["merged_in_window"], busy["open_in_window"]), (280, 250, 30))
+        self.assertEqual(busy["merge_rate"], round(250 / 280, 4))
+        self.assertEqual(busy["median_time_to_merge_hours"], 48.0)
+        self.assertEqual(busy["outside_authors"], 7)
+        self.assertNotIn("read", busy)
+        self.assertEqual(stats["owner/small"]["created_in_window"], 9)
+
+    def test_a_pull_request_that_shows_up_on_two_pages_is_counted_once(self):
+        # A new pull request opened between two requests pushes one of the first page onto the second.
+        window = self.pulls(150, 150)
+        shifted = [window[99], *window[100:]]
+        github = self.paged_github({"owner/busy": window})
+        real = github.graphql
+
+        def graphql(query):
+            answer = real(query)
+            if 'after: "100"' in query:
+                answer["data"]["external0"]["nodes"] = shifted
+            return answer
+
+        github.graphql = graphql
+        stats, *_ = radar.fetch_external_merge_stats(github, ["owner/busy"], self.since)
+        self.assertEqual(stats["owner/busy"]["created_in_window"], 150)
+
+    def test_a_project_with_more_than_500_keeps_its_first_page_and_says_so(self):
+        github = self.paged_github({"owner/huge": self.pulls(727, 727), "owner/edge": self.pulls(500, 500)})
+
+        stats, _, _, batches = radar.fetch_external_merge_stats(github, ["owner/edge", "owner/huge"], self.since)
+
+        self.assertEqual(batches, radar.OUTSIDE_PR_PAGES)
+        self.assertEqual(sum("repo:owner/huge " in query for query in github.queries), 1)
+        huge = stats["owner/huge"]
+        self.assertTrue(huge["capped"])
+        self.assertEqual((huge["read"], huge["total"], huge["created_in_window"]), (100, 727, 100))
+        edge = stats["owner/edge"]
+        self.assertFalse(edge["capped"])
+        self.assertEqual(edge["created_in_window"], 500)
+
+    def test_a_later_page_that_fails_leaves_the_project_marked_partial(self):
+        window = self.pulls(300, 300)
+        github = self.paged_github({"owner/busy": window}, broken={("owner/busy", 200)})
+
+        with patch.object(radar, "log"):
+            stats, *_ = radar.fetch_external_merge_stats(github, ["owner/busy"], self.since)
+
+        busy = stats["owner/busy"]
+        self.assertTrue(busy["capped"])
+        self.assertEqual((busy["read"], busy["total"], busy["created_in_window"]), (200, 300, 200))
+
+    def test_a_project_that_closes_pull_requests_without_merging_lands_them_elsewhere(self):
+        # golang/go on 1 January 2027: 727 pull requests in 90 days, none merged on GitHub. A bot closes
+        # each one once the change has landed through Gerrit.
+        closed = self.pulls(727, 24, mergedAt=None, state="CLOSED")
+        open_ = self.pulls(703, 75, mergedAt=None, state="OPEN")
+        team = self.pulls(628, 1, mergedAt=None, state="OPEN", authorAssociation="MEMBER")
+        search = {
+            "issueCount": 727,
+            "pageInfo": {"hasNextPage": True, "endCursor": "100"},
+            "nodes": closed + open_ + team,
+        }
+
+        stats = radar.external_merge_stats(search, self.since)
+
+        self.assertEqual(stats["lands_elsewhere"], {"closed": 24, "merged": 0})
+        self.assertEqual((stats["created_in_window"], stats["merged_in_window"]), (99, 0))
+
+    def test_closing_some_and_merging_others_is_an_ordinary_project(self):
+        # 40 closed and 3 merged by the team: more than one in twenty, so GitHub's button is in use.
+        closed = self.pulls(100, 40, mergedAt=None, state="CLOSED")
+        team = self.pulls(60, 3, authorAssociation="MEMBER")
+        stats = radar.external_merge_stats({"nodes": closed + team}, self.since)
+        self.assertNotIn("lands_elsewhere", stats)
+        # Few closed ones prove nothing either way.
+        stats = radar.external_merge_stats({"nodes": self.pulls(100, 19, mergedAt=None, state="CLOSED")}, self.since)
+        self.assertNotIn("lands_elsewhere", stats)
+        # One outside pull request merged on GitHub is enough to show the button works for outsiders.
+        mixed = self.pulls(100, 40, mergedAt=None, state="CLOSED") + self.pulls(60, 1)
+        self.assertNotIn("lands_elsewhere", radar.external_merge_stats({"nodes": mixed}, self.since))
 
     def test_the_site_reads_the_author_counts_under_the_same_names(self):
         # keepsContributors() in site/assets/pick.js marks projects people come back to. If a name
