@@ -63,6 +63,29 @@ class GitHubRequestTests(unittest.TestCase):
             self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
             self.assertEqual(args.kwargs, {"timeout": 60})
 
+    def test_remembers_when_the_limit_behind_the_last_answer_resets(self):
+        class Answer(io.BytesIO):
+            headers: ClassVar[dict] = {"X-RateLimit-Reset": "1798799102", "X-RateLimit-Remaining": "0"}
+
+        github = radar.GitHub("test-token")
+        self.assertIsNone(github.rate_limit_reset)
+        with patch("radar.urllib.request.urlopen", side_effect=[Answer(b'{"ok": true}'), io.BytesIO(b"{}")]):
+            github.graphql("query {}")
+            self.assertEqual(github.rate_limit_reset, 1798799102.0)
+            # An answer without the header (or without headers at all) leaves nothing to wait for.
+            github.graphql("query {}")
+            self.assertIsNone(github.rate_limit_reset)
+        # Nor does a value that is no point in time: waiting until "nan" would be no wait at all.
+        for headers in (
+            {"X-RateLimit-Reset": "later"},
+            {"X-RateLimit-Reset": "nan"},
+            {"X-RateLimit-Reset": "inf"},
+            {},
+            None,
+        ):
+            with self.subTest(headers=headers):
+                self.assertIsNone(radar.GitHub._reset_header(headers))
+
     def test_primary_rate_limit_waits_until_reset(self):
         error = self.http_error(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "130"})
         with patch("radar.time.time", return_value=100):
@@ -2132,6 +2155,9 @@ class ExternalMergeStatsTests(unittest.TestCase):
 
 class AdoptTests(unittest.TestCase):
     now = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
+    entry_keys = frozenset(
+        {"repo", "number", "title", "url", "updated", "linked_issue_url", "draft", "review", "additions", "deletions"}
+    )
     logins = (
         "alice",
         "bob",
@@ -2212,7 +2238,159 @@ class AdoptTests(unittest.TestCase):
         self.assertEqual(entries[0]["repo"], "owner/repo")
         self.assertEqual(entries[0]["updated"], "2026-10-01")
         for entry in entries:
-            self.assertEqual(set(entry), {"repo", "number", "title", "url", "updated", "linked_issue_url"})
+            self.assertEqual(set(entry), self.entry_keys)
+
+    def test_entry_keeps_the_draft_flag_and_leaves_review_and_size_unknown(self):
+        draft = radar.adopt_entry(self.pull(1, isDraft=True), "owner/repo", self.now)
+        ready = radar.adopt_entry(self.pull(2, isDraft="yes"), "owner/repo", self.now)
+        self.assertIs(draft["draft"], True)
+        self.assertIs(ready["draft"], False)
+        for entry in (draft, ready):
+            self.assertEqual(
+                {key: entry[key] for key in ("review", "additions", "deletions")},
+                dict.fromkeys(("review", "additions", "deletions")),
+            )
+
+    def test_details_say_what_is_left_to_do(self):
+        # A reviewer's verdict and the size of the diff: what someone who picks the PR up would have to do.
+        cases = [
+            (
+                {"reviewDecision": "CHANGES_REQUESTED", "additions": 216, "deletions": 48},
+                {"review": "changes_requested", "additions": 216, "deletions": 48},
+            ),
+            ({"reviewDecision": "APPROVED", "additions": 0, "deletions": 0}, {"review": "approved", "additions": 0}),
+            ({"reviewDecision": "REVIEW_REQUIRED"}, {"review": "review_required"}),
+            ({"reviewDecision": None, "additions": 3, "deletions": 1}, {"review": None, "additions": 3}),
+            # Anything GitHub doesn't define, or sends in the wrong shape, is "unknown", never a guess.
+            ({"reviewDecision": "SOMETHING_NEW"}, {"review": None}),
+            ({"reviewDecision": ["APPROVED"]}, {"review": None}),
+            ({"additions": True, "deletions": -4}, {"additions": None, "deletions": None}),
+            ({"additions": "12", "deletions": 1.5}, {"additions": None, "deletions": None}),
+        ]
+        for answer, expected in cases:
+            with self.subTest(answer=answer):
+                entry = radar.adopt_entry(self.pull(1), "owner/repo", self.now)
+                self.assertTrue(radar.apply_adopt_details(entry, answer))
+                self.assertEqual({key: entry[key] for key in expected}, expected)
+                self.assertEqual(set(entry), self.entry_keys)
+        untouched = radar.adopt_entry(self.pull(1), "owner/repo", self.now)
+        for missing in (None, [], "gone"):
+            self.assertFalse(radar.apply_adopt_details(untouched, missing))
+        self.assertIsNone(untouched["review"])
+
+    def test_detail_query_asks_for_each_listed_pr_by_number(self):
+        query = radar.build_adopt_detail_query([("owner/one", 7), ('we"ird/na\\me', 12)])
+
+        self.assertIn('pr0: repository(owner: "owner", name: "one") {', query)
+        self.assertIn("pullRequest(number: 7) { reviewDecision additions deletions }", query)
+        self.assertIn('pr1: repository(owner: "we\\"ird", name: "na\\\\me") {', query)
+        self.assertIn("pullRequest(number: 12) { reviewDecision additions deletions }", query)
+        self.assertIn("rateLimit { cost remaining resetAt }", query)
+        # No connection in it, so GitHub charges one point however many PRs it names.
+        self.assertNotIn("first:", query)
+
+    def entries(self, count):
+        return [radar.adopt_entry(self.pull(number), "owner/repo", self.now) for number in range(1, count + 1)]
+
+    def detail_answer(self, query, *, skip=()):
+        """Answer a detail query: every PR asked for is 10 lines per PR number, odd numbers need changes."""
+        data = {}
+        for index, number in enumerate(int(n) for n in re.findall(r"pullRequest\(number: (\d+)\)", query)):
+            if number in skip:
+                data[f"pr{index}"] = {"pullRequest": None}
+                continue
+            data[f"pr{index}"] = {
+                "pullRequest": {
+                    "reviewDecision": "CHANGES_REQUESTED" if number % 2 else None,
+                    "additions": number * 10,
+                    "deletions": number,
+                }
+            }
+        data["rateLimit"] = {"cost": 1, "remaining": 100, "resetAt": "2026-12-31T13:00:00Z"}
+        return {"data": data}
+
+    def test_details_are_fetched_25_at_a_time_for_one_point_each(self):
+        calls = []
+        detail_answer = self.detail_answer
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                return detail_answer(query, skip={30})
+
+        entries = self.entries(60)
+        with patch.object(radar, "log"):
+            filled, requests, points, _seconds = radar.fetch_adopt_details(FakeGitHub(), entries)
+
+        self.assertEqual([query.count("pullRequest(number:") for query in calls], [25, 25, 10])
+        self.assertEqual((filled, requests, points), (59, 3, 3))
+        self.assertEqual(entries[0]["review"], "changes_requested")
+        self.assertEqual((entries[0]["additions"], entries[0]["deletions"]), (10, 1))
+        self.assertIsNone(entries[1]["review"])
+        self.assertEqual((entries[59]["additions"], entries[59]["deletions"]), (600, 60))
+        # GitHub no longer has PR 30 (deleted, or the repository moved): it stays on the list, unknown.
+        self.assertEqual(
+            {key: entries[29][key] for key in ("review", "additions", "deletions")},
+            dict.fromkeys(("review", "additions", "deletions")),
+        )
+
+    def test_a_failed_detail_request_leaves_its_entries_unknown_and_carries_on(self):
+        calls = []
+        detail_answer = self.detail_answer
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                if len(calls) == 1:
+                    raise RuntimeError("502 Bad Gateway")
+                return detail_answer(query)
+
+        entries = self.entries(30)
+        with patch.object(radar, "log") as log:
+            filled, requests, _points, _seconds = radar.fetch_adopt_details(FakeGitHub(), entries)
+
+        self.assertEqual((filled, requests), (5, 2))
+        self.assertIsNone(entries[0]["additions"])
+        self.assertEqual(entries[25]["additions"], 260)
+        self.assertIn("review and size stay unknown for 25 PRs: 502 Bad Gateway", log.call_args_list[0].args[0])
+
+    def test_a_rate_limit_ends_the_details_but_not_the_list(self):
+        calls = []
+        detail_answer = self.detail_answer
+        limited = self.RATE_LIMITED
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                return detail_answer(query) if len(calls) == 1 else limited
+
+        entries = self.entries(60)
+        with patch.object(radar, "log") as log:
+            filled, requests, _points, _seconds = radar.fetch_adopt_details(FakeGitHub(), entries)
+
+        # The second request hit the limit: no third one.
+        self.assertEqual((filled, requests, len(calls)), (25, 2, 2))
+        self.assertEqual(len(entries), 60)
+        self.assertIn("stay unknown for the last 35 PRs", log.call_args_list[-1].args[0])
+
+    def test_entries_github_could_not_be_asked_about_are_left_out_of_the_detail_requests(self):
+        calls = []
+        detail_answer = self.detail_answer
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                return detail_answer(query)
+
+        entries = self.entries(2)
+        entries += [{**entries[0], "repo": "no-slash"}, {**entries[0], "number": None}, {**entries[0], "number": True}]
+        with patch.object(radar, "log"):
+            filled, requests, _points, _seconds = radar.fetch_adopt_details(FakeGitHub(), entries)
+
+        self.assertEqual((filled, requests), (2, 1))
+        self.assertEqual(calls[0].count("pullRequest(number:"), 2)
+        with patch.object(radar, "log"):
+            self.assertEqual(radar.fetch_adopt_details(FakeGitHub(), [])[:3], (0, 0, 0))
 
     def test_blocking_label_normalization(self):
         self.assertEqual(radar.normalize_adopt_label("  Do-Not__Merge/X "), "do not merge x")
@@ -2258,6 +2436,10 @@ class AdoptTests(unittest.TestCase):
             "rateLimit { cost remaining resetAt }",
         ):
             self.assertIn(field, query)
+        # GitHub works these out per PR, and a search returns far more PRs than make the list (see
+        # ADOPT_DETAIL_BATCH): in the search they made the whole scan about twenty times slower.
+        for slow in ("reviewDecision", "additions", "deletions"):
+            self.assertNotIn(slow, query)
         paged = radar.build_adopt_query(
             ["owner/one"],
             dt.date(2026, 11, 1),
@@ -2410,7 +2592,7 @@ class AdoptTests(unittest.TestCase):
                 {
                     "repositories": {
                         "owner/below": {"external_prs": {"merge_rate": 0.2}},
-                        "owner/one": {"external_prs": {"merge_rate": 0.3}},
+                        "owner/one": {"external_prs": {"merge_rate": 0.3}, "language": "Rust"},
                         "owner/two": {"external_prs": {"merge_rate": 0.8}},
                         "owner/unknown": {"external_prs": {"merge_rate": None}},
                     }
@@ -2426,8 +2608,14 @@ class AdoptTests(unittest.TestCase):
         pairs = [(entry["repo"], entry["number"]) for entry in written["pull_requests"]]
         self.assertEqual(pairs, sorted(pairs))
         self.assertEqual({entry["repo"] for entry in written["pull_requests"]}, {"owner/one", "owner/two"})
+        # The project's language on the day of the scan, so /adopt/ can still group a pull request after
+        # its project has left the listing.
+        self.assertEqual(
+            {entry["repo"]: entry["language"] for entry in written["pull_requests"]},
+            {"owner/one": "Rust", "owner/two": None},
+        )
         for entry in written["pull_requests"]:
-            self.assertEqual(set(entry), {"repo", "number", "title", "url", "updated", "linked_issue_url"})
+            self.assertEqual(set(entry), self.entry_keys | {"language"})
         for login in self.logins:
             with self.subTest(login=login):
                 self.assertNotIn(login, raw)
@@ -2470,6 +2658,556 @@ class AdoptTests(unittest.TestCase):
 
         github.assert_called_once_with("test-token")
         adopt_command.assert_called_once_with(github.return_value)
+
+    def test_cli_adopt_exits_1_when_the_scan_wrote_nothing(self):
+        # refresh.yml keeps going (continue-on-error), but the step shows as failed instead of green.
+        with (
+            patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}),
+            patch.object(radar, "GitHub"),
+            patch.object(radar, "adopt", return_value=None),
+        ):
+            self.assertEqual(radar.main(["adopt"]), 1)
+
+    RATE_LIMITED: ClassVar[dict] = {
+        "data": None,
+        "errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded for user ID 1."}],
+    }
+
+    def answer(self, query, cost=12):
+        """A full answer to any adopt query: one stalled PR per repository asked for, then its details."""
+        if "pullRequest(number:" in query:
+            return self.detail_answer(query)
+        count = query.count(": search(type: ISSUE, first: 100")
+        data = {
+            f"adopt{index}": {"nodes": [self.pull(index + 1)], "pageInfo": {"hasNextPage": False, "endCursor": None}}
+            for index in range(count)
+        }
+        data["rateLimit"] = {"cost": cost, "remaining": 100, "resetAt": "2026-12-31T13:00:00Z"}
+        return {"data": data}
+
+    def test_rate_limit_stops_the_scan_without_asking_again_for_each_repository(self):
+        calls = []
+        answer = self.answer
+        limited = self.RATE_LIMITED
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                return answer(query) if len(calls) == 1 else limited
+
+        repos = [f"owner/r{index:02d}" for index in range(18)]
+        with self.assertRaises(radar.GraphQLRateLimited) as raised:
+            radar.fetch_adopt_pull_requests(FakeGitHub(), repos, self.now)
+
+        # The first batch of 6 worked, the second hit the limit: no single-repository retries, no third batch.
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(str(raised.exception), "after 6 of 18 repositories")
+
+    def test_rate_limit_on_a_later_page_stops_the_scan_too(self):
+        calls = []
+        pull = self.pull
+        limited = self.RATE_LIMITED
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                if "after:" in query:
+                    return limited
+                return {
+                    "data": {
+                        "adopt0": {"nodes": [pull(1)], "pageInfo": {"hasNextPage": True, "endCursor": "CUR1"}},
+                        "rateLimit": {"cost": 2, "remaining": 0, "resetAt": "2026-12-31T13:00:00Z"},
+                    }
+                }
+
+        with self.assertRaises(radar.GraphQLRateLimited):
+            radar.fetch_adopt_pull_requests(FakeGitHub(), ["owner/one"], self.now)
+        self.assertEqual(len(calls), 2)
+
+    def scan(self, github, repositories, existing=None):
+        """Run adopt() on a temporary issues.json; returns (result, what data/adopt.json holds afterwards)."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            issues_path, adopt_path = root / "issues.json", root / "adopt.json"
+            radar.write_json(
+                issues_path, {"repositories": {name: {"external_prs": {"merge_rate": 0.5}} for name in repositories}}
+            )
+            if existing is not None:
+                radar.write_json(adopt_path, existing)
+            with patch.object(radar, "log") as log:
+                result = radar.adopt(github, now=self.now, issues_path=issues_path, adopt_path=adopt_path)
+            self.logged = [entry.args[0] for entry in log.call_args_list]
+            return result, radar.read_json(adopt_path, None)
+
+    def test_a_scan_cut_short_by_the_rate_limit_keeps_the_existing_file(self):
+        # 54 of 60 repositories answered, which meets ADOPT_MIN_COVERAGE. A list cut off at the limit
+        # would still look complete for a week, so it is never written.
+        calls = []
+        answer = self.answer
+        limited = self.RATE_LIMITED
+
+        class FakeGitHub:
+            def graphql(self, query):
+                calls.append(query)
+                return answer(query) if len(calls) <= 9 else limited
+
+        existing = {"generated_at": "2026-12-20T00:00:00+00:00", "pull_requests": [{"repo": "keep/me"}]}
+        result, written = self.scan(FakeGitHub(), [f"owner/r{index:02d}" for index in range(60)], existing)
+
+        self.assertGreaterEqual(54, 60 * radar.ADOPT_MIN_COVERAGE)
+        self.assertIsNone(result)
+        self.assertEqual(written, existing)
+        self.assertEqual(len(calls), 10)
+        self.assertIn("the GraphQL rate limit ran out after 54 of 60 repositories", self.logged[-1])
+        self.assertIn("keeping the existing data/adopt.json", self.logged[-1])
+
+    def test_a_scan_that_reached_too_few_repositories_keeps_the_existing_file(self):
+        answer = self.answer
+
+        def github(failing):
+            class FakeGitHub:
+                def graphql(self, query):
+                    # A whole batch fails first; asked again one by one, these repositories keep failing.
+                    if any(f"repo:{name} " in query for name in failing):
+                        raise RuntimeError("502 Bad Gateway")
+                    return answer(query)
+
+            return FakeGitHub()
+
+        repos = [f"owner/r{index:02d}" for index in range(20)]
+        existing = {"generated_at": "2026-12-20T00:00:00+00:00", "pull_requests": [{"repo": "keep/me"}]}
+
+        # 17 of 20 is under the 90% floor.
+        result, written = self.scan(github(repos[:3]), repos, existing)
+        self.assertIsNone(result)
+        self.assertEqual(written, existing)
+        self.assertIn("only 17 of 20 repositories could be scanned", self.logged[-1])
+
+        # 18 of 20 is enough: two unreachable repositories don't hold back the other eighteen.
+        result, written = self.scan(github(repos[:2]), repos, existing)
+        self.assertEqual(written["generated_at"], "2026-12-31T12:00:00+00:00")
+        self.assertEqual(len(result["pull_requests"]), 18)
+        self.assertEqual(len(written["pull_requests"]), 18)
+
+    def budget_client(self, remaining, reset_at, limit=5000):
+        answer = self.answer
+        test = self
+
+        class FakeGitHub:
+            def rate_limit(self):
+                return {"resources": {"graphql": {"limit": limit, "remaining": remaining, "reset": reset_at}}}
+
+            def graphql(self, query):
+                test.graphql_calls += 1
+                return answer(query)
+
+        self.graphql_calls = 0
+        return FakeGitHub()
+
+    def test_waits_for_a_near_reset_when_the_budget_is_short(self):
+        # 12 repositories are 2 batches, about 126 points with the details. 10 are left, the reset is 4 minutes off.
+        clock = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
+        reset = int((clock + dt.timedelta(minutes=4)).timestamp())
+        with patch.object(radar, "now_utc", return_value=clock), patch.object(radar.time, "sleep") as sleep:
+            result, written = self.scan(self.budget_client(10, reset), [f"owner/r{index:02d}" for index in range(12)])
+
+        sleep.assert_called_once_with(245)
+        # Two searches, then one request for the review and size of the 12 PRs they found.
+        self.assertEqual(self.graphql_calls, 3)
+        self.assertEqual(len(result["pull_requests"]), 12)
+        self.assertEqual(written, result)
+        self.assertEqual({entry["review"] for entry in written["pull_requests"]}, {"changes_requested", None})
+        self.assertEqual({entry["additions"] for entry in written["pull_requests"]}, {10, 20, 30, 40, 50, 60})
+        self.assertTrue(any("waiting 245s" in line for line in self.logged), self.logged)
+
+    def test_enough_budget_starts_at_once(self):
+        with patch.object(radar.time, "sleep") as sleep:
+            result, _written = self.scan(self.budget_client(127, 4_000_000_000), [f"owner/r{i:02d}" for i in range(12)])
+
+        sleep.assert_not_called()
+        self.assertEqual(len(result["pull_requests"]), 12)
+
+    def test_a_short_budget_with_a_far_reset_leaves_the_scan_to_the_next_refresh(self):
+        clock = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
+        reset = int((clock + dt.timedelta(minutes=40)).timestamp())
+        existing = {"generated_at": "2026-12-20T00:00:00+00:00", "pull_requests": [{"repo": "keep/me"}]}
+        with patch.object(radar, "now_utc", return_value=clock), patch.object(radar.time, "sleep") as sleep:
+            result, written = self.scan(
+                self.budget_client(10, reset), [f"owner/r{index:02d}" for index in range(12)], existing
+            )
+
+        sleep.assert_not_called()
+        self.assertEqual(self.graphql_calls, 0)
+        self.assertIsNone(result)
+        self.assertEqual(written, existing)
+        self.assertIn("resets in 40 minutes", self.logged[-2])
+        self.assertIn("the next refresh scans again", self.logged[-1])
+
+    def test_a_token_whose_hourly_limit_is_too_small_does_not_wait_for_a_reset(self):
+        # The built-in Actions token (a fork with no RADAR_TOKEN): waiting for the reset would never be enough.
+        clock = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
+        reset = int((clock + dt.timedelta(minutes=2)).timestamp())
+        with patch.object(radar, "now_utc", return_value=clock), patch.object(radar.time, "sleep") as sleep:
+            result, written = self.scan(
+                self.budget_client(90, reset, limit=100), [f"owner/r{index:02d}" for index in range(12)]
+            )
+
+        sleep.assert_not_called()
+        self.assertEqual(self.graphql_calls, 0)
+        self.assertIsNone(result)
+        self.assertIsNone(written)
+        self.assertIn("this token gets 100 an hour", self.logged[-2])
+
+    def test_budget_is_unknown_when_github_does_not_say(self):
+        class Silent:
+            def rate_limit(self):
+                raise RuntimeError("GET /rate_limit failed: 500")
+
+        class Odd:
+            def rate_limit(self):
+                return {"resources": {"graphql": {"limit": 5000, "remaining": "many", "reset": None}}}
+
+        class NoLimit:
+            def rate_limit(self):
+                return {"resources": {"graphql": {"remaining": 10, "reset": 1798799177}}}
+
+        for client in (Silent(), Odd(), NoLimit(), object()):
+            with self.subTest(client=type(client).__name__):
+                self.assertIsNone(radar.graphql_budget(client))
+                with patch.object(radar.time, "sleep") as sleep:
+                    self.assertTrue(radar.wait_for_graphql_budget(client, 2000, radar.ScanPatience(900)))
+                sleep.assert_not_called()
+
+    def test_budget_reads_the_graphql_resource(self):
+        remaining, reset_at, limit = radar.graphql_budget(self.budget_client(1234, 1798799177))
+        self.assertEqual((remaining, limit), (1234, 5000))
+        self.assertEqual(reset_at, dt.datetime(2027, 1, 1, 10, 26, 17, tzinfo=dt.UTC))
+
+    CLOCK = dt.datetime(2026, 12, 31, 12, 0, tzinfo=dt.UTC)
+
+    def limited_client(self, limited_calls, reset_in, *, remaining=5000, budget_reset_in=None):
+        """A client whose answers number ``limited_calls`` say the budget is used up and resets in ``reset_in``.
+
+        Like the real one, it remembers the reset time the last answer carried (GitHub.rate_limit_reset).
+        /rate_limit shows ``remaining`` points and its own reset: GitHub keeps more than one count of the
+        budget, so the one shown there can be full while the one that answers is empty.
+        """
+        answer = self.answer
+        limited = self.RATE_LIMITED
+        reset = (self.CLOCK + reset_in).timestamp()
+        budget_reset = (self.CLOCK + (budget_reset_in or reset_in)).timestamp()
+        test = self
+
+        class FakeGitHub:
+            rate_limit_reset = None
+
+            def rate_limit(self):
+                return {"resources": {"graphql": {"limit": 5000, "remaining": remaining, "reset": budget_reset}}}
+
+            def graphql(self, query):
+                test.graphql_calls += 1
+                self.rate_limit_reset = reset
+                return limited if test.graphql_calls in limited_calls else answer(query)
+
+        self.graphql_calls = 0
+        return FakeGitHub()
+
+    def test_a_limit_reached_during_the_scan_waits_for_the_reset_the_answer_named(self):
+        # /rate_limit promised 5,000 points, but the second search is answered "used up, back in 3 minutes".
+        github = self.limited_client({2}, dt.timedelta(minutes=3))
+        with patch.object(radar, "now_utc", return_value=self.CLOCK), patch.object(radar.time, "sleep") as sleep:
+            result, written = self.scan(github, [f"owner/r{index:02d}" for index in range(12)])
+
+        sleep.assert_called_once_with(185)
+        # Search, search (limited), the same search again, then the details: nothing was skipped.
+        self.assertEqual(self.graphql_calls, 4)
+        self.assertEqual(len(result["pull_requests"]), 12)
+        self.assertEqual(written, result)
+        self.assertTrue(any("waiting 185s for the reset" in line for line in self.logged), self.logged)
+
+    def test_a_limit_reached_while_asking_for_details_is_waited_out_too(self):
+        github = self.limited_client({3}, dt.timedelta(minutes=2))
+        with patch.object(radar, "now_utc", return_value=self.CLOCK), patch.object(radar.time, "sleep") as sleep:
+            result, _written = self.scan(github, [f"owner/r{index:02d}" for index in range(12)])
+
+        sleep.assert_called_once_with(125)
+        self.assertEqual(self.graphql_calls, 4)
+        self.assertEqual({entry["additions"] for entry in result["pull_requests"]}, {10, 20, 30, 40, 50, 60})
+
+    def test_a_reset_further_away_than_the_scan_may_wait_ends_it(self):
+        github = self.limited_client({2}, dt.timedelta(minutes=40))
+        existing = {"generated_at": "2026-12-20T00:00:00+00:00", "pull_requests": [{"repo": "keep/me"}]}
+        with patch.object(radar, "now_utc", return_value=self.CLOCK), patch.object(radar.time, "sleep") as sleep:
+            result, written = self.scan(github, [f"owner/r{index:02d}" for index in range(12)], existing)
+
+        sleep.assert_not_called()
+        self.assertEqual(self.graphql_calls, 2)
+        self.assertIsNone(result)
+        self.assertEqual(written, existing)
+        self.assertIn("resets in 40 minutes, longer than the scan may still wait", self.logged[-2])
+        self.assertIn("keeping the existing data/adopt.json", self.logged[-1])
+
+    def test_the_waits_of_one_scan_add_up_to_fifteen_minutes_at_most(self):
+        # 10 minutes before the first search, then the limit again with the reset 6 minutes off: 16 is too long.
+        github = self.limited_client(
+            {1}, dt.timedelta(minutes=6), remaining=10, budget_reset_in=dt.timedelta(minutes=10)
+        )
+        existing = {"generated_at": "2026-12-20T00:00:00+00:00", "pull_requests": [{"repo": "keep/me"}]}
+        with patch.object(radar, "now_utc", return_value=self.CLOCK), patch.object(radar.time, "sleep") as sleep:
+            result, written = self.scan(github, [f"owner/r{index:02d}" for index in range(12)], existing)
+
+        sleep.assert_called_once_with(605)
+        self.assertEqual(radar.ADOPT_MAX_WAIT_SECONDS, 900)
+        self.assertEqual(self.graphql_calls, 1)
+        self.assertIsNone(result)
+        self.assertEqual(written, existing)
+
+    def test_a_limit_that_outlasts_its_reset_time_gets_a_minute(self):
+        # A secondary limit: the reset time in the answer has already passed and the limit still holds.
+        github = self.limited_client({1}, dt.timedelta(seconds=-30))
+        with patch.object(radar, "now_utc", return_value=self.CLOCK), patch.object(radar.time, "sleep") as sleep:
+            result, _written = self.scan(github, [f"owner/r{index:02d}" for index in range(6)])
+
+        sleep.assert_called_once_with(60.0)
+        self.assertEqual(len(result["pull_requests"]), 6)
+
+    def test_patience_counts_down_and_refuses_what_is_left_over(self):
+        patience = radar.ScanPatience(100)
+        with patch.object(radar.time, "sleep") as sleep:
+            self.assertTrue(patience.wait(0))
+            self.assertTrue(patience.wait(-5))
+            self.assertTrue(patience.wait(60))
+            self.assertFalse(patience.wait(41))
+            self.assertTrue(patience.wait(40))
+            self.assertFalse(patience.wait(0.5))
+        self.assertEqual(sleep.call_args_list, [call(60), call(40)])
+
+    def test_an_answer_without_a_reset_time_is_not_waited_for(self):
+        for reset in (None, True, "soon", float("nan"), float("inf")):
+            with self.subTest(reset=reset):
+                client = type("Client", (), {"rate_limit_reset": reset})()
+                with patch.object(radar.time, "sleep") as sleep:
+                    self.assertFalse(radar.wait_for_graphql_reset(client, radar.ScanPatience(900)))
+                sleep.assert_not_called()
+
+
+class ScanFreshnessTests(unittest.TestCase):
+    """--if-older-than-days: the weekly scans go by the age of their data, not by the clock."""
+
+    NOW = dt.datetime(2027, 1, 4, 14, 19, tzinfo=dt.UTC)  # a Monday refresh that GitHub started 9 hours late
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / "adopt.json"
+
+    def write(self, text):
+        self.path.write_text(text if isinstance(text, str) else json.dumps(text), encoding="utf-8")
+
+    def stamped(self, generated_at):
+        self.write({"generated_at": generated_at, "pull_requests": []})
+
+    def test_age_comes_from_generated_at(self):
+        for generated_at, days in (
+            ("2027-01-04T14:19:00+00:00", 0.0),
+            ("2027-01-03T14:19:00+00:00", 1.0),
+            ("2026-12-28T15:27:05Z", 6.952719907407407),
+            ("2026-12-29T02:19:00+12:00", 7.0),
+            # No offset means UTC, like every timestamp the pipeline writes.
+            ("2026-12-29T14:19:00", 6.0),
+        ):
+            with self.subTest(generated_at=generated_at):
+                self.stamped(generated_at)
+                self.assertAlmostEqual(radar.scan_age_days(self.path, self.NOW), days)
+
+    def test_age_is_unknown_when_the_file_cannot_say(self):
+        self.assertIsNone(radar.scan_age_days(self.path, self.NOW), "missing file")
+        for label, content in (
+            ("empty file", ""),
+            ("not JSON", "{not json"),
+            ("a list", [{"generated_at": "2027-01-03T00:00:00+00:00"}]),
+            ("no timestamp", {"pull_requests": []}),
+            ("timestamp is a number", {"generated_at": 1798761600}),
+            ("timestamp is not a date", {"generated_at": "last Monday"}),
+            # A clock that ran ahead, or a hand-edited file: a week of skipped scans is worse than one extra.
+            ("stamped in the future", {"generated_at": "2027-01-04T14:19:01+00:00"}),
+        ):
+            with self.subTest(label):
+                self.write(content)
+                self.assertIsNone(radar.scan_age_days(self.path, self.NOW))
+        self.path.write_bytes(b"\xff\xfe not utf-8")
+        self.assertIsNone(radar.scan_age_days(self.path, self.NOW), "unreadable bytes")
+
+    def fresh(self, max_age_days):
+        with patch.object(radar, "log") as log:
+            result = radar.scan_is_fresh("adopt", self.path, max_age_days, self.NOW)
+        self.logged = log.call_args_list[-1].args[0] if log.call_args_list else ""
+        return result
+
+    def test_skips_only_while_the_data_is_newer_than_the_limit(self):
+        for generated_at, fresh in (
+            ("2027-01-04T13:00:00+00:00", True),  # the morning refresh already scanned today
+            ("2026-12-29T14:19:01+00:00", True),  # one second short of 6 days
+            ("2026-12-29T14:19:00+00:00", False),  # exactly 6 days
+            ("2026-12-28T15:27:05+00:00", False),  # last Monday's run
+            ("2026-01-04T00:00:00+00:00", False),
+        ):
+            with self.subTest(generated_at=generated_at):
+                self.stamped(generated_at)
+                self.assertIs(self.fresh(6), fresh)
+
+    def test_says_why_it_skips_or_scans(self):
+        self.stamped("2027-01-03T02:19:00+00:00")
+        self.assertTrue(self.fresh(6))
+        self.assertEqual(self.logged, "adopt: skipping, adopt.json is 1.5 days old and the scan runs every 6 days")
+
+        self.stamped("2026-12-28T02:19:00+00:00")
+        self.assertFalse(self.fresh(6))
+        self.assertEqual(self.logged, "adopt: adopt.json is 7.5 days old, scanning")
+
+        self.path.unlink()
+        self.assertFalse(self.fresh(6))
+        self.assertEqual(self.logged, "adopt: adopt.json is missing or has no usable generated_at, scanning")
+
+    def test_scans_when_the_file_is_missing_unreadable_or_unstamped(self):
+        self.assertFalse(self.fresh(6))
+        for content in ("{not json", {"pull_requests": []}, {"generated_at": "2027-02-01T00:00:00+00:00"}):
+            with self.subTest(content=content):
+                self.write(content)
+                self.assertFalse(self.fresh(6))
+
+    def test_without_the_option_the_scan_always_runs(self):
+        self.stamped("2027-01-04T14:00:00+00:00")
+        self.assertFalse(self.fresh(None))
+        self.assertEqual(self.logged, "")
+        # 0 days: nothing is newer than that.
+        self.assertFalse(self.fresh(0))
+
+    def run_cli(self, command, *args, path_name, scan_name):
+        with (
+            patch.object(radar, path_name, self.path),
+            patch.object(radar, "now_utc", return_value=self.NOW),
+            patch.object(radar, "load_config", return_value={"languages": {"Python": "python"}}),
+            patch.object(radar, "GitHub") as github,
+            patch.object(radar, scan_name) as scan,
+            patch.object(radar, "log"),
+            patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}),
+        ):
+            code = radar.main([command, *args])
+        return code, scan.call_count, github.call_count
+
+    def test_cli_skips_both_scans_while_their_data_is_fresh(self):
+        for command, path_name, scan_name in (
+            ("adopt", "ADOPT_PATH", "adopt"),
+            ("maintainer-wanted", "MAINTAINER_WANTED_PATH", "collect_maintainer_wanted"),
+        ):
+            names = {"path_name": path_name, "scan_name": scan_name}
+            with self.subTest(command=command):
+                # The same refresh, the same day: the second run leaves the file alone and needs no token.
+                self.stamped("2027-01-04T02:00:00+00:00")
+                self.assertEqual(self.run_cli(command, "--if-older-than-days", "6", **names), (0, 0, 0))
+                # Six days on, or with no file at all, it scans.
+                self.stamped("2026-12-28T15:27:05+00:00")
+                self.assertEqual(self.run_cli(command, "--if-older-than-days", "6", **names), (0, 1, 1))
+                self.path.unlink()
+                self.assertEqual(self.run_cli(command, "--if-older-than-days", "6", **names), (0, 1, 1))
+                # Without the option it always scans, however new the data is.
+                self.stamped("2027-01-04T02:00:00+00:00")
+                self.assertEqual(self.run_cli(command, **names), (0, 1, 1))
+
+    def test_cli_rejects_a_negative_or_missing_number(self):
+        for value in ("-1", "nan", "soon"):
+            with self.subTest(value=value), patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit) as raised:
+                radar.main(["adopt", "--if-older-than-days", value])
+            self.assertEqual(raised.exception.code, 2)
+
+    def test_a_failed_scan_is_tried_again_by_the_next_refresh(self):
+        # adopt() leaves the file alone when it can't finish, so the timestamp stays old and the gate stays open.
+        self.stamped("2026-12-20T00:00:00+00:00")
+        issues = Path(self.temp.name) / "issues.json"
+        radar.write_json(issues, {"repositories": {"owner/one": {"external_prs": {"merge_rate": 0.5}}}})
+
+        class FailingGitHub:
+            def graphql(self, query):
+                raise RuntimeError("offline")
+
+        with patch.object(radar, "log"):
+            self.assertIsNone(radar.adopt(FailingGitHub(), now=self.NOW, issues_path=issues, adopt_path=self.path))
+            self.assertFalse(radar.scan_is_fresh("adopt", self.path, 6, self.NOW))
+
+
+class WeeklyScanWorkflowTests(unittest.TestCase):
+    """refresh.yml runs the two weekly scans by the age of their data (#1085, #1086)."""
+
+    SCANS: ClassVar[dict] = {
+        "Find stalled outside pull requests": "python scripts/radar.py adopt --if-older-than-days 6",
+        "Find projects asking for maintainers": "python scripts/radar.py maintainer-wanted --if-older-than-days 6",
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parent.parent
+        workflow = (root / ".github" / "workflows" / "refresh.yml").read_text(encoding="utf-8")
+        steps = re.split(r"\n      - ", workflow)[1:]
+        cls.names = [re.match(r"(?:name: )?(.*)", step).group(1) for step in steps]
+        cls.steps = dict(zip(cls.names, steps, strict=True))
+        # Comments explain the old clock check; only what the runner executes counts here.
+        cls.code = {
+            name: "\n".join(line for line in step.splitlines() if not line.lstrip().startswith("#"))
+            for name, step in cls.steps.items()
+        }
+
+    def test_each_scan_is_one_command_gated_on_the_age_of_its_data(self):
+        for name, command in self.SCANS.items():
+            with self.subTest(step=name):
+                self.assertIn(f"run: {command}\n", self.code[name] + "\n")
+
+    def test_no_scan_looks_at_the_clock_or_the_event(self):
+        # "Monday before 12:00 UTC" was checked at step time, an hour into a job GitHub starts hours late,
+        # so most Mondays were skipped, and a manual run could never fill the page.
+        for name in self.SCANS:
+            with self.subTest(step=name):
+                self.assertNotIn("date -u", self.code[name])
+                self.assertNotIn("github.event_name", self.code[name])
+                self.assertNotIn("schedule", self.code[name])
+
+    def test_scans_run_on_every_full_refresh_and_never_block_it(self):
+        for name in self.SCANS:
+            with self.subTest(step=name):
+                # Not on a test run with a language subset: its issues.json only has those projects.
+                self.assertIn("if: ${{ !inputs.languages }}\n", self.code[name])
+                self.assertIn("continue-on-error: true\n", self.code[name])
+                self.assertRegex(self.code[name], r"timeout-minutes: \d+\n")
+                self.assertIn("GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}", self.code[name])
+
+    def test_the_adopt_step_outlasts_a_wait_for_the_rate_limit(self):
+        minutes = int(re.search(r"timeout-minutes: (\d+)", self.code["Find stalled outside pull requests"]).group(1))
+        # The longest wait, then the scan, which took 6 minutes 17 seconds when it was measured, twice over.
+        self.assertGreaterEqual(minutes * 60, radar.ADOPT_MAX_WAIT_SECONDS + 15 * 60)
+
+    def test_scans_come_after_the_issue_refresh_and_before_the_commit(self):
+        collect = self.names.index("Collect issues")
+        commit = self.names.index("Commit updated data")
+        render = self.names.index("Render the site from HEAD")
+        for name in self.SCANS:
+            with self.subTest(step=name):
+                # After: the adopt scan reads this run's data/issues.json. Before: the commit picks up data/.
+                self.assertLess(collect, self.names.index(name))
+                self.assertLess(self.names.index(name), commit)
+        # The deploy renders again after the commit, so the pages it ships read the new files.
+        self.assertLess(commit, render)
+
+    def test_the_commit_step_adds_the_data_folder_and_skips_test_runs(self):
+        commit = self.code["Commit updated data"]
+        self.assertIn("if: ${{ !inputs.languages }}", commit)
+        # Both places: the normal commit, and the retry after a merge landed during the run.
+        adds = re.findall(r"git add ([^\n]+)", commit)
+        self.assertEqual(len(adds), 2)
+        for paths in adds:
+            self.assertIn("data", paths.split())
+        self.assertIn('git checkout "$refresh" -- data', commit)
+        for path in (radar.ADOPT_PATH, radar.MAINTAINER_WANTED_PATH):
+            self.assertEqual(path.parent, radar.DATA_DIR)
 
 
 class AdoptPageTests(unittest.TestCase):
@@ -8342,6 +9080,67 @@ class MaintainerWantedTests(unittest.TestCase):
                 payload = radar.collect_maintainer_wanted(FailingGitHub(), config)
             self.assertEqual(json.loads(path.read_text(encoding="utf-8")), previous)
         self.assertEqual(payload, previous)
+
+    def test_collect_keeps_the_existing_file_when_one_repository_check_fails(self):
+        # 25 projects are checked 20 at a time. The first request answers and the second one fails: a list
+        # of 20 would look whole and stay for a week, so nothing is written and the next refresh scans again.
+        hits = [self.topic_item(full_name=f"owner/p{number:02}") for number in range(25)]
+        failures = {
+            "the request fails": RuntimeError("502 Bad Gateway"),
+            "GitHub answers with the rate limit": {
+                "data": None,
+                "errors": [{"type": "RATE_LIMITED", "message": "wait"}],
+            },
+        }
+        previous = {"generated_at": "2026-12-23T12:00:00+00:00", "projects": [{"repo": "owner/kept"}]}
+        config = {"maintainer_wanted": self.SETTINGS, "exclude": {"repositories": []}}
+        for label, failure in failures.items():
+            for had_file in (True, False):
+                calls = []
+
+                class FakeGitHub:
+                    def search_repositories(self, query, page, sort="stars"):
+                        return {"items": hits if "topic:maintainer-wanted" in query and page == 1 else []}
+
+                    def search_issues(self, query, page):
+                        return {"items": []}
+
+                    def graphql(self, query, calls=calls, failure=failure):
+                        calls.append(query)
+                        if len(calls) > 1:
+                            if isinstance(failure, Exception):
+                                raise failure
+                            return failure
+                        alive = {
+                            "stargazerCount": 250,
+                            "isArchived": False,
+                            "pushedAt": "2026-11-01T00:00:00Z",
+                            "primaryLanguage": {"name": "Python"},
+                            "issues": {"nodes": []},
+                        }
+                        return {"data": {f"r{index}": dict(alive) for index in range(query.count("repository("))}}
+
+                with self.subTest(label, had_file=had_file), tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "maintainer-wanted.json"
+                    if had_file:
+                        radar.write_json(path, previous)
+                    with (
+                        patch.object(radar, "MAINTAINER_WANTED_PATH", path),
+                        patch.object(radar, "ROOT", Path(tmp)),
+                        patch.object(radar, "now_utc", return_value=self.NOW),
+                        patch.object(radar, "log") as log,
+                    ):
+                        payload = radar.collect_maintainer_wanted(FakeGitHub(), config)
+                    self.assertEqual(len(calls), 2)
+                    self.assertEqual(payload, previous if had_file else {})
+                    if had_file:
+                        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), previous)
+                    else:
+                        self.assertFalse(path.exists())
+                    self.assertIn(
+                        "maintainer-wanted: the check of 5 of 25 repositories failed; keeping the existing file",
+                        [args.args[0] for args in log.call_args_list],
+                    )
 
     def test_cli_runs_the_maintainer_wanted_subcommand(self):
         with (

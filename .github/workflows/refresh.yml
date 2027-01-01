@@ -65,37 +65,32 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
         run: python scripts/community.py
 
-      # Stalled outside PRs that fix an open issue (#1085). Weekly: only the Monday morning refresh
-      # (05:17 UTC) runs it. A full run took about 3.5 minutes and 1,850 GraphQL points. Keeps the
-      # committed data/adopt.json if the scan fails; the commit step below picks up data/.
+      # Stalled outside PRs that fix an open issue (#1085), about once a week. The scan decides for itself:
+      # it skips while data/adopt.json is less than 6 days old, so the first full refresh after that runs
+      # it, whenever GitHub starts the job, and a manual full run fills a missing file. It used to check
+      # the clock for Monday before 12:00 UTC, but the 05:17 run starts between 10:47 and 15:58 and this
+      # step comes an hour into it, so most Mondays were skipped. If the issue scan left too little of the
+      # hour's GraphQL budget, the scan waits for the reset, up to 15 minutes in all; the scan itself takes
+      # about 6. A scan that can't finish keeps the committed data/adopt.json and the next refresh tries
+      # again; the commit step below picks up data/.
       - name: Find stalled outside pull requests
-        if: ${{ !inputs.languages && github.event_name == 'schedule' }}
-        timeout-minutes: 20
+        if: ${{ !inputs.languages }}
+        timeout-minutes: 35
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
-        run: |
-          if [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" -lt 12 ]; then
-            python scripts/radar.py adopt
-          else
-            echo "Skipping: the adopt scan runs once a week, in the Monday morning refresh."
-          fi
+        run: python scripts/radar.py adopt --if-older-than-days 6
 
-      # Projects asking for maintainers (#1086). Weekly, in the same Monday morning refresh as the
-      # adopt scan: a handful of searches and one small GraphQL batch. Keeps the committed
-      # data/maintainer-wanted.json if it fails; the commit step below picks up data/.
+      # Projects asking for maintainers (#1086), on the same weekly rhythm: skipped while
+      # data/maintainer-wanted.json is less than 6 days old. A handful of searches and one small GraphQL
+      # batch. Keeps the committed file if it fails; the commit step below picks up data/.
       - name: Find projects asking for maintainers
-        if: ${{ !inputs.languages && github.event_name == 'schedule' }}
+        if: ${{ !inputs.languages }}
         timeout-minutes: 10
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.RADAR_TOKEN || github.token }}
-        run: |
-          if [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" -lt 12 ]; then
-            python scripts/radar.py maintainer-wanted
-          else
-            echo "Skipping: the maintainer-wanted scan runs once a week, in the Monday morning refresh."
-          fi
+        run: python scripts/radar.py maintainer-wanted --if-older-than-days 6
 
       - name: Summary
         run: |
@@ -103,6 +98,16 @@ jobs:
           import json
           data = json.load(open("data/issues.json"))
           print(f"**{len(data['issues'])}** issues from **{len(data['repositories'])}** projects, generated {data['generated_at']}")
+          # The weekly scans: what /adopt/ will show, and when each was last scanned. Never fails the run.
+          for path, key, what in (
+              ("data/adopt.json", "pull_requests", "stalled pull requests"),
+              ("data/maintainer-wanted.json", "projects", "projects asking for maintainers"),
+          ):
+              try:
+                  scan = json.load(open(path))
+                  print(f"\n**{len(scan[key])}** {what}, scanned {scan['generated_at']}")
+              except Exception as error:
+                  print(f"\nNo usable {path}: {error}")
           PY
 
       - name: Commit updated data
@@ -111,8 +116,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # site/scope*.svg is the Radar scope (the README hero and the embeddable image), drawn by render.
-          # data covers the daily free-issue snapshots (data/snapshots/) and the yearly report's numbers
-          # (data/reports/), here and in the re-add below.
+          # data covers the daily free-issue snapshots (data/snapshots/), the yearly report's numbers
+          # (data/reports/) and the weekly scans (data/adopt.json, data/maintainer-wanted.json), here and
+          # in the re-add below.
           git add README.md issues projects data site/scope.svg site/scope-dark.svg
           if git diff --cached --quiet; then
             echo "No changes."
