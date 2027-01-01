@@ -143,6 +143,9 @@ class ProgramsDataTests(unittest.TestCase):
             (program(prepare=[{**STEPS[0], "txt": "Typo"}]), "prepare[1].txt"),
             (program(prepare=[{**STEPS[0], "text": "x" * 281}]), "prepare[1].text"),
             (program(prepare=[{**STEPS[0], "source": "http://example.org"}]), "prepare[1].source"),
+            (program(prepare=[{**STEPS[0], "links": "https://example.org"}]), "prepare[1].links"),
+            (program(prepare=[{**STEPS[0], "links": {"the list": "https://example.org"}}]), "prepare[1].links"),
+            (program(prepare=[{**STEPS[0], "links": {"guides": "http://example.org"}}]), "prepare[1].links"),
             (program(prepare=[{**STEPS[0], "start": "soon"}]), "prepare[1].start"),
             (program(prepare=[{**STEPS[0], "end": "2026-12-01"}]), "prepare[1].end"),
             (program(prepare=[{**STEPS[0], "end": STEPS[1]["start"]}, STEPS[1]]), "prepare[2].start"),
@@ -467,6 +470,30 @@ class ProgramsPageTests(unittest.TestCase):
         self.assertIn('data-step-start="2027-03-31" data-step-end="2027-04-29" hidden>', card)
         _, page = self.render([program()], "2027-03-01T05:17:00Z")
         self.assertNotIn("program-now", page)
+
+    def test_words_of_a_step_can_be_a_link(self):
+        step = {
+            **STEPS[0],
+            "text": "Use last year's list & read <the guide>.",
+            "links": {"last year's list": "https://example.org/2026?a=1&b=2"},
+        }
+        _, page = self.render([program(prepare=[step])], "2027-01-05T05:17:00Z")
+        self.assertIn(
+            '<strong>Now:</strong> Use <a href="https://example.org/2026?a=1&amp;b=2">last year&#x27;s list</a> &amp; '
+            'read &lt;the guide&gt;. <a href="https://example.org/guide">Official page</a></p>',
+            self.card(page, "gsoc"),
+        )
+
+    def test_a_deadline_inside_a_window_is_drawn_on_top_of_it_on_the_timeline(self):
+        entry = program(
+            dates=[
+                {"label": "January call", "type": "apply", "start": "2027-01-03", "status": "confirmed"},
+                {"label": "First", "type": "apply", "start": "2027-01-03", "end": "2027-03-03", "status": "confirmed"},
+            ]
+        )
+        _, page = self.render([entry], "2027-01-01T05:17:00Z")
+        track = page.split('<div class="gantt-track">')[1].split("</div>")[0]
+        self.assertLess(track.index("First: "), track.index("January call: "))
 
     def test_rolling_programs_lead_with_apply_any_time(self):
         entry = program(

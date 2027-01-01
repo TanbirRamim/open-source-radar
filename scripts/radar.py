@@ -5326,6 +5326,8 @@ PROGRAM_DATE_FIELDS: dict[str, tuple[type, bool]] = {
 # One preparation step: shown on the card from ``start`` to ``end``, both included.
 PROGRAM_STEP_FIELDS: dict[str, tuple[type, bool]] = {
     "text": (str, True),
+    # Words in the text that are a link: {"last year's list": "https://..."}.
+    "links": (dict, False),
     "start": (str, True),
     "end": (str, True),
     "source": (str, True),
@@ -5467,6 +5469,11 @@ def check_program(program: Any, index: int = 0, today: dt.date | None = None) ->
             fail(f"{where}.text", f"keep it short, {PROGRAM_STEP_MAX} characters at most")
         if not step["source"].startswith("https://"):
             fail(f"{where}.source", "should start with https://")
+        for words, url in step.get("links", {}).items():
+            if not words.strip() or step["text"].count(words) != 1:
+                fail(f"{where}.links", f"the text should have the words {words!r} exactly once")
+            if not isinstance(url, str) or not url.startswith("https://"):
+                fail(f"{where}.links", "every address should start with https://")
         start, end = _iso_day(step["start"]), _iso_day(step["end"])
         if start is None:
             fail(f"{where}.start", "should be a date like 2027-03-15")
@@ -5785,12 +5792,21 @@ def program_step(program: dict[str, Any], today: dt.date) -> dict[str, Any] | No
     return None
 
 
+def _step_text(step: dict[str, Any]) -> str:
+    """A step's text with the words in ``links`` turned into links."""
+    text = html.escape(step["text"])
+    for words, url in step.get("links", {}).items():
+        label = html.escape(words)
+        text = text.replace(label, f'<a href="{html.escape(url, quote=True)}">{label}</a>')
+    return text
+
+
 def _program_steps(program: dict[str, Any], today: dt.date) -> list[str]:
     """The card's "Now: ..." line. Every step is in the page and programs.js shows the one for the visitor's day."""
     current = program_step(program, today)
     return [
         f'          <p class="program-now" data-step-start="{step["start"]}" data-step-end="{step["end"]}"'
-        f"{'' if step is current else ' hidden'}><strong>Now:</strong> {html.escape(step['text'])} "
+        f"{'' if step is current else ' hidden'}><strong>Now:</strong> {_step_text(step)} "
         f'<a href="{html.escape(step["source"], quote=True)}">Official page</a></p>'
         for step in program.get("prepare", [])
     ]

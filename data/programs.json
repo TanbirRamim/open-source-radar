@@ -55,7 +55,7 @@
         "type": "apply",
         "start": "2027-01-01",
         "end": "2027-01-31",
-        "status": "expected"
+        "status": "confirmed"
       },
       {
         "label": "April applications",
@@ -72,7 +72,7 @@
         "status": "expected"
       }
     ],
-    "dates_note": "The site lists a fixed yearly calendar (applications in January, April, July and October) and says the next season starts in January 2027; these days follow that calendar.",
+    "dates_note": "The grant form linked from the site gives January 1 to 31 for the first quarter of 2027. April and July follow the site's yearly calendar (applications in January, April, July and October) and aren't announced yet.",
     "recurrence": "Four intakes a year: applications in January, April, July and October.",
     "source": "https://alpha-omega.dev/grants/how-to-apply/",
     "checked": "2027-01-01"
@@ -311,14 +311,17 @@
     "dates_note": "Contributor applications open and close at 18:00 UTC. Organizations apply from January 18 to February 2.",
     "prepare": [
       {
-        "text": "Google announces the 2027 organizations on February 18. Until then, use last year's list to find five or fewer that fit you, and read each one's contributor guide and AI policy. Never open a pull request as your first contact: every organization says how it wants to be reached.",
+        "text": "Google announces the 2027 organizations on February 18 at 18:00 UTC. Until then, use last year's list to find five or fewer that fit you, and read their contributor guides and AI policies. Never open a pull request as your first contact: each one says how it wants to be reached.",
+        "links": {
+          "last year's list": "https://summerofcode.withgoogle.com/programs/2026/organizations"
+        },
         "start": "2027-01-01",
-        "end": "2027-02-17",
+        "end": "2027-02-18",
         "source": "https://developers.google.com/open-source/gsoc/resources/downloads/GSoC2027Presentation.pdf"
       },
       {
         "text": "Pick one to three organizations from the 2027 list and contact them the way their guide asks, never with a pull request first. Write your proposal before applications open on March 15 and ask them for feedback.",
-        "start": "2027-02-18",
+        "start": "2027-02-19",
         "end": "2027-03-14",
         "source": "https://developers.google.com/open-source/gsoc/resources/downloads/GSoC2027Presentation.pdf"
       },
@@ -515,7 +518,7 @@
     "summary": "The Linux Foundation's mentorship platform, used by CNCF, the Linux kernel, RISC-V and other projects.",
     "paid": true,
     "stipend": "USD 1,000 to 6,600 on paid programs, by the country you live in (India: 1,300). Some programs are unpaid.",
-    "who": "Anyone 18 or older who may legally work where they live. You can complete one LFX mentorship in total.",
+    "who": "Anyone 18 or older who may legally work where they live, and who doesn't live where US or other law prohibits taking part. You can complete one LFX mentorship in your career.",
     "open_to": [
       "students",
       "everyone"
@@ -563,10 +566,19 @@
     "dates_note": "Each project on LFX sets its own dates; these are CNCF's, the largest group. CNCF has published term 1, and terms 2 and 3 follow 2026 a year later. RISC-V takes applications on LFX from January 8 and has its own entry here.",
     "prepare": [
       {
-        "text": "Build your LFX profile with your skills, links and a short introduction: mentors read it first. Then pick the CNCF projects you want to work on. You can have three applications open at a time.",
+        "text": "Build your LFX profile with your skills, links and a short introduction: mentors read it first. CNCF projects propose their mentorships from January 6 to 27, so CNCF's list isn't final before then. Applications open on February 3.",
+        "links": {
+          "from January 6 to 27": "https://github.com/cncf/mentoring/blob/main/programs/lfx-mentorship/2027/01-Mar-May/README.md"
+        },
         "start": "2027-01-01",
-        "end": "2027-02-02",
+        "end": "2027-01-27",
         "source": "https://mentorship.linuxfoundation.org/"
+      },
+      {
+        "text": "Look for CNCF's projects on LFX as they appear, and choose up to three: that is how many applications you can have open at a time. CNCF asks for a cover letter with each, so start writing. Applications open on February 3.",
+        "start": "2027-01-28",
+        "end": "2027-02-02",
+        "source": "https://mentorship.linuxfoundation.org/docs/getting-started"
       },
       {
         "text": "Apply to up to three projects, and write a cover letter for each: CNCF requires one and mentors read it. CNCF applications close on February 16 at 23:59 UTC.",
@@ -746,6 +758,14 @@
       }
     ],
     "dates_note": "Deadlines are at 12:00 CET. January 3 covers Restack, CodeSupply and the general call. NLnet's GeoCommons page gives January 3 to March 3 for its first call. For the other calls, March 3 and May 3 follow NLnet's rule of a deadline on the 3rd of every odd month and aren't announced yet.",
+    "prepare": [
+      {
+        "text": "Send your proposal before January 3, 12:00 CET (noon). That is 6:00 in New York and 16:30 in India.",
+        "start": "2027-01-01",
+        "end": "2027-01-03",
+        "source": "https://nlnet.nl/propose/"
+      }
+    ],
     "recurrence": "Calls run back to back, with a deadline on the 3rd of every odd month.",
     "source": "https://nlnet.nl/funding/",
     "checked": "2027-01-01"
@@ -914,14 +934,14 @@
   {
     "id": "riscv-mentorship",
     "name": "RISC-V Mentorship",
-    "edition": "Spring 2027",
+    "edition": "2027",
     "url": "https://riscv.org/community/mentorship/",
     "organiser": "RISC-V International",
     "kind": "mentorship",
     "summary": "Three months on an open RISC-V hardware or software project with a mentor. You apply on LFX Mentorship.",
     "paid": true,
     "stipend": "A stipend for the first person chosen for each project. Others can be offered a place without pay.",
-    "who": "Anyone who meets the LFX Mentorship rules: 18 or older and allowed to work where they live. Each project lists the skills it needs.",
+    "who": "Anyone who meets the LFX Mentorship rules: 18 or older, allowed to work where they live, and not living where US or other law prohibits taking part. You can complete one LFX mentorship in your career. Each project lists the skills it needs.",
     "open_to": [
       "students",
       "everyone"
@@ -952,6 +972,7 @@
         "status": "confirmed"
       }
     ],
+    "dates_note": "RISC-V's page says applications close on February 7 \"AOE\", anywhere on Earth, which is 12:00 UTC on February 8. LFX, where you apply, gives February 7 at 23:59 UTC, so plan for that.",
     "recurrence": "Three sessions a year: spring, summer and fall.",
     "source": "https://riscv.org/community/mentorship/",
     "checked": "2027-01-01"
@@ -1106,7 +1127,7 @@
         "status": "expected"
       }
     ],
-    "dates_note": "The site says applications open on February 1, 2027 and gives no closing day; in 2026 they closed on February 15. The other dates follow 2026 a year later. The 2027 organizations aren't announced yet, and the site says unsolicited pull requests to past ones won't help your application.",
+    "dates_note": "The site says applications open on February 1, 2027 and gives no closing day; in 2026 they closed on February 15. The other dates follow 2026 a year later. The 2027 organizations aren't announced yet, and the site says unsolicited pull requests to past ones won't help your application. It also says: \"Low-effort or unreviewed AI pull requests reported by maintainers result in an immediate, permanent ban from Summer of Bitcoin.\"",
     "recurrence": "Every year since 2021: applications in early February, projects from May to August.",
     "source": "https://www.summerofbitcoin.org/",
     "checked": "2027-01-01"

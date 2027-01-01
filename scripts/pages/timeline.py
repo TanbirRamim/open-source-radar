@@ -125,7 +125,8 @@ def gantt_html(
         if program.get("paid"):
             extra.append("paid")
         bars = []
-        for bar in row["bars"]:
+        # Longest first, so a one-day deadline is drawn on top of a window it falls in.
+        for bar in sorted(row["bars"], key=lambda item: item["first"] - item["last"]):
             entry = bar["entry"]
             left = _pct(bar["first"], start, end)
             right = _pct(bar["last"] + dt.timedelta(days=1), start, end)
