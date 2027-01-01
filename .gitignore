@@ -31,3 +31,5 @@ site/report/
 site/indexnow.json
 # Written by the render on every deploy (scripts/radar.py), not committed
 site/llms-full.txt
+# A data file while write_json (scripts/radar.py) is writing it
+.*.json.tmp

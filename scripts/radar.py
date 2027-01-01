@@ -13,7 +13,10 @@ available. Set GITHUB_TOKEN to a token with public read access.
     python scripts/radar.py render     # write Markdown pages and site data
     python scripts/radar.py all        # all three, in order
     python scripts/radar.py maintainer-wanted  # projects asking for maintainers
-    python scripts/radar.py adopt      # stalled outside PRs that fix an open issue
+    python scripts/radar.py adopt      # stalled outside PRs that wait for their author
+
+The last two are weekly scans. ``--if-older-than-days N`` skips one while its data file is newer than
+N days, so the twice-daily refresh can call both every time.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import datetime as dt
 import html
 import itertools
 import json
+import math
 import os
 import re
 import shutil
@@ -43,7 +47,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
@@ -115,18 +119,68 @@ def read_json(path: Path, default: Any) -> Any:
 
 
 def write_json(path: Path, payload: Any, *, compact: bool = False) -> None:
+    """Write JSON next to ``path`` and move it into place, so a job stopped halfway never leaves a cut file."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
-        if compact:
-            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-        else:
-            json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
-        handle.write("\n")
+    unfinished = path.with_name(f".{path.name}.tmp")
+    try:
+        with unfinished.open("w", encoding="utf-8") as handle:
+            if compact:
+                json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+            else:
+                json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
+            handle.write("\n")
+        unfinished.replace(path)
+    finally:
+        unfinished.unlink(missing_ok=True)
 
 
 def chunked(items: list[Any], size: int) -> Iterable[list[Any]]:
     for start in range(0, len(items), size):
         yield items[start : start + size]
+
+
+def scan_age_days(path: Path, now: dt.datetime) -> float | None:
+    """How old a scan's data file is, in days, going by its ``generated_at``.
+
+    None when that can't be told: the file is missing or unreadable, isn't the JSON object a scan writes,
+    has no valid timestamp, or is stamped in the future. None always means "scan again".
+    """
+    try:
+        payload = read_json(path, None)
+    except (OSError, ValueError):
+        return None
+    stamp = payload.get("generated_at") if isinstance(payload, Mapping) else None
+    if not isinstance(stamp, str):
+        return None
+    try:
+        generated = iso_to_datetime(stamp)
+    except ValueError:
+        return None
+    if generated.tzinfo is None:
+        generated = generated.replace(tzinfo=dt.UTC)
+    age = (now - generated).total_seconds() / 86400
+    return age if age >= 0 else None
+
+
+def scan_is_fresh(name: str, path: Path, max_age_days: float | None, now: dt.datetime | None = None) -> bool:
+    """``--if-older-than-days``: True, with a log line, when a scan's data is newer than that and can stay.
+
+    The weekly scans are steps of the twice-daily refresh. GitHub starts that job hours late, at a different
+    time every day, so a check for "Monday morning" skipped most weeks. The age of the data doesn't depend on
+    when the job starts: the first refresh after the data turns N days old scans again, and so does a manual
+    run. A failed scan leaves the file and its timestamp alone, so the next refresh tries again.
+    """
+    if max_age_days is None:
+        return False
+    age = scan_age_days(path, now or now_utc())
+    if age is None:
+        log(f"{name}: {path.name} is missing or has no usable generated_at, scanning")
+        return False
+    if age >= max_age_days:
+        log(f"{name}: {path.name} is {age:.1f} days old, scanning")
+        return False
+    log(f"{name}: skipping, {path.name} is {age:.1f} days old and the scan runs every {max_age_days:g} days")
+    return True
 
 
 # --------------------------------------------------------------------------- #
@@ -140,6 +194,9 @@ class GitHub:
             raise SystemExit("GITHUB_TOKEN is not set.")
         self.token = token
         self.last_search = 0.0
+        # When the rate limit behind the last answer resets, in epoch seconds, if the answer said. GitHub
+        # reports a used-up GraphQL budget as a normal answer, so only this header says how long to wait.
+        self.rate_limit_reset: float | None = None
 
     def _request(self, method: str, url: str, body: dict[str, Any] | None = None) -> Any:
         data = json.dumps(body).encode() if body is not None else None
@@ -153,6 +210,7 @@ class GitHub:
                 request.add_header("Content-Type", "application/json")
             try:
                 with urllib.request.urlopen(request, timeout=60) as response:
+                    self.rate_limit_reset = self._reset_header(getattr(response, "headers", None))
                     return json.load(response)
             except urllib.error.HTTPError as error:
                 detail = error.read().decode(errors="replace")[:300]
@@ -171,6 +229,15 @@ class GitHub:
                     continue
                 raise RuntimeError(f"{method} {url} failed: {error}") from error
         raise RuntimeError(f"{method} {url} failed after retries")
+
+    @staticmethod
+    def _reset_header(headers: Any) -> float | None:
+        """X-RateLimit-Reset of an answer as epoch seconds, or None when it is missing or not a point in time."""
+        try:
+            reset = float(headers.get("X-RateLimit-Reset"))
+        except (AttributeError, TypeError, ValueError):
+            return None
+        return reset if math.isfinite(reset) else None
 
     @staticmethod
     def _rate_limit_wait(error: urllib.error.HTTPError, detail: str = "") -> float | None:
@@ -205,6 +272,10 @@ class GitHub:
     def graphql(self, query: str) -> dict[str, Any]:
         payload = self._request("POST", f"{API}/graphql", {"query": query})
         return payload
+
+    def rate_limit(self) -> dict[str, Any]:
+        """What is left of every rate limit, and when each resets. Asking does not count against any."""
+        return self._request("GET", f"{API}/rate_limit")
 
 
 # --------------------------------------------------------------------------- #
@@ -865,6 +936,60 @@ def build_external_merge_query(repos: list[str], since: dt.date) -> str:
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
 
 
+# How far back build_adopt_turn_query() reads: the newest comments, pushes and labels, and the newest reviews. Bots
+# fill some of these, so there are more than a conversation needs.
+ADOPT_TIMELINE_ITEMS = 40
+ADOPT_REVIEWS = 20
+# The reviews are asked for on their own because the timeline leaves some out: an answer in a review thread is
+# a review without a text of its own, and that is how many authors reply.
+_ADOPT_TURN_FIELDS = f"""      reviewDecision author {{ login }}
+      labels(first: 30) {{ nodes {{ name }} }}
+      commits(last: 1) {{ nodes {{ commit {{
+        committedDate author {{ user {{ login }} }} checkSuites(first: 1) {{ nodes {{ createdAt }} }}
+      }} }} }}
+      reviews(last: {ADOPT_REVIEWS}) {{
+        pageInfo {{ hasPreviousPage }}
+        nodes {{ submittedAt state authorAssociation authorCanPushToRepository author {{ __typename login }} }}
+      }}
+      timelineItems(last: {ADOPT_TIMELINE_ITEMS}, itemTypes: [ISSUE_COMMENT, LABELED_EVENT, HEAD_REF_FORCE_PUSHED_EVENT,
+        REVIEW_REQUESTED_EVENT, READY_FOR_REVIEW_EVENT, REOPENED_EVENT]) {{
+        pageInfo {{ hasPreviousPage }}
+        nodes {{
+          __typename
+          ... on IssueComment {{ createdAt authorAssociation author {{ __typename login }} }}
+          ... on LabeledEvent {{ createdAt label {{ name }} }}
+          ... on HeadRefForcePushedEvent {{ createdAt actor {{ __typename login }} }}
+          ... on ReviewRequestedEvent {{ createdAt actor {{ __typename login }} }}
+          ... on ReadyForReviewEvent {{ createdAt actor {{ __typename login }} }}
+          ... on ReopenedEvent {{ createdAt actor {{ __typename login }} }}
+        }}
+      }}
+"""
+
+
+def _adopt_pulls_query(pulls: list[tuple[str, int]], fields: str) -> str:
+    """One ``pullRequest`` lookup per (repository, number) pair, answered as pr0, pr1 and so on."""
+    parts = []
+    for index, (full_name, number) in enumerate(pulls):
+        owner, name = full_name.split("/", 1)
+        parts.append(
+            f"  pr{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{\n"
+            f"    pullRequest(number: {int(number)}) {{\n{fields}    }}\n"
+            "  }"
+        )
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def build_adopt_turn_query(pulls: list[tuple[str, int]]) -> str:
+    """Who did what on each pull request and when, for adopt_standing()."""
+    return _adopt_pulls_query(pulls, _ADOPT_TURN_FIELDS)
+
+
+def build_adopt_diff_query(pulls: list[tuple[str, int]]) -> str:
+    """The size of each pull request and whether it merges."""
+    return _adopt_pulls_query(pulls, "      mergeable additions deletions\n")
+
+
 def build_adopt_query(
     repos: list[str],
     updated_before: dt.date,
@@ -1411,19 +1536,72 @@ def fetch_external_merge_stats(
     return stats, time.perf_counter() - started, api_seconds, batches
 
 
-# Stalled external PRs (#1085): open PRs from outside contributors that fix an open issue but
-# have not been updated for two months. Radar only points people at the existing PR so they can
+# Stalled external PRs (#1085): open PRs from outside contributors that fix an open issue, wait for their
+# author and have not been updated for two months. Radar only points people at the existing PR so they can
 # ask the author first (see guide/09-keep-going.md). Author logins are never written to adopt.json.
 ADOPT_BATCH_SIZE = 6
 ADOPT_STALE_DAYS = 60
 ADOPT_MAX_AGE_DAYS = 365
 ADOPT_MIN_MERGE_RATE = 0.3
+# What GitHub charges for one full batch: 6 searches of up to 100 PRs, each PR with its labels and linked
+# issues. 151 batches cost 1,850 points when the scan was first measured (#1110).
+ADOPT_BATCH_POINTS = 12
+# The scan runs right after the issue refresh, on what that left of the same hourly GraphQL budget. If
+# too little is left, or the budget runs out on the way, the scan waits for the reset. This is how long it
+# may wait in total; when the reset is further away, the next refresh scans.
+ADOPT_MAX_WAIT_SECONDS = 15 * 60
+# A scan that reached fewer of the eligible repositories than this share is not written: the list would
+# look complete, and it stays for a week.
+ADOPT_MIN_COVERAGE = 0.9
+# A scan that finds far fewer eligible repositories than the last one is not written either: after an issue
+# refresh that lost its merge rates to the API limit, only a part of them has one, and the coverage above is
+# measured against that part. From 10 to 31 December 2026 the number moved between 546 and 1,258 and never
+# fell below 70% of the refresh before. The same share as [safety] min_ratio in config.toml; --force skips the check.
+ADOPT_MIN_ELIGIBLE = 0.6
+# The list is only for PRs that wait for their author, so after the searches the scan asks who acted last on
+# each PR that passed adopt_entry(), and then how big the listed ones are and whether they merge. The searches
+# return several times more PRs, and GitHub works these things out one PR at a time: asked for there, they made
+# each batch around twenty times slower. One request for 15 PRs costs 1 point and takes about 3 seconds. 25 in
+# one request came close to GitHub's limit of 10 seconds, and some got no answer.
+ADOPT_DETAIL_BATCH = 15
+# PRs to ask about, per eligible repository, for the estimate before the scan starts. The first full scan
+# had 1.6, and about one in six of those was listed.
+ADOPT_DETAILS_PER_REPOSITORY = 2
+# Why a listed PR waits for its author, as adopt.json spells it: a reviewer's request for changes stands,
+# someone from the project commented or reviewed last, or the project's own label says so.
+ADOPT_WAITING = ("changes_requested", "project_replied", "label")
+# Why a PR that passed adopt_entry() is not listed, as adopt.json counts it (see adopt_standing()).
+ADOPT_LEFT_OUT = ("no_answer", "author_last", "approved", "unclear")
+
+
+class GraphQLRateLimited(RuntimeError):
+    """GitHub answered that the hourly GraphQL budget is used up."""
+
+
+class ScanPatience:
+    """How long one scan may still wait for GitHub's rate limit, counted over the whole scan."""
+
+    def __init__(self, seconds: float) -> None:
+        self.left = float(seconds)
+
+    def wait(self, seconds: float) -> bool:
+        """Sleep that long and return True, or return False at once when it is more than what is left."""
+        if seconds > self.left:
+            return False
+        if seconds > 0:
+            time.sleep(seconds)
+            self.left -= seconds
+        return True
 
 
 # Phrases in a normalized label that mean a PR should not be adopted. They match whole words, so
 # "status/blocked" and "on-hold" count but "unblocked" doesn't. Apostrophes are dropped first, so
 # GitHub's common "won't fix" and "don't merge" spellings match too.
-BLOCKING_LABEL_PHRASES = ("on hold", "blocked", "wontfix", "wont fix", "do not merge", "dont merge", "dnm")
+BLOCKING_LABEL_PHRASES = (
+    *("on hold", "blocked", "wontfix", "wont fix", "do not merge", "dont merge", "dnm"),
+    # The project doesn't want it, or has another one. Radar leaves out issues with these labels too.
+    *("invalid", "not planned", "duplicate"),
+)
 _LABEL_SEPARATORS = re.compile(r"[-_/:]")
 
 
@@ -1433,9 +1611,43 @@ def normalize_adopt_label(name: str) -> str:
     return " ".join(_LABEL_SEPARATORS.sub(" ", text).split())
 
 
-def is_blocking_adopt_label(name: str) -> bool:
+# The same for labels that say whose turn it is. "S-waiting-on-author" reads as "s waiting on author".
+# A label about a rebase or a merge conflict is in neither list: bots set those, nobody asked anything.
+_WAITING = ("waiting on", "waiting for", "awaiting", "pending")
+AUTHOR_LABEL_PHRASES = (
+    *(f"{wait} {what}" for wait in _WAITING for what in ("author", "contributor", "changes", "response")),
+    "author action",
+    "needs author",
+    "needs changes",
+    "needs work",
+    "needs rework",
+    "needs revision",
+    "changes requested",
+    "requested changes",
+)
+PROJECT_LABEL_PHRASES = (
+    *(f"{wait} {what}" for wait in _WAITING for what in ("review", "reviewer", "reviewers", "community reviews")),
+    *(f"{wait} {what}" for wait in _WAITING for what in ("maintainer", "maintainers", "team", "decision", "concerns")),
+    "waiting review",
+    "needs review",
+    "needs decision",
+    "ready for review",
+    "code review",
+    "review needed",
+    "review requested",
+    "review wanted",
+    "ready to merge",
+    "ready for merge",
+)
+
+
+def _label_says(name: str, phrases: Iterable[str]) -> bool:
     padded = f" {normalize_adopt_label(name)} "
-    return any(f" {phrase} " in padded for phrase in BLOCKING_LABEL_PHRASES)
+    return any(f" {phrase} " in padded for phrase in phrases)
+
+
+def is_blocking_adopt_label(name: str) -> bool:
+    return _label_says(name, BLOCKING_LABEL_PHRASES)
 
 
 def adopt_eligible_repositories(repositories: Mapping[str, Any]) -> list[str]:
@@ -1461,15 +1673,14 @@ def adopt_entry(pull: Mapping[str, Any] | None, repo: str, now: dt.datetime) -> 
         return None
     if is_automated_login(author.get("login") or ""):
         return None
-    nodes = (pull.get("closingIssuesReferences") or {}).get("nodes") or []
-    linked_issue = next(
-        (node for node in nodes if isinstance(node, Mapping) and node.get("state") == "OPEN"),
-        None,
-    )
-    if linked_issue is None:
+    issues = [node.get("url") for node in _nodes(pull.get("closingIssuesReferences")) if node.get("state") == "OPEN"]
+    if not issues:
         return None
     label_nodes = (pull.get("labels") or {}).get("nodes") or []
     if any(is_blocking_adopt_label(str(node.get("name") or "")) for node in label_nodes if isinstance(node, Mapping)):
+        return None
+    number = pull.get("number")
+    if not isinstance(number, int) or isinstance(number, bool):
         return None
     updated_raw = pull.get("updatedAt")
     created_raw = pull.get("createdAt")
@@ -1486,11 +1697,202 @@ def adopt_entry(pull: Mapping[str, Any] | None, repo: str, now: dt.datetime) -> 
         return None
     return {
         "repo": repo,
-        "number": pull.get("number"),
+        "number": number,
         "title": pull.get("title") or "",
         "url": pull.get("url") or "",
         "updated": updated_raw[:10],
-        "linked_issue_url": linked_issue.get("url"),
+        "linked_issue_url": issues[0],
+        "draft": pull.get("isDraft") is True,
+        # Every open issue it would close. Only for same_issue_numbers(); adopt() takes it out again.
+        "issues": issues,
+    }
+
+
+def _line_count(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+# Accounts of services that GitHub calls a User and is_automated_login() can't tell by their name.
+ADOPT_SERVICE_ACCOUNTS = {"claassistant", "codecov-commenter", "coveralls", "moosebuild"}
+
+
+def _adopt_time(value: Any) -> dt.datetime | None:
+    try:
+        return iso_to_datetime(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+
+
+def _nodes(connection: Any) -> list[Mapping[str, Any]]:
+    """The nodes of a GraphQL connection that are there; GitHub sends null for the ones it couldn't read."""
+    nodes = connection.get("nodes") if isinstance(connection, Mapping) else None
+    return [node for node in nodes if isinstance(node, Mapping)] if isinstance(nodes, list) else []
+
+
+def _adopt_acts(pull: Mapping[str, Any], author: str) -> list[tuple[dt.datetime, str, str]]:
+    """What people did on a PR, as (when, who, what). Bots are left out.
+
+    ``who`` is "author", "project" or "outside", and ``what`` is "said", "asked" (a review that requests
+    changes), "approved" or "pushed". "project" is an owner, member or collaborator. A maintainer whose
+    membership is private looks like anyone else there, but GitHub says for each review whether its author
+    can push, so a review by someone who can is the project's too.
+    """
+    acts = []
+    for node in _nodes(pull.get("commits")):
+        commit = node.get("commit") or {}
+        user = ((commit.get("author") or {}).get("user") or {}).get("login")
+        who = "author" if user in (None, author) else "outside"
+        # A commit can be days older than its push. The first check run on it starts with the push.
+        times = [commit.get("committedDate"), *(suite.get("createdAt") for suite in _nodes(commit.get("checkSuites")))]
+        acts += [(when, who, "pushed") for when in map(_adopt_time, times) if when]
+    for item in [*_nodes(pull.get("timelineItems")), *_nodes(pull.get("reviews"))]:
+        when = _adopt_time(item.get("submittedAt") or item.get("createdAt"))
+        actor = item.get("author") or item.get("actor") or {}
+        login = actor.get("login") or ""
+        if when is None or item.get("__typename") == "LabeledEvent":
+            continue
+        if login == author:
+            acts.append((when, "author", "said"))
+        elif actor.get("__typename") == "Bot" or is_automated_login(login) or login.lower() in ADOPT_SERVICE_ACCOUNTS:
+            continue
+        elif item.get("__typename") == "HeadRefForcePushedEvent":
+            acts.append((when, "outside", "pushed"))
+        elif "authorAssociation" in item:
+            team = item["authorAssociation"] in TEAM_AUTHOR_ASSOCIATIONS
+            who = "project" if team or item.get("authorCanPushToRepository") is True else "outside"
+            what = {"CHANGES_REQUESTED": "asked", "APPROVED": "approved"}.get(item.get("state") or "", "said")
+            acts.append((when, who, what))
+    return acts
+
+
+def _adopt_known_since(pull: Mapping[str, Any]) -> dt.datetime:
+    """From when on an answer holds everything that happened: what GitHub cut off is older than this."""
+    since = dt.datetime.min.replace(tzinfo=dt.UTC)
+    for name in ("timelineItems", "reviews"):
+        connection = pull.get(name) or {}
+        if (connection.get("pageInfo") or {}).get("hasPreviousPage") is False:
+            continue
+        times = [_adopt_time(item.get("submittedAt") or item.get("createdAt")) for item in _nodes(connection)]
+        since = max(since, min((when for when in times if when), default=dt.datetime.max.replace(tzinfo=dt.UTC)))
+    return since
+
+
+def adopt_standing(pull: Mapping[str, Any] | None) -> str:
+    """Whose turn it is on a stalled PR, from one build_adopt_turn_query answer.
+
+    Returns one of ADOPT_WAITING when it waits for its author, else one of ADOPT_LEFT_OUT. It waits for the
+    author when the project asked for changes or spoke last and the author has not commented, reviewed or
+    pushed since, or when the project's own label says so and was set after the author's last act.
+
+    Every case of doubt is "unclear" and stays off the list: a visitor who asks the author of a PR that waits
+    for the project gets nobody further. So nobody but the project speaks for it. When somebody else had the
+    last word after a plain comment, that may have been a maintainer with a private membership.
+    """
+    pull = pull if isinstance(pull, Mapping) else {}
+    author = (pull.get("author") or {}).get("login")
+    if not author:
+        return "unclear"
+    if pull.get("reviewDecision") == "APPROVED":
+        return "approved"
+    acts = _adopt_acts(pull, author)
+    if not any(what == "pushed" for _when, _who, what in acts):
+        return "unclear"  # Every PR has a commit, so GitHub left something out of this answer.
+    never = dt.datetime.min.replace(tzinfo=dt.UTC)
+
+    def last(who: str, *what: str) -> dt.datetime:
+        return max((when for when, by, did in acts if by == who and (not what or did in what)), default=never)
+
+    # When each of today's labels was last set. One without an event was set before all that GitHub sent.
+    labeled = {node["name"]: never for node in _nodes(pull.get("labels")) if isinstance(node.get("name"), str)}
+    for item in _nodes(pull.get("timelineItems")):
+        name = (item.get("label") or {}).get("name")
+        if item.get("__typename") == "LabeledEvent" and name in labeled:
+            labeled[name] = max(labeled[name], _adopt_time(item.get("createdAt")) or never)
+    project_label = [labeled[name] for name in labeled if _label_says(name, PROJECT_LABEL_PHRASES)]
+    author_label = [labeled[name] for name in labeled if _label_says(name, AUTHOR_LABEL_PHRASES)]
+    # A label that says it's the author's turn counts like a word from the project, unless another one disagrees.
+    by_label = max(author_label, default=never) if not project_label else never
+
+    acted, spoke, asked = last("author"), last("project"), last("project", "asked")
+    word, outside, known_since = max(spoke, by_label), last("outside"), _adopt_known_since(pull)
+    if word == never:
+        if outside == never:
+            return "no_answer" if known_since == never else "unclear"
+        return "author_last" if acted > outside else "unclear"
+    if acted >= word:
+        return "author_last"
+    if last("project", "approved") > max(acted, asked, by_label):
+        return "approved"
+    if word < known_since:
+        return "unclear"
+    if asked > acted:
+        # A "needs review" label from before the request is a leftover. One set after it says the opposite.
+        return "unclear" if max(project_label, default=never) > asked else "changes_requested"
+    if by_label > acted:
+        return "label"
+    if project_label or outside > spoke:
+        return "unclear"
+    return "changes_requested" if pull.get("reviewDecision") == "CHANGES_REQUESTED" else "project_replied"
+
+
+def _adopt_diff(pull: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Size and merge conflicts of a listed PR, from one build_adopt_diff_query answer. None is unknown."""
+    pull = pull or {}
+    return {
+        "conflicts": {"CONFLICTING": True, "MERGEABLE": False}.get(str(pull.get("mergeable"))),
+        "additions": _line_count(pull.get("additions")),
+        "deletions": _line_count(pull.get("deletions")),
+    }
+
+
+def _ask_about_pulls(
+    github: GitHub,
+    entries: list[dict[str, Any]],
+    build_query: Callable[[list[tuple[str, int]]], str],
+    patience: ScanPatience | None = None,
+) -> tuple[list[Mapping[str, Any] | None], int, float]:
+    """One ``pullRequest`` answer per entry, or None where GitHub gave none: (answers, requests, points).
+
+    Raises GraphQLRateLimited when the limit is reached and can't be waited out.
+    """
+    answers: list[Mapping[str, Any] | None] = []
+    requests = 0
+    points = 0.0
+    for batch in chunked(entries, ADOPT_DETAIL_BATCH):
+        requests += 1
+        query = build_query([(entry["repo"], entry["number"]) for entry in batch])
+        response, _seconds, error = _adopt_graphql(github, query, patience)
+        if isinstance(error, GraphQLRateLimited):
+            raise GraphQLRateLimited(f"after asking about {len(answers)} of {len(entries)} pull requests")
+        if response is None:
+            log(f"adopt: no answer about {len(batch)} pull requests: {error}")
+        points += _adopt_response_cost(response)
+        data = (response or {}).get("data")
+        for index in range(len(batch)):
+            repository = data.get(f"pr{index}") if isinstance(data, Mapping) else None
+            pull = repository.get("pullRequest") if isinstance(repository, Mapping) else None
+            answers.append(pull if isinstance(pull, Mapping) else None)
+    return answers, requests, points
+
+
+def _says_who_acted(answer: Mapping[str, Any] | None) -> bool:
+    """False for no answer about a PR and for half of one. When a part of a query fails, GitHub sends the rest
+    with null in its place, and without one of these lists nobody can tell who acted last."""
+    lists = [(answer or {}).get(name) for name in ("commits", "reviews", "timelineItems")]
+    return all(isinstance(part, Mapping) and isinstance(part.get("nodes"), list) for part in lists)
+
+
+def same_issue_numbers(entries: list[dict[str, Any]]) -> dict[tuple[str, int], list[int]]:
+    """For each PR, the other PRs of its project in this scan that would close one of the same open issues."""
+    by_issue: dict[tuple[str, str], list[int]] = {}
+    for entry in entries:
+        for url in entry["issues"]:
+            by_issue.setdefault((entry["repo"], url), []).append(entry["number"])
+    return {
+        (entry["repo"], entry["number"]): sorted(
+            {number for url in entry["issues"] for number in by_issue[entry["repo"], url]} - {entry["number"]}
+        )
+        for entry in entries
     }
 
 
@@ -1503,13 +1905,24 @@ def adopt_entries(search: Mapping[str, Any] | None, repo: str, now: dt.datetime)
     return entries
 
 
-def _adopt_graphql(github: GitHub, query: str) -> tuple[dict[str, Any] | None, float, RuntimeError | None]:
+def _adopt_graphql(
+    github: GitHub, query: str, patience: ScanPatience | None = None
+) -> tuple[dict[str, Any] | None, float, RuntimeError | None]:
+    """One request of the adopt scan: (answer, seconds, error).
+
+    When GitHub answers that the GraphQL budget is used up, this waits for the reset and asks again, as
+    long as ``patience`` allows. Otherwise the error is GraphQLRateLimited.
+    """
     started = time.perf_counter()
-    try:
-        response = github.graphql(query)
-    except RuntimeError as error:
-        return None, time.perf_counter() - started, error
-    return response, time.perf_counter() - started, None
+    while True:
+        try:
+            response = github.graphql(query)
+        except RuntimeError as error:
+            return None, time.perf_counter() - started, error
+        if not rate_limited(response):
+            return response, time.perf_counter() - started, None
+        if patience is None or not wait_for_graphql_reset(github, patience):
+            return None, time.perf_counter() - started, GraphQLRateLimited("GraphQL rate limit reached")
 
 
 def _adopt_response_cost(response: Mapping[str, Any] | None) -> float:
@@ -1529,8 +1942,19 @@ def fetch_adopt_pull_requests(
     github: GitHub,
     repositories: list[str],
     now: dt.datetime,
+    patience: ScanPatience | None = None,
 ) -> tuple[list[dict[str, Any]], float, float, int, float, int]:
-    """Scan eligible repositories in batches and return (entries, elapsed, api, batches, points, ok)."""
+    """Scan eligible repositories in batches and return (entries, elapsed, api, batches, points, ok).
+
+    Raises GraphQLRateLimited when GitHub says the budget is used up and the reset can't be waited for
+    (see ``_adopt_graphql``). Asking again one repository at a time would only send hundreds more requests
+    into the limit, and a list cut off there must not be written as if it were whole.
+    """
+
+    def stop_if_limited(error: RuntimeError | None, done: int) -> None:
+        if isinstance(error, GraphQLRateLimited):
+            raise GraphQLRateLimited(f"after {done} of {len(repositories)} repositories")
+
     started = time.perf_counter()
     api_seconds = 0.0
     batches = 0
@@ -1544,8 +1968,11 @@ def fetch_adopt_pull_requests(
     entries_by_repo: dict[str, list[dict[str, Any]]] = {}
     for batch in chunked(repositories, ADOPT_BATCH_SIZE):
         batches += 1
-        response, seconds, error = _adopt_graphql(github, build_adopt_query(batch, updated_before, created_since))
+        response, seconds, error = _adopt_graphql(
+            github, build_adopt_query(batch, updated_before, created_since), patience
+        )
         api_seconds += seconds
+        stop_if_limited(error, successful)
         searches: dict[str, Mapping[str, Any]] = {}
         if response is not None:
             points += _adopt_response_cost(response)
@@ -1563,9 +1990,10 @@ def fetch_adopt_pull_requests(
                 if name in searches:
                     continue
                 single, seconds, single_error = _adopt_graphql(
-                    github, build_adopt_query([name], updated_before, created_since)
+                    github, build_adopt_query([name], updated_before, created_since), patience
                 )
                 api_seconds += seconds
+                stop_if_limited(single_error, successful)
                 if single is None:
                     log(f"skipping adopt scan for {name}: {single_error}")
                     continue
@@ -1590,8 +2018,10 @@ def fetch_adopt_pull_requests(
                 next_response, seconds, next_error = _adopt_graphql(
                     github,
                     build_adopt_query([name], updated_before, created_since, cursors={name: cursor}),
+                    patience,
                 )
                 api_seconds += seconds
+                stop_if_limited(next_error, successful)
                 if next_response is None:
                     log(f"skipping remaining adopt pages for {name}: {next_error}")
                     break
@@ -1605,32 +2035,190 @@ def fetch_adopt_pull_requests(
     return entries, time.perf_counter() - started, api_seconds, batches, points, successful
 
 
+def graphql_budget(github: GitHub) -> tuple[float, dt.datetime, float] | None:
+    """Points left of the hourly GraphQL limit, when it resets and how big it is. None when GitHub doesn't say."""
+    try:
+        resource = github.rate_limit()["resources"]["graphql"]
+        reset_at = dt.datetime.fromtimestamp(float(resource["reset"]), dt.UTC)
+        return float(resource["remaining"]), reset_at, float(resource["limit"])
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError, OSError, RuntimeError):
+        return None
+
+
+def wait_for_graphql_budget(github: GitHub, needed: float, patience: ScanPatience) -> bool:
+    """True when a scan that costs ``needed`` points can start now.
+
+    The issue refresh has just spent most of the hour's GraphQL budget on the same token. If what is left
+    isn't enough, this waits for the reset when ``patience`` allows, and returns False when it is further
+    off. Unknown (GitHub didn't say) counts as enough: the scan waits or stops by itself if the limit is
+    reached after all.
+    """
+    budget = graphql_budget(github)
+    if budget is None:
+        return True
+    remaining, reset_at, limit = budget
+    if remaining >= needed:
+        return True
+    if limit < needed:
+        # The built-in Actions token gets 1,000 points an hour: no reset makes the scan fit.
+        log(f"adopt: the scan needs about {needed:g} GraphQL points and this token gets {limit:g} an hour")
+        return False
+    wait = (reset_at - now_utc()).total_seconds() + 5
+    if wait > patience.left:
+        log(
+            f"adopt: {remaining:g} GraphQL points left, the scan needs about {needed:g}, and the limit "
+            f"resets in {wait / 60:.0f} minutes"
+        )
+        return False
+    if wait > 0:
+        log(f"adopt: {remaining:g} GraphQL points left, the scan needs about {needed:g}; waiting {wait:.0f}s")
+    return patience.wait(wait)
+
+
+def wait_for_graphql_reset(github: GitHub, patience: ScanPatience) -> bool:
+    """GitHub just answered that the GraphQL budget is used up: wait for the reset that answer named.
+
+    GitHub keeps more than one count of the budget, and /rate_limit can show one that still has points
+    while the one that answered is empty, so only the answer's own reset time will do. False when it named
+    none, or when the reset is further away than the scan may still wait.
+    """
+    reset = getattr(github, "rate_limit_reset", None)
+    if isinstance(reset, bool) or not isinstance(reset, (int, float)) or not math.isfinite(reset):
+        return False
+    # A reset that has passed while the limit still holds is a secondary limit. Give that a minute.
+    wait = max(reset - now_utc().timestamp() + 5, 60.0)
+    if wait > patience.left:
+        log(
+            f"adopt: the GraphQL rate limit is used up and resets in {wait / 60:.0f} minutes, "
+            "longer than the scan may still wait"
+        )
+        return False
+    log(f"adopt: the GraphQL rate limit is used up; waiting {wait:.0f}s for the reset")
+    return patience.wait(wait)
+
+
+def _repo_language(repositories: Mapping[str, Any], repo: str) -> str | None:
+    """A listed project's language, or None when the project isn't listed or has none."""
+    info = repositories.get(repo)
+    language = info.get("language") if isinstance(info, Mapping) else None
+    return language.strip() if isinstance(language, str) and language.strip() else None
+
+
 def adopt(
     github: GitHub,
     *,
     now: dt.datetime | None = None,
     issues_path: Path = ISSUES_PATH,
     adopt_path: Path = ADOPT_PATH,
+    force: bool = False,
 ) -> dict[str, Any] | None:
-    """Find stalled external PRs that fix an open issue and write data/adopt.json."""
+    """Find stalled external PRs that fix an open issue and wait for their author, and write data/adopt.json.
+
+    Returns None, and leaves the existing file alone, when the list would not be whole: too few repositories
+    were eligible, the GraphQL budget ran out, too many requests failed or got half an answer, or the searches
+    found nothing at all. ``force`` writes the list even if far fewer repositories were eligible than last time.
+    """
+
+    def keep(reason: str) -> None:
+        log(f"adopt: {reason}; keeping the existing data/adopt.json, the next refresh scans again")
+
     current = now or now_utc()
     payload = read_json(issues_path, {}) or {}
-    repositories = payload.get("repositories") if isinstance(payload, Mapping) else {}
-    eligible = adopt_eligible_repositories(repositories if isinstance(repositories, Mapping) else {})
-    entries, elapsed, api_seconds, batches, points, successful = fetch_adopt_pull_requests(github, eligible, current)
-    if eligible and not successful:
-        log("adopt: every request failed; keeping the existing data/adopt.json")
-        return None
+    repositories = payload.get("repositories") if isinstance(payload, Mapping) else None
+    repositories = repositories if isinstance(repositories, Mapping) else {}
+    eligible = adopt_eligible_repositories(repositories)
+    before = last_eligible_count(adopt_path)
+    if not eligible:
+        # Never true of a whole issue refresh, and "checked, found none" would be wrong on the page.
+        return keep("no repository has a known merge rate to go by")
+    if before and len(eligible) < before * ADOPT_MIN_ELIGIBLE and not force:
+        return keep(f"only {len(eligible)} repositories are eligible, {before} were at the last scan")
+    # A tenth on top for repositories with more than one page of stalled PRs, then the details at 1 point a batch.
+    searches = -(-len(eligible) // ADOPT_BATCH_SIZE) * ADOPT_BATCH_POINTS * 1.1
+    needed = searches + math.ceil(len(eligible) * ADOPT_DETAILS_PER_REPOSITORY / ADOPT_DETAIL_BATCH)
+    patience = ScanPatience(ADOPT_MAX_WAIT_SECONDS)
+    if not wait_for_graphql_budget(github, needed, patience):
+        return keep("not enough of the GraphQL budget is left")
+    try:
+        found, elapsed, api_seconds, batches, points, successful = fetch_adopt_pull_requests(
+            github, eligible, current, patience
+        )
+        if successful < len(eligible) * ADOPT_MIN_COVERAGE:
+            return keep(f"only {successful} of {len(eligible)} repositories could be scanned")
+        if not found:
+            # Never true of hundreds of projects, and "checked, found none" would be wrong on the page.
+            return keep(f"the searches in {successful} repositories found no quiet pull request at all")
+        started = time.perf_counter()
+        answers, requests, detail_points = _ask_about_pulls(github, found, build_adopt_turn_query, patience)
+        answers = [answer if _says_who_acted(answer) else None for answer in answers]
+        answered = sum(answer is not None for answer in answers)
+        if answered < len(found) * ADOPT_MIN_COVERAGE:
+            return keep(f"GitHub answered about only {answered} of {len(found)} pull requests")
+        entries, left_out = adopt_waiting_entries(found, answers, repositories)
+        # GitHub starts working out whether a PR merges when somebody asks, and says "unknown" until it has.
+        # So the ones it didn't know are asked about once more.
+        for _round in range(2):
+            unknown = [entry for entry in entries if entry["conflicts"] is None]
+            diffs, more_requests, more_points = _ask_about_pulls(github, unknown, build_adopt_diff_query, patience)
+            requests += more_requests
+            detail_points += more_points
+            for entry, diff in zip(unknown, diffs, strict=True):
+                if diff is not None:
+                    entry.update(_adopt_diff(diff))
+    except GraphQLRateLimited as error:
+        return keep(f"the GraphQL rate limit ran out {error}")
+    log(
+        f"adopt: who acted last on {answered} of {len(found)} pull requests and the size of {len(entries)}, "
+        f"{requests} requests, {detail_points:g} GraphQL points, {time.perf_counter() - started:.1f}s"
+    )
     result = {
         "generated_at": current.astimezone(dt.UTC).isoformat(timespec="seconds"),
+        "eligible_projects": len(eligible),
+        "left_out": left_out,
         "pull_requests": entries,
     }
     write_json(adopt_path, result)
     log(
         f"adopt: {len(eligible)} eligible repositories, {batches} batches, {points:g} GraphQL points, "
-        f"api {api_seconds:.1f}s, elapsed {elapsed:.1f}s, {len(entries)} entries written"
+        f"api {api_seconds:.1f}s, elapsed {elapsed:.1f}s, {len(entries)} entries written, left out: "
+        + ", ".join(f"{count} {reason}" for reason, count in left_out.items())
     )
     return result
+
+
+def last_eligible_count(adopt_path: Path) -> int:
+    """How many repositories the last written scan covered, or 0 when there is no scan that says."""
+    try:
+        last = read_json(adopt_path, {})
+    except (OSError, ValueError):
+        return 0
+    return _line_count(last.get("eligible_projects")) or 0 if isinstance(last, Mapping) else 0
+
+
+def adopt_waiting_entries(
+    found: list[dict[str, Any]], answers: list[Mapping[str, Any] | None], repositories: Mapping[str, Any]
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """The PRs that wait for their author, as adopt.json lists them, and how many were left out and why."""
+    same_issue = same_issue_numbers(found)
+    left_out = dict.fromkeys(ADOPT_LEFT_OUT, 0)
+    entries = []
+    for entry, answer in zip(found, answers, strict=True):
+        standing = adopt_standing(answer)
+        if standing in left_out:
+            left_out[standing] += 1
+            continue
+        entries.append(
+            {
+                **{key: value for key, value in entry.items() if key != "issues"},
+                "waiting": standing,
+                **_adopt_diff(None),
+                "same_issue": same_issue[entry["repo"], entry["number"]],
+                # The page groups by language. Written down here, a PR keeps its group after its project
+                # leaves the list.
+                "language": _repo_language(repositories, entry["repo"]),
+            }
+        )
+    return entries, left_out
 
 
 # Welcomeness score (#985): points per part, documented in README "How the welcomeness score works"
@@ -2835,7 +3423,9 @@ def render(config: dict[str, Any]) -> None:
     # is on Radar (the "On Radar" chips on /contributor/), plus the page slugs of the languages and topics
     # that have at least one listed issue, so the 404 page can turn a gone /beginner/<slug>/ into an /issues/
     # filter. A language with no issues has no option in the /issues/ dropdown, which would drop the filter
-    # and show everything, so it's left out. About 2% of issues.json; not data/repos.json, the discovery list.
+    # and show everything, so it's left out. "pages" is the folder under /p/ of each project that has a page
+    # of its own in this render, so a chip can go there and never to a page that doesn't exist.
+    # About 1.5% of issues.json; not data/repos.json, the discovery list.
     issue_repos = [repositories[issue["repo"]] for issue in issues]
     issue_languages = {repo["language"] for repo in issue_repos}
     issue_topics = {bucket for repo in issue_repos for bucket in repo["buckets"]}
@@ -2844,6 +3434,7 @@ def render(config: dict[str, Any]) -> None:
         {
             "generated_at": generated_at,
             "repos": sorted(repositories),
+            "pages": sorted(page_projects.folder(name) for name in project_page_names(repositories, issues)),
             "languages": {slug: language for language, slug in languages.items() if language in issue_languages},
             "topics": {slug: topic["title"] for slug, topic in config["topics"].items() if slug in issue_topics},
         },
@@ -2881,7 +3472,9 @@ def render(config: dict[str, Any]) -> None:
     stats = render_stats_page(repositories, issues, generated_at, headline)
     stats_months = render_stats_archive() if stats else {}
     ranked = render_welcoming_page(repositories, issues, generated_at, languages)
-    adopt_count = render_adopt_page(repositories, generated_at)
+    adopt_count = render_adopt_page(
+        repositories, generated_at, config, project_pages=project_page_names(repositories, issues)
+    )
     badge_count = render_badges(badge_names(repositories, generated_at, config))
     # The hub: home, events, learn, resources, stories, community (scripts/pages/). After the pages
     # they link to, so each can check what exists.
@@ -4902,104 +5495,369 @@ def render_welcoming_page(
 
 
 ADOPT_PAGE_PER_PROJECT = 5
+# The comment /adopt/ offers to copy. guide/09-keep-going.md gives the same advice with the commands.
+ADOPT_ASK_COMMENT = (
+    "Hi, are you still working on this? If not, I'd like to pick it up from your commits and keep you as co-author."
+)
+# Everything in data/adopt.json and data/maintainer-wanted.json came from the API. Only values of these
+# shapes become links on /adopt/; a row without the ones it needs is left out.
+_GITHUB_REPO = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
+GITHUB_REPO_NAME = re.compile(_GITHUB_REPO)
+GITHUB_PULL_URL = re.compile(rf"https://github\.com/{_GITHUB_REPO}/pull/[0-9]+")
+GITHUB_ISSUE_URL = re.compile(rf"https://github\.com/({_GITHUB_REPO})/issues/([0-9]+)")
+GITHUB_TOPIC = re.compile(r"[a-z0-9][a-z0-9-]*")
+# Why the PR is on the list, as the first tag of its row. "label" is the project's own label, whatever it is
+# called there (S-waiting-on-author, needs work).
+ADOPT_WAITING_TAGS = {
+    "changes_requested": "Changes requested",
+    "project_replied": "Project replied last",
+    "label": "Labeled waiting for author",
+}
+# Above the rows that are only "Project replied last", when a language also has clear cases.
+ADOPT_REPLIED_LINE = "In these, the project spoke last. Read the thread to see whose turn it is."
 
 
-def _adopt_quiet_words(updated: Any, today: dt.date) -> str:
-    """How long a PR has been quiet, in plain words: "5 days", "74 days", "3 months", "1 year"."""
-    if not isinstance(updated, str):
-        return "unknown"
+def _iso_stamp(value: Any) -> str | None:
+    """An ISO time as the pipeline and the API write it, or None when the value isn't one."""
+    if not isinstance(value, str):
+        return None
     try:
-        day = dt.date.fromisoformat(updated[:10])
+        iso_to_datetime(value)
     except ValueError:
-        return "unknown"
-    days = max((today - day).days, 0)
-    if days == 0:
-        return "today"
-    if days == 1:
-        return "1 day"
-    if days < 90:
-        return f"{days} days"
-    if days < 365:
-        months = days // 30
-        return "1 month" if months == 1 else f"{months} months"
-    years = days // 365
-    return "1 year" if years == 1 else f"{years} years"
+        return None
+    return value
 
 
-def render_adopt_page(repositories: dict[str, Any], generated_at: str) -> int:
-    """Write site/adopt/index.html: stalled external PRs that fix an open issue, grouped by language.
+def _scan_data(name: str, key: str) -> tuple[list[Mapping[str, Any]], str | None, Mapping[str, Any]]:
+    """The rows of data/<name>.json, when that scan ran, and the whole file.
 
-    Reads data/adopt.json (written by ``radar.py adopt`` every Monday). Missing, empty or invalid data still
-    renders the page with an empty state, so the link and sitemap entry never point at a 404. Returns how many
-    pull requests are listed.
+    Missing, unreadable or misshapen data reads as no rows, and a ``generated_at`` that isn't a time as
+    None, so a page can say that no scan has finished instead of dating a list it can't date.
     """
-    payload: Any = {}
     try:
-        payload = read_json(ROOT / "data" / "adopt.json", {})
+        payload = read_json(ROOT / "data" / f"{name}.json", {})
     except (OSError, ValueError):
         payload = {}
     if not isinstance(payload, Mapping):
         payload = {}
-    raw_entries = payload.get("pull_requests")
-    raw_entries = raw_entries if isinstance(raw_entries, list) else []
-    entries = [entry for entry in raw_entries if isinstance(entry, Mapping)]
+    rows = payload.get(key)
+    rows = [row for row in rows if isinstance(row, Mapping)] if isinstance(rows, list) else []
+    return rows, _iso_stamp(payload.get("generated_at")), payload
 
-    adopt_generated = payload.get("generated_at")
-    today: dt.date | None = None
-    effective_generated = generated_at
-    for candidate in (adopt_generated, generated_at):
-        if not isinstance(candidate, str):
-            continue
-        try:
-            today = iso_to_datetime(candidate).date()
-            effective_generated = candidate
-            break
-        except ValueError:
-            continue
-    if today is None:
-        today = now_utc().date()
 
-    grouped: dict[str, list[Mapping[str, Any]]] = {}
+def adopt_rows(entries: Iterable[Mapping[str, Any]], repositories: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The entries of data/adopt.json a page can show, each checked field by field.
+
+    An entry needs a GitHub repository name, a title, a GitHub pull request URL and a reason why it waits for
+    its author. One without is left out: a row that can't link to its pull request is no use to a visitor,
+    and the page says of every row that the project answered and the author didn't. ``language`` is the
+    project's language in today's listing, or the one the scan wrote down when the project has left the
+    listing since. An issue link that isn't a GitHub issue URL becomes None.
+    """
+    rows = []
     for entry in entries:
-        repo = entry.get("repo")
-        title = entry.get("title")
-        if not isinstance(repo, str) or not isinstance(title, str):
+        repo, title, url = entry.get("repo"), entry.get("title"), entry.get("url")
+        if not isinstance(repo, str) or not GITHUB_REPO_NAME.fullmatch(repo):
             continue
-        info = repositories.get(repo)
-        language = info.get("language") if isinstance(info, Mapping) else None
-        language = language.strip() if isinstance(language, str) else ""
-        grouped.setdefault(language or "Other", []).append(entry)
-
-    def row_order(entry: Mapping[str, Any]) -> tuple[str, str, int]:
+        if not isinstance(title, str) or not title.strip():
+            continue
+        if not isinstance(url, str) or not GITHUB_PULL_URL.fullmatch(url):
+            continue
+        waiting, number, issue_url = entry.get("waiting"), entry.get("number"), entry.get("linked_issue_url")
+        if waiting not in ADOPT_WAITING:
+            continue
         updated = entry.get("updated")
-        number = entry.get("number")
-        return (
-            updated if isinstance(updated, str) else "9999-12-31",
-            str(entry.get("repo") or "").lower(),
-            number if isinstance(number, int) and not isinstance(number, bool) else 0,
+        scanned_language = entry.get("language")
+        conflicts, same_issue = entry.get("conflicts"), entry.get("same_issue")
+        rows.append(
+            {
+                "repo": repo,
+                "number": number if isinstance(number, int) and not isinstance(number, bool) else None,
+                "title": title.strip(),
+                "url": url,
+                "updated": updated if _iso_day(updated) else None,
+                "linked_issue_url": (
+                    issue_url if isinstance(issue_url, str) and GITHUB_ISSUE_URL.fullmatch(issue_url) else None
+                ),
+                "draft": entry.get("draft") is True,
+                "waiting": waiting,
+                "conflicts": conflicts if isinstance(conflicts, bool) else None,
+                "additions": _line_count(entry.get("additions")),
+                "deletions": _line_count(entry.get("deletions")),
+                "same_issue": [other for other in same_issue if _line_count(other)]
+                if isinstance(same_issue, list)
+                else [],
+                "language": _repo_language(repositories, repo)
+                or (
+                    scanned_language.strip() if isinstance(scanned_language, str) and scanned_language.strip() else None
+                ),
+            }
         )
+    return rows
 
-    hidden = 0
-    for language, group in grouped.items():
-        group.sort(key=row_order)
-        # A few big projects have dozens of stalled PRs each. Show at most ADOPT_PAGE_PER_PROJECT per
-        # project, longest quiet first, so one repository can't fill a language and the page stays light.
-        shown: list[Mapping[str, Any]] = []
-        per_repo: dict[str, int] = {}
-        for entry in group:
-            repo = str(entry.get("repo"))
-            per_repo[repo] = per_repo.get(repo, 0) + 1
-            if per_repo[repo] <= ADOPT_PAGE_PER_PROJECT:
-                shown.append(entry)
-        hidden += len(group) - len(shown)
-        grouped[language] = shown
+
+def _adopt_title_link(row: Mapping[str, Any]) -> str:
+    """The pull request's title as a link to it; a title cut short keeps the whole one as a tooltip."""
+    full = _display_title(row["title"])
+    short = _short_title(row["title"])
+    tip = f' title="{html.escape(full, quote=True)}"' if short != full else ""
+    return f'<a href="{html.escape(row["url"], quote=True)}"{tip}>{_title_html(short)}</a>'
+
+
+def _adopt_tags(row: Mapping[str, Any]) -> str:
+    """Why the pull request waits for its author, then whether it is a draft or has merge conflicts."""
+    tags = [f'<span class="tag">{ADOPT_WAITING_TAGS[row["waiting"]]}</span>']
+    for shown, text in ((row["draft"], "Draft"), (row["conflicts"], "Merge conflicts")):
+        if shown:
+            tags.append(f'<span class="tag tag-expected">{text}</span>')
+    return f'<span class="irow-labels">{"".join(tags)}</span>'
+
+
+def _adopt_facts(row: Mapping[str, Any]) -> str:
+    """Since when it is quiet, size of the change and the issue it would close, for the mono line under a title."""
+    facts = []
+    day = _iso_day(row["updated"])
+    if day:
+        # It was opened within the last year, so the day and month are enough.
+        facts.append(
+            f'<span class="adopt-quiet">quiet since <time datetime="{day.isoformat()}">{human_day(day, year=False)}'
+            "</time></span>"
+        )
+    additions, deletions = row["additions"], row["deletions"]
+    if additions is not None and deletions is not None:
+        facts.append(
+            '<span><span class="visually-hidden">'
+            f"{additions:,} line{'' if additions == 1 else 's'} added, {deletions:,} removed</span>"
+            f'<span aria-hidden="true">+{additions:,} \u2212{deletions:,}</span></span>'
+        )
+    issue = GITHUB_ISSUE_URL.fullmatch(row["linked_issue_url"] or "")
+    if issue:
+        # A pull request can close an issue in another repository; then the link names that repository.
+        elsewhere = issue.group(1) if issue.group(1).lower() != row["repo"].lower() else ""
+        facts.append(
+            f'<span><a href="{html.escape(issue.group(0), quote=True)}">'
+            f"Issue {html.escape(elsewhere)}#{issue.group(2)}</a></span>"
+        )
+    return "".join(facts)
+
+
+def _adopt_same_issue(row: Mapping[str, Any]) -> str:
+    """The line that names the project's other stalled pull requests for the same issue, or nothing."""
+    links = [
+        f'<a href="https://github.com/{html.escape(row["repo"], quote=True)}/pull/{number}">#{number}</a>'
+        for number in row["same_issue"]
+    ]
+    return f'<p class="meta adopt-same">Also open for the same issue: {", ".join(links)}</p>' if links else ""
+
+
+def adopt_groups(rows: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """One project's rows with those that fix the same issue put together, in the order of the first of each.
+
+    Two pull requests for one issue are one job. The page shows the first and names the others on its row,
+    so nobody finishes one without knowing of the other.
+    """
+    groups: list[list[dict[str, Any]]] = []
+    for row in rows:
+        related = [group for group in groups if any(other["number"] in row["same_issue"] for other in group)]
+        if not related:
+            groups.append([row])
+            continue
+        # A row can connect two groups: it fixes the issue of the one and the issue of the other.
+        for group in related[1:]:
+            related[0].extend(group)
+            groups.remove(group)
+        related[0].append(row)
+    for group in groups:
+        if len(group) > 1:
+            named = {number for row in group for number in (row["number"], *row["same_issue"])} - {group[0]["number"]}
+            group[0] = {**group[0], "same_issue": sorted(named)}
+    return groups
+
+
+def _adopt_project_rows(
+    repo: str, groups: list[list[dict[str, Any]]], stars: Any, project_pages: set[str]
+) -> list[str]:
+    """One project on /adopt/: its first pull request, with the next ones folded under it.
+
+    The row of the beginner pages (title, mono facts, tags on the right, "+N more from this project"),
+    without the owner logo. ``groups`` holds the project's listed pull requests in the page's order, those
+    for the same issue together; ADOPT_PAGE_PER_PROJECT of them are shown, and a project with more gets a
+    link to its open pull requests on GitHub.
+    """
+    lead, *others = (group[0] for group in groups[:ADOPT_PAGE_PER_PROJECT])
+    rest = sum(len(group) for group in groups[ADOPT_PAGE_PER_PROJECT:])
+    facts = f"<span>{project_link(repo, '../') if repo in project_pages else repo_link(repo)}</span>"
+    if isinstance(stars, int) and not isinstance(stars, bool) and stars > 0:
+        facts += f"<span>{stars:,} {'star' if stars == 1 else 'stars'}</span>"
+    out = [
+        '        <li class="irow adopt-row"><div class="irow-main">'
+        f'<p class="irow-title">{_adopt_title_link(lead)}</p>'
+        f'<p class="meta irow-meta">{facts}{_adopt_facts(lead)}</p>{_adopt_same_issue(lead)}</div>'
+        f'<div class="irow-side">{_adopt_tags(lead)}</div>'
+    ]
+    if others:
+        out.append(
+            f'          <details class="irow-fold"><summary>+{len(others)} more from this project</summary>'
+            '<ul class="irow-sub" role="list">'
+        )
+        for row in others:
+            out.append(
+                f'            <li><p class="irow-title">{_adopt_title_link(row)}</p>'
+                f'<p class="meta irow-meta">{_adopt_facts(row)}{_adopt_tags(row)}</p>'
+                f"{_adopt_same_issue(row)}</li>"
+            )
+        if rest:
+            # GitHub's own list, live: open pull requests that close an issue, least recently updated first.
+            search = urllib.parse.quote_plus("is:pr is:open linked:issue sort:updated-asc")
+            out.append(
+                f'            <li class="adopt-rest">{rest:,} more not shown. {"It is" if rest == 1 else "They are"} '
+                f'among <a href="https://github.com/{html.escape(repo, quote=True)}/pulls?q={search}">this project\'s '
+                "open pull requests that close an issue</a> on GitHub, least recently updated first.</li>"
+            )
+        out.append("          </ul></details>")
+    out.append("        </li>")
+    return out
+
+
+def maintainer_rows(projects: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The projects of data/maintainer-wanted.json a page can show, most stars first."""
+    rows = []
+    for project in projects:
+        repo = project.get("repo")
+        if not isinstance(repo, str) or not GITHUB_REPO_NAME.fullmatch(repo):
+            continue
+        stars, language, source = project.get("stars"), project.get("language"), project.get("source")
+        source = source if isinstance(source, Mapping) else {}
+        evidence: dict[str, Any] | None = None
+        if source.get("kind") == "topic":
+            topic = source.get("topic")
+            if isinstance(topic, str) and GITHUB_TOPIC.fullmatch(topic):
+                evidence = {"kind": "topic", "topic": topic}
+        elif source.get("kind") == "issue":
+            url, title, label = source.get("url"), source.get("title"), source.get("label")
+            if isinstance(url, str) and GITHUB_ISSUE_URL.fullmatch(url):
+                evidence = {
+                    "kind": "issue",
+                    "url": url,
+                    "title": " ".join(title.split()) if isinstance(title, str) else "",
+                    "label": label.strip() if isinstance(label, str) else "",
+                }
+        if evidence is None:
+            # Without the topic or the issue, the page couldn't show who says the project wants maintainers.
+            continue
+        rows.append(
+            {
+                "repo": repo,
+                "stars": stars if isinstance(stars, int) and not isinstance(stars, bool) and stars >= 0 else 0,
+                "language": language.strip() if isinstance(language, str) and language.strip() else None,
+                "source": evidence,
+                "last_push": _iso_stamp(project.get("last_push")),
+            }
+        )
+    rows.sort(key=lambda row: (-row["stars"], row["repo"].lower()))
+    return rows
+
+
+def _maintainer_row_html(row: Mapping[str, Any]) -> str:
+    """One project asking for maintainers: name, then language, stars, who says so and the last push."""
+    facts = []
+    if row["language"]:
+        facts.append(f"<span>{html.escape(row['language'])}</span>")
+    stars = row["stars"]
+    facts.append(f"<span>{stars:,} {'star' if stars == 1 else 'stars'}</span>")
+    source = row["source"]
+    if source["kind"] == "topic":
+        facts.append(f"<span>topic {html.escape(source['topic'])}</span>")
+    else:
+        text = _short_title(source["title"]) if source["title"] else source["label"] or "the issue that asks"
+        facts.append(f'<span>issue: <a href="{html.escape(source["url"], quote=True)}">{html.escape(text)}</a></span>')
+    if row["last_push"]:
+        day = iso_to_datetime(row["last_push"]).date()
+        facts.append(f'<span>last push <time datetime="{day.isoformat()}">{human_day(day)}</time></span>')
+    return (
+        '        <li class="irow adopt-row"><div class="irow-main">'
+        f'<p class="irow-title">{repo_link(row["repo"])}</p>'
+        f'<p class="meta irow-meta">{"".join(facts)}</p></div></li>'
+    )
+
+
+def _scan_empty_state(what: str, none_title: str, stamp: str | None, none: str = "none") -> list[str]:
+    """The box shown in place of a list: no scan has finished yet, or the last one found nothing."""
+    if stamp is None:
+        title = "No list yet"
+        text = f"Radar has not finished a scan for {what}. It tries on every refresh, twice a day, until one completes."
+    else:
+        title = none_title
+        text = f"Radar last checked on {updated_time(stamp)} and found {none}. It checks again about once a week."
+    return [f'      <div class="empty-state"><p class="h3">{title}</p><p>{text}</p></div>']
+
+
+def render_adopt_page(
+    repositories: dict[str, Any],
+    generated_at: str,
+    config: dict[str, Any] | None = None,
+    project_pages: Iterable[str] = (),
+) -> int:
+    """Write site/adopt/index.html: stalled outside PRs by language, then the projects asking for maintainers.
+
+    Reads data/adopt.json and data/maintainer-wanted.json, which ``radar.py adopt`` and ``radar.py
+    maintainer-wanted`` write about once a week. Missing, empty or invalid data still renders the page, with
+    a box that says so, so the link and the sitemap entry never point at a 404. Also writes what it read,
+    checked field by field, to site/data/adopt.json and site/data/maintainer-wanted.json. ``project_pages``
+    names the projects with a page under /p/ (project_page_names()): their name links there. Returns how
+    many pull requests are listed.
+    """
+    entries, adopt_stamp, scan = _scan_data("adopt", "pull_requests")
+    rows = adopt_rows(entries, repositories)
+    counts = scan.get("left_out")
+    left_out = {key: _line_count(counts.get(key)) for key in ADOPT_LEFT_OUT} if isinstance(counts, Mapping) else None
+    if left_out and None in left_out.values():
+        left_out = None
+    projects, wanted_stamp, _ = _scan_data("maintainer-wanted", "projects")
+    wanted = maintainer_rows(projects)
+    site_data = ROOT / "site" / "data"
+    published = {
+        "generated_at": adopt_stamp,
+        "eligible_projects": _line_count(scan.get("eligible_projects")),
+        "left_out": left_out,
+        "pull_requests": rows,
+    }
+    write_json(site_data / "adopt.json", published, compact=True)
+    write_json(site_data / "maintainer-wanted.json", {"generated_at": wanted_stamp, "projects": wanted}, compact=True)
+    with_page = set(project_pages)
+
+    def only_replied(row: Mapping[str, Any]) -> bool:
+        """The project spoke last, but may have left itself the next step. Every other reason says it's the author's."""
+        return row["waiting"] == "project_replied"
+
+    def row_order(row: Mapping[str, Any]) -> tuple[bool, str, str, int]:
+        return (only_replied(row), row["updated"] or "9999-12-31", row["repo"].lower(), row["number"] or 0)
+
+    # language -> project -> its pull requests, the clear cases before the ones with only a reply, each longest
+    # quiet first, and those for one issue together. Projects come in the order of their first pull request, so a
+    # language lists every project with a clear case before the others, and the cap drops the clear cases last.
+    by_language: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for row in sorted(rows, key=row_order):
+        by_language.setdefault(row["language"] or "Other", {}).setdefault(row["repo"], []).append(row)
+    grouped = {
+        language: {repo: adopt_groups(pulls) for repo, pulls in by_project.items()}
+        for language, by_project in by_language.items()
+    }
+    # Show at most ADOPT_PAGE_PER_PROJECT rows per project, so one repository can't fill a language. A pull
+    # request that is only named on another one's row counts as shown.
+    shown = {
+        language: sum(len(group) for groups in by_project.values() for group in groups[:ADOPT_PAGE_PER_PROJECT])
+        for language, by_project in grouped.items()
+    }
     ordered = sorted(
-        ((language, group) for language, group in grouped.items() if language != "Other"),
-        key=lambda item: (-len(item[1]), item[0].lower(), item[0]),
+        (language for language in grouped if language != "Other"),
+        key=lambda language: (-shown[language], language.lower(), language),
     )
     if "Other" in grouped:
-        ordered.append(("Other", grouped["Other"]))
-    total = sum(len(group) for _, group in ordered)
+        ordered.append("Other")
+    total = sum(shown.values())
+    hidden = len(rows) - total
+    project_count = sum(len(by_project) for by_project in grouped.values())
 
     used_anchors: set[str] = set()
 
@@ -5014,87 +5872,169 @@ def render_adopt_page(repositories: dict[str, Any], generated_at: str) -> int:
         used_anchors.add(anchor)
         return anchor
 
-    def pr_cell(entry: Mapping[str, Any]) -> str:
-        title = html.escape(str(entry.get("title") or ""))
-        url = entry.get("url")
-        if isinstance(url, str) and url.startswith("https://github.com/"):
-            return f'<a href="{html.escape(url, quote=True)}">{title}</a>'
-        return title
-
-    def issue_cell(entry: Mapping[str, Any]) -> str:
-        url = entry.get("linked_issue_url")
-        if not isinstance(url, str) or not url.startswith("https://github.com/"):
-            return '<span class="muted">not linked</span>'
-        match = re.search(r"/issues/(\d+)(?:[/?#]|$)", url)
-        label = f"#{match.group(1)}" if match else "issue"
-        return f'<a href="{html.escape(url, quote=True)}">{label}</a>'
+    def count_words(count: int, one: str, many: str) -> str:
+        return f"{count:,} {one if count == 1 else many}"
 
     url = f"{SITE_URL}adopt/"
     title = "Stalled pull requests to adopt"
-    if total:
-        description = (
-            f"{total:,} open pull requests from outside contributors that fix an open issue and have been quiet "
-            "for two months, grouped by language."
-        )
-    else:
-        description = (
-            "Open pull requests from outside contributors that fix an open issue and have been quiet for two "
-            "months, grouped by language. Refreshed every Monday morning."
-        )
+    # True of every row: most have an answer from the project, a few only its label (ADOPT_WAITING).
+    these = "it" if total == 1 else "them"
+    many = count_words(total, "open pull request", "open pull requests") if total else "Open pull requests"
+    description = (
+        f"{many} that would close an open issue, by language. The project answered or marked {these} as waiting for "
+        "the author, who hasn't been back for two months."
+    )
+    if wanted:
+        description += f" Plus {count_words(len(wanted), 'project', 'projects')} asking for maintainers."
+
     body = [
         '    <header class="page-head wrap">',
         '      <h1 class="page-title">Stalled pull requests to adopt</h1>',
-        '      <p class="lede">Open pull requests from outside contributors that fix an open issue and have been '
-        "quiet for two months are listed below. Ask the author first whether they are still working on it, because "
-        "the commits are theirs. Read "
-        '<a href="../learn/keep-going/#taking-over-a-stalled-pull-request">Taking over a stalled pull request</a> '
-        "for how to do it fairly.</p>",
-        *(
-            [
-                f'      <p class="muted">Up to {ADOPT_PAGE_PER_PROJECT} per project, longest quiet first '
-                f"({hidden:,} more not shown).</p>"
-            ]
-            if hidden
-            else []
-        ),
-        "      <p><strong>Comment to post on the PR first:</strong></p>",
-        "      <blockquote><p>Hi, are you still working on this? If not, I'd like to pick it up from your commits "
-        "and keep you as co-author.</p></blockquote>",
+        '      <p class="lede">Open pull requests that would close an open issue. The project answered or marked them '
+        "as waiting for the author, who hasn't been back for two months or more. Read the thread first, then "
+        '<a href="#ask">ask the author</a>.</p>',
         "    </header>",
+        '    <div class="wrap adopt-layout">',
+        '    <div class="adopt-list">',
+        '      <div class="adopt-bar">',
     ]
-    if ordered:
-        for language, group in ordered:
-            anchor = language_anchor(language)
-            rows = "".join(
-                "            <tr>"
-                f"<td>{repo_link(str(entry.get('repo') or ''))}</td>"
-                f"<td>{pr_cell(entry)}</td>"
-                f"<td>{html.escape(_adopt_quiet_words(entry.get('updated'), today))}</td>"
-                f"<td>{issue_cell(entry)}</td>"
-                "</tr>"
-                for entry in group
-            )
-            noun = "pull request" if len(group) == 1 else "pull requests"
-            body += [
-                f'    <section class="wrap board adopt-table" id="{anchor}" aria-labelledby="{anchor}-title">',
-                f'      <h2 id="{anchor}-title">{html.escape(language)} '
-                f'<span class="muted">{len(group)} {noun}</span></h2>',
-                '      <div class="table-scroll">',
-                "        <table>",
-                '          <thead><tr><th scope="col">Project</th><th scope="col">Pull request</th>'
-                '<th scope="col">Quiet for</th><th scope="col">Issue</th></tr></thead>',
-                f"          <tbody>{rows}</tbody>",
-                "        </table>",
-                "      </div>",
-                "    </section>",
-            ]
-    else:
-        body += [
-            '    <div class="wrap">',
-            '      <p class="board-note">No stalled pull requests to show right now. This list is refreshed every '
-            "Monday morning, so check back soon.</p>",
-            "    </div>",
+    if len(ordered) > 1:
+        options = [f'          <option value="">All languages ({total:,})</option>'] + [
+            f'          <option value="{html.escape(language, quote=True)}">{html.escape(language)} '
+            f"({shown[language]:,})</option>"
+            for language in sorted(ordered, key=lambda language: (language == "Other", language.lower()))
         ]
+        body += [
+            '      <form class="board-controls" hidden>',
+            '        <label class="field"><span>Language</span>',
+            '          <select id="adopt-language" name="language">',
+            *options,
+            "          </select>",
+            "        </label>",
+            "      </form>",
+        ]
+    body += [
+        '        <p class="adopt-also"><a href="#maintainers">Projects asking for maintainers</a></p>',
+        "      </div>",
+    ]
+    if total:
+        if len(ordered) > 1:
+            body.append('      <p class="board-note adopt-none" id="adopt-none" role="status" hidden></p>')
+        checked = f", checked {updated_time(adopt_stamp)}" if adopt_stamp else ""
+        kinds = {only_replied(row) for row in rows}
+        order = "Requested changes and labels first" if len(kinds) > 1 else "Longest quiet first"
+        if hidden:
+            order += f", up to {ADOPT_PAGE_PER_PROJECT} rows per project ({hidden:,} more not shown)"
+        if True in kinds:
+            # Said above the list because a language with nothing else has no ADOPT_REPLIED_LINE, and a project
+            # with a clear case has such rows in its fold, before that line.
+            order += ". Where the project only replied last, read the thread to see whose turn it is"
+        body.append(
+            f'      <p class="board-note">{count_words(total, "pull request", "pull requests")} from '
+            f"{count_words(project_count, 'project', 'projects')}{checked}. {order}.</p>"
+        )
+    else:
+        body += _scan_empty_state(
+            "stalled pull requests", "No pull request to adopt right now", adopt_stamp, "none that waits for its author"
+        )
+
+    for language in ordered:
+        anchor = language_anchor(language)
+        by_project = grouped[language]
+        count = (
+            f"{count_words(shown[language], 'pull request', 'pull requests')} in "
+            f"{count_words(len(by_project), 'project', 'projects')}"
+        )
+        body += [
+            f'    <section class="board adopt-lang" id="{anchor}" '
+            f'data-language="{html.escape(language, quote=True)}" aria-labelledby="{anchor}-title">',
+            f'      <h2 id="{anchor}-title">{html.escape(language)} <span class="muted">{count}</span></h2>',
+        ]
+        # Two lists with a line between them, so a list holds nothing but rows and a screen reader counts them
+        # right. The line belongs to its language: the filter hides it with the section, and a language with one
+        # kind of row has none.
+        clear = [repo for repo, groups in by_project.items() if not only_replied(groups[0][0])]
+        replied = [repo for repo in by_project if repo not in clear]
+        for repos in filter(None, (clear, replied)):
+            named = ""
+            if repos is replied and clear:
+                body.append(f'      <p class="adopt-replied" id="{anchor}-replied">{ADOPT_REPLIED_LINE}</p>')
+                named = f' aria-labelledby="{anchor}-replied"'
+            body.append(f'      <ol class="irows" role="list"{named}>')
+            for repo in repos:
+                info = repositories.get(repo)
+                stars = info.get("stars") if isinstance(info, Mapping) else None
+                body += _adopt_project_rows(repo, by_project[repo], stars, with_page)
+            body.append("      </ol>")
+        body.append("    </section>")
+    if total:
+        excluded = (
+            f"Left out this time: {left_out['no_answer']:,} that nobody from the project has answered, "
+            f"{left_out['author_last']:,} where the author acted last, {left_out['approved']:,} approved and "
+            f"{left_out['unclear']:,} where Radar can't tell. "
+            if left_out
+            else ""
+        )
+        body += [
+            '      <p class="note adopt-how">How the list is made: Radar looks at the projects it lists that merged at '
+            f"least {ADOPT_MIN_MERGE_RATE:.0%} of the pull requests outside contributors opened in the last 90 days. "
+            "From those it takes open pull requests from people outside the team that were opened in the last year, "
+            "would close an open issue, carry no label like blocked or on hold, and had no activity for "
+            f"{ADOPT_STALE_DAYS} days. It lists one when someone from the project asked for changes or spoke last and "
+            "the author hasn't commented, reviewed or pushed since, or when the project's own label says it waits for "
+            f"the author. {excluded}"
+            "The tags and the two numbers, lines added and removed, are what GitHub said on the day of the check, "
+            "and Radar checks about once a week, so a thread may have moved on since. "
+            'Data: <a href="../data/adopt.json">adopt.json</a></p>',
+        ]
+    body += [
+        "    </div>",
+        '    <aside class="adopt-ask" id="ask" aria-labelledby="ask-title">',
+        '      <h2 class="h4" id="ask-title">Ask the author first</h2>',
+        "      <p>Read the whole thread. The project may have changed its mind, or someone may already have offered to "
+        "take over. If the next step is the author's, post this on the pull request:</p>",
+        '      <div class="adopt-comment">',
+        f'        <p id="ask-comment">{html.escape(ADOPT_ASK_COMMENT)}</p>',
+        '        <button type="button" class="btn btn-quiet" data-copy-from="ask-comment">Copy comment</button>',
+        '        <span class="visually-hidden" role="status" data-copy-status></span>',
+        "      </div>",
+        "      <p>If one person has several pull requests here, ask once. Give them about a week. If they hand it "
+        "over or don't answer, tell the maintainers you'd like to pick it up, and start from the author's branch "
+        "so their commits keep their name.</p>",
+        '      <p><a href="../learn/keep-going/#taking-over-a-stalled-pull-request">Taking over a stalled pull '
+        "request</a> in the guide has the steps.</p>",
+        "    </aside>",
+        "    </div>",
+    ]
+
+    settings = maintainer_wanted_settings(config or {})
+    body += [
+        '    <section class="wrap section adopt-wanted" id="maintainers" aria-labelledby="maintainers-title">',
+        '      <h2 class="h2" id="maintainers-title">Projects asking for maintainers</h2>',
+    ]
+    if wanted:
+        checked = f" Checked {updated_time(wanted_stamp)}." if wanted_stamp else ""
+        days = settings["active_within_days"]
+        window = "year" if days == 365 else f"{days:,} days"
+        body += [
+            f'      <p class="adopt-text">{count_words(len(wanted), "project says it is", "projects say they are")} '
+            "looking for maintainers, through a topic on the repository or a labeled open issue. Each has "
+            f"{settings['min_stars']:,} stars or more and had a push or a maintainer reply in the last "
+            f"{window}.{checked}</p>",
+            '      <p class="adopt-text">Read the issue or the README first to see what kind of help the project '
+            "wants. If neither says, ask in an issue. Then offer something specific, like reviewing open pull "
+            "requests or fixing a few bugs, before you ask for commit access.</p>",
+            '      <ol class="irows" role="list">',
+            *(_maintainer_row_html(row) for row in wanted),
+            "      </ol>",
+            '      <p class="note">Data: <a href="../data/maintainer-wanted.json">maintainer-wanted.json</a></p>',
+        ]
+    else:
+        body += _scan_empty_state(
+            "projects asking for maintainers", "No project is asking for maintainers right now", wanted_stamp
+        )
+    body.append("    </section>")
+
     page = page_common.document(
         slug="adopt",
         title=title,
@@ -5102,23 +6042,15 @@ def render_adopt_page(repositories: dict[str, Any], generated_at: str) -> int:
         body=body,
         section="issues",
         next_kind="issues",
-        head_extra=[
-            "<style>",
-            "  .adopt-table table { width: 100%; min-width: 46rem; table-layout: fixed; }",
-            "  .adopt-table th, .adopt-table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }",
-            "  .adopt-table th:nth-child(1) { width: 20%; }",
-            "  .adopt-table th:nth-child(3) { width: 8rem; }",
-            "  .adopt-table th:nth-child(4) { width: 6.5rem; }",
-            "  .adopt-table th:nth-child(3), .adopt-table td:nth-child(3),",
-            "  .adopt-table th:nth-child(4), .adopt-table td:nth-child(4) {",
-            "    white-space: nowrap; overflow-wrap: normal;",
-            "  }",
-            "</style>",
-        ],
+        css="adopt",
+        scripts=("adopt.js",),
+        # English only, like /welcoming/: without this a reader in another locale gets lang="de" on English text.
+        html_attrs="data-i18n-fragments",
+        head_extra=['<link rel="alternate" type="application/json" href="../data/adopt.json">'],
         og_title=title,
         page_type="CollectionPage",
         breadcrumbs=[("Open Source Radar", SITE_URL), ("Stalled pull requests", url)],
-        page_extra={"dateModified": effective_generated},
+        page_extra={"dateModified": adopt_stamp or generated_at},
     )
     folder = ROOT / "site" / "adopt"
     folder.mkdir(parents=True, exist_ok=True)
@@ -6367,7 +7299,8 @@ def render_digest(generated_at: str, weeks: list[tuple[str, list[dict[str, Any]]
 
     page = [
         "<!doctype html>",
-        '<html lang="en">',
+        # English only: without the attribute i18n.js gives the page the visitor's lang over English text.
+        '<html lang="en" data-i18n-fragments>',
         "<head>",
         '  <meta charset="utf-8">',
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -6650,8 +7583,8 @@ def render_llms_txt(
     questions += [
         "- I've had my first pull request merged. What next? Stay in that project and take a bigger issue there."
         f" [Match my GitHub]({SITE_URL}for-you/) shows issues in projects that already merged your work."
-        f" Or offer to finish a [stalled pull request]({SITE_URL}adopt/) that fixes an open issue; chapter 9"
-        " of the guide says how to ask first and keep the author's credit.",
+        f" Or offer to finish a [stalled pull request]({SITE_URL}adopt/) whose author hasn't come back after"
+        " the project answered; chapter 9 of the guide says how to ask first and keep the author's credit.",
         f"- Can I contribute without writing code? Yes. Start with [documentation issues]({issues_url}?signal=docs)"
         " or help translate Radar's guide; chapter 1 of the guide lists design, testing, triage and community work.",
     ]
@@ -6694,14 +7627,17 @@ def render_llms_txt(
         f"- [Issues for you]({SITE_URL}for-you/): issues matched to a GitHub username's languages"
         " and topics, worked out in the browser from the public GitHub API: beginner issues for a first PR,"
         " and for someone with merged PRs elsewhere, issues in those projects first (Next step)",
-        f"- [Stalled pull requests]({SITE_URL}adopt/): open pull requests from outside contributors that fix an"
-        " open issue and have been quiet for two months, grouped by language, with a comment you can post on the"
-        " PR first",
+        f"- [Stalled pull requests]({SITE_URL}adopt/): open pull requests from outside contributors that would"
+        " close an open issue and that the project answered or marked as waiting for the author, who hasn't been back"
+        " for two months or more, grouped by language, with a comment to ask the author first; the same page lists"
+        " projects asking for maintainers",
     ]
     if contributor:
         lines.append(
-            f"- [Contributor page]({SITE_URL}contributor/): a GitHub username's merged pull requests in other"
-            " projects, grouped by project, with the projects Radar lists marked On Radar"
+            f"- [Open source CV]({SITE_URL}contributor/): a form for a GitHub username. It puts the public"
+            " pull requests someone had merged outside their own GitHub account on one page to share or print,"
+            " by project, by month and by kind of work. The visitor's own browser asks GitHub for them, and Radar"
+            " keeps no copy"
         )
     if "learn" in hub:
         lines.append(
@@ -6749,6 +7685,9 @@ def render_llms_txt(
         f"- [issues.json]({SITE_URL}data/issues.json): the full dataset behind the site, free to use;"
         " please cache it and link back",
         f"- [Data format]({RADAR_REPO_URL}/blob/main/docs/data.md)",
+        f"- [adopt.json]({SITE_URL}data/adopt.json) and"
+        f" [maintainer-wanted.json]({SITE_URL}data/maintainer-wanted.json): the stalled pull requests and the"
+        " projects asking for maintainers listed on /adopt/, checked about once a week",
     ]
     if stats:
         lines.append(f"- [stats.json]({SITE_URL}stats/stats.json): the numbers behind the stats page")
@@ -7226,12 +8165,19 @@ def build_maintainer_wanted_payload(projects: list[dict[str, Any]], generated_at
     return {"generated_at": generated_at, "projects": projects}
 
 
-def search_maintainer_wanted_pages(github: GitHub, kind: str, query: str) -> list[dict[str, Any]]:
+def search_maintainer_wanted_pages(
+    github: GitHub, kind: str, query: str, unfinished: list[str]
+) -> list[dict[str, Any]]:
+    """Every hit of one search. ``unfinished`` collects the queries GitHub gave up on before it had looked
+    everywhere: it then answers as usual, with what it found so far and ``incomplete_results``."""
     items: list[dict[str, Any]] = []
     for page in range(1, MAINTAINER_WANTED_SEARCH_PAGES + 1):
         result = github.search_issues(query, page) if kind == "issues" else github.search_repositories(query, page)
         batch = (result or {}).get("items") or []
         items.extend(batch)
+        if (result or {}).get("incomplete_results"):
+            unfinished.append(query)
+            break
         if len(batch) < 100:
             break
     return items
@@ -7260,7 +8206,10 @@ def build_maintainer_wanted_repo_query(repos: list[tuple[str, int | None]]) -> s
     return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
 
 
-def fetch_maintainer_wanted_repo_details(github: GitHub, candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def fetch_maintainer_wanted_repo_details(
+    github: GitHub, candidates: list[dict[str, Any]], unchecked: list[str] | None = None
+) -> list[dict[str, Any]]:
+    """Check each candidate repository, 20 a request. ``unchecked`` collects the names whose request failed."""
     by_repo = {candidate["repo"]: candidate for candidate in candidates}
     detailed: list[dict[str, Any]] = []
     names = sorted(by_repo)
@@ -7270,11 +8219,15 @@ def fetch_maintainer_wanted_repo_details(github: GitHub, candidates: list[dict[s
             response = github.graphql(build_maintainer_wanted_repo_query(request))
         except RuntimeError as error:
             log(f"skipping {len(batch)} maintainer-wanted projects, repository check failed: {error}")
+            if unchecked is not None:
+                unchecked.extend(batch)
             continue
         data = response.get("data") or {}
         if not data and response.get("errors"):
             message = (response.get("errors") or [{}])[0].get("message", "")
             log(f"skipping {len(batch)} maintainer-wanted projects, repository check returned no data: {message}")
+            if unchecked is not None:
+                unchecked.extend(batch)
             continue
         for index, name in enumerate(batch):
             repo = data.get(f"r{index}")
@@ -7284,15 +8237,17 @@ def fetch_maintainer_wanted_repo_details(github: GitHub, candidates: list[dict[s
     return detailed
 
 
-def collect_maintainer_wanted(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
+def collect_maintainer_wanted(github: GitHub, config: dict[str, Any]) -> dict[str, Any] | None:
+    """Find projects asking for maintainers and write their file. None when it kept the existing one."""
     settings = maintainer_wanted_settings(config)
     now = now_utc()
     candidates: list[dict[str, Any]] = []
+    unfinished: list[str] = []
 
     for topic in settings["topics"]:
         query = maintainer_wanted_topic_query(topic, settings["min_stars"])
         found = 0
-        for item in search_maintainer_wanted_pages(github, "repositories", query):
+        for item in search_maintainer_wanted_pages(github, "repositories", query, unfinished):
             parsed = parse_maintainer_wanted_topic_item(item, topic)
             if parsed and not is_excluded(parsed["repo"], config):
                 candidates.append(parsed)
@@ -7302,19 +8257,34 @@ def collect_maintainer_wanted(github: GitHub, config: dict[str, Any]) -> dict[st
     for label in settings["labels"]:
         query = maintainer_wanted_label_query(label)
         found = 0
-        for item in search_maintainer_wanted_pages(github, "issues", query):
+        for item in search_maintainer_wanted_pages(github, "issues", query, unfinished):
             parsed = parse_maintainer_wanted_issue_item(item, label)
             if parsed and not is_excluded(parsed["repo"], config):
                 candidates.append(parsed)
                 found += 1
         log(f"maintainer-wanted label {label!r}: {found} issues")
 
+    if unfinished:
+        # As below: a list without what these searches missed would look whole and stay for a week.
+        searches = ", ".join(unfinished)
+        log(f"maintainer-wanted: GitHub did not finish these searches: {searches}; keeping the existing file")
+        return None
     merged = merge_maintainer_wanted_candidates(candidates)
-    detailed = fetch_maintainer_wanted_repo_details(github, merged)
+    unchecked: list[str] = []
+    detailed = fetch_maintainer_wanted_repo_details(github, merged, unchecked)
+    if unchecked:
+        # Some repository checks failed (rate limit, outage). A list without those projects would look whole
+        # and stay for a week. With the file and its date kept, the next refresh scans again
+        # (--if-older-than-days).
+        log(
+            f"maintainer-wanted: the check of {len(unchecked)} of {len(merged)} repositories failed; "
+            "keeping the existing file"
+        )
+        return None
     if merged and not detailed:
-        # Every repository check failed (rate limit, outage): an empty list would wipe last week's data.
+        # GitHub answered, but with none of the repositories: an empty list would wipe last week's data.
         log("maintainer-wanted: every repository check failed; keeping the existing file")
-        return read_json(MAINTAINER_WANTED_PATH, {}) or {}
+        return None
     projects = select_maintainer_wanted_projects(detailed, now, settings)
     payload = build_maintainer_wanted_payload(projects, now.isoformat(timespec="seconds"))
     write_json(MAINTAINER_WANTED_PATH, payload)
@@ -7383,7 +8353,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--languages", help="comma-separated subset of configured languages (for local testing)")
     parser.add_argument(
-        "--force", action="store_true", help="write results even if far fewer issues were found than last time"
+        "--force",
+        action="store_true",
+        help="write results even if far fewer issues (adopt: eligible projects) were found than last time",
     )
     parser.add_argument(
         "--check", action="store_true", help="chrome: exit 1 if a page's header, What next or footer is out of date"
@@ -7391,7 +8363,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--stars", action="store_true", help="chrome: write the star count from data/issues.json (deploy only)"
     )
+    parser.add_argument(
+        "--if-older-than-days",
+        type=float,
+        metavar="N",
+        help="adopt, maintainer-wanted: skip the scan while its data file is newer than N days",
+    )
     args = parser.parse_args(argv)
+    if args.if_older_than_days is not None and not args.if_older_than_days >= 0:
+        parser.error("--if-older-than-days must be 0 or more")
 
     if args.command == "chrome":
         return run_chrome(check=args.check, stars=args.stars)
@@ -7399,13 +8379,17 @@ def main(argv: list[str] | None = None) -> int:
         scope_og_png()
         return 0
     if args.command == "adopt":
-        adopt(GitHub(os.environ.get("GITHUB_TOKEN", "")))
-        return 0
+        if scan_is_fresh("adopt", ADOPT_PATH, args.if_older_than_days):
+            return 0
+        # A scan that wrote nothing exits 1, so the refresh shows the step as failed (it carries on anyway).
+        return 0 if adopt(GitHub(os.environ.get("GITHUB_TOKEN", "")), force=args.force) is not None else 1
 
     config = load_config()
     if args.command == "maintainer-wanted":
-        collect_maintainer_wanted(GitHub(os.environ.get("GITHUB_TOKEN", "")), config)
-        return 0
+        if scan_is_fresh("maintainer-wanted", MAINTAINER_WANTED_PATH, args.if_older_than_days):
+            return 0
+        # Exits 1 when it wrote nothing, like adopt.
+        return 0 if collect_maintainer_wanted(GitHub(os.environ.get("GITHUB_TOKEN", "")), config) is not None else 1
 
     if args.languages:
         selected, unknown = select_languages(config["languages"], args.languages)

@@ -5,9 +5,9 @@
 **Beginner issues you can still pick up, checked twice a day.**
 
 <!-- RADAR:SCOPE:START -->
-<a href="https://radar.tanbirramim.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/scope-dark.svg"><img src="site/scope.svg" width="880" alt="The Radar scope: one dot for each of the 2,468 free beginner issues in 878 projects, grouped by language and placed by age. Checked 31 Dec 2026, 23:35 UTC."></picture></a>
+<a href="https://radar.tanbirramim.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/scope-dark.svg"><img src="site/scope.svg" width="880" alt="The Radar scope: one dot for each of the 2,736 free beginner issues in 1,169 projects, grouped by language and placed by age. Checked 1 Jan 2027, 16:10 UTC."></picture></a>
 
-**2,468** free beginner issues in **878** projects · checked 31 Dec 2026, 23:35 UTC
+**2,736** free beginner issues in **1,169** projects · checked 1 Jan 2027, 16:10 UTC
 <!-- RADAR:SCOPE:END -->
 
 [**Find an issue**](https://radar.tanbirramim.com/issues/?level=beginner&sort=best) · [**Events**](https://radar.tanbirramim.com/events/) · [**Programs**](https://radar.tanbirramim.com/programs/) · [**For maintainers**](https://radar.tanbirramim.com/badge/)
@@ -24,7 +24,7 @@ Every issue on Radar is open, has nobody assigned and no linked pull request, an
 | --- | --- |
 | New to open source | [Beginner issues by language](https://radar.tanbirramim.com/beginner/), then [your first PR, step by step](https://radar.tanbirramim.com/first-pr/) |
 | Looking for issues in your languages | [Match my GitHub](https://radar.tanbirramim.com/for-you/) reads your public repos and picks issues that fit |
-| A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages. Or finish a [stalled pull request](https://radar.tanbirramim.com/adopt/) that fixes an open issue |
+| A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages. Or finish a [stalled pull request](https://radar.tanbirramim.com/adopt/) whose author hasn't been back |
 | Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://radar.tanbirramim.com/programs/), with dates and a calendar feed |
 | More into docs, translation or design | [Documentation issues](https://radar.tanbirramim.com/issues/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
 | A maintainer | [Get your project's badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected). Not showing up? [Ask to be listed](https://github.com/TanbirRamim/open-source-radar/issues/new?template=add-project.yml) |
@@ -45,11 +45,11 @@ Every issue on Radar is open, has nobody assigned and no linked pull request, an
 ## Right now on the radar
 
 <!-- RADAR:STATS:START -->
-**2,468** free beginner issues in **878** projects. Counting help wanted too, **6,217** open, unclaimed issues in **1,751** projects. Checked 31 Dec 2026, 23:35 UTC.
+**2,736** free beginner issues in **1,169** projects. Counting help wanted too, **6,841** open, unclaimed issues in **2,373** projects. Checked 1 Jan 2027, 16:10 UTC.
 
-**All open issues by language (beginner and help wanted):** [Python](issues/by-language/python.md) (904) · [TypeScript](issues/by-language/typescript.md) (728) · [C++](issues/by-language/cpp.md) (711) · [Rust](issues/by-language/rust.md) (701) · [Go](issues/by-language/go.md) (646) · [JavaScript](issues/by-language/javascript.md) (420) · [Java](issues/by-language/java.md) (406) · [C](issues/by-language/c.md) (303) · [C#](issues/by-language/csharp.md) (294) · [Kotlin](issues/by-language/kotlin.md) (200) · [PHP](issues/by-language/php.md) (165) · [Swift](issues/by-language/swift.md) (114) · [all languages](issues/README.md#by-language)
+**All open issues by language (beginner and help wanted):** [Python](issues/by-language/python.md) (996) · [TypeScript](issues/by-language/typescript.md) (816) · [C++](issues/by-language/cpp.md) (753) · [Rust](issues/by-language/rust.md) (752) · [Go](issues/by-language/go.md) (698) · [JavaScript](issues/by-language/javascript.md) (471) · [Java](issues/by-language/java.md) (448) · [C](issues/by-language/c.md) (357) · [C#](issues/by-language/csharp.md) (326) · [Kotlin](issues/by-language/kotlin.md) (222) · [PHP](issues/by-language/php.md) (179) · [Swift](issues/by-language/swift.md) (115) · [all languages](issues/README.md#by-language)
 
-**By topic:** [Mobile and desktop apps](issues/by-topic/mobile.md) (927) · [AI and machine learning](issues/by-topic/ai-ml.md) (874) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (846) · [Developer tools](issues/by-topic/devtools.md) (749) · [Web development](issues/by-topic/web.md) (508) · [Data and databases](issues/by-topic/data.md) (446) · [Security and privacy](issues/by-topic/security.md) (407) · [Games and graphics](issues/by-topic/games-graphics.md) (375) · [Systems and embedded](issues/by-topic/systems.md) (282) · [Science and research](issues/by-topic/science.md) (207) · [Documentation and education](issues/by-topic/docs-education.md) (137) · [Finance and Web3](issues/by-topic/finance-web3.md) (85) · [Robotics](issues/by-topic/robotics.md) (47) · [Accessibility](issues/by-topic/accessibility.md) (22)
+**By topic:** [Mobile and desktop apps](issues/by-topic/mobile.md) (990) · [AI and machine learning](issues/by-topic/ai-ml.md) (935) · [Cloud, DevOps and infrastructure](issues/by-topic/cloud-devops.md) (912) · [Developer tools](issues/by-topic/devtools.md) (821) · [Web development](issues/by-topic/web.md) (536) · [Data and databases](issues/by-topic/data.md) (470) · [Security and privacy](issues/by-topic/security.md) (421) · [Games and graphics](issues/by-topic/games-graphics.md) (390) · [Systems and embedded](issues/by-topic/systems.md) (299) · [Science and research](issues/by-topic/science.md) (220) · [Documentation and education](issues/by-topic/docs-education.md) (142) · [Finance and Web3](issues/by-topic/finance-web3.md) (85) · [Robotics](issues/by-topic/robotics.md) (54) · [Accessibility](issues/by-topic/accessibility.md) (25)
 <!-- RADAR:STATS:END -->
 
 ## Using the website
@@ -60,8 +60,8 @@ The [website](https://radar.tanbirramim.com/) lists every issue with its project
 - **Filters** narrow by language, topic, label level (beginner or help wanted), project rules (AI restrictions, CLA, DCO, contributing guide), last activity and signals such as "no comments yet" or "maintainer replied".
 - **Sort** by recent updates, newest issues, most-starred project, fewest comments, most open issues, fastest-merging projects, or best match for a first PR.
 - **Each issue** has a few actions under it: copy a claim comment, fork the project, track your progress, save the issue, show only that project, or hide it. Hidden projects and saved issues stay on your device.
-- **[Match my GitHub](https://radar.tanbirramim.com/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. If that account already has merged PRs in other people's projects, the page starts with open issues in those projects, then bigger ones in its languages (Next step). Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
-- **[Stalled pull requests](https://radar.tanbirramim.com/adopt/)** lists open pull requests that fix an open issue but have gone quiet. Once you have a merged PR or two, finishing one is a good next step. [Guide chapter 9](guide/09-keep-going.md#taking-over-a-stalled-pull-request) explains how to ask first and keep the author's credit.
+- **[Match my GitHub](https://radar.tanbirramim.com/for-you/)** takes a GitHub username, reads the languages and topics of its public repos, and picks beginner issues that fit, with one line on why each was picked. If that username already has merged PRs outside its own account, the page starts with open issues in those projects, then bigger ones in its languages (Next step). Your browser asks GitHub directly; nothing goes to Radar. Links like `/for-you/?u=octocat` can be shared.
+- **[Stalled pull requests](https://radar.tanbirramim.com/adopt/)** lists open pull requests for an open issue that the project answered or marked as waiting for the author, who hasn't been back for two months or more. They are grouped by language, with the reason each one is listed, its size and whether it has merge conflicts. Once you have a merged PR or two, finishing one is a good next step. [Guide chapter 9](guide/09-keep-going.md#taking-over-a-stalled-pull-request) explains how to ask first and keep the author's credit. The same page lists projects that are asking for maintainers.
 
 The URL keeps your filters, so you can bookmark or share a search. Press `?` on the site for the keyboard shortcuts.
 
@@ -164,7 +164,7 @@ The full dataset behind the website is one JSON file, refreshed twice a day and 
 curl -s https://radar.tanbirramim.com/data/issues.json | jq '.issues | length'
 ```
 
-The format, with examples, is documented in [docs/data.md](docs/data.md).
+The format, with examples, is documented in [docs/data.md](docs/data.md). Two smaller files hold the [stalled pull requests and the projects asking for maintainers](docs/data.md#stalled-pull-requests-and-projects-asking-for-maintainers), checked about once a week.
 
 AI assistants and crawlers can start from [llms.txt](https://radar.tanbirramim.com/llms.txt), a short plain-text summary of the site with links to every beginner page and the data file ([what's in it](docs/data.md#llmstxt)).
 

@@ -1,6 +1,6 @@
 // /for-you/: issues that match a GitHub user's languages and topics, for a first PR or the next one.
 // The browser asks the public GitHub API directly (no token: the user's repositories, their stars,
-// and one search for PRs merged in other people's projects, see history.js) and reads Radar's own
+// and one search for PRs merged outside the user's own account, see history.js) and reads Radar's own
 // data/issues.json; nothing is sent to Radar. With no merged PRs elsewhere the page shows beginner
 // issues ("First issues"); with one or more it starts with open issues in the projects the user
 // already merged in, then adds help wanted issues ("Next step"). The profile and ranking functions
@@ -611,7 +611,7 @@
     }
   }
 
-  // PRs merged in other people's projects (history.js keeps its own cache and has its own rate
+  // PRs merged outside the user's own account (history.js keeps its own cache and has its own rate
   // limit). It's extra: a failure leaves the page in First issues mode and says why.
   async function loadHistory(entry) {
     if (entry.isOrg || !radarHistory) return { history: null, historyError: null };

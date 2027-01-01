@@ -1,0 +1,371 @@
+{
+  "generated_at": "2027-01-01T14:45:59+00:00",
+  "url": "https://radar.tanbirramim.com/stats/2027-01/",
+  "beginner_issues": 2548,
+  "projects": 980,
+  "languages": 30,
+  "median_age_days": 416,
+  "opened_last_30_days": 469,
+  "maintainer_replied_share": 0.251,
+  "by_language": [
+    {
+      "language": "Python",
+      "issues": 397,
+      "median_age_days": 327,
+      "opened_last_30_days": 84
+    },
+    {
+      "language": "Rust",
+      "issues": 356,
+      "median_age_days": 116,
+      "opened_last_30_days": 101
+    },
+    {
+      "language": "C++",
+      "issues": 273,
+      "median_age_days": 793,
+      "opened_last_30_days": 27
+    },
+    {
+      "language": "TypeScript",
+      "issues": 264,
+      "median_age_days": 230,
+      "opened_last_30_days": 63
+    },
+    {
+      "language": "JavaScript",
+      "issues": 224,
+      "median_age_days": 214,
+      "opened_last_30_days": 53
+    },
+    {
+      "language": "Go",
+      "issues": 205,
+      "median_age_days": 595,
+      "opened_last_30_days": 19
+    },
+    {
+      "language": "Java",
+      "issues": 168,
+      "median_age_days": 1114,
+      "opened_last_30_days": 7
+    },
+    {
+      "language": "C",
+      "issues": 101,
+      "median_age_days": 78,
+      "opened_last_30_days": 20
+    },
+    {
+      "language": "C#",
+      "issues": 79,
+      "median_age_days": 604,
+      "opened_last_30_days": 12
+    },
+    {
+      "language": "PHP",
+      "issues": 63,
+      "median_age_days": 209,
+      "opened_last_30_days": 21
+    },
+    {
+      "language": "Kotlin",
+      "issues": 58,
+      "median_age_days": 711,
+      "opened_last_30_days": 1
+    },
+    {
+      "language": "Shell",
+      "issues": 51,
+      "median_age_days": 100,
+      "opened_last_30_days": 23
+    },
+    {
+      "language": "Ruby",
+      "issues": 50,
+      "median_age_days": 311,
+      "opened_last_30_days": 5
+    },
+    {
+      "language": "Swift",
+      "issues": 42,
+      "median_age_days": 306,
+      "opened_last_30_days": 3
+    },
+    {
+      "language": "Julia",
+      "issues": 31,
+      "median_age_days": 1152,
+      "opened_last_30_days": 5
+    }
+  ],
+  "welcoming_projects": [
+    {
+      "repo": "wuisabel-gif/MemWhale",
+      "free_beginner_issues": 18,
+      "external_prs": 56,
+      "merge_rate": 1.0,
+      "median_time_to_merge_hours": 0.9
+    },
+    {
+      "repo": "CategoricalData/CQL",
+      "free_beginner_issues": 9,
+      "external_prs": 10,
+      "merge_rate": 1.0,
+      "median_time_to_merge_hours": 2.9
+    },
+    {
+      "repo": "poyrazavsever/copy-any-ui",
+      "free_beginner_issues": 1,
+      "external_prs": 10,
+      "merge_rate": 1.0,
+      "median_time_to_merge_hours": 8.9
+    },
+    {
+      "repo": "mathua-com/mathua",
+      "free_beginner_issues": 3,
+      "external_prs": 24,
+      "merge_rate": 1.0,
+      "median_time_to_merge_hours": 14.2
+    },
+    {
+      "repo": "moinwiki/moin",
+      "free_beginner_issues": 2,
+      "external_prs": 56,
+      "merge_rate": 0.9643,
+      "median_time_to_merge_hours": 44.1
+    },
+    {
+      "repo": "guaardvark/guaardvark",
+      "free_beginner_issues": 1,
+      "external_prs": 25,
+      "merge_rate": 0.96,
+      "median_time_to_merge_hours": 26.6
+    },
+    {
+      "repo": "snowops-oss/snowopslabs",
+      "free_beginner_issues": 7,
+      "external_prs": 21,
+      "merge_rate": 0.9524,
+      "median_time_to_merge_hours": 24.9
+    },
+    {
+      "repo": "stefankueng/grepWin",
+      "free_beginner_issues": 1,
+      "external_prs": 20,
+      "merge_rate": 0.95,
+      "median_time_to_merge_hours": 20.2
+    },
+    {
+      "repo": "brunnojob/patchscope",
+      "free_beginner_issues": 2,
+      "external_prs": 77,
+      "merge_rate": 0.9481,
+      "median_time_to_merge_hours": 1.5
+    },
+    {
+      "repo": "shuxiachai/academic-commercialization-agent",
+      "free_beginner_issues": 6,
+      "external_prs": 94,
+      "merge_rate": 0.9468,
+      "median_time_to_merge_hours": 3.0
+    },
+    {
+      "repo": "CoWork-OS/CoWork-OS",
+      "free_beginner_issues": 2,
+      "external_prs": 18,
+      "merge_rate": 0.9444,
+      "median_time_to_merge_hours": 1.7
+    },
+    {
+      "repo": "brunnojob/reporelief",
+      "free_beginner_issues": 4,
+      "external_prs": 69,
+      "merge_rate": 0.942,
+      "median_time_to_merge_hours": 1.7
+    },
+    {
+      "repo": "fournarin/claymation",
+      "free_beginner_issues": 1,
+      "external_prs": 46,
+      "merge_rate": 0.9348,
+      "median_time_to_merge_hours": 5.7
+    },
+    {
+      "repo": "VueTorrent/VueTorrent",
+      "free_beginner_issues": 1,
+      "external_prs": 76,
+      "merge_rate": 0.9342,
+      "median_time_to_merge_hours": 9.9
+    },
+    {
+      "repo": "brunnojob/cifuse",
+      "free_beginner_issues": 3,
+      "external_prs": 79,
+      "merge_rate": 0.9241,
+      "median_time_to_merge_hours": 2.0
+    }
+  ],
+  "returning_projects": [
+    {
+      "repo": "FinancePy-Org/FinancePy",
+      "language": "Python",
+      "external_prs": 99,
+      "returning_authors": 22,
+      "outside_authors": 42,
+      "median_time_to_merge_hours": 17.8
+    },
+    {
+      "repo": "AnalyseDeCircuit/oxideterm",
+      "language": "Rust",
+      "external_prs": 99,
+      "returning_authors": 16,
+      "outside_authors": 27,
+      "median_time_to_merge_hours": 3.5
+    },
+    {
+      "repo": "mxsm/rocketmq-rust",
+      "language": "Rust",
+      "external_prs": 85,
+      "returning_authors": 15,
+      "outside_authors": 33,
+      "median_time_to_merge_hours": 3.8
+    },
+    {
+      "repo": "SchemaStore/schemastore",
+      "language": "JavaScript",
+      "external_prs": 98,
+      "returning_authors": 15,
+      "outside_authors": 34,
+      "median_time_to_merge_hours": 6.0
+    },
+    {
+      "repo": "llm4s/llm4s",
+      "language": "Scala",
+      "external_prs": 94,
+      "returning_authors": 14,
+      "outside_authors": 19,
+      "median_time_to_merge_hours": 16.7
+    },
+    {
+      "repo": "commons-app/apps-android-commons",
+      "language": "Kotlin",
+      "external_prs": 99,
+      "returning_authors": 14,
+      "outside_authors": 25,
+      "median_time_to_merge_hours": 9.0
+    },
+    {
+      "repo": "brunnojob/patchscope",
+      "language": "JavaScript",
+      "external_prs": 77,
+      "returning_authors": 14,
+      "outside_authors": 28,
+      "median_time_to_merge_hours": 1.5
+    },
+    {
+      "repo": "msoedov/agentic_security",
+      "language": "Python",
+      "external_prs": 96,
+      "returning_authors": 14,
+      "outside_authors": 51,
+      "median_time_to_merge_hours": 17.3
+    },
+    {
+      "repo": "oras-project/oras",
+      "language": "Go",
+      "external_prs": 90,
+      "returning_authors": 13,
+      "outside_authors": 25,
+      "median_time_to_merge_hours": 5.4
+    },
+    {
+      "repo": "dgunning/edgartools",
+      "language": "Python",
+      "external_prs": 82,
+      "returning_authors": 13,
+      "outside_authors": 27,
+      "median_time_to_merge_hours": 23.3
+    },
+    {
+      "repo": "freescout-help-desk/freescout",
+      "language": "PHP",
+      "external_prs": 100,
+      "returning_authors": 13,
+      "outside_authors": 29,
+      "median_time_to_merge_hours": 6.5
+    },
+    {
+      "repo": "PyTables/PyTables",
+      "language": "Python",
+      "external_prs": 98,
+      "returning_authors": 13,
+      "outside_authors": 30,
+      "median_time_to_merge_hours": 5.1
+    },
+    {
+      "repo": "arnegiacomo/fugleramme",
+      "language": "Python",
+      "external_prs": 91,
+      "returning_authors": 13,
+      "outside_authors": 36,
+      "median_time_to_merge_hours": 12.2
+    },
+    {
+      "repo": "erkamyaman/sleepytoken",
+      "language": "Rust",
+      "external_prs": 95,
+      "returning_authors": 12,
+      "outside_authors": 20,
+      "median_time_to_merge_hours": 5.2
+    },
+    {
+      "repo": "0xShug0/audio.cpp",
+      "language": "C++",
+      "external_prs": 72,
+      "returning_authors": 12,
+      "outside_authors": 21,
+      "median_time_to_merge_hours": 5.3
+    },
+    {
+      "repo": "AFLplusplus/AFLplusplus",
+      "language": "C",
+      "external_prs": 73,
+      "returning_authors": 12,
+      "outside_authors": 21,
+      "median_time_to_merge_hours": 25.6
+    },
+    {
+      "repo": "Stellarium/stellarium",
+      "language": "C++",
+      "external_prs": 76,
+      "returning_authors": 12,
+      "outside_authors": 23,
+      "median_time_to_merge_hours": 5.7
+    },
+    {
+      "repo": "TelegramMessenger/telegram-macos",
+      "language": "Swift",
+      "external_prs": 100,
+      "returning_authors": 12,
+      "outside_authors": 23,
+      "median_time_to_merge_hours": 0.1
+    },
+    {
+      "repo": "MODSetter/SurfSense",
+      "language": "Python",
+      "external_prs": 80,
+      "returning_authors": 12,
+      "outside_authors": 28,
+      "median_time_to_merge_hours": 52.8
+    },
+    {
+      "repo": "poco-ai/Agentero",
+      "language": "TypeScript",
+      "external_prs": 79,
+      "returning_authors": 12,
+      "outside_authors": 28,
+      "median_time_to_merge_hours": 12.1
+    }
+  ]
+}

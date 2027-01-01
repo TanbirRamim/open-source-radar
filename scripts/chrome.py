@@ -200,13 +200,22 @@ DEST: dict[str, Dest] = {
     "contributor": Dest(
         "contributor/",
         "go.contributor",
-        "Your contributor page",
+        "Your open source CV",
         "go.contributorWhy",
         "Your merged PRs on one page",
-        # The page is a username form for now; it turns on once it shows the merged PRs and says so
-        # with <main data-contributor-ready> (epic #959).
+        # Linked once the page shows the merged PRs, which it says with <main data-contributor-ready>
+        # (epic #959). A username form alone is not worth a link.
         requires="contributor/index.html@data-contributor-ready",
         user=True,
+    ),
+    # The merge card (assets/merge-card.js). /contributor/ adds ?pr= for the latest merge on screen.
+    "card": Dest(
+        "first-pr/#card",
+        "go.card",
+        "Make a card for a merged PR",
+        "go.cardWhy",
+        "An image to download and post",
+        requires="first-pr/index.html#card",
     ),
     "practice": Dest(
         "https://github.com/firstcontributions/first-contributions",
@@ -411,7 +420,8 @@ class Row:
 
     ``fallback`` is tried in order when the entry doesn't exist in this build. ``alts`` are
     (state, Row) pairs that replace this row while <html> carries data-<state>, highest priority
-    first: "merged" beats "tracking". ``href`` overrides the entry's URL (a filtered list).
+    first: "merged" beats "tracking", and "merged history" is either of the two. ``href`` overrides
+    the entry's URL (a filtered list).
     """
 
     dest: str
@@ -423,6 +433,7 @@ class Row:
 
 
 STATES = ("merged", "history", "tracking")
+WITH_MERGED_PRS = "merged history"  # either one
 TRACKING = ("tracking", Row("my-prs", ("go.myPrsWhy", "Where each one stands and what to do next")))
 WHY_TAKE = ("go.firstPrWhyTake", "How to take one of these")
 
@@ -530,11 +541,16 @@ NEXT: dict[str, object] = {
         _first_pr(),
         Row("maintainers", ("go.maintainersWhyBadge", "Get your project's badge")),
     ],
+    # A next step and a card are for someone with merged PRs: this browser's own, or the account on
+    # screen (assets/contributor.js sets data-history then, and points the card at its latest merge).
     "contributor": [
-        Row("next-step", fallback=(Row("for-you"),)),
-        _first_pr(),
-        PROGRAMS_OR_GSOC,
-        Row("welcoming", fallback=(Row("docs"),)),
+        Row("for-you", alts=((WITH_MERGED_PRS, Row("next-step")), TRACKING)),
+        Row("welcoming", fallback=(Row("docs"),), alts=((WITH_MERGED_PRS, Row("card")),)),
+        Row(
+            "adopt",
+            ("go.adoptWhy", "Finish a fix someone else started"),
+            fallback=(Row("programs"), Row("gsoc-orgs")),
+        ),
     ],
     "report": [
         Row("stats"),

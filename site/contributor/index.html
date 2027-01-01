@@ -6,25 +6,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">
-  <title data-i18n="contributor.metaTitle">Contributor page | Open Source Radar</title>
-  <!-- Kept out of search, the sitemap, llms.txt and the site's menus until the lookup (#966) shows merged
-       PRs: that PR adds data-contributor-ready to <main> and drops this robots line. -->
-  <meta name="robots" content="noindex">
+  <!-- The page is static, so a link with ?u= previews with this title and description: they say what
+       the page is for anyone, and contributor.js puts the account's name in the tab once it has looked it up. -->
+  <title data-i18n="contributor.metaTitle">Open source CV from a GitHub username | Open Source Radar</title>
   <meta name="description" data-i18n-content="contributor.metaDescription"
-    content="Enter a GitHub username to see their open source work.">
+    content="For any GitHub username: merged pull requests outside their own GitHub account, by project. Read from GitHub in your browser, ready to share or print.">
   <link rel="canonical" href="https://radar.tanbirramim.com/contributor/">
-  <meta property="og:title" data-i18n-content="contributor.ogTitle" content="Contributor page">
+  <meta property="og:title" data-i18n-content="contributor.ogTitle" content="Open source CV from a GitHub username">
   <meta property="og:description" data-i18n-content="contributor.ogDescription"
-    content="Enter a GitHub username to see their open source work.">
+    content="For any GitHub username: merged pull requests outside their own GitHub account, by project. Read from GitHub in your browser, ready to share or print.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://radar.tanbirramim.com/contributor/">
   <meta property="og:image" content="https://radar.tanbirramim.com/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/style.css">
-  <!-- chrome:head -->
+  <!-- chrome:head css=contributor i18n=contributor -->
   <link rel="preload" href="../assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/contributor.css">
   <link rel="manifest" href="../manifest.webmanifest">
   <script>
     // Theme, tracker state and interface language before first paint, so nothing jumps when site.js runs.
@@ -54,12 +54,41 @@
     })();
   </script>
   <script src="../assets/site.js" defer></script>
+  <script src="../assets/i18n/pages/contributor.js" defer></script>
   <script src="../assets/i18n.js" defer></script>
   <!-- /chrome:head -->
   <!-- Same site and maker nodes as the rendered pages (pages/common.py WEBSITE and MAKER;
        test_structured_data.py checks they match). -->
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://radar.tanbirramim.com/contributor/#page","url":"https://radar.tanbirramim.com/contributor/","name":"Contributor page | Open Source Radar","description":"Enter a GitHub username to see their open source work.","inLanguage":"en","isPartOf":{"@id":"https://radar.tanbirramim.com/#website"},"publisher":{"@id":"https://tanbirramim.com/#person"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Open Source Radar","item":"https://radar.tanbirramim.com/"},{"@type":"ListItem","position":2,"name":"Contributor page","item":"https://radar.tanbirramim.com/contributor/"}]}},{"@type":"WebSite","@id":"https://radar.tanbirramim.com/#website","name":"Open Source Radar","alternateName":"Radar","url":"https://radar.tanbirramim.com/","description":"Good first issues nobody has claimed yet, checked twice a day, with programs, events, a guide and stories for new open source contributors.","inLanguage":"en","license":"https://github.com/TanbirRamim/open-source-radar/blob/main/LICENSE","publisher":{"@id":"https://tanbirramim.com/#person"},"author":{"@id":"https://tanbirramim.com/#person"},"sameAs":["https://github.com/TanbirRamim/open-source-radar"],"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://radar.tanbirramim.com/issues/?q={search_term_string}"},"query-input":"required name=search_term_string"}},{"@type":"Person","@id":"https://tanbirramim.com/#person","name":"Tanbir Hossain Ramim","alternateName":"Tanbir Ramim","url":"https://tanbirramim.com","image":"https://tanbirramim.com/images/tanbir-hossain-ramim-square.jpg","sameAs":["https://github.com/TanbirRamim","https://www.linkedin.com/in/tanbirramim/","https://www.xing.com/profile/TanbirHossain_Ramim","https://dev.to/tanbirramim","https://huggingface.co/TanbirRamim","https://devpost.com/TanbirRamim","https://pypi.org/user/TanbirRamim/"]}]}</script>
-  <script src="../assets/contributor.js" defer></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://radar.tanbirramim.com/contributor/#page","url":"https://radar.tanbirramim.com/contributor/","name":"Open source CV from a GitHub username | Open Source Radar","description":"For any GitHub username: merged pull requests outside their own GitHub account, by project. Read from GitHub in your browser, ready to share or print.","inLanguage":"en","isPartOf":{"@id":"https://radar.tanbirramim.com/#website"},"publisher":{"@id":"https://tanbirramim.com/#person"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Open Source Radar","item":"https://radar.tanbirramim.com/"},{"@type":"ListItem","position":2,"name":"Open source CV","item":"https://radar.tanbirramim.com/contributor/"}]}},{"@type":"WebSite","@id":"https://radar.tanbirramim.com/#website","name":"Open Source Radar","alternateName":"Radar","url":"https://radar.tanbirramim.com/","description":"Good first issues nobody has claimed yet, checked twice a day, with programs, events, a guide and stories for new open source contributors.","inLanguage":"en","license":"https://github.com/TanbirRamim/open-source-radar/blob/main/LICENSE","publisher":{"@id":"https://tanbirramim.com/#person"},"author":{"@id":"https://tanbirramim.com/#person"},"sameAs":["https://github.com/TanbirRamim/open-source-radar"],"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://radar.tanbirramim.com/issues/?q={search_term_string}"},"query-input":"required name=search_term_string"}},{"@type":"Person","@id":"https://tanbirramim.com/#person","name":"Tanbir Hossain Ramim","alternateName":"Tanbir Ramim","url":"https://tanbirramim.com","image":"https://tanbirramim.com/images/tanbir-hossain-ramim-square.jpg","sameAs":["https://github.com/TanbirRamim","https://www.linkedin.com/in/tanbirramim/","https://www.xing.com/profile/TanbirHossain_Ramim","https://dev.to/tanbirramim","https://huggingface.co/TanbirRamim","https://devpost.com/TanbirRamim","https://pypi.org/user/TanbirRamim/"]}]}</script>
+  <script>
+    // A link with ?u=<login>, or a name this browser already gave Radar (For you's remembered one, else
+    // the tracker's), opens straight on that account's page: say so before first paint, so the form page
+    // never flashes. contributor.js (rememberedLogin) takes it from there.
+    // A page about one account stays out of search, and so does ?pr=<pull request>, which draws a card with
+    // its author's name (merge-card.js). Only the form page is in it. The canonical link goes too: it names
+    // the form page, which would get the noindex along with it.
+    (function () {
+      var ok = function (u) { return typeof u === "string" && u.length <= 39 && /^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/.test(u); };
+      var q = new URLSearchParams(location.search), u = q.get("u"), card = q.has("pr");
+      var someone = u !== null || card;
+      if (!card && (u === null || !u.trim())) {
+        u = null;
+        try { u = (JSON.parse(localStorage.getItem("radar-for-you-user") || "null") || {}).login; } catch (e) { }
+        try { if (!ok(u)) u = localStorage.getItem("radar-github-user"); } catch (e) { }
+      }
+      if (ok(u)) document.documentElement.setAttribute("data-cv", "loading");
+      if (!someone && !ok(u)) return;
+      var robots = document.createElement("meta");
+      robots.name = "robots";
+      robots.content = "noindex";
+      document.head.appendChild(robots);
+      var canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) canonical.remove();
+    })();
+  </script>
+  <script src="../assets/history.js" defer></script>
+  <!-- If the script can't load, the form page is what is left. -->
+  <script src="../assets/contributor.js" defer onerror="document.documentElement.removeAttribute('data-cv')"></script>
   <script src="../assets/merge-card.js" defer></script>
 </head>
 
@@ -101,32 +130,126 @@
     <p class="untranslated wrap" data-i18n-html="chrome.untranslated" hidden>This page is in English for now. <a href="https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation">Help translate it</a>.</p>
   </header>
   <!-- /chrome:header -->
-  <main class="wrap badge-page" id="main">
-    <section class="hero">
-      <h1 data-i18n="contributor.title">Contributor page</h1>
+  <!-- data-contributor-ready: the page shows merged pull requests, so scripts/chrome.py links it from the
+       footer and "What next", and the render lists it in the sitemap and llms.txt. -->
+  <main class="wrap badge-page contributor-page" id="main" data-contributor-ready>
+    <!-- The form page: what a visit without a username shows, and where a lookup that failed comes back to. -->
+    <section class="hero contributor-hero">
+      <h1 data-i18n="contributor.title">Open source CV</h1>
       <p class="lede" data-i18n="contributor.lede">Enter a GitHub username to see their open source work.</p>
     </section>
 
-    <!-- Same look as the For you form (.for-you-form / .for-you-row in style.css). -->
-    <form class="for-you-form" method="get">
-      <label for="contributor-username" data-i18n="contributor.label">GitHub username</label>
-      <div class="for-you-row">
-        <input id="contributor-username" name="u" type="text" required maxlength="39"
-          pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" placeholder="octocat" autocomplete="off" autocapitalize="none"
-          spellcheck="false">
-        <button type="submit" data-i18n="contributor.submit">Show</button>
+    <!-- One account's page. assets/contributor.js fills it from GitHub's answer; the head script shows it
+         before first paint for a link with ?u=. Every part stays hidden until it has something to say. -->
+    <article class="contributor-cv" id="contributor-cv" aria-labelledby="contributor-name" hidden>
+      <header class="contributor-head">
+        <span class="contributor-avatar" id="contributor-avatar" aria-hidden="true"></span>
+        <h1 class="contributor-name"><a id="contributor-profile" href="https://github.com/"><span id="contributor-name"></span></a></h1>
+        <p class="contributor-url" id="contributor-url"></p>
+        <!-- One live line: that GitHub is being asked, then the sentence of facts, or that the search found nothing. -->
+        <p class="contributor-summary" id="contributor-summary" role="status" aria-live="polite"></p>
+        <!-- On your own page the line above says "your own account". Paper is for someone else to read. -->
+        <p class="contributor-summary is-paper" id="contributor-summary-paper"></p>
+        <div class="contributor-actions" id="contributor-actions" hidden>
+          <button class="btn btn-quiet btn-sm" type="button" id="contributor-print" data-i18n="contributor.print">Print or save as PDF</button>
+          <!-- Copy link and Copy as Markdown (#968) go here, next to Print. RadarContributor.current() gives
+               them what is on the page: the login, the summary, and each project with its pull requests. -->
+        </div>
+      </header>
+      <p class="contributor-note" id="contributor-scope" hidden></p>
+      <p class="contributor-note" id="contributor-note" hidden></p>
+      <p class="contributor-note" id="contributor-missing" hidden><span data-i18n="contributor.factsMissing">Stars, languages and descriptions are incomplete, because GitHub didn't send all of them.</span>
+        <span id="contributor-missing-reload" data-i18n="contributor.askAgain">Reload the page in a minute to ask again.</span></p>
+      <div class="contributor-zero" id="contributor-zero" hidden>
+        <p class="contributor-org" id="contributor-org" hidden></p>
+        <ul class="contributor-empty" role="list">
+          <li><a class="arrow-link" href="../issues/"><span data-i18n="nav.issues">Find issues</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li>
+          <li><a class="arrow-link" href="../first-pr/"><span data-i18n="go.firstPr">Your first PR, step by step</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li>
+        </ul>
       </div>
-    </form>
-    <section class="contributor-results" id="contributor-results" hidden aria-label="Merged pull requests by project" data-i18n-aria-label="contributor.resultsLabel">
-      <p class="contributor-summary" id="contributor-summary" role="status" aria-live="polite"></p>
-      <ol class="contributor-projects" id="contributor-projects"></ol>
+      <dl class="contributor-facts" id="contributor-facts" hidden></dl>
+
+      <section class="contributor-block" id="contributor-results" aria-labelledby="contributor-projects-title" hidden>
+        <div class="contributor-block-head">
+          <h2 class="h3" id="contributor-projects-title" tabindex="-1" data-i18n="contributor.resultsLabel">Merged pull requests by project</h2>
+          <div class="contributor-sort" id="contributor-sort" role="group" aria-labelledby="contributor-sort-label" hidden>
+            <span class="contributor-sort-label" id="contributor-sort-label" data-i18n="contributor.sortLabel">Sort by</span>
+            <button class="chip" type="button" id="contributor-sort-stars" aria-pressed="false" data-i18n="contributor.sortStars">Most stars</button>
+            <button class="chip" type="button" id="contributor-sort-prs" aria-pressed="false" data-i18n="contributor.sortPrs">Most PRs</button>
+            <button class="chip" type="button" id="contributor-sort-latest" aria-pressed="false" data-i18n="contributor.sortLatest">Latest</button>
+          </div>
+        </div>
+        <ol class="contributor-projects" id="contributor-projects"></ol>
+        <p class="contributor-more" id="contributor-more" hidden><span id="contributor-shown"></span>
+          <button class="link-button" type="button" id="contributor-all" data-i18n="repo.showAll">Show all projects</button></p>
+        <p class="contributor-rest" id="contributor-rest" hidden>
+          <button class="btn btn-quiet btn-sm" type="button" id="contributor-older" data-i18n="contributor.older">Show older pull requests</button>
+          <a class="arrow-link" id="contributor-github" href="https://github.com/search?type=pullrequests" target="_blank" rel="noopener noreferrer"><span data-i18n="contributor.allOnGitHub">See all of them on GitHub</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        </p>
+      </section>
+
+      <!-- Side by side on paper, one under the other on screen. -->
+      <div class="contributor-charts">
+        <section class="contributor-block" id="contributor-months" aria-labelledby="contributor-months-title" hidden>
+          <div class="contributor-block-head">
+            <h2 class="h3" id="contributor-months-title" data-i18n="contributor.monthsTitle">By month</h2>
+            <p class="meta" id="contributor-months-range"></p>
+          </div>
+          <figure class="contributor-figure">
+            <div class="contributor-bars" id="contributor-bars" aria-hidden="true"></div>
+            <!-- The same numbers for people who don't see the bars. -->
+            <div class="visually-hidden">
+              <table>
+                <caption data-i18n="contributor.monthsNote">Merged pull requests, by the month each one was opened.</caption>
+                <thead>
+                  <tr><th scope="col" data-i18n="contributor.month">Month</th><th scope="col" data-i18n="contributor.prs">Pull requests</th></tr>
+                </thead>
+                <tbody id="contributor-months-rows"></tbody>
+              </table>
+            </div>
+            <figcaption class="note"><span data-i18n="contributor.monthsNote">Merged pull requests, by the month each one was opened.</span>
+              <span data-i18n="contributor.monthsMerged">Every other pull request date on this page is a merge date.</span>
+              <span id="contributor-months-partial" data-i18n="contributor.monthsPartial" hidden>Only months that the latest pull requests cover in full are shown.</span></figcaption>
+          </figure>
+        </section>
+
+        <section class="contributor-block" id="contributor-kinds" aria-labelledby="contributor-kinds-title" hidden>
+          <h2 class="h3" id="contributor-kinds-title" data-i18n="contributor.kindsTitle">Kinds of work</h2>
+          <ul class="contributor-kind-list" id="contributor-kind-list" role="list"></ul>
+          <p class="note" data-i18n="contributor.kindsNote">Read from pull request titles and labels. Only clear cases are given a kind. Everything else is under Other.</p>
+        </section>
+      </div>
+
+      <div class="contributor-method" id="contributor-method" hidden>
+        <p class="note"><span data-i18n="contributor.counted">Only public pull requests are counted: those GitHub's search finds merged in repositories this account doesn't own. Practice repositories made for first pull requests are left out.</span>
+          <span id="contributor-read"></span></p>
+        <p class="note" id="contributor-marks" hidden><span id="contributor-marks-back" data-i18n="contributor.marksBack" hidden>Came back marks a project where a pull request was opened after an earlier one had been merged.</span>
+          <span id="contributor-marks-role" data-i18n="contributor.marksRole" hidden>Member and Collaborator are shown where GitHub says so publicly: the account belongs to the project's organization, or was given access to its repository.</span></p>
+      </div>
+    </article>
+
+    <section class="contributor-lookup" id="contributor-lookup">
+      <h2 class="h3 contributor-again" data-i18n="contributor.again">Look up another username</h2>
+      <!-- Same look as the For you form (.for-you-form / .for-you-row in style.css). A name, "@name" or a
+           profile address all work: contributor.js reads the field and loads ?u=<login>. -->
+      <form class="for-you-form" id="contributor-form" method="get">
+        <label for="contributor-username" data-i18n="contributor.label">GitHub username</label>
+        <div class="for-you-row">
+          <input id="contributor-username" name="u" type="text" required maxlength="100" placeholder="octocat"
+            autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="contributor-status">
+          <button type="submit" id="contributor-submit" data-i18n="contributor.submit">Show</button>
+        </div>
+      </form>
+      <!-- What went wrong with a lookup, under the field where it is fixed. -->
+      <p class="contributor-status" id="contributor-status" role="status" aria-live="polite"></p>
+      <p class="for-you-privacy" data-i18n="contributor.privacy">Your browser asks GitHub for this directly. It is public data, and Radar keeps no copy of it on any server.</p>
     </section>
     <!-- First merge card (assets/merge-card.js). English for now; the page around it may be translated. -->
     <section class="merge-card" id="card" lang="en" aria-labelledby="card-title">
       <h2 id="card-title">Got a pull request merged? Make a card</h2>
       <p class="mc-intro">Paste the link to your pull request. Your browser asks GitHub whether it was merged and
         draws a card you can download and post. Radar only writes what GitHub shows, so the card says "first" only
-        when GitHub finds no earlier merged pull request of yours in someone else's project.</p>
+        when GitHub finds no earlier merged pull request of yours outside your own GitHub account.</p>
       <form class="mc-form" id="mc-form" action="../first-pr/#card" method="get">
         <label for="mc-pr">Pull request link</label>
         <div class="mc-row">
@@ -169,11 +292,12 @@
     <nav class="next" aria-labelledby="next-title" data-chrome>
       <h2 id="next-title" data-i18n="next.title">What next</h2>
       <ul class="next-list" role="list">
-        <li class="next-lead" data-dest="next-step"><a href="../for-you/?mode=next" data-user><span class="next-name"><span data-i18n="go.nextStep">Your next step</span></span><span class="next-why" data-i18n="go.nextStepWhy">Bigger issues in projects you know</span></a></li>
-        <li data-dest="my-prs" data-when="tracking"><a href="../first-pr/#my-prs"><span class="next-name"><span data-i18n="nav.myPrs">Tracked issues</span></span><span class="next-why" data-next-step data-i18n="go.myPrsWhy">Where each one stands and what to do next</span></a></li>
-        <li data-dest="first-pr" data-unless="tracking"><a href="../first-pr/"><span class="next-name"><span data-i18n="go.firstPr">Your first PR, step by step</span></span><span class="next-why" data-i18n="go.firstPrWhy">Claim it, fork, open the PR, handle review</span></a></li>
-        <li data-dest="programs"><a href="../programs/"><span class="next-name"><span data-i18n="go.programs">Programs and deadlines</span></span><span class="next-why" data-i18n="go.programsWhy">GSoC, Outreachy, LFX and more</span></a></li>
-        <li data-dest="welcoming"><a href="../welcoming/"><span class="next-name"><span data-i18n="go.welcoming">Projects that welcome new contributors</span></span><span class="next-why" data-i18n="go.welcomingWhy">They review outside PRs quickly</span></a></li>
+        <li class="next-lead" data-dest="next-step" data-when="merged history"><a href="../for-you/?mode=next" data-user><span class="next-name"><span data-i18n="go.nextStep">Your next step</span></span><span class="next-why" data-i18n="go.nextStepWhy">Bigger issues in projects you know</span></a></li>
+        <li class="next-lead" data-dest="my-prs" data-when="tracking" data-unless="merged history"><a href="../first-pr/#my-prs"><span class="next-name"><span data-i18n="nav.myPrs">Tracked issues</span></span><span class="next-why" data-next-step data-i18n="go.myPrsWhy">Where each one stands and what to do next</span></a></li>
+        <li class="next-lead" data-dest="for-you" data-unless="merged history tracking"><a href="../for-you/" data-user><span class="next-name"><span data-i18n="nav.forYou">Match my GitHub</span></span><span class="next-why" data-i18n="go.forYouWhy">Issues in your languages, or bigger ones in projects you know</span></a></li>
+        <li data-dest="card" data-when="merged history"><a href="../first-pr/#card"><span class="next-name"><span data-i18n="go.card">Make a card for a merged PR</span></span><span class="next-why" data-i18n="go.cardWhy">An image to download and post</span></a></li>
+        <li data-dest="welcoming" data-unless="merged history"><a href="../welcoming/"><span class="next-name"><span data-i18n="go.welcoming">Projects that welcome new contributors</span></span><span class="next-why" data-i18n="go.welcomingWhy">They review outside PRs quickly</span></a></li>
+        <li data-dest="adopt"><a href="../adopt/"><span class="next-name"><span data-i18n="footer.adopt">Stalled pull requests to adopt</span></span><span class="next-why" data-i18n="go.adoptWhy">Finish a fix someone else started</span></a></li>
       </ul>
     </nav>
     <!-- /chrome:next -->
@@ -213,6 +337,7 @@
           <li><a href="../welcoming/"><span data-i18n="go.welcoming">Projects that welcome new contributors</span></a></li>
           <li><a href="../stats/"><span data-i18n="footer.stats">Beginner issue statistics</span></a></li>
           <li><a href="../report/2026/"><span data-i18n="footer.report">State of beginner issues 2026</span></a></li>
+          <li><a href="../contributor/" data-user><span data-i18n="go.contributor">Your open source CV</span></a></li>
          </ul>
         </div>
         <div class="footer-group">

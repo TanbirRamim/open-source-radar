@@ -191,6 +191,19 @@ All in `site/assets/style.css` unless noted.
   card never breaks). The card never shows a zero: with no merged outside pull request to time it shows
   help wanted issues or the last commit. Snippets get Copy buttons from `site.js` (`data-copy-from`).
   Keep these pages lean: there are hundreds of them.
+- **Stalled pull requests** (`render_adopt_page` in `scripts/radar.py`, `site/assets/css/adopt.css`,
+  `site/assets/adopt.js`): /adopt/, English only. The list comes first: the filter shows without
+  scrolling at 375x812, the filter and the first row at 1280x800. What to do before taking one over sits
+  in a sticky column beside the list, and after it below 64rem, where the lede links to it. One shared
+  issue row per project, without the owner logo: its first pull request, and the next four in the row's
+  fold. The first tag says why the pull request is listed. Requested changes and labels come before
+  "Project replied last", in a project and in a language, each longest quiet first. A language with both
+  has two lists with one line between them, so a list holds only rows. The note above the list says what
+  "Project replied last" asks of the visitor, in every language. Pull requests for the same issue are one
+  row that names the others. The language filter is the one from /welcoming/ and keeps its choice in
+  `?language=`. The comment to post gets its Copy button from `site.js`. Projects asking for maintainers
+  are a second list of the same rows. Class names start with `adopt-`, never `ad-`: ad blockers hide
+  `.ad-row` and `.ad-comment`.
 - **Yearly report** (`scripts/pages/report.py`, `site/assets/css/report.css`, `site/assets/report.js`):
   /report/<year>/, linked from the footer and /stats/, not the main nav. One series per chart in the
   accent, "other" in ink-3, every chart with a table, a CSV and a PNG drawn again from the numbers.
@@ -198,6 +211,17 @@ All in `site/assets/style.css` unless noted.
   GitHub API; the card only says "first" when GitHub shows no earlier merged pull request. It draws from
   the light or dark tokens (the page's theme until the visitor picks one), keeps the address clear of the
   rings, and shortens a long repository name before it ever drops the pull request number.
+- **Open source CV** (`site/contributor/index.html`, `site/assets/contributor.js`,
+  `site/assets/css/contributor.css`): /contributor/?u=<login>, an account's public pull requests merged
+  outside that account on one page. One sentence of facts leads, then the projects: no wall of totals, and
+  no scores, ranks or streaks for people. A number that could be too low is left out: no stars or languages
+  above the list while GitHub's facts are missing for one project, no year when it isn't certain. A project
+  is a row (most stars first) with `Member`, `Collaborator` and `On Radar` chips and its pull requests
+  folded in a `<details>`. The month bars are one series in the accent with the same numbers in a table. A
+  script in the head sets `html[data-cv]` before first paint, so a link with `?u=` never flashes the form
+  and the page keeps its place while GitHub answers, and keeps a page about one account (`?u=`, `?pr=`) out
+  of search. What was looked up is kept for the tab only. Print drops the site's chrome, writes the
+  addresses out and fits one A4 sheet for most accounts.
 
 ## Adding or building a page
 

@@ -8,7 +8,7 @@ const context = { window: {}, URL };
 vm.runInNewContext(read("../site/assets/history.js"), context);
 const {
   query, searchUrl, searchPageUrl, repoPullsUrl, openIssuesUrl, repoName, slimPr, parseSearch, groupByRepo, byRepo,
-  summarize, apiError, load, reposUrl, parseRepos, loadRepos, HistoryError, isPractice, PRACTICE_REPOS,
+  summarize, apiError, load, reposUrl, parseRepos, askRepos, loadRepos, HistoryError, isPractice, PRACTICE_REPOS,
 } = context.window.RadarHistory;
 // Values made inside the vm have their own Array/Object prototypes, so compare plain copies.
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -66,6 +66,13 @@ test("the search asks for merged PRs outside the user's own and practice reposit
   assert.equal(url.searchParams.get("sort"), "created", "newest opened first, so a late comment on an old PR doesn't count as latest");
   assert.equal(url.searchParams.get("page"), null, "page 1 needs no parameter");
   assert.equal(new URL(searchUrl("octocat", { page: 2 })).searchParams.get("page"), "2", "#966 can page with the same helper");
+  assert.equal(url.searchParams.get("order"), null, "newest first is GitHub's default");
+  // The contributor page asks for the first merged PR of all: the same search turned round, one result.
+  const oldest = new URL(searchUrl("octocat", { perPage: 1, order: "asc" }));
+  assert.equal(oldest.searchParams.get("order"), "asc");
+  assert.equal(oldest.searchParams.get("per_page"), "1");
+  assert.equal(oldest.searchParams.get("q"), q);
+  assert.equal(new URL(searchUrl("octocat", { order: "sideways" })).searchParams.get("order"), null);
 });
 
 test("links for people go to github.com with the same search", () => {
@@ -233,28 +240,122 @@ test("load refetches after an hour and reports each kind of failure without cach
   assert.equal(fetch.calls.length, 5);
 });
 
-test("stars for a few projects come from one repository search, cached per project", async () => {
+test("stars, language and description for a page of projects come from one repository search, cached per project", async () => {
   const url = new URL(reposUrl(["a/one", "b/two"]));
   assert.equal(url.pathname, "/search/repositories");
-  assert.equal(url.searchParams.get("q"), "repo:a/one repo:b/two");
+  assert.equal(url.searchParams.get("q"), "repo:a/one repo:b/two fork:true", "GitHub leaves forks out unless it is asked for them");
+  assert.equal(url.searchParams.get("per_page"), "2");
   assert.equal(reposUrl([]), "");
-  const long = new URL(reposUrl(Array.from({ length: 30 }, (_, i) => `an-owner/a-long-repository-name-${i}`)));
-  assert.ok(long.searchParams.get("q").length <= 250);
-  assert.deepEqual(plain(parseRepos({ items: [{ full_name: "A/One", stargazers_count: 1200, language: "Go" }] })),
-    { "a/one": { name: "A/One", stars: 1200, language: "Go" } });
+  assert.equal(reposUrl(null), "");
+  // A full page of repositories fits one request. The names past it are left out, first ones kept.
+  const many = new URL(reposUrl(Array.from({ length: 130 }, (_, i) => `an-owner/a-long-repository-name-${i}`)));
+  const asked = many.searchParams.get("q").split(" ");
+  assert.equal(asked.length, 101);
+  assert.equal(asked[100], "fork:true");
+  assert.deepEqual([asked[0], asked[99]], ["repo:an-owner/a-long-repository-name-0", "repo:an-owner/a-long-repository-name-99"]);
+  assert.equal(many.searchParams.get("per_page"), "100");
+  // Names as long as GitHub allows stop at a query length the API is known to take.
+  const longest = new URL(reposUrl(Array.from({ length: 100 }, (_, i) => `${"o".repeat(39)}/${"r".repeat(97)}${String(i).padStart(3, "0")}`)));
+  assert.ok(longest.searchParams.get("q").length <= 4000 + " fork:true".length);
+  assert.equal(longest.searchParams.get("per_page"), String(longest.searchParams.get("q").split(" ").length - 1));
+  assert.ok(longest.searchParams.get("q").split(" ").length >= 25);
+
+  assert.deepEqual(plain(parseRepos({ items: [
+    { full_name: "A/One", stargazers_count: 1200, language: "Go", description: "  A tool\n for things  " },
+    { full_name: "b/two" }, { stargazers_count: 5 }, null,
+  ] })), {
+    "a/one": { name: "A/One", stars: 1200, language: "Go", description: "A tool for things" },
+    "b/two": { name: "b/two", stars: 0, language: null, description: "" },
+  });
+  assert.deepEqual(plain(parseRepos({ items: "nonsense" })), {});
+  // A description that runs long is cut at a word, so a row never carries a paragraph.
+  const describe = (description) => parseRepos({ items: [{ full_name: "a/b", description }] })["a/b"].description;
+  const cut = describe("abcdefghij ".repeat(40));
+  assert.ok(cut.length <= 241, String(cut.length));
+  assert.ok(cut.endsWith("abcdefghij…"), cut.slice(-20));
+  assert.equal(describe("x".repeat(300)), `${"x".repeat(240)}…`);
+  assert.equal(describe("Short and whole."), "Short and whole.");
 
   const storage = memoryStorage();
   const fetch = fakeFetch([
-    { status: 200, body: { items: [{ full_name: "a/one", stargazers_count: 1200, language: "Go" }] } },
+    { status: 200, body: { items: [{ full_name: "a/one", stargazers_count: 1200, language: "Go", description: "One thing" }] } },
     { status: 403, headers: { "x-ratelimit-remaining": "0" }, body: {} },
   ]);
   const found = await loadRepos(["a/one", "gone/repo"], { fetch, storage, now: NOW });
-  assert.deepEqual(plain(found), { "a/one": { name: "a/one", stars: 1200, language: "Go" } });
+  assert.deepEqual(plain(found), { "a/one": { name: "a/one", stars: 1200, language: "Go", description: "One thing" } });
   const cachedOnly = await loadRepos(["a/one", "gone/repo"], { fetch, storage, now: NOW + 1000 });
   assert.equal(cachedOnly["a/one"].stars, 1200);
   assert.equal(fetch.calls.length, 1, "a project the search didn't return is remembered too, so nothing is asked twice");
   const limited = await loadRepos(["a/one", "new/one"], { fetch, storage, now: NOW + 2000 });
   assert.deepEqual(Object.keys(limited), ["a/one"], "a rate-limited request falls back to the cache");
+});
+
+test("askRepos says which projects GitHub gave no answer for, and asks for those again", async () => {
+  const one = { full_name: "a/one", stargazers_count: 1200, language: "Go", description: null };
+  const two = { full_name: "B/Two", stargazers_count: 7, language: null, description: null };
+  const answer = (body) => ({ status: 200, body });
+  const ask = async (names, answers, storage = memoryStorage()) => {
+    const fetch = fakeFetch(answers);
+    const { repos, unanswered } = await askRepos(names, { fetch, storage, now: NOW });
+    return { known: Object.keys(repos), unanswered: plain(unanswered), calls: fetch.calls, storage };
+  };
+  const whole = await ask(["a/one", "b/two"], [answer({ items: [one, two] })]);
+  assert.deepEqual([whole.known, whole.unanswered], [["a/one", "b/two"], []]);
+  // GitHub searched to the end and has no such project: that is an answer.
+  const gone = await ask(["a/one", "gone/repo"], [answer({ items: [one] })]);
+  assert.deepEqual([gone.known, gone.unanswered], [["a/one"], []]);
+  // It stopped early, refused, or sent something else: no answer, so nothing is remembered about the missing ones.
+  const early = await ask(["a/one", "b/two"], [answer({ incomplete_results: true, items: [one] })]);
+  assert.deepEqual([early.known, early.unanswered], [["a/one"], ["b/two"]]);
+  const again = await ask(["a/one", "b/two"], [answer({ items: [two] })], early.storage);
+  assert.equal(new URL(again.calls[0]).searchParams.get("q"), "repo:b/two fork:true");
+  assert.deepEqual([again.known, again.unanswered], [["a/one", "b/two"], []]);
+  for (const refusal of [{ status: 403, headers: { "x-ratelimit-remaining": "0" }, body: {} }, { status: 502, body: {} }, answer({ items: "nonsense" }), answer(null)]) {
+    const refused = await ask(["a/one", "b/two"], [refusal]);
+    assert.deepEqual([refused.known, refused.unanswered, refused.storage.getItem("radar-history-repos")], [[], ["a/one", "b/two"], null]);
+  }
+  // More than one request can ask for: the rest is left for the next time.
+  const many = Array.from({ length: 103 }, (_, i) => `o/r${i}`);
+  const full = await ask(many, [answer({ items: many.slice(0, 100).map((name) => ({ ...one, full_name: name })) })]);
+  assert.deepEqual([full.known.length, full.unanswered], [100, ["o/r100", "o/r101", "o/r102"]]);
+});
+
+test("the repository cache keeps an answer as long as its caller asks, and doesn't grow for ever", async () => {
+  const KEY = "radar-history-repos";
+  const DAY = 24 * 60 * 60 * 1000;
+  const answer = (name, stars) => ({ status: 200, body: { items: [{ full_name: name, stargazers_count: stars, language: "Go", description: null }] } });
+  const storage = memoryStorage();
+  const fetch = fakeFetch([answer("a/one", 10), answer("b/two", 20), answer("a/one", 11), answer("c/three", 30)]);
+  await loadRepos(["a/one"], { fetch, storage, now: NOW, maxAge: DAY });
+  // Most of a day later the answer still stands, and only the new project is asked about.
+  const later = await loadRepos(["a/one", "b/two"], { fetch, storage, now: NOW + DAY - 1000, maxAge: DAY });
+  assert.equal(new URL(fetch.calls[1]).searchParams.get("q"), "repo:b/two fork:true");
+  assert.deepEqual(Object.keys(later), ["a/one", "b/two"]);
+  // After a day it is asked again.
+  const next = await loadRepos(["a/one"], { fetch, storage, now: NOW + DAY, maxAge: DAY });
+  assert.equal(next["a/one"].stars, 11);
+  assert.equal(fetch.calls.length, 3);
+  // What has grown too old to be used is dropped the next time the cache is written.
+  await loadRepos(["c/three"], { fetch, storage, now: NOW + 2 * DAY - 500, maxAge: DAY });
+  assert.deepEqual(Object.keys(JSON.parse(storage.getItem(KEY))).sort(), ["a/one", "c/three"]);
+
+  // However many projects pass through, the cache holds the newest 400.
+  const full = memoryStorage();
+  full.setItem(KEY, JSON.stringify(Object.fromEntries(Array.from({ length: 450 }, (_, i) => [`o/r${i}`, { name: `o/r${i}`, stars: 1, language: null, at: NOW - i }]))));
+  await loadRepos(["new/one"], { fetch: fakeFetch([answer("new/one", 5)]), storage: full, now: NOW, maxAge: DAY });
+  const kept = JSON.parse(full.getItem(KEY));
+  assert.equal(Object.keys(kept).length, 400);
+  assert.ok("new/one" in kept && "o/r0" in kept && "o/r398" in kept);
+  assert.ok(!("o/r399" in kept) && !("o/r449" in kept));
+
+  // Something else under the same key is not a cache, and is replaced.
+  for (const junk of ["[1,2]", "\"text\"", "{broken", "7"]) {
+    const odd = memoryStorage();
+    odd.setItem(KEY, junk);
+    const found = await loadRepos(["a/one"], { fetch: fakeFetch([answer("a/one", 10)]), storage: odd, now: NOW, maxAge: DAY });
+    assert.equal(found["a/one"].stars, 10, junk);
+    assert.deepEqual(Object.keys(JSON.parse(odd.getItem(KEY))), ["a/one"], junk);
+  }
 });
 
 test("the module only talks to GitHub and never sends a token", () => {

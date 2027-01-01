@@ -24,7 +24,7 @@ function pages(dir = new URL("site/", ROOT), out = []) {
 }
 
 const ALL = pages().map((url) => ({ name: url.pathname.split("/site/")[1], html: readFileSync(url, "utf8") }));
-// Pages that stay out of search: 404, the contributor form and project pages with one free issue (noindex).
+// Pages that stay out of search: 404 and project pages with one free issue (noindex).
 const INDEXED = ALL.filter(({ html }) => !/<meta name="robots" content="noindex">/.test(html));
 
 function blocks(html) {

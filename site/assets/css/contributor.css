@@ -1,0 +1,295 @@
+/* /contributor/ (site/contributor/index.html, assets/contributor.js): a username form, and one
+   account's merged pull requests as a page to share or print. Shared parts come from assets/style.css.
+   See DESIGN.md. */
+
+.contributor-page [hidden] { display: none; }
+
+/* ---- Two pages in one ---------------------------------------------------------------------------
+   <html data-cv> says a person's page is on screen: "loading", "done", or "none" when the account has
+   no merged pull requests yet. The head script sets it before first paint for a link with ?u=, so the
+   form page never flashes, and contributor.js keeps it in step. */
+html[data-cv] .contributor-hero,
+html:not([data-cv]) .contributor-again { display: none; }
+html[data-cv] .contributor-cv { display: block; }
+/* While GitHub answers, what comes after the page stays below the fold, so nothing on screen moves
+   when the answer is drawn. */
+html[data-cv="loading"] .contributor-cv { min-height: 100vh; }
+
+/* ---- Head: who, and the sentence of facts ------------------------------------------------------- */
+.contributor-cv { padding-top: var(--space-12); }
+.contributor-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+.contributor-avatar {
+  grid-row: 1 / span 2;
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: var(--raised);
+  overflow: hidden;
+}
+.contributor-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.contributor-name {
+  grid-column: 2;
+  align-self: end;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-3);
+  line-height: 1.12;
+  letter-spacing: -0.014em;
+  overflow-wrap: anywhere;
+}
+.contributor-name a { color: var(--ink); text-decoration: none; }
+.contributor-name a:hover { color: var(--accent-ink); text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.16em; }
+/* Where the page lives, for a printed copy. */
+.contributor-url { display: none; }
+/* The live line: that GitHub is being asked, then the sentence of facts, or that there is nothing yet.
+   It keeps a line's height while it is empty, so the head doesn't move when the first words arrive. */
+.contributor-summary {
+  grid-column: 2;
+  align-self: start;
+  min-height: 1.45em;
+  max-width: 36rem;
+  margin: 0;
+  font-size: var(--step-1);
+  line-height: 1.45;
+  color: var(--ink);
+}
+.contributor-summary.is-message { color: var(--ink-2); }
+.contributor-summary.is-paper { display: none; }
+.contributor-actions { grid-column: 3; grid-row: 1 / span 2; align-self: start; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 48rem) {
+  .contributor-cv { padding-top: var(--space-8); }
+  .contributor-head { grid-template-columns: auto minmax(0, 1fr); }
+  .contributor-avatar { grid-row: 1; width: 3.5rem; height: 3.5rem; }
+  .contributor-name { align-self: center; }
+  .contributor-summary, .contributor-actions { grid-column: 1 / -1; grid-row: auto; }
+  .contributor-actions { margin-top: var(--space-2); }
+}
+
+.contributor-note { max-width: 40rem; margin: var(--space-4) 0 0; font-size: var(--step--1); line-height: 1.5; color: var(--ink-2); }
+.contributor-zero { margin-top: var(--space-4); }
+.contributor-org { max-width: 36rem; margin: 0; color: var(--ink-2); }
+.contributor-empty { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+
+/* ---- Facts on hairlines, figures in mono (the same as a project page) ----------------------------- */
+.contributor-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-6);
+  margin: var(--space-8) 0 0;
+  border-top: 1px solid var(--line-2);
+}
+/* The label takes the room that is left, so the values of a row sit on one line whatever wraps. */
+.contributor-fact { display: grid; grid-template-rows: 1fr auto; padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.contributor-fact dt { font-size: var(--step--1); line-height: 1.4; color: var(--ink-3); }
+.contributor-fact-value {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-code);
+  font-size: var(--step-1);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.contributor-fact-value.is-text { font-family: var(--font-body); font-variant-numeric: normal; }
+
+/* ---- Sections ----------------------------------------------------------------------------------- */
+.contributor-block { margin-top: var(--space-12); }
+.contributor-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-4);
+}
+.contributor-block > .h3 { margin-bottom: var(--space-4); }
+.contributor-block .h3:focus { outline: none; }
+.contributor-block-head .meta { margin: 0; }
+.contributor-sort { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.contributor-sort-label { margin-right: var(--space-1); font-size: var(--step--1); color: var(--ink-3); }
+.contributor-sort .chip { cursor: pointer; font-family: inherit; }
+
+/* ---- Projects ----------------------------------------------------------------------------------- */
+.contributor-projects { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.contributor-project { padding: var(--space-4) 0 var(--space-2); border-bottom: 1px solid var(--line); }
+.contributor-project-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.contributor-repo { margin-right: var(--space-2); font-weight: 600; font-size: var(--step-1); line-height: 1.35; color: var(--accent-ink); text-decoration: none; overflow-wrap: anywhere; }
+.contributor-repo:hover { text-decoration: underline; }
+.contributor-chip { text-decoration: none; }
+.contributor-chip:hover { text-decoration: underline; }
+.contributor-about {
+  display: -webkit-box;
+  max-width: 40rem;
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.contributor-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-code);
+  font-size: var(--step--2);
+  line-height: 1.5;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.contributor-lang, .contributor-stars, .contributor-count, .contributor-range { white-space: nowrap; }
+.contributor-lang { color: var(--ink-2); }
+.contributor-count { color: var(--ink-2); }
+/* A link among the small facts still gets a 24px target, also when nothing else is on its line. */
+a.contributor-count { display: inline-flex; align-items: center; min-height: 1.5rem; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 0.2em; }
+a.contributor-count:hover { color: var(--accent-ink); text-decoration-color: currentColor; }
+.contributor-range { margin-left: auto; }
+.contributor-prs > summary { width: fit-content; padding-block: 0.625rem; color: var(--ink-2); font-size: var(--step--1); font-weight: 500; cursor: pointer; }
+.contributor-prs > summary:hover, .contributor-prs[open] > summary { color: var(--accent-ink); }
+.contributor-pr-list { margin: 0 0 var(--space-3); padding: 0 0 0 var(--space-4); list-style: none; border-left: 2px solid var(--line-2); }
+.contributor-pr-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); padding-block: var(--space-1); font-size: var(--step--1); line-height: 1.5; }
+.contributor-pr-title { color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+a.contributor-pr-title:hover { color: var(--accent-ink); text-decoration: underline; }
+.contributor-pr-num, .contributor-pr-date { font-family: var(--font-code); font-size: var(--step--2); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.contributor-pr-date { margin-left: auto; }
+.contributor-more { margin: var(--space-3) 0 0; font-size: var(--step--1); color: var(--ink-2); }
+.contributor-more .link-button { padding-block: var(--space-2); font: inherit; font-weight: 500; cursor: pointer; }
+.contributor-rest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); margin: var(--space-4) 0 0; }
+.contributor-rest .btn { white-space: normal; }
+.contributor-rest .btn:disabled { opacity: 0.6; cursor: progress; }
+/* On phones the dates go under the counts instead of to the far edge. */
+@media (max-width: 40rem) {
+  .contributor-range, .contributor-pr-date { margin-left: 0; }
+  .contributor-range { flex-basis: 100%; }
+}
+
+/* ---- By month: one bar a month, its number above it, the same numbers in a table for screen readers */
+.contributor-figure { margin: 0; }
+.contributor-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); max-width: 36rem; }
+.contributor-bar-col { display: flex; flex-direction: column; min-width: 0; }
+.contributor-bar-track { display: flex; flex-direction: column; justify-content: flex-end; height: 7rem; border-bottom: 1px solid var(--line-2); }
+.contributor-bar-value { flex: none; height: 1.25rem; font-family: var(--font-code); font-size: 0.75rem; line-height: 1.25rem; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+.contributor-bar { flex: none; display: block; width: 100%; fill: var(--accent); }
+.contributor-bar-month { margin-top: var(--space-1); font-family: var(--font-code); font-size: 0.75rem; line-height: 1.4; color: var(--ink-3); text-align: center; white-space: nowrap; }
+.contributor-bar-month.is-narrow { display: none; }
+.contributor-figure .note { max-width: 36rem; margin-top: var(--space-3); }
+@media (max-width: 40rem) {
+  .contributor-bars { gap: var(--space-1); }
+  .contributor-bar-month.is-short { display: none; }
+  .contributor-bar-month.is-narrow { display: block; }
+}
+
+/* ---- Kinds of work: a bar and a count for each kind the pull requests name ------------------------- */
+.contributor-kind-list { display: grid; gap: var(--space-2); max-width: 36rem; margin: 0; padding: 0; list-style: none; }
+.contributor-kind { display: grid; grid-template-columns: minmax(6.5rem, 10rem) minmax(0, 1fr) 2.75rem; align-items: center; gap: var(--space-3); font-size: var(--step--1); line-height: 1.4; }
+.contributor-kind-track { display: block; height: 0.625rem; }
+.contributor-kind-bar { display: block; height: 100%; fill: var(--accent); }
+.contributor-kind.is-other { color: var(--ink-2); }
+.contributor-kind.is-other .contributor-kind-bar { fill: var(--ink-3); }
+.contributor-kind-count { font-family: var(--font-code); font-size: var(--step--2); color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.contributor-block > .note { max-width: 36rem; }
+
+.contributor-method { margin-top: var(--space-10); padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.contributor-method .note { max-width: 40rem; margin-top: var(--space-3); }
+/* No chart between them: the line under the last project is enough. */
+.contributor-block:not([hidden]) + .contributor-charts:not(:has(> :not([hidden]))) + .contributor-method { margin-top: var(--space-2); padding-top: 0; border-top: 0; }
+
+/* ---- The form: on its own on the form page, under a person's page for the next lookup -------------- */
+html[data-cv] .contributor-lookup { margin-top: var(--space-16); padding-top: var(--space-8); border-top: 1px solid var(--line); }
+.contributor-again { margin-bottom: var(--space-4); }
+.contributor-status { max-width: 36rem; margin: var(--space-3) 0 0; line-height: 1.6; color: var(--ink); }
+.contributor-status:empty { display: none; }
+.contributor-lookup + .merge-card { margin-top: var(--space-12); }
+
+/* ---- Print and Save as PDF: the person's page alone, in black on white, with its addresses ---------
+   Tight enough that a dozen projects, the chart and the notes fit one A4 sheet: a project is two
+   lines (name and figures, then what it is), and the two charts sit side by side. */
+@media print {
+  @page { size: A4; margin: 12mm 14mm; }
+  :root:not([data-theme="x"]),
+  :root[data-theme="dark"] {
+    --bg: #FFFFFF;
+    --raised: #EEEEEE;
+    --ink-2: #333333;
+    --ink-3: #555555;
+    --line: #CCCCCC;
+    --line-2: #999999;
+    --accent: #0A5F57;
+    --accent-ink: #0A5F57;
+    --accent-soft: #FFFFFF;
+  }
+  .site-header, .site-footer, .announce, .skip, .back-to-top, .next,
+  .contributor-hero, .contributor-lookup, .merge-card, .contributor-actions, .contributor-sort, .contributor-chip,
+  .contributor-more .link-button, .contributor-rest, .contributor-prs:not([open]), .contributor-prs > summary,
+  .contributor-pr-num, .contributor-lang .lang-dot { display: none !important; }
+  body { font-size: 9pt; }
+  .contributor-page { padding: 0; }
+  .contributor-page > :not(.next) { max-width: none; }
+  .contributor-cv, html[data-cv="loading"] .contributor-cv { min-height: 0; padding-top: 0; }
+
+  .contributor-head { grid-template-columns: auto minmax(0, 1fr); gap: 0.5mm 5mm; align-items: start; }
+  .contributor-avatar { grid-row: 1 / span 3; width: 17mm; height: 17mm; }
+  .contributor-name { align-self: start; font-size: 17pt; }
+  .contributor-name a::after { content: "  " attr(href); font-family: var(--font-code); font-size: 8pt; font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
+  .contributor-url { grid-column: 2; display: block; margin: 0; font-family: var(--font-code); font-size: 8pt; line-height: 1.4; color: var(--ink-3); overflow-wrap: anywhere; }
+  .contributor-summary { grid-column: 2; max-width: none; min-height: 0; margin-top: 0.8mm; font-size: 10.5pt; line-height: 1.35; }
+  .contributor-summary.is-screen, #contributor-missing-reload { display: none; }
+  .contributor-summary.is-screen + .contributor-summary.is-paper { display: block; }
+  .contributor-note { max-width: none; margin-top: 2.5mm; font-size: 8pt; }
+
+  .contributor-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 5mm; margin-top: 4mm; }
+  .contributor-fact { padding: 1.5mm 0; }
+  .contributor-fact dt { font-size: 7.5pt; line-height: 1.3; }
+  .contributor-fact-value { margin-top: 0.5mm; font-size: 10pt; line-height: 1.3; }
+  .contributor-fact-value.is-text { font-size: 9pt; }
+
+  .contributor-block { margin-top: 4.5mm; }
+  .contributor-block .h3 { font-size: 11pt; }
+  .contributor-block-head, .contributor-block > .h3 { margin-bottom: 1.5mm; break-after: avoid; }
+  .contributor-project { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 4mm; padding: 1mm 0; }
+  .contributor-project-head { grid-area: 1 / 1; gap: 0 1.5mm; }
+  .contributor-meta { grid-area: 1 / 2; margin: 0; gap: 0 3mm; font-size: 7.5pt; }
+  .contributor-range { margin-left: 0; flex-basis: auto; }
+  .contributor-about { grid-area: 2 / 1 / 3 / 3; max-width: none; margin-top: 0.2mm; font-size: 8pt; line-height: 1.35; -webkit-line-clamp: 1; line-clamp: 1; }
+  .contributor-prs { grid-area: 3 / 1 / 4 / 3; }
+  /* A printed name is an address: github.com/owner/repo. */
+  .contributor-repo { margin-right: 1mm; font-size: 9.5pt; }
+  .contributor-repo::before { content: "github.com/"; font-weight: 400; color: var(--ink-3); }
+  .contributor-repo, .contributor-pr-title, a.contributor-count { color: var(--ink); text-decoration: none; }
+  a.contributor-count { min-height: 0; }
+  .contributor-page .tag { min-height: 0; padding: 0 1.2mm; border: 1px solid var(--line-2); background: none; color: var(--ink); font-size: 7pt; }
+  /* Pull requests the reader unfolded are printed with their addresses; the number is in the address. */
+  .contributor-pr-list { margin: 1mm 0; padding-left: 3mm; }
+  .contributor-pr-list li { padding-block: 0.3mm; font-size: 8pt; line-height: 1.35; }
+  a.contributor-pr-title::after { content: " (" attr(href) ")"; font-family: var(--font-code); font-size: 7pt; color: var(--ink-3); overflow-wrap: anywhere; }
+  .contributor-pr-date { font-size: 7pt; }
+  .contributor-more { margin-top: 1.5mm; font-size: 8pt; }
+
+  .contributor-charts { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 0 10mm; }
+  .contributor-bars { max-width: none; gap: 1mm; }
+  .contributor-bar-track { height: 17mm; }
+  .contributor-bar-value { height: 3.6mm; font-size: 7pt; line-height: 3.6mm; }
+  .contributor-bar-month { margin-top: 0.5mm; font-size: 6.5pt; }
+  .contributor-bar-month.is-short { display: block; }
+  .contributor-bar-month.is-narrow { display: none; }
+  .contributor-kind-list { max-width: none; gap: 1mm; }
+  .contributor-kind { grid-template-columns: 25mm minmax(0, 1fr) 8mm; gap: 2mm; font-size: 8pt; }
+  .contributor-kind-track { height: 2mm; }
+  .contributor-kind-count { font-size: 7.5pt; }
+  .contributor-figure .note, .contributor-block > .note, .contributor-method .note { max-width: none; margin-top: 1.5mm; font-size: 7.5pt; line-height: 1.4; }
+  .contributor-block-head .meta { font-size: 7pt; }
+  .contributor-method { margin-top: 4mm; padding-top: 0.5mm; }
+
+  .contributor-project, .contributor-fact, .contributor-figure, .contributor-kind-list, .contributor-method, .contributor-pr-list li { break-inside: avoid; }
+}

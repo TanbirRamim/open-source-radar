@@ -1,10 +1,10 @@
 # PowerShell issues
 
-**44** open issues (13 labeled for beginners) across **7** active PowerShell projects.
+**45** open issues (14 labeled for beginners) across **8** active PowerShell projects.
 
 [PowerShell quickstart](../../languages/powershell.md) · [RSS feed](https://radar.tanbirramim.com/feeds/powershell.xml)
 
-> Updated automatically on **2026-12-31 23:35 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2027-01-01 16:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -47,12 +47,13 @@
 | [\[Feature\] - "Add Prevent automatic download of applications associated with device metadata" to Windows User…](https://github.com/SkipToTheEndpoint/OpenIntuneBaseline/issues/233) 💬 3 | [SkipToTheEndpoint/OpenIntuneBaseline](https://github.com/SkipToTheEndpoint/OpenIntuneBaseline) | 1.6k | 🟡 help wanted | 2026-11-03 |  |
 | [Proposal: Create a new Defender policy to disable PowerShell access to inboxes from non-administrative users](https://github.com/cisagov/ScubaGear/issues/1418) 💬 2 | [cisagov/ScubaGear](https://github.com/cisagov/ScubaGear) | 2.9k | 🟢 beginner | 2026-10-28 | 🤖 disclose AI use · [📘 guide](https://github.com/cisagov/ScubaGear/blob/HEAD/CONTRIBUTING.md) |
 | [\[Feature\] - Missing auditRuleInformation causes mismatch with monitoring tools](https://github.com/SkipToTheEndpoint/OpenIntuneBaseline/issues/236) 💬 2 | [SkipToTheEndpoint/OpenIntuneBaseline](https://github.com/SkipToTheEndpoint/OpenIntuneBaseline) | 1.6k | 🟡 help wanted | 2026-10-07 |  |
-| [Pester unit tests for the DNS and backup validators](https://github.com/osfv/BraveDebloater/issues/44) 💬 1 | [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) | 223 | 🟢 beginner | 2026-10-01 | [📘 guide](https://github.com/osfv/BraveDebloater/blob/HEAD/CONTRIBUTING.md) |
+| [Pester unit tests for the DNS and backup validators](https://github.com/osfv/BraveDebloater/issues/44) 💬 1 | [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) | 222 | 🟢 beginner | 2026-10-01 | [📘 guide](https://github.com/osfv/BraveDebloater/blob/HEAD/CONTRIBUTING.md) |
 | [ScubaGear progress bar shows incorrect product count](https://github.com/cisagov/ScubaGear/issues/1893) 💬 2 | [cisagov/ScubaGear](https://github.com/cisagov/ScubaGear) | 2.9k | 🟢 beginner | 2026-09-29 | 🤖 disclose AI use · [📘 guide](https://github.com/cisagov/ScubaGear/blob/HEAD/CONTRIBUTING.md) |
-| [Screenshots for DNS control and restore](https://github.com/osfv/BraveDebloater/issues/47) | [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) | 223 | 🟢 beginner | 2026-09-11 | [📘 guide](https://github.com/osfv/BraveDebloater/blob/HEAD/CONTRIBUTING.md) |
-| [Package for winget, Chocolatey, or Homebrew](https://github.com/osfv/BraveDebloater/issues/46) | [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) | 223 | 🟡 help wanted | 2026-09-11 | [📘 guide](https://github.com/osfv/BraveDebloater/blob/HEAD/CONTRIBUTING.md) |
-| [Verify Beta and Nightly profile roots on every platform](https://github.com/osfv/BraveDebloater/issues/45) | [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) | 223 | 🟡 help wanted | 2026-09-11 | [📘 guide](https://github.com/osfv/BraveDebloater/blob/HEAD/CONTRIBUTING.md) |
+| [Screenshots for DNS control and restore](https://github.com/osfv/BraveDebloater/issues/47) | [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) | 222 | 🟢 beginner | 2026-09-11 | [📘 guide](https://github.com/osfv/BraveDebloater/blob/HEAD/CONTRIBUTING.md) |
+| [Package for winget, Chocolatey, or Homebrew](https://github.com/osfv/BraveDebloater/issues/46) | [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) | 222 | 🟡 help wanted | 2026-09-11 | [📘 guide](https://github.com/osfv/BraveDebloater/blob/HEAD/CONTRIBUTING.md) |
+| [Verify Beta and Nightly profile roots on every platform](https://github.com/osfv/BraveDebloater/issues/45) | [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) | 222 | 🟡 help wanted | 2026-09-11 | [📘 guide](https://github.com/osfv/BraveDebloater/blob/HEAD/CONTRIBUTING.md) |
 | [Investigate Rego policy evaluation via WASM](https://github.com/cisagov/ScubaGear/issues/891) | [cisagov/ScubaGear](https://github.com/cisagov/ScubaGear) | 2.9k | 🟢 beginner | 2026-09-08 | 🤖 disclose AI use · [📘 guide](https://github.com/cisagov/ScubaGear/blob/HEAD/CONTRIBUTING.md) |
+| [Add 'MEP_MachineVariables' CRED technique](https://github.com/subat0mik/Misconfiguration-Manager/issues/25) 💬 1 | [subat0mik/Misconfiguration-Manager](https://github.com/subat0mik/Misconfiguration-Manager) | 1.2k | 🟢 beginner | 2026-08-28 | [📘 guide](https://github.com/subat0mik/Misconfiguration-Manager/blob/HEAD/CONTRIBUTING.md) |
 | [\[Work Item\] Check TLS settings against any computer](https://github.com/microsoft/CSS-Exchange/issues/1738) 💬 1 | [microsoft/CSS-Exchange](https://github.com/microsoft/CSS-Exchange) | 1.3k | 🟢 beginner | 2026-08-07 | [📘 guide](https://github.com/microsoft/CSS-Exchange/blob/HEAD/CONTRIBUTING.md) |
 | [Mocks don't return useful information when failing parameter filter tests](https://github.com/pester/Pester/issues/1160) 💬 8 | [pester/Pester](https://github.com/pester/Pester) | 3.4k | 🟡 help wanted | 2026-07-15 | [📘 guide](https://github.com/pester/Pester/blob/HEAD/CONTRIBUTING.md) |
 | [(Request) add Easeus-partition-master](https://github.com/ScoopInstaller/Extras/issues/7118) 💬 1 | [ScoopInstaller/Extras](https://github.com/ScoopInstaller/Extras) | 2.2k | 🟡 help wanted | 2026-07-09 |  |

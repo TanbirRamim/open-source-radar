@@ -1,0 +1,217 @@
+{
+  "generated_at": "2027-01-01T16:26:58+00:00",
+  "projects": [
+    {
+      "language": "Shell",
+      "last_push": "2026-06-02T18:15:16Z",
+      "repo": "rgcr/m-cli",
+      "source": {
+        "kind": "topic",
+        "topic": "looking-for-maintainer"
+      },
+      "stars": 9923
+    },
+    {
+      "language": "Shell",
+      "last_push": "2026-03-11T01:46:06Z",
+      "repo": "docker-easyconnect/docker-easyconnect",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 5684
+    },
+    {
+      "language": "CSS",
+      "last_push": "2026-12-11T18:11:28Z",
+      "repo": "vicky002/AlgoWiki",
+      "source": {
+        "kind": "issue",
+        "label": "looking for maintainers",
+        "title": "Looking for maintainers",
+        "url": "https://github.com/vicky002/AlgoWiki/issues/336"
+      },
+      "stars": 4226
+    },
+    {
+      "language": "Java",
+      "last_push": "2026-12-21T07:03:55Z",
+      "repo": "anjlab/android-inapp-billing-v3",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 2188
+    },
+    {
+      "language": "TypeScript",
+      "last_push": "2026-12-12T05:56:28Z",
+      "repo": "extrabacon/python-shell",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 2153
+    },
+    {
+      "language": "Python",
+      "last_push": "2026-12-24T11:18:05Z",
+      "repo": "cpplint/cpplint",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 1875
+    },
+    {
+      "language": "Python",
+      "last_push": "2026-02-20T22:14:42Z",
+      "repo": "wasmerio/Python-Scripts",
+      "source": {
+        "kind": "topic",
+        "topic": "looking-for-maintainer"
+      },
+      "stars": 1740
+    },
+    {
+      "language": "PowerShell",
+      "last_push": "2026-09-11T05:54:56Z",
+      "repo": "pxlrbt/move-wsl",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 1564
+    },
+    {
+      "language": "Less",
+      "last_push": "2026-12-25T13:39:02Z",
+      "repo": "TalksLab/metro-bootstrap",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 1035
+    },
+    {
+      "language": "PHP",
+      "last_push": "2026-12-31T10:48:54Z",
+      "repo": "overtrue/phplint",
+      "source": {
+        "kind": "topic",
+        "topic": "looking-for-maintainer"
+      },
+      "stars": 1023
+    },
+    {
+      "language": "PHP",
+      "last_push": "2026-09-14T14:59:01Z",
+      "repo": "johnbillion/extended-cpts",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 1022
+    },
+    {
+      "language": "PHP",
+      "last_push": "2026-12-23T18:05:38Z",
+      "repo": "kbsali/php-redmine-api",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 423
+    },
+    {
+      "language": "Python",
+      "last_push": "2026-10-29T21:49:15Z",
+      "repo": "berezhinskiy/ecoflow_exporter",
+      "source": {
+        "kind": "topic",
+        "topic": "looking-for-maintainer"
+      },
+      "stars": 358
+    },
+    {
+      "language": "TypeScript",
+      "last_push": "2026-09-03T18:39:43Z",
+      "repo": "Hellenic/react-hexgrid",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 353
+    },
+    {
+      "language": "JavaScript",
+      "last_push": "2026-07-11T17:19:30Z",
+      "repo": "Inve1951/BetterDiscordStuff",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 292
+    },
+    {
+      "language": "Ruby",
+      "last_push": "2026-12-26T22:06:24Z",
+      "repo": "devise-passwordless/devise-passwordless",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 242
+    },
+    {
+      "language": "Java",
+      "last_push": "2026-12-21T23:08:16Z",
+      "repo": "osiegmar/logback-gelf",
+      "source": {
+        "kind": "topic",
+        "topic": "looking-for-maintainer"
+      },
+      "stars": 241
+    },
+    {
+      "language": "JavaScript",
+      "last_push": "2026-12-23T02:50:02Z",
+      "repo": "abhisekp/yup-phone",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 239
+    },
+    {
+      "language": "C++",
+      "last_push": "2026-06-05T09:28:22Z",
+      "repo": "jpnurmi/flutter_libserialport",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 197
+    },
+    {
+      "language": "Python",
+      "last_push": "2026-12-21T06:01:24Z",
+      "repo": "QuantumNovice/awesome-civil-engineering",
+      "source": {
+        "kind": "topic",
+        "topic": "looking-for-maintainer"
+      },
+      "stars": 141
+    },
+    {
+      "language": "C#",
+      "last_push": "2026-03-09T08:40:42Z",
+      "repo": "hjson/hjson-cs",
+      "source": {
+        "kind": "topic",
+        "topic": "maintainer-wanted"
+      },
+      "stars": 126
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+/* /adopt/ (render_adopt_page in scripts/radar.py). The rows are the shared issue rows (.irows) and the
+   language filter is the one on /welcoming/ (.board-controls), both in assets/style.css. This file holds
+   the two columns, the ask-first box and what the rows add. See DESIGN.md, "Adding or building a page". */
+
+/* The list comes first. What to do before taking one over stays in view beside it; below 64rem it follows
+   the list, and the lede links to it. */
+.page-adopt .page-head { padding-block: var(--space-12) var(--space-8); }
+.adopt-layout { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--space-12); align-items: start; }
+.adopt-list, .adopt-ask { min-width: 0; }
+/* Below the site header, which is sticky too and 4rem tall. */
+.adopt-ask { position: sticky; top: calc(4rem + var(--space-6)); max-height: calc(100vh - 4rem - var(--space-12)); overflow-y: auto; }
+@media (max-width: 64rem) {
+  .adopt-layout { grid-template-columns: minmax(0, 1fr); }
+  .adopt-ask { position: static; max-width: 40rem; max-height: none; }
+}
+@media (max-width: 40rem) {
+  .page-adopt .page-head { padding-block: var(--space-6) var(--space-5); }
+}
+
+/* The comment to post first: the one thing on the page to copy, so it sits in its own box. */
+.adopt-ask p { margin: var(--space-3) 0 0; color: var(--ink-2); font-size: var(--step--1); }
+.adopt-comment {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.adopt-comment p { margin: 0; color: var(--ink); line-height: 1.55; }
+/* The button needs the script (site.js). Without it the comment is still there to select. */
+html:not(.js) .adopt-comment .btn { display: none; }
+
+.adopt-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-6); margin-bottom: var(--space-4); }
+.adopt-bar .board-controls { flex: 0 1 18rem; min-width: 0; margin: 0; }
+/* The filter is the page's main control: 44px to tap, like a button (.field selects are 40px). */
+.adopt-bar .field select { min-height: 2.75rem; }
+.adopt-also { margin: 0; font-size: var(--step--1); line-height: 2.75rem; }
+.adopt-list > .board-note { margin: 0; max-width: 46rem; }
+/* Shown by adopt.js when ?language= names a language that has no rows. */
+.adopt-list > .adopt-none { margin-bottom: var(--space-3); color: var(--ink); }
+.adopt-lang > h2 { margin-top: var(--space-8); }
+.adopt-lang .irows { margin-top: var(--space-3); }
+/* Between a language's clear cases and the rows where the project only spoke last. */
+.adopt-replied { max-width: 46rem; margin: var(--space-6) 0 0; color: var(--ink-2); font-size: var(--step--1); }
+.adopt-how { max-width: 46rem; margin-top: var(--space-6); }
+
+/* The shared issue row without the owner logo: title and facts, tags on the right, and the project's
+   other pull requests folded under both. On a phone the tags come before the fold, next to their row. */
+.adopt-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+.adopt-row > .irow-side { max-width: 12rem; }
+/* The fold's summary is 44px tall to tap. The fold hangs into the row's bottom padding while closed, so a
+   row with one is no taller below its text than a row without. */
+.adopt-row > .irow-fold { grid-column: 1 / -1; margin: 0 0 calc(var(--space-3) * -1); }
+.adopt-row > .irow-fold[open] { margin-bottom: 0; }
+.adopt-row > .irow-fold > summary { padding-block: var(--space-3); }
+.adopt-row > .irow-fold > .irow-sub { margin-top: 0; }
+.adopt-row .irow-fold p { margin: 0; }
+/* How long it has been quiet is what the list is sorted by, so it is the one fact set in full ink. */
+.adopt-quiet { color: var(--ink); }
+.irow-main > .adopt-same, .irow-sub .adopt-same { margin-top: var(--space-1); }
+@media (max-width: 40rem) {
+  .adopt-row { grid-template-columns: minmax(0, 1fr); }
+  .adopt-row > .irow-side { max-width: none; margin-top: var(--space-2); }
+}
+/* A long repository name breaks instead of pushing the page wider than a small phone. */
+.adopt-row .irow-meta > span { min-width: 0; overflow-wrap: anywhere; }
+/* A folded row has no column for its tags, so they follow its facts. Tags are set in the text face. */
+.adopt-row .irow-meta { align-items: center; }
+.adopt-row .irow-meta .irow-labels { justify-content: start; }
+.adopt-row .irow-meta .tag { font-family: var(--font-body); }
+.adopt-rest { color: var(--ink-3); font-size: var(--step--1); }
+
+.adopt-wanted > * { max-width: 60rem; }
+.adopt-wanted > .adopt-text { max-width: 40rem; margin: var(--space-4) 0 0; color: var(--ink-2); }
+.adopt-wanted .irows { margin-top: var(--space-6); }
+.adopt-wanted > .empty-state { margin-top: var(--space-6); }

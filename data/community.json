@@ -1,7 +1,7 @@
 {
  "about": "People with commits on Radar's default branch, from the GitHub API. 'photo' lists accounts whose avatar is a photo of a person (checked by eye), so the home page crowd shows real faces; everyone appears in the full wall.",
  "source": "https://api.github.com/repos/TanbirRamim/open-source-radar/contributors",
- "checked": "2026-12-31",
+ "checked": "2027-01-01",
  "owner": "TanbirRamim",
  "repo": "https://github.com/TanbirRamim/open-source-radar",
  "photo": [
@@ -68,7 +68,7 @@
  "contributors": [
   {
    "login": "TanbirRamim",
-   "contributions": 328,
+   "contributions": 334,
    "avatar": "https://avatars.githubusercontent.com/u/96797470?v=4"
   },
   {
@@ -782,6 +782,11 @@
    "avatar": "https://avatars.githubusercontent.com/u/212945045?v=4"
   },
   {
+   "login": "NaavyaV",
+   "contributions": 1,
+   "avatar": "https://avatars.githubusercontent.com/u/64671039?v=4"
+  },
+  {
    "login": "NawJar",
    "contributions": 1,
    "avatar": "https://avatars.githubusercontent.com/u/130189680?v=4"
@@ -865,6 +870,11 @@
    "login": "Prachi-Sharnagat",
    "contributions": 1,
    "avatar": "https://avatars.githubusercontent.com/u/197369441?v=4"
+  },
+  {
+   "login": "prajeetanga4044-beep",
+   "contributions": 1,
+   "avatar": "https://avatars.githubusercontent.com/u/376201319?v=4"
   },
   {
    "login": "prajnak1",
@@ -1085,33 +1095,58 @@
    "login": "YJuDeAd",
    "contributions": 1,
    "avatar": "https://avatars.githubusercontent.com/u/81522157?v=4"
+  },
+  {
+   "login": "yowanda",
+   "contributions": 1,
+   "avatar": "https://avatars.githubusercontent.com/u/55172600?v=4"
   }
  ],
  "stats": {
   "source": "GitHub API, merged pull requests on TanbirRamim/open-source-radar; outside = author is not the owner or a bot",
-  "as_of": "2026-12-31",
-  "outside_contributors": 203,
-  "outside_merged_prs": 379,
+  "as_of": "2027-01-01",
+  "outside_contributors": 206,
+  "outside_merged_prs": 382,
   "median_merge_minutes": 56,
   "p75_merge_hours": 3.1,
   "p90_merge_hours": 15.6,
   "share_merged_within_24h": 0.942,
   "first_merge": "2026-09-15",
-  "last_merge": "2026-12-31",
+  "last_merge": "2027-01-01",
   "outside_merged_prs_per_month": {
    "2026-09": 6,
    "2026-10": 106,
    "2026-11": 57,
-   "2026-12": 210
+   "2026-12": 210,
+   "2027-01": 3
   },
   "new_outside_contributors_per_month": {
    "2026-09": 6,
    "2026-10": 76,
    "2026-11": 32,
-   "2026-12": 89
+   "2026-12": 89,
+   "2027-01": 3
   }
  },
  "recent_merged": [
+  {
+   "number": 1137,
+   "title": "Translate For You page into Hindi",
+   "login": "prajeetanga4044-beep",
+   "merged_at": "2027-01-01T11:57:30Z"
+  },
+  {
+   "number": 1136,
+   "title": "Link /adopt/ from the footer, guide chapter 9 and the README",
+   "login": "NaavyaV",
+   "merged_at": "2027-01-01T02:52:15Z"
+  },
+  {
+   "number": 1133,
+   "title": "Translate the First PR page into Indonesian",
+   "login": "yowanda",
+   "merged_at": "2027-01-01T00:58:08Z"
+  },
   {
    "number": 1124,
    "title": "docs(he): translate chapter 7 (communication) to Hebrew",
@@ -1333,64 +1368,17 @@
    "title": "docs: a 90-minute first-PR session kit for organisers",
    "login": "AmmarBasha2011",
    "merged_at": "2026-12-27T10:13:53Z"
-  },
-  {
-   "number": 1056,
-   "title": "feat: deal session issues from distinct projects",
-   "login": "badrisatyam1-ctrl",
-   "merged_at": "2026-12-27T10:13:50Z"
-  },
-  {
-   "number": 1051,
-   "title": "feat: add weekly digest page and RSS feed",
-   "login": "raghavjangid72309-svg",
-   "merged_at": "2026-12-26T17:28:10Z"
-  },
-  {
-   "number": 1012,
-   "title": "docs(site): link weekly digest in footer and README (#996)",
-   "login": "Poda204",
-   "merged_at": "2026-12-26T11:46:49Z"
   }
  ],
  "good_first_issues": [
   {
-   "number": 1131,
-   "title": "For you: translate the page into Brazilian Portuguese",
-   "labels": [
-    "translation",
-    "website"
-   ],
-   "claimed": false,
-   "created_at": "2026-12-31T23:01:34Z"
-  },
-  {
-   "number": 1130,
-   "title": "For you: translate the page into Hindi",
-   "labels": [
-    "translation",
-    "website"
-   ],
-   "claimed": false,
-   "created_at": "2026-12-31T23:01:33Z"
-  },
-  {
-   "number": 1129,
-   "title": "Link /adopt/ from the footer, guide chapter 9 and the README",
-   "labels": [
-    "website"
-   ],
-   "claimed": false,
-   "created_at": "2026-12-31T23:01:31Z"
-  },
-  {
-   "number": 1127,
-   "title": "Translate chapter 9 (keep going) to Serbian",
+   "number": 1141,
+   "title": "Translate chapter 4 (find an issue) to Chinese",
    "labels": [
     "translation"
    ],
    "claimed": false,
-   "created_at": "2026-12-31T15:05:21Z"
+   "created_at": "2027-01-01T15:37:10Z"
   },
   {
    "number": 1126,
@@ -1439,14 +1427,23 @@
    "created_at": "2026-12-19T12:57:22Z"
   },
   {
-   "number": 1132,
-   "title": "First PR page: translate it into Indonesian",
+   "number": 1131,
+   "title": "For you: translate the page into Brazilian Portuguese",
    "labels": [
     "translation",
     "website"
    ],
    "claimed": true,
-   "created_at": "2026-12-31T23:01:35Z"
+   "created_at": "2026-12-31T23:01:34Z"
+  },
+  {
+   "number": 1127,
+   "title": "Translate chapter 9 (keep going) to Serbian",
+   "labels": [
+    "translation"
+   ],
+   "claimed": true,
+   "created_at": "2026-12-31T15:05:21Z"
   },
   {
    "number": 1016,
