@@ -1,10 +1,10 @@
 # PowerShell issues
 
-**47** open issues (13 labeled for beginners) across **8** active PowerShell projects.
+**44** open issues (13 labeled for beginners) across **7** active PowerShell projects.
 
 [PowerShell quickstart](../../languages/powershell.md) · [RSS feed](https://radar.tanbirramim.com/feeds/powershell.xml)
 
-> Updated automatically on **2026-12-31 14:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-31 23:35 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -35,9 +35,6 @@
 | [SqlRole: Resource refactoring proposal](https://github.com/dsccommunity/SqlServerDsc/issues/2172) | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-30 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
 | [SqlReplication: Refactor resource into two resources](https://github.com/dsccommunity/SqlServerDsc/issues/1527) 💬 1 | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-30 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
 | [SqlReplication: Refactor resource to not use Load()](https://github.com/dsccommunity/SqlServerDsc/issues/1352) 💬 5 | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-30 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
-| [SqlRSSetup: Add DSC v3 export support](https://github.com/dsccommunity/SqlServerDsc/issues/2631) 💬 1 | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-30 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
-| [Start-SqlSetupProcess: Wait for child processes when using -Timeout on Windows](https://github.com/dsccommunity/SqlServerDsc/issues/2638) | [dsccommunity/SqlServerDsc](https://github.com/dsccommunity/SqlServerDsc) | 389 | 🟡 help wanted | 2026-12-30 | [📘 guide](https://github.com/dsccommunity/SqlServerDsc/blob/HEAD/CONTRIBUTING.md) |
-| [kicad-nightly@11.0.0.rc1.537.g776015ddfb: download failed](https://github.com/ScoopInstaller/Versions/issues/3233) 💬 2 | [ScoopInstaller/Versions](https://github.com/ScoopInstaller/Versions) | 299 | 🟡 help wanted | 2026-12-30 |  |
 | [ScubaPermissions helper: Support Dynamic Parameters - Part 9](https://github.com/cisagov/ScubaGear/issues/2537) | [cisagov/ScubaGear](https://github.com/cisagov/ScubaGear) | 2.9k | 🟢 beginner | 2026-12-29 | 🤖 disclose AI use · [📘 guide](https://github.com/cisagov/ScubaGear/blob/HEAD/CONTRIBUTING.md) |
 | [Power Platform Provider: Support Dynamic Parameters - Part 8](https://github.com/cisagov/ScubaGear/issues/2536) | [cisagov/ScubaGear](https://github.com/cisagov/ScubaGear) | 2.9k | 🟢 beginner | 2026-12-29 | 🤖 disclose AI use · [📘 guide](https://github.com/cisagov/ScubaGear/blob/HEAD/CONTRIBUTING.md) |
 | [\[Work Item\] Add Script for Checking Time Zone Settings against a computer.](https://github.com/microsoft/CSS-Exchange/issues/1672) 💬 1 | [microsoft/CSS-Exchange](https://github.com/microsoft/CSS-Exchange) | 1.3k | 🟢 beginner | 2026-12-25 | [📘 guide](https://github.com/microsoft/CSS-Exchange/blob/HEAD/CONTRIBUTING.md) |

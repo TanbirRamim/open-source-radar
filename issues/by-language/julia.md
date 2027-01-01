@@ -1,10 +1,10 @@
 # Julia issues
 
-**48** open issues (28 labeled for beginners) across **14** active Julia projects.
+**50** open issues (29 labeled for beginners) across **16** active Julia projects.
 
 [Julia quickstart](../../languages/julia.md) · [RSS feed](https://radar.tanbirramim.com/feeds/julia.xml)
 
-> Updated automatically on **2026-12-31 14:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-31 23:35 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,6 +12,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [Describe the five-bus power flow test vector as an evaluation point](https://github.com/SciML/SciMLBenchmarks.jl/issues/2191) 💬 1 | [SciML/SciMLBenchmarks.jl](https://github.com/SciML/SciMLBenchmarks.jl) | 348 | 🟢 beginner | 2026-12-31 |  |
 | [Ellipsis slicing](https://github.com/JuliaLang/julia/issues/5405) 💬 30 | [JuliaLang/julia](https://github.com/JuliaLang/julia) | 49.4k | 🟡 help wanted | 2026-12-30 | 🤖 disclose AI use · [📘 guide](https://github.com/JuliaLang/julia/blob/HEAD/CONTRIBUTING.md) |
 | [Unnecessary heap allocations in ODE function](https://github.com/SciML/ModelingToolkit.jl/issues/4336) 💬 2 | [SciML/ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) | 1.7k | 🟡 help wanted | 2026-12-29 | [📘 guide](https://github.com/SciML/ModelingToolkit.jl/blob/HEAD/CONTRIBUTING.md) |
 | [Bad data in 'sol\[:var\]' after 'PresetTimeCallback'](https://github.com/SciML/ModelingToolkit.jl/issues/4073) 💬 4 | [SciML/ModelingToolkit.jl](https://github.com/SciML/ModelingToolkit.jl) | 1.7k | 🟡 help wanted | 2026-12-29 | [📘 guide](https://github.com/SciML/ModelingToolkit.jl/blob/HEAD/CONTRIBUTING.md) |
@@ -21,8 +22,8 @@
 | [Preserve concrete symbolic phase result types in derivative rules](https://github.com/JuliaSymbolics/Symbolics.jl/issues/2288) | [JuliaSymbolics/Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) | 1.5k | 🟢 beginner | 2026-12-29 |  |
 | [Preserve BigFloat precision through second-order cispi expansion](https://github.com/JuliaSymbolics/Symbolics.jl/issues/2287) | [JuliaSymbolics/Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) | 1.5k | 🟢 beginner | 2026-12-29 |  |
 | [juliac --trim: Laplace transform execution fails on missing runtime dispatches (has_symwrapper, Base.isequal,…](https://github.com/JuliaSymbolics/Symbolics.jl/issues/2223) 💬 3 | [JuliaSymbolics/Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) | 1.5k | 🟡 help wanted | 2026-12-29 |  |
-| [\[SDE\] save_noise keyword defaults to false and ignores saveat](https://github.com/SciML/OrdinaryDiffEq.jl/issues/3169) 💬 1 | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 707 | 🟡 help wanted | 2026-12-29 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
-| ['tstops' doesn't work probably when tspan tupel is given as integers](https://github.com/SciML/OrdinaryDiffEq.jl/issues/2189) 💬 4 | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 707 | 🟢 beginner | 2026-12-29 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
+| [\[SDE\] save_noise keyword defaults to false and ignores saveat](https://github.com/SciML/OrdinaryDiffEq.jl/issues/3169) 💬 1 | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 708 | 🟡 help wanted | 2026-12-29 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
+| ['tstops' doesn't work probably when tspan tupel is given as integers](https://github.com/SciML/OrdinaryDiffEq.jl/issues/2189) 💬 4 | [SciML/OrdinaryDiffEq.jl](https://github.com/SciML/OrdinaryDiffEq.jl) | 708 | 🟢 beginner | 2026-12-29 | [📘 guide](https://github.com/SciML/OrdinaryDiffEq.jl/blob/HEAD/CONTRIBUTING.md) |
 | [Reduce precompile, load time, and TTFX for documented SciMLSensitivity workflows](https://github.com/SciML/SciMLSensitivity.jl/issues/1778) 💬 2 | [SciML/SciMLSensitivity.jl](https://github.com/SciML/SciMLSensitivity.jl) | 401 | 🟡 help wanted | 2026-12-29 |  |
 | [SplitFunction w/ Zygote: UndefRefError](https://github.com/SciML/SciMLSensitivity.jl/issues/1090) 💬 2 | [SciML/SciMLSensitivity.jl](https://github.com/SciML/SciMLSensitivity.jl) | 401 | 🟢 beginner | 2026-12-29 |  |
 | [Reduce precompile, load time, and TTFX for documented Sundials workflows](https://github.com/SciML/Sundials.jl/issues/642) 💬 1 | [SciML/Sundials.jl](https://github.com/SciML/Sundials.jl) | 217 | 🟡 help wanted | 2026-12-29 |  |
@@ -30,6 +31,7 @@
 | [Check Float32 restart queues and backward iteration in ARKODE and IDA](https://github.com/SciML/Sundials.jl/issues/610) 💬 1 | [SciML/Sundials.jl](https://github.com/SciML/Sundials.jl) | 217 | 🟡 help wanted | 2026-12-29 |  |
 | [Strip zygote frames from mutation error stack trace](https://github.com/FluxML/Zygote.jl/issues/1501) 💬 2 | [FluxML/Zygote.jl](https://github.com/FluxML/Zygote.jl) | 1.6k | 🟡 help wanted | 2026-12-25 |  |
 | [Add devdocs for important internal functions](https://github.com/FluxML/Zygote.jl/issues/1274) 💬 3 | [FluxML/Zygote.jl](https://github.com/FluxML/Zygote.jl) | 1.6k | 🟢 beginner | 2026-12-25 |  |
+| [Plots.jl integration: grouping data leads to wrong errorbars](https://github.com/JuliaPhysics/Measurements.jl/issues/170) 💬 2 | [JuliaPhysics/Measurements.jl](https://github.com/JuliaPhysics/Measurements.jl) | 538 | 🟡 help wanted | 2026-12-21 |  |
 | [Add a 'BVHTree' field to 'GeoTable'](https://github.com/JuliaEarth/GeoStats.jl/issues/606) 💬 2 | [JuliaEarth/GeoStats.jl](https://github.com/JuliaEarth/GeoStats.jl) | 598 | 🟡 help wanted | 2026-12-15 | [📘 guide](https://github.com/JuliaEarth/GeoStats.jl/blob/HEAD/CONTRIBUTING.md) |
 | [Implement '@formula' support in 'Kriging' model](https://github.com/JuliaEarth/GeoStats.jl/issues/573) 💬 2 | [JuliaEarth/GeoStats.jl](https://github.com/JuliaEarth/GeoStats.jl) | 598 | 🟡 help wanted | 2026-12-01 | [📘 guide](https://github.com/JuliaEarth/GeoStats.jl/blob/HEAD/CONTRIBUTING.md) |
 | [FR: Random sampler for 'Iterators.ProductIterator'](https://github.com/JuliaLang/julia/issues/43266) 💬 5 | [JuliaLang/julia](https://github.com/JuliaLang/julia) | 49.4k | 🟢 beginner | 2026-11-13 | 🤖 disclose AI use · [📘 guide](https://github.com/JuliaLang/julia/blob/HEAD/CONTRIBUTING.md) |

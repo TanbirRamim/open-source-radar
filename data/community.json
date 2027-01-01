@@ -68,7 +68,7 @@
  "contributors": [
   {
    "login": "TanbirRamim",
-   "contributions": 326,
+   "contributions": 328,
    "avatar": "https://avatars.githubusercontent.com/u/96797470?v=4"
   },
   {
@@ -717,6 +717,11 @@
    "avatar": "https://avatars.githubusercontent.com/u/284884424?v=4"
   },
   {
+   "login": "lwy785050-blip",
+   "contributions": 1,
+   "avatar": "https://avatars.githubusercontent.com/u/307867179?v=4"
+  },
+  {
    "login": "maayaankk",
    "contributions": 1,
    "avatar": "https://avatars.githubusercontent.com/u/67364983?v=4"
@@ -1085,8 +1090,8 @@
  "stats": {
   "source": "GitHub API, merged pull requests on TanbirRamim/open-source-radar; outside = author is not the owner or a bot",
   "as_of": "2026-12-31",
-  "outside_contributors": 202,
-  "outside_merged_prs": 378,
+  "outside_contributors": 203,
+  "outside_merged_prs": 379,
   "median_merge_minutes": 56,
   "p75_merge_hours": 3.1,
   "p90_merge_hours": 15.6,
@@ -1097,16 +1102,22 @@
    "2026-09": 6,
    "2026-10": 106,
    "2026-11": 57,
-   "2026-12": 209
+   "2026-12": 210
   },
   "new_outside_contributors_per_month": {
    "2026-09": 6,
    "2026-10": 76,
    "2026-11": 32,
-   "2026-12": 88
+   "2026-12": 89
   }
  },
  "recent_merged": [
+  {
+   "number": 1124,
+   "title": "docs(he): translate chapter 7 (communication) to Hebrew",
+   "login": "lwy785050-blip",
+   "merged_at": "2026-12-31T14:22:34Z"
+  },
   {
    "number": 1122,
    "title": "Test rate_limited against GitHub's rate limit errors",
@@ -1340,15 +1351,56 @@
    "title": "docs(site): link weekly digest in footer and README (#996)",
    "login": "Poda204",
    "merged_at": "2026-12-26T11:46:49Z"
-  },
-  {
-   "number": 1047,
-   "title": "For you: offer help wanted issues when a language has few beginner picks",
-   "login": "mohaaraa099",
-   "merged_at": "2026-12-26T10:50:57Z"
   }
  ],
  "good_first_issues": [
+  {
+   "number": 1131,
+   "title": "For you: translate the page into Brazilian Portuguese",
+   "labels": [
+    "translation",
+    "website"
+   ],
+   "claimed": false,
+   "created_at": "2026-12-31T23:01:34Z"
+  },
+  {
+   "number": 1130,
+   "title": "For you: translate the page into Hindi",
+   "labels": [
+    "translation",
+    "website"
+   ],
+   "claimed": false,
+   "created_at": "2026-12-31T23:01:33Z"
+  },
+  {
+   "number": 1129,
+   "title": "Link /adopt/ from the footer, guide chapter 9 and the README",
+   "labels": [
+    "website"
+   ],
+   "claimed": false,
+   "created_at": "2026-12-31T23:01:31Z"
+  },
+  {
+   "number": 1127,
+   "title": "Translate chapter 9 (keep going) to Serbian",
+   "labels": [
+    "translation"
+   ],
+   "claimed": false,
+   "created_at": "2026-12-31T15:05:21Z"
+  },
+  {
+   "number": 1126,
+   "title": "Translate chapter 8 (reviews) to Hebrew",
+   "labels": [
+    "translation"
+   ],
+   "claimed": false,
+   "created_at": "2026-12-31T15:05:20Z"
+  },
   {
    "number": 1081,
    "title": "Translate chapter 10 (reading a codebase) to Polish",
@@ -1387,13 +1439,14 @@
    "created_at": "2026-12-19T12:57:22Z"
   },
   {
-   "number": 1080,
-   "title": "Translate chapter 7 (communication) to Hebrew",
+   "number": 1132,
+   "title": "First PR page: translate it into Indonesian",
    "labels": [
-    "translation"
+    "translation",
+    "website"
    ],
    "claimed": true,
-   "created_at": "2026-12-28T17:30:26Z"
+   "created_at": "2026-12-31T23:01:35Z"
   },
   {
    "number": 1016,

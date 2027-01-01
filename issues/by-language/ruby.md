@@ -1,10 +1,10 @@
 # Ruby issues
 
-**77** open issues (48 labeled for beginners) across **19** active Ruby projects.
+**77** open issues (49 labeled for beginners) across **18** active Ruby projects.
 
 [Ruby quickstart](../../languages/ruby.md) · [RSS feed](https://radar.tanbirramim.com/feeds/ruby.xml)
 
-> Updated automatically on **2026-12-31 14:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-31 23:35 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,6 +12,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
+| [Add PromQL language](https://github.com/github-linguist/linguist/issues/5570) 💬 6 | [github-linguist/linguist](https://github.com/github-linguist/linguist) | 13.9k | 🟢 beginner | 2026-12-31 | [📘 guide](https://github.com/github-linguist/linguist/blob/HEAD/CONTRIBUTING.md) |
 | [Add POORIA language support](https://github.com/github-linguist/linguist/issues/8456) | [github-linguist/linguist](https://github.com/github-linguist/linguist) | 13.9k | 🟢 beginner | 2026-12-30 | [📘 guide](https://github.com/github-linguist/linguist/blob/HEAD/CONTRIBUTING.md) |
 | [Upgrade rubocop-capybara to 3.x (#7256) and decide the future of .rubocop.yml](https://github.com/rubyforgood/casa/issues/7276) 💬 1 | [rubyforgood/casa](https://github.com/rubyforgood/casa) | 388 | 🟢 beginner | 2026-12-28 | [📘 guide](https://github.com/rubyforgood/casa/blob/HEAD/CONTRIBUTING.md) |
 | [Gollum docs not hosted by Gollum](https://github.com/gollum/gollum/issues/1599) 💬 21 | [gollum/gollum](https://github.com/gollum/gollum) | 14.4k | 🟡 help wanted | 2026-12-26 | [📘 guide](https://github.com/gollum/gollum/blob/HEAD/CONTRIBUTING.md) |
@@ -62,7 +63,6 @@
 | [Convert campaign /programs tab to React](https://github.com/WikiEducationFoundation/WikiEduDashboard/issues/1869) 💬 6 | [WikiEducationFoundation/WikiEduDashboard](https://github.com/WikiEducationFoundation/WikiEduDashboard) | 437 | 🟡 help wanted | 2026-10-13 | 📄 AI policy · [📘 guide](https://github.com/WikiEducationFoundation/WikiEduDashboard/blob/HEAD/CONTRIBUTING.md) |
 | [Convert Campaign overview page to React](https://github.com/WikiEducationFoundation/WikiEduDashboard/issues/1756) 💬 2 | [WikiEducationFoundation/WikiEduDashboard](https://github.com/WikiEducationFoundation/WikiEduDashboard) | 437 | 🟡 help wanted | 2026-10-12 | 📄 AI policy · [📘 guide](https://github.com/WikiEducationFoundation/WikiEduDashboard/blob/HEAD/CONTRIBUTING.md) |
 | [Thread::Backtrace::Location#label for top-level blocks includes filename instead of &lt;main&gt;](https://github.com/jruby/jruby/issues/5166) 💬 5 | [jruby/jruby](https://github.com/jruby/jruby) | 3.9k | 🟢 beginner | 2026-10-10 | ⚠️ AI restricted · [📘 guide](https://github.com/jruby/jruby/blob/HEAD/CONTRIBUTING.md) |
-| [Add table of contents](https://github.com/urvin-compliance/caracal/issues/24) 💬 10 | [urvin-compliance/caracal](https://github.com/urvin-compliance/caracal) | 331 | 🟡 help wanted | 2026-10-07 |  |
 | [Canceling comment edit triggers a JS exception and doesn't cancel](https://github.com/lobsters/lobsters/issues/2215) 💬 2 | [lobsters/lobsters](https://github.com/lobsters/lobsters) | 4.9k | 🟢 beginner | 2026-10-05 | ⚠️ AI restricted · [📘 guide](https://github.com/lobsters/lobsters/blob/HEAD/CONTRIBUTING.md) |
 | [Add support for Salam](https://github.com/github-linguist/linguist/issues/8206) 💬 3 | [github-linguist/linguist](https://github.com/github-linguist/linguist) | 13.9k | 🟢 beginner | 2026-09-25 | [📘 guide](https://github.com/github-linguist/linguist/blob/HEAD/CONTRIBUTING.md) |
 | [Normalize and provide automatic metadata for arXiv links](https://github.com/lobsters/lobsters/issues/1165) 💬 5 | [lobsters/lobsters](https://github.com/lobsters/lobsters) | 4.9k | 🟢 beginner | 2026-09-18 | ⚠️ AI restricted · [📘 guide](https://github.com/lobsters/lobsters/blob/HEAD/CONTRIBUTING.md) |

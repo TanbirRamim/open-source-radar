@@ -273,6 +273,7 @@
 .ch-langs a, .ch-edit a { color: var(--ink-2); }
 .ch-langs .icon, .ch-edit .icon { width: 0.75rem; height: 0.75rem; vertical-align: -0.0625rem; margin-left: 0.125rem; }
 .ch-langs { margin-top: var(--space-8) !important; }
+.ch-lang { white-space: nowrap; }
 
 /* ---- Narrower screens --------------------------------------------------------------------------- */
 @media (max-width: 78.99rem) {

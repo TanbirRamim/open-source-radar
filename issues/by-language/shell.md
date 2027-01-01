@@ -1,10 +1,10 @@
 # Shell issues
 
-**90** open issues (54 labeled for beginners) across **28** active Shell projects.
+**84** open issues (48 labeled for beginners) across **27** active Shell projects.
 
 [Shell quickstart](../../languages/shell.md) · [RSS feed](https://radar.tanbirramim.com/feeds/shell.xml)
 
-> Updated automatically on **2026-12-31 14:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-31 23:35 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -12,10 +12,7 @@
 
 | Issue | Repository | Stars | Level | Updated | Notes |
 | --- | --- | ---: | --- | --- | --- |
-| [App Request: thedesk-next](https://github.com/wimpysworld/deb-get/issues/2327) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-30 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
-| [App Request: Fedistar](https://github.com/wimpysworld/deb-get/issues/2326) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-30 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
-| [App Request: Crispdeck](https://github.com/wimpysworld/deb-get/issues/2325) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-29 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
-| [App Request: Sengi](https://github.com/wimpysworld/deb-get/issues/2324) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-29 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
+| [X96 Mate (H616): onboard UWE5622 Wi-Fi missing from DT; Ethernet is EMAC0 + RTL8211F (Gigabit) on this unit](https://github.com/armbian/build/issues/12228) 💬 2 | [armbian/build](https://github.com/armbian/build) | 5.6k | 🟢 beginner | 2026-12-31 | [📘 guide](https://github.com/armbian/build/blob/HEAD/CONTRIBUTING.md) |
 | [App Request: NectarLink](https://github.com/wimpysworld/deb-get/issues/2322) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-29 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
 | [Leaks user passwords via parameter expansion of variables in command arguments and command substitution](https://github.com/Macjutsu/super/issues/301) 💬 6 | [Macjutsu/super](https://github.com/Macjutsu/super) | 922 | 🟡 help wanted | 2026-12-29 |  |
 | [App Request: dfdu](https://github.com/wimpysworld/deb-get/issues/2319) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-28 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
@@ -23,7 +20,6 @@
 | [default wallpaper's season only work for users from the northen hemisphere](https://github.com/ublue-os/bluefin/issues/1594) 💬 13 | [ublue-os/bluefin](https://github.com/ublue-os/bluefin) | 2.7k | 🟡 help wanted | 2026-12-27 | 🤖 disclose AI use · [📘 guide](https://github.com/ublue-os/bluefin/blob/HEAD/CONTRIBUTING.md) |
 | [App Request: net-merge](https://github.com/wimpysworld/deb-get/issues/2318) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-27 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
 | [App Request: Vela Player](https://github.com/wimpysworld/deb-get/issues/2317) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-27 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
-| [App Request: NeoHtop](https://github.com/wimpysworld/deb-get/issues/2315) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-27 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
 | [Add support for mirror lists](https://github.com/Winetricks/winetricks/issues/875) 💬 4 | [Winetricks/winetricks](https://github.com/Winetricks/winetricks) | 3.6k | 🟡 help wanted | 2026-12-26 |  |
 | [App Request: TuxTalk](https://github.com/wimpysworld/deb-get/issues/2314) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-26 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
 | [App Request: OpenWhispr](https://github.com/wimpysworld/deb-get/issues/2313) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-26 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
@@ -42,7 +38,6 @@
 | [Package request: podman](https://github.com/termux/termux-packages/issues/10188) 💬 16 | [termux/termux-packages](https://github.com/termux/termux-packages) | 17.7k | 🟡 help wanted | 2026-12-21 | 🤖 disclose AI use · [📘 guide](https://github.com/termux/termux-packages/blob/HEAD/CONTRIBUTING.md) |
 | [App Request: Irori](https://github.com/wimpysworld/deb-get/issues/2289) 💬 1 | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-21 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
 | [App Request: Vermouth](https://github.com/wimpysworld/deb-get/issues/2290) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-21 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
-| [App Request: D-Connect](https://github.com/wimpysworld/deb-get/issues/2288) | [wimpysworld/deb-get](https://github.com/wimpysworld/deb-get) | 1.8k | 🟢 beginner | 2026-12-21 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/wimpysworld/deb-get/blob/HEAD/CONTRIBUTING.md) |
 | [Request for Windows (arm64) native binary (Windows Co-Pilot PC with Qualcomm Snapdragon X Plus/Elite CPU)](https://github.com/Betterbird/thunderbird-patches/issues/417) 💬 9 | [Betterbird/thunderbird-patches](https://github.com/Betterbird/thunderbird-patches) | 1.1k | 🟡 help wanted | 2026-12-18 |  |
 | [\[Installer\] Add CHANGE-ME](https://github.com/webinstall/webi-installers/issues/1166) | [webinstall/webi-installers](https://github.com/webinstall/webi-installers) | 3k | 🟢 beginner | 2026-12-14 | [📘 guide](https://github.com/webinstall/webi-installers/blob/HEAD/CONTRIBUTING.md) |
 | [\[Installer\] Add CHANGE-ME](https://github.com/webinstall/webi-installers/issues/1165) | [webinstall/webi-installers](https://github.com/webinstall/webi-installers) | 3k | 🟢 beginner | 2026-12-14 | [📘 guide](https://github.com/webinstall/webi-installers/blob/HEAD/CONTRIBUTING.md) |
@@ -99,6 +94,5 @@
 | [\[Protocol\] Add Sentinel dVPN integration](https://github.com/MotherofallVPNs/MoaV/issues/36) 💬 2 | [MotherofallVPNs/MoaV](https://github.com/MotherofallVPNs/MoaV) | 477 | 🟡 help wanted | 2026-08-11 | [📘 guide](https://github.com/MotherofallVPNs/MoaV/blob/HEAD/CONTRIBUTING.md) |
 | [Support fetching world and other init data from S3](https://github.com/itzg/docker-minecraft-server/issues/4006) 💬 1 | [itzg/docker-minecraft-server](https://github.com/itzg/docker-minecraft-server) | 14.7k | 🟡 help wanted | 2026-08-01 | 🤖 disclose AI use · [📘 guide](https://github.com/itzg/docker-minecraft-server/blob/HEAD/CONTRIBUTING.md) |
 | [Filament runout issue](https://github.com/OpenNeptune3D/OpenNept4une/issues/252) 💬 10 | [OpenNeptune3D/OpenNept4une](https://github.com/OpenNeptune3D/OpenNept4une) | 705 | 🟡 help wanted | 2026-07-26 |  |
-| [Emulation check for CVE-2026-24061 – GNU InetUtils telnetd Authentication Bypass Vulnerability](https://github.com/e-m-b-a/emba/issues/1905) 💬 1 | [e-m-b-a/emba](https://github.com/e-m-b-a/emba) | 3.8k | 🟢 beginner | 2026-07-23 | [📘 guide](https://github.com/e-m-b-a/emba/blob/HEAD/CONTRIBUTING.md) |
 | [Add support for unsup](https://github.com/itzg/docker-minecraft-server/issues/3798) 💬 1 | [itzg/docker-minecraft-server](https://github.com/itzg/docker-minecraft-server) | 14.7k | 🟡 help wanted | 2026-07-08 | 🤖 disclose AI use · [📘 guide](https://github.com/itzg/docker-minecraft-server/blob/HEAD/CONTRIBUTING.md) |
 | [Add support for 32k page size (ARM?) to avoid 'ELF load command address/offset not page-aligned'](https://github.com/nextcloud/docker/issues/2078) 💬 12 | [nextcloud/docker](https://github.com/nextcloud/docker) | 7.5k | 🟡 help wanted | 2026-07-07 |  |

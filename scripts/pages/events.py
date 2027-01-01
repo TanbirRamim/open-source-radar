@@ -779,13 +779,15 @@ def world_map(events: list[dict[str, Any]], today: dt.date) -> list[str]:
         size = 1.0 if len(evs) == 1 else 1.3 if len(evs) < 4 else 1.6
         until_attr = f' data-until="{cluster["until"]}"' if cluster.get("until") else ""
         count = f'<text class="pin-count" y="0.5">{len(evs)}</text>' if len(evs) > 1 else ""
+        # A pin with several events shows their count, so its name starts with it (WCAG 2.5.3, label in name).
+        label = f"{len(evs)} events in {cities}: {names}" if len(evs) > 1 else f"{cities}: {names}"
         tip = json.dumps(
             {"title": cities, "rows": [[e["name"], when_text(e), e.get("status", ""), e["id"]] for e in evs]},
             ensure_ascii=False,
         )
         pins.append(
             f'<a class="pin{" is-expected" if cluster["expected"] else ""}" href="#ev-{esc(evs[0]["id"])}" '
-            f'aria-label="{esc(cities)}: {esc(names)}" data-tip="{esc(tip)}"{until_attr} '
+            f'aria-label="{esc(label)}" data-tip="{esc(tip)}"{until_attr} '
             f'transform="translate({x:.2f} {y:.2f})">'
             f'<circle class="pin-hit" r="2.6"/><circle class="pin-dot" r="{size}"/>{count}</a>'
         )
@@ -930,7 +932,7 @@ def event_row(event: dict[str, Any], today: dt.date) -> str:
         )
     ics = (
         f' <span aria-hidden="true">·</span> <a href="../feeds/events/{esc(event["id"])}.ics" download '
-        f'aria-label="Add {esc(event["name"])} to your calendar">Add to calendar</a>'
+        f'aria-label="Add to calendar: {esc(event["name"])}">Add to calendar</a>'
         if start
         else ""
     )

@@ -1,10 +1,10 @@
 # Dart issues
 
-**75** open issues (25 labeled for beginners) across **24** active Dart projects.
+**73** open issues (23 labeled for beginners) across **22** active Dart projects.
 
 [Dart quickstart](../../languages/dart.md) · [RSS feed](https://radar.tanbirramim.com/feeds/dart.xml)
 
-> Updated automatically on **2026-12-31 14:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-31 23:35 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -17,13 +17,12 @@
 | [\[接单\] 一起看：多人同步播放，各用各的字幕和词典](https://github.com/hajisensai/Fushi/issues/5554) 💬 3 | [hajisensai/Fushi](https://github.com/hajisensai/Fushi) | 1.3k | 🟡 help wanted | 2026-12-30 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) |
 | [\[接单\] Android TV 版：桌面入口、遥控器操作和大屏布局](https://github.com/hajisensai/Fushi/issues/5553) 💬 3 | [hajisensai/Fushi](https://github.com/hajisensai/Fushi) | 1.3k | 🟡 help wanted | 2026-12-30 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) |
 | [\[Feature\] 希望能够增加低性能模式](https://github.com/hajisensai/Fushi/issues/4030) 💬 2 | [hajisensai/Fushi](https://github.com/hajisensai/Fushi) | 1.3k | 🟡 help wanted | 2026-12-30 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) |
-| [\[Feature\]: French Language](https://github.com/Regncreative/PulseDiagnostics/issues/108) 💬 4 | [Regncreative/PulseDiagnostics](https://github.com/Regncreative/PulseDiagnostics) | 955 | 🟡 help wanted | 2026-12-30 | 📄 AI policy · [📘 guide](https://github.com/Regncreative/PulseDiagnostics/blob/HEAD/CONTRIBUTING.md) |
+| [\[Feature\]: French Language](https://github.com/Regncreative/PulseDiagnostics/issues/108) 💬 4 | [Regncreative/PulseDiagnostics](https://github.com/Regncreative/PulseDiagnostics) | 957 | 🟡 help wanted | 2026-12-30 | 📄 AI policy · [📘 guide](https://github.com/Regncreative/PulseDiagnostics/blob/HEAD/CONTRIBUTING.md) |
 | [\[接单\] 全库搜索：记得一句话，就能找到它在哪本书、哪集视频里](https://github.com/hajisensai/Fushi/issues/5550) 💬 3 | [hajisensai/Fushi](https://github.com/hajisensai/Fushi) | 1.3k | 🟡 help wanted | 2026-12-29 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) |
-| [Getting Unknown Interaction when using commads](https://github.com/nyxx-discord/nyxx/issues/658) 💬 6 | [nyxx-discord/nyxx](https://github.com/nyxx-discord/nyxx) | 344 | 🟢 beginner | 2026-12-27 | [📘 guide](https://github.com/nyxx-discord/nyxx/blob/HEAD/CONTRIBUTING.md) |
 | [\[接单\] 删掉 4 个没人用的依赖](https://github.com/hajisensai/Fushi/issues/5593) 💬 3 | [hajisensai/Fushi](https://github.com/hajisensai/Fushi) | 1.3k | 🟡 help wanted | 2026-12-26 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) |
 | [\[接单\] LNReader 小说插件改用 QuickJS 运行（先验证可行性）](https://github.com/hajisensai/Fushi/issues/5595) 💬 4 | [hajisensai/Fushi](https://github.com/hajisensai/Fushi) | 1.3k | 🟡 help wanted | 2026-12-26 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) |
 | [\[swift2objc\] Variadic parameters](https://github.com/dart-lang/native/issues/1753) 💬 1 | [dart-lang/native](https://github.com/dart-lang/native) | 280 | 🟢 beginner | 2026-12-26 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/dart-lang/native/blob/HEAD/CONTRIBUTING.md) |
-| [\[Feature\]: spanish language](https://github.com/Regncreative/PulseDiagnostics/issues/106) 💬 1 | [Regncreative/PulseDiagnostics](https://github.com/Regncreative/PulseDiagnostics) | 955 | 🟡 help wanted | 2026-12-25 | 📄 AI policy · [📘 guide](https://github.com/Regncreative/PulseDiagnostics/blob/HEAD/CONTRIBUTING.md) |
+| [\[Feature\]: spanish language](https://github.com/Regncreative/PulseDiagnostics/issues/106) 💬 1 | [Regncreative/PulseDiagnostics](https://github.com/Regncreative/PulseDiagnostics) | 957 | 🟡 help wanted | 2026-12-25 | 📄 AI policy · [📘 guide](https://github.com/Regncreative/PulseDiagnostics/blob/HEAD/CONTRIBUTING.md) |
 | [connectiona failed](https://github.com/bia-pain-bache/BPB-VPN/issues/28) 💬 6 | [bia-pain-bache/BPB-VPN](https://github.com/bia-pain-bache/BPB-VPN) | 620 | 🟡 help wanted | 2026-12-24 |  |
 | [\[ffigen\] Include 'API_AVAILABLE' annotations in ObjC code](https://github.com/dart-lang/native/issues/2942) 💬 2 | [dart-lang/native](https://github.com/dart-lang/native) | 280 | 🟢 beginner | 2026-12-24 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/dart-lang/native/blob/HEAD/CONTRIBUTING.md) |
 | [\[接单\] 手机视频画质增强：做一套手机上不卡的方案](https://github.com/hajisensai/Fushi/issues/5549) 💬 2 | [hajisensai/Fushi](https://github.com/hajisensai/Fushi) | 1.3k | 🟡 help wanted | 2026-12-23 | [📘 guide](https://github.com/hajisensai/Fushi/blob/HEAD/CONTRIBUTING.md) |
@@ -46,7 +45,7 @@
 | [Ente Auth iOS: slow unlock](https://github.com/ente/ente/issues/4749) 💬 11 | [ente/ente](https://github.com/ente/ente) | 31.5k | 🟢 beginner | 2026-12-02 | [📘 guide](https://github.com/ente/ente/blob/HEAD/CONTRIBUTING.md) |
 | [RadarChart Supporting ability and color filling](https://github.com/imaNNeo/fl_chart/issues/1476) 💬 1 | [imaNNeo/fl_chart](https://github.com/imaNNeo/fl_chart) | 7.6k | 🟢 beginner | 2026-12-02 | [📘 guide](https://github.com/imaNNeo/fl_chart/blob/HEAD/CONTRIBUTING.md) |
 | [Clear widget rebuild stats table when "Track widget rebuild counts" is turned off](https://github.com/flutter/devtools/issues/4886) 💬 5 | [flutter/devtools](https://github.com/flutter/devtools) | 1.7k | 🟡 help wanted | 2026-11-30 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/flutter/devtools/blob/HEAD/CONTRIBUTING.md) |
-| [Merge app filter and sort options into one](https://github.com/ImranR98/Obtainium/issues/2355) 💬 1 | [ImranR98/Obtainium](https://github.com/ImranR98/Obtainium) | 23.3k | 🟢 beginner | 2026-11-27 | 📄 AI policy · [📘 guide](https://github.com/ImranR98/Obtainium/blob/HEAD/docs/CONTRIBUTING.md) |
+| [Merge app filter and sort options into one](https://github.com/ImranR98/Obtainium/issues/2355) 💬 1 | [ImranR98/Obtainium](https://github.com/ImranR98/Obtainium) | 23.4k | 🟢 beginner | 2026-11-27 | 📄 AI policy · [📘 guide](https://github.com/ImranR98/Obtainium/blob/HEAD/docs/CONTRIBUTING.md) |
 | [Add keyboard shortcut overlay to DevTools](https://github.com/flutter/devtools/issues/1608) 💬 7 | [flutter/devtools](https://github.com/flutter/devtools) | 1.7k | 🟢 beginner | 2026-11-25 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/flutter/devtools/blob/HEAD/CONTRIBUTING.md) |
 | [اتصال](https://github.com/bia-pain-bache/BPB-VPN/issues/3) 💬 5 | [bia-pain-bache/BPB-VPN](https://github.com/bia-pain-bache/BPB-VPN) | 620 | 🟡 help wanted | 2026-11-25 |  |
 | [\[FEAT\] - Online synchronization](https://github.com/flow-mn/flow/issues/93) 💬 5 | [flow-mn/flow](https://github.com/flow-mn/flow) | 542 | 🟡 help wanted | 2026-11-21 | 📄 AI policy · [📘 guide](https://github.com/flow-mn/flow/blob/HEAD/CONTRIBUTING.md) |
@@ -82,7 +81,6 @@
 | [feat: 用户自定义日程再次允许按照周次重复](https://github.com/BenderBlog/traintime_pda/issues/202) | [BenderBlog/traintime_pda](https://github.com/BenderBlog/traintime_pda) | 371 | 🟡 help wanted | 2026-10-02 |  |
 | [Generate Dart extensions from Kotlin extension methods](https://github.com/dart-lang/native/issues/670) 💬 2 | [dart-lang/native](https://github.com/dart-lang/native) | 280 | 🟢 beginner | 2026-09-30 | 📄 AI policy · ✍️ CLA · [📘 guide](https://github.com/dart-lang/native/blob/HEAD/CONTRIBUTING.md) |
 | [\[Feature Request\] Support range versions](https://github.com/btwld/fvm/issues/751) 💬 1 | [btwld/fvm](https://github.com/btwld/fvm) | 5.5k | 🟡 help wanted | 2026-09-08 |  |
-| [Migration guide Firebase to Serverpod](https://github.com/serverpod/serverpod/issues/3337) 💬 8 | [serverpod/serverpod](https://github.com/serverpod/serverpod) | 3.3k | 🟢 beginner | 2026-09-07 | [📘 guide](https://github.com/serverpod/serverpod/blob/HEAD/CONTRIBUTING.md) |
 | [\[Bug\] When drag and dropping contact to Bcc, the field isn't highlighted](https://github.com/linagora/tmail-flutter/issues/3074) 💬 1 | [linagora/tmail-flutter](https://github.com/linagora/tmail-flutter) | 678 | 🟢 beginner | 2026-08-29 |  |
 | [iOS版本播放界面侧滑返回](https://github.com/Predidit/Kazumi/issues/2427) | [Predidit/Kazumi](https://github.com/Predidit/Kazumi) | 47.4k | 🟡 help wanted | 2026-08-04 |  |
 | [gif 动态图打开后不会动态显示](https://github.com/fregie/pho/issues/28) 💬 1 | [fregie/pho](https://github.com/fregie/pho) | 1.2k | 🟢 beginner | 2026-07-29 | [📘 guide](https://github.com/fregie/pho/blob/HEAD/CONTRIBUTING.md) |

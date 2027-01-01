@@ -153,3 +153,31 @@ test("the night side is a closed path inside the map and wraps the right pole", 
     assert.match(d, new RegExp(`L179\\.50 ${edge.replace(".", "\\.")}L-0\\.50 ${edge.replace(".", "\\.")}Z$`));
   }
 });
+
+test("a map pin's name starts with the count it shows (label in name)", () => {
+  const pins = [...main.matchAll(/<a class="pin[^"]*" [^>]*aria-label="([^"]*)" data-tip="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
+  assert.ok(pins.length > 5, "the map has pins");
+  let counted = 0;
+  const unescape = (text) => text.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&");
+  for (const [, raw, tip, inside] of pins) {
+    const label = unescape(raw);
+    const count = inside.match(/<text class="pin-count"[^>]*>(\d+)<\/text>/);
+    if (!count) {
+      assert.doesNotMatch(label, /^\d+ events in /, label);
+      continue;
+    }
+    counted += 1;
+    assert.match(label, new RegExp(`^${count[1]} events in `), label);
+    // The count is the number of events in the pin's tooltip, and each of them is named.
+    const rows = JSON.parse(unescape(tip)).rows;
+    assert.equal(rows.length, Number(count[1]), label);
+    for (const [name] of rows) assert.ok(label.includes(name), `${name} missing from ${label}`);
+  }
+  assert.ok(counted > 0, "some pins group several events");
+});
+
+test("a text link's name starts with its visible text, so voice control can say it", () => {
+  const links = [...main.matchAll(/<a [^>]*aria-label="([^"]*)"[^>]*>([^<]+)<\/a>/g)];
+  assert.ok(links.some(([, , text]) => text === "Add to calendar"), "the page has Add to calendar links");
+  for (const [, label, text] of links) assert.ok(label.startsWith(text.trim()), `${text} -> ${label}`);
+});

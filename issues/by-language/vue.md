@@ -4,7 +4,7 @@
 
 [Vue quickstart](../../languages/vue.md) · [RSS feed](https://radar.tanbirramim.com/feeds/vue.xml)
 
-> Updated automatically on **2026-12-31 14:10 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
+> Updated automatically on **2026-12-31 23:35 UTC**. Every issue listed here was open, unassigned and without an open or merged pull request when it was collected. Always read the issue and the project's contributing guide before you start.
 >
 > Prefer filters and search? Use the [website](https://radar.tanbirramim.com/). New here? Start with the [guide](../../guide/README.md).
 
@@ -24,8 +24,8 @@
 | [select 组件 多级联动,数据里面包含空的children会报错,建议加空数组判断](https://github.com/umicro/uView/issues/950) | [umicro/uView](https://github.com/umicro/uView) | 4.2k | 🟡 help wanted | 2026-12-27 |  |
 | [CircleProgress圆形进度条支持canvas2d](https://github.com/umicro/uView/issues/1246) 💬 1 | [umicro/uView](https://github.com/umicro/uView) | 4.2k | 🟡 help wanted | 2026-12-27 |  |
 | [When "flat" reference is turned on bed mesh, cursor snaps to it](https://github.com/mainsail-crew/mainsail/issues/2157) 💬 1 | [mainsail-crew/mainsail](https://github.com/mainsail-crew/mainsail) | 2.3k | 🟢 beginner | 2026-12-27 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/mainsail-crew/mainsail/blob/HEAD/CONTRIBUTING.md) |
-| [欢迎贡献你的首款弥音插件（Navidrome/Last.fm/白噪音等）或分享第三方扩展源](https://github.com/HaydenXue/puretone/issues/88) | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 450 | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
-| [桌面端 Linux（AppImage / .deb / MPRIS 媒体集成）适配与 CI 打包](https://github.com/HaydenXue/puretone/issues/89) | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 450 | 🟡 help wanted | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
+| [欢迎贡献你的首款弥音插件（Navidrome/Last.fm/白噪音等）或分享第三方扩展源](https://github.com/HaydenXue/puretone/issues/88) | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 453 | 🟢 beginner | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
+| [桌面端 Linux（AppImage / .deb / MPRIS 媒体集成）适配与 CI 打包](https://github.com/HaydenXue/puretone/issues/89) | [HaydenXue/puretone](https://github.com/HaydenXue/puretone) | 453 | 🟡 help wanted | 2026-12-23 | [📘 guide](https://github.com/HaydenXue/puretone/blob/HEAD/CONTRIBUTING.md) |
 | [Show humidity (and other extra values) for temperature sensors whose type isn't in additionalSensors](https://github.com/mainsail-crew/mainsail/issues/2755) 💬 2 | [mainsail-crew/mainsail](https://github.com/mainsail-crew/mainsail) | 2.3k | 🟢 beginner | 2026-12-12 | 🤖 disclose AI use · 🔏 DCO · [📘 guide](https://github.com/mainsail-crew/mainsail/blob/HEAD/CONTRIBUTING.md) |
 | [\[Feature Request\]: Grey option for main and secondary color theme](https://github.com/FreeTubeApp/FreeTube/issues/2600) 💬 7 | [FreeTubeApp/FreeTube](https://github.com/FreeTubeApp/FreeTube) | 22.8k | 🟢 beginner | 2026-10-31 | [📘 guide](https://github.com/FreeTubeApp/FreeTube/blob/HEAD/CONTRIBUTING.md) |
 | [Knowledge base: SEO settings for articles](https://github.com/frappe/helpdesk/issues/3915) 💬 4 | [frappe/helpdesk](https://github.com/frappe/helpdesk) | 3.6k | 🟢 beginner | 2026-10-30 |  |

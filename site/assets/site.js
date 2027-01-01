@@ -435,10 +435,22 @@
     // A table inside a closed <details> has no width until it opens.
     doc.addEventListener("toggle", update, true);
     let frame = 0;
-    win.addEventListener?.("resize", () => {
+    const later = () => {
       win.cancelAnimationFrame?.(frame);
       frame = win.requestAnimationFrame ? win.requestAnimationFrame(update) : (update(), 0);
-    });
+    };
+    // A box or its table can change width without a resize, for example when the web font swaps in
+    // after the first check. Watch both where ResizeObserver exists, the window otherwise.
+    if (typeof win.ResizeObserver === "function") {
+      const observer = new win.ResizeObserver(later);
+      for (const box of boxes) {
+        observer.observe(box);
+        const table = box.querySelector("table");
+        if (table) observer.observe(table);
+      }
+    } else {
+      win.addEventListener?.("resize", later);
+    }
   }
 
   function fillText(doc, store) {

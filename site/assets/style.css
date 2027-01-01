@@ -534,7 +534,7 @@ select:not([multiple]) {
 /* Underlined, not only a shade darker than the text around it (WCAG 1.4.1); the padding makes the
    tap target 24px tall without moving the line. */
 .crumbs a { color: var(--ink-2); text-decoration: underline; padding-block: 0.25em; }
-.crumbs a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.crumbs a:hover { color: var(--ink); }
 .crumbs + .hero { padding-top: var(--space-8); }
 
 .hero h1 {
@@ -1758,6 +1758,7 @@ main li code {
 .for-you > :not(.next) { max-width: 60rem; }
 .for-you .hero { padding-bottom: 1rem; }
 .for-you-form { max-width: 34rem; }
+.not-found-search { margin-top: var(--space-6); }
 .for-you-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
 .for-you-row { display: flex; gap: 0.5rem; }
 .for-you-row input {
