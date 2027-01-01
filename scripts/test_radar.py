@@ -5608,9 +5608,9 @@ class SiteStylesheetTests(unittest.TestCase):
         css = (Path(__file__).resolve().parent.parent / "site" / "assets" / "style.css").read_text(encoding="utf-8")
         used = set(re.findall(r"var\((--[\w-]+)", css))
         defined = set(re.findall(r"(--[\w-]+)\s*:", css))
-        # Set per element in style="" by the page renderers: the timeline's bar start/end and today
-        # line (scripts/pages/timeline.py) and a language's colour dot (scripts/pages/home.py).
-        defined |= {"--s", "--e", "--t", "--today", "--dot"}
+        # Set per element in style="" by the page renderers: the timeline's bar start, end and layer,
+        # its today line (scripts/pages/timeline.py) and a language's colour dot (scripts/pages/home.py).
+        defined |= {"--s", "--e", "--z", "--t", "--today", "--dot"}
         self.assertEqual(sorted(used - defined), [])
 
 

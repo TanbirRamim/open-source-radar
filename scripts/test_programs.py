@@ -146,6 +146,14 @@ class ProgramsDataTests(unittest.TestCase):
             (program(prepare=[{**STEPS[0], "links": "https://example.org"}]), "prepare[1].links"),
             (program(prepare=[{**STEPS[0], "links": {"the list": "https://example.org"}}]), "prepare[1].links"),
             (program(prepare=[{**STEPS[0], "links": {"guides": "http://example.org"}}]), "prepare[1].links"),
+            (
+                program(
+                    prepare=[
+                        {**STEPS[0], "links": {"guides": "https://example.org", "the guides": "https://example.org/2"}}
+                    ]
+                ),
+                "prepare[1].links",
+            ),
             (program(prepare=[{**STEPS[0], "start": "soon"}]), "prepare[1].start"),
             (program(prepare=[{**STEPS[0], "end": "2026-12-01"}]), "prepare[1].end"),
             (program(prepare=[{**STEPS[0], "end": STEPS[1]["start"]}, STEPS[1]]), "prepare[2].start"),
@@ -484,6 +492,20 @@ class ProgramsPageTests(unittest.TestCase):
             self.card(page, "gsoc"),
         )
 
+    def test_two_links_in_a_step_leave_each_other_alone(self):
+        # The words of the second link also occur in the first one's address and in its HTML.
+        step = {
+            **STEPS[0],
+            "text": "Read the guide, then the href & amp notes.",
+            "links": {"the guide": "https://example.org/href?x=1&amp=2", "href": "https://example.org/b"},
+        }
+        _, page = self.render([program(prepare=[step])], "2027-01-05T05:17:00Z")
+        self.assertIn(
+            'Read <a href="https://example.org/href?x=1&amp;amp=2">the guide</a>, then the '
+            '<a href="https://example.org/b">href</a> &amp; amp notes.',
+            self.card(page, "gsoc"),
+        )
+
     def test_a_deadline_inside_a_window_is_drawn_on_top_of_it_on_the_timeline(self):
         entry = program(
             dates=[
@@ -493,7 +515,21 @@ class ProgramsPageTests(unittest.TestCase):
         )
         _, page = self.render([entry], "2027-01-01T05:17:00Z")
         track = page.split('<div class="gantt-track">')[1].split("</div>")[0]
-        self.assertLess(track.index("First: "), track.index("January call: "))
+        layers = {name: int(layer) for layer, name in re.findall(r'--z:(\d+)" title="([^:"]+)', track)}
+        self.assertEqual(layers, {"January call": 1, "First": 0})
+        # The page keeps the order of the dates, whatever is drawn on top.
+        self.assertLess(track.index("January call: "), track.index("First: "))
+
+    def test_a_long_window_listed_last_keeps_its_place_in_the_page(self):
+        entry = program(
+            dates=[
+                {"label": "Apply", "type": "apply", "start": "2027-01-10", "end": "2027-01-20", "status": "confirmed"},
+                {"label": "Work", "type": "event", "start": "2027-02-01", "end": "2027-04-30", "status": "confirmed"},
+            ]
+        )
+        _, page = self.render([entry], "2027-01-01T05:17:00Z")
+        track = page.split('<div class="gantt-track">')[1].split("</div>")[0]
+        self.assertLess(track.index("Apply: "), track.index("Work: "))
 
     def test_rolling_programs_lead_with_apply_any_time(self):
         entry = program(

@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
+import itertools
 import json
 import os
 import re
@@ -5474,6 +5475,9 @@ def check_program(program: Any, index: int = 0, today: dt.date | None = None) ->
                 fail(f"{where}.links", f"the text should have the words {words!r} exactly once")
             if not isinstance(url, str) or not url.startswith("https://"):
                 fail(f"{where}.links", "every address should start with https://")
+        spans = _link_spans(step)
+        if any(after[0] < before[1] for before, after in itertools.pairwise(spans)):
+            fail(f"{where}.links", "the words of two links shouldn't overlap")
         start, end = _iso_day(step["start"]), _iso_day(step["end"])
         if start is None:
             fail(f"{where}.start", "should be a date like 2027-03-15")
@@ -5792,13 +5796,20 @@ def program_step(program: dict[str, Any], today: dt.date) -> dict[str, Any] | No
     return None
 
 
+def _link_spans(step: dict[str, Any]) -> list[tuple[int, int, str]]:
+    """Where the words of each link sit in the step's text, in reading order."""
+    links = step.get("links", {}).items()
+    return sorted((step["text"].index(words), step["text"].index(words) + len(words), url) for words, url in links)
+
+
 def _step_text(step: dict[str, Any]) -> str:
     """A step's text with the words in ``links`` turned into links."""
-    text = html.escape(step["text"])
-    for words, url in step.get("links", {}).items():
-        label = html.escape(words)
-        text = text.replace(label, f'<a href="{html.escape(url, quote=True)}">{label}</a>')
-    return text
+    text, parts, done = step["text"], [], 0
+    for start, end, url in _link_spans(step):
+        parts.append(html.escape(text[done:start]))
+        parts.append(f'<a href="{html.escape(url, quote=True)}">{html.escape(text[start:end])}</a>')
+        done = end
+    return "".join(parts) + html.escape(text[done:])
 
 
 def _program_steps(program: dict[str, Any], today: dt.date) -> list[str]:

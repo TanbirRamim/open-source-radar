@@ -125,8 +125,8 @@ def gantt_html(
         if program.get("paid"):
             extra.append("paid")
         bars = []
-        # Longest first, so a one-day deadline is drawn on top of a window it falls in.
-        for bar in sorted(row["bars"], key=lambda item: item["first"] - item["last"]):
+        lengths = [bar["last"] - bar["first"] for bar in row["bars"]]
+        for bar, length in zip(row["bars"], lengths, strict=True):
             entry = bar["entry"]
             left = _pct(bar["first"], start, end)
             right = _pct(bar["last"] + dt.timedelta(days=1), start, end)
@@ -134,8 +134,11 @@ def gantt_html(
             cls = f"bar bar-{KIND_CLASS[bar['kind']]}{' is-expected' if expected else ''}"
             when_text = day_range(bar["first"], bar["last"] if bar["last"] != bar["first"] else None)
             text = f"{entry.get('label', WORDS[bar['kind']])}: {when_text}{', expected' if expected else ''}"
+            # Shorter bars are drawn on top, so a one-day deadline shows inside a longer window. The
+            # order in the page stays the order of the dates, which is what a screen reader follows.
+            layer = sum(other > length for other in lengths)
             bars.append(
-                f'<span class="{cls}" style="--s:{left:.3f}%;--e:{right:.3f}%" title="{esc(text)}">'
+                f'<span class="{cls}" style="--s:{left:.3f}%;--e:{right:.3f}%;--z:{layer}" title="{esc(text)}">'
                 f'<span class="visually-hidden">{esc(text)}</span></span>'
             )
         status_tag = ' <span class="tag tag-expected">Expected</span>' if status == "expected" else ""

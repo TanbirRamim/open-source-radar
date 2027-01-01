@@ -972,7 +972,7 @@
         "status": "confirmed"
       }
     ],
-    "dates_note": "RISC-V's page says applications close on February 7 \"AOE\", anywhere on Earth, which is 12:00 UTC on February 8. LFX, where you apply, gives February 7 at 23:59 UTC, so plan for that.",
+    "dates_note": "Applications close at the end of February 7 anywhere on Earth, which is 12:00 UTC on February 8. RISC-V's page and LFX both say so.",
     "recurrence": "Three sessions a year: spring, summer and fall.",
     "source": "https://riscv.org/community/mentorship/",
     "checked": "2027-01-01"
