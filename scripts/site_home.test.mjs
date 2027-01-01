@@ -231,8 +231,7 @@ test("the empty seat and the +N contributors link are named by the text they sho
   assert.doesNotMatch(seat[0], /aria-label/);
   assert.match(seat[1], /^<span data-i18n="home\.you">you<\/span><span class="visually-hidden"> \(<span data-i18n="home\.youSeatLabel">Your seat: [^<]+<\/span>\)<\/span>$/);
   const more = home.match(/<li class="wall-more"><a [^>]*>([\s\S]*?)<\/a>/);
-  if (more) {
-    assert.doesNotMatch(more[0], /aria-label/);
-    assert.match(more[1], /^\+[\d,]+<span class="visually-hidden"> more, see all [\d,]+ contributors<\/span>$/);
-  }
+  assert.ok(more, "the wall has more contributors than it shows, so it ends with a +N link");
+  assert.doesNotMatch(more[0], /aria-label/);
+  assert.match(more[1], /^\+[\d,]+<span class="visually-hidden"> more, see all [\d,]+ contributors<\/span>$/);
 });

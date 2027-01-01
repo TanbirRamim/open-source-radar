@@ -445,7 +445,8 @@
       const observer = new win.ResizeObserver(later);
       for (const box of boxes) {
         observer.observe(box);
-        if (box.firstElementChild) observer.observe(box.firstElementChild);
+        const table = box.querySelector("table");
+        if (table) observer.observe(table);
       }
     } else {
       win.addEventListener?.("resize", later);

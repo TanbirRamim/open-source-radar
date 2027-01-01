@@ -88,7 +88,7 @@ test("with ResizeObserver it watches each box and its table, so a late font swap
   }
   const box = inSection("Month by month", new Node("DIV", { scrollWidth: 335, clientWidth: 335 }));
   const table = new Node("TABLE");
-  box.firstElementChild = table;
+  box.querySelector = (sel) => (sel === "table" ? table : null);
   run([box], { ResizeObserver });
   assert.equal(box.getAttribute("tabindex"), null);
   const mine = observers.find((o) => o.targets.includes(box));
