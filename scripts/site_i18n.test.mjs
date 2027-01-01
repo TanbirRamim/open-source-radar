@@ -467,6 +467,17 @@ test("the contributor page is fully translated in every locale", () => {
   }
 });
 
+test("the contributor page's What next rows are translated in every locale", () => {
+  // The site's chrome falls back to English key by key, so a missing row would not fail anything else.
+  const next = contributorSource.match(/<nav class="next"[\s\S]*?<\/nav>/)[0];
+  const keys = [...next.matchAll(/data-i18n="([^"]+)"/g)].map((match) => match[1]);
+  for (const key of ["go.nextStep", "go.nextStepWhy", "go.card", "go.cardWhy", "footer.adopt", "go.adoptWhy"]) assert.ok(keys.includes(key), key);
+  for (const locale of Object.keys(loadI18n("en").messages)) {
+    const i18n = loadI18n(locale);
+    for (const key of keys) assert.ok(Object.hasOwn(i18n.messages[locale], key), `${locale} is missing ${key}`);
+  }
+});
+
 test("the issue list links to for-you in the site map and the hero, in every locale", () => {
   assert.match(indexSource, /<li><a href="\.\.\/for-you\/" data-user><span data-i18n="nav.forYou">/);
   assert.match(indexSource, /<a class="strong-link" href="\.\.\/for-you\/" data-i18n="hero.forYou">/);

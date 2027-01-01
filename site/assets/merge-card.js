@@ -426,7 +426,7 @@
     });
     const why = document.createElement("p");
     why.className = "note mc-why";
-    if (info.own) why.textContent = "This pull request is in your own repository, so the card doesn't count it as a contribution to someone else's project.";
+    if (info.own) why.textContent = "This pull request is in your own repository, so the card doesn't count it as a contribution outside your own GitHub account.";
     else if (info.earlier === null) why.textContent = "GitHub's search didn't answer, so Radar can't tell whether this was your first. The card says what it knows.";
     else if (info.earlier === 0) why.textContent = "GitHub shows no earlier merged pull request by you in a repository you don't own.";
     else why.textContent = `GitHub shows ${info.earlier} earlier merged pull request${info.earlier === 1 ? "" : "s"} by you in repositories you don't own.`;

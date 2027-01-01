@@ -121,14 +121,14 @@ function nextBlock(html) {
 
 function nextRows(next) {
   return [...next.matchAll(/<li([^>]*)><a ([^>]*)>/g)].map((m) => ({
-    when: m[1].match(/data-when="([^"]+)"/)?.[1] ?? null,
+    when: m[1].match(/data-when="([^"]+)"/)?.[1]?.split(" ") ?? [],
     unless: m[1].match(/data-unless="([^"]+)"/)?.[1]?.split(" ") ?? [],
     href: m[2].match(/href="([^"]+)"/)[1],
   }));
 }
 
-// The rules at the end of style.css: [data-when] shows only under its flag; [data-unless] hides under any of its flags.
-const visible = (rows, states) => rows.filter((row) => (!row.when || states.has(row.when)) && !row.unless.some((s) => states.has(s)));
+// The rules at the end of style.css: [data-when] shows only under one of its flags; [data-unless] hides under any of its flags.
+const visible = (rows, states) => rows.filter((row) => (!row.when.length || row.when.some((s) => states.has(s))) && !row.unless.some((s) => states.has(s)));
 const STATES = [[], ["tracking"], ["history"], ["tracking", "merged"], ["tracking", "history"], ["tracking", "merged", "history"]];
 
 test("What next is the last thing in main, with 2 to 4 rows in every state", () => {

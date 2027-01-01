@@ -211,6 +211,17 @@ All in `site/assets/style.css` unless noted.
   GitHub API; the card only says "first" when GitHub shows no earlier merged pull request. It draws from
   the light or dark tokens (the page's theme until the visitor picks one), keeps the address clear of the
   rings, and shortens a long repository name before it ever drops the pull request number.
+- **Open source CV** (`site/contributor/index.html`, `site/assets/contributor.js`,
+  `site/assets/css/contributor.css`): /contributor/?u=<login>, an account's public pull requests merged
+  outside that account on one page. One sentence of facts leads, then the projects: no wall of totals, and
+  no scores, ranks or streaks for people. A number that could be too low is left out: no stars or languages
+  above the list while GitHub's facts are missing for one project, no year when it isn't certain. A project
+  is a row (most stars first) with `Member`, `Collaborator` and `On Radar` chips and its pull requests
+  folded in a `<details>`. The month bars are one series in the accent with the same numbers in a table. A
+  script in the head sets `html[data-cv]` before first paint, so a link with `?u=` never flashes the form
+  and the page keeps its place while GitHub answers, and keeps a page about one account (`?u=`, `?pr=`) out
+  of search. What was looked up is kept for the tab only. Print drops the site's chrome, writes the
+  addresses out and fits one A4 sheet for most accounts.
 
 ## Adding or building a page
 

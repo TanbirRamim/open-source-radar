@@ -554,7 +554,7 @@ test("with more merged PRs than one search returns, counts say they're from the 
   assert.equal(say(whyParts(card(1, "2026-10-05T00:00:00Z"), null, { month, latest: 100 })), "1 of your latest 100 PRs was merged here, in October");
   const prs = t("forYou.prs", { count: "250", n: 250 });
   assert.equal(t("forYou.historyCapped", { prs, projects: t("forYou.projects", { count: "2", n: 2 }), shown: "100" }),
-    "250 merged PRs in other people's projects. The latest 100 are in 2 projects.");
+    "250 merged PRs outside your own GitHub account. The latest 100 are in 2 projects.");
   assert.equal(t("forYou.projectPrsLatest", { count: "60", shown: "100" }), "60 of the latest 100");
   assert.equal(t("forYou.knownNoneLatest", { count: "2", n: 2, shown: "100" }),
     "Radar has nothing to suggest from the 2 projects of your latest 100 merged PRs right now.");

@@ -6540,6 +6540,12 @@ class RenderSmokeTests(unittest.TestCase):
             self.assertEqual(listed["generated_at"], site_data["generated_at"])
             self.assertEqual(listed["repos"], sorted(site_data["repositories"]))
             self.assertIn("owner/go-repo", listed["repos"])
+            # Only a project with a free beginner issue has a page under /p/, and a chip may link to nothing
+            # else: owner/go-repo is listed, but its one issue is help wanted.
+            self.assertEqual(listed["pages"], ["owner/repo"])
+            for folder in listed["pages"]:
+                self.assertTrue((root / "site" / "p" / folder / "index.html").exists(), folder)
+            self.assertFalse((root / "site" / "p" / "owner" / "go-repo").exists())
             # Page slug to the name /issues/ filters on, only for languages and topics with a listed issue:
             # Dart and Games are configured but have none, and /issues/ has no dropdown option for them.
             self.assertEqual(listed["languages"], {"python": "Python", "go": "Go"})
@@ -7997,7 +8003,9 @@ class SitemapTests(unittest.TestCase):
                 text = (Path(tmp) / "site" / "llms.txt").read_text(encoding="utf-8")
                 self.assertEqual(ready_now, ready)
                 self.assertEqual(f"<loc>{radar.SITE_URL}contributor/</loc>" in sitemap, ready)
-                self.assertEqual(f"- [Contributor page]({radar.SITE_URL}contributor/): " in text, ready)
+                self.assertEqual(f"- [Open source CV]({radar.SITE_URL}contributor/): " in text, ready)
+                # Crawlers read this file: it names the page, not the address of anybody's.
+                self.assertNotIn("?u=", text)
 
     def test_writes_llms_txt_with_pages_and_data_url(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(radar, "ROOT", Path(tmp)):

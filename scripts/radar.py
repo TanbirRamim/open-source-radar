@@ -3423,7 +3423,9 @@ def render(config: dict[str, Any]) -> None:
     # is on Radar (the "On Radar" chips on /contributor/), plus the page slugs of the languages and topics
     # that have at least one listed issue, so the 404 page can turn a gone /beginner/<slug>/ into an /issues/
     # filter. A language with no issues has no option in the /issues/ dropdown, which would drop the filter
-    # and show everything, so it's left out. About 2% of issues.json; not data/repos.json, the discovery list.
+    # and show everything, so it's left out. "pages" is the folder under /p/ of each project that has a page
+    # of its own in this render, so a chip can go there and never to a page that doesn't exist.
+    # About 1.5% of issues.json; not data/repos.json, the discovery list.
     issue_repos = [repositories[issue["repo"]] for issue in issues]
     issue_languages = {repo["language"] for repo in issue_repos}
     issue_topics = {bucket for repo in issue_repos for bucket in repo["buckets"]}
@@ -3432,6 +3434,7 @@ def render(config: dict[str, Any]) -> None:
         {
             "generated_at": generated_at,
             "repos": sorted(repositories),
+            "pages": sorted(page_projects.folder(name) for name in project_page_names(repositories, issues)),
             "languages": {slug: language for language, slug in languages.items() if language in issue_languages},
             "topics": {slug: topic["title"] for slug, topic in config["topics"].items() if slug in issue_topics},
         },
@@ -7631,8 +7634,10 @@ def render_llms_txt(
     ]
     if contributor:
         lines.append(
-            f"- [Contributor page]({SITE_URL}contributor/): a GitHub username's merged pull requests in other"
-            " projects, grouped by project, with the projects Radar lists marked On Radar"
+            f"- [Open source CV]({SITE_URL}contributor/): a form for a GitHub username. It puts the public"
+            " pull requests someone had merged outside their own GitHub account on one page to share or print,"
+            " by project, by month and by kind of work. The visitor's own browser asks GitHub for them, and Radar"
+            " keeps no copy"
         )
     if "learn" in hub:
         lines.append(

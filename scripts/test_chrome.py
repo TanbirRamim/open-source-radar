@@ -61,7 +61,7 @@ def visible(rows: list, states: set[str]) -> list:
     """Rows the CSS in style.css shows for a set of <html data-*> flags."""
     shown = []
     for row, when, unless, _lead in rows:
-        if when and when not in states:
+        if when and not states & set(when.split()):
             continue
         if unless and states & set(unless.split()):
             continue
@@ -182,11 +182,11 @@ class SiteTests(unittest.TestCase):
             self.assertIn('class="tracked-link" href="first-pr/#my-prs"', header)
 
     def test_the_contributor_form_alone_does_not_turn_on_its_links(self):
-        # /contributor/ is a username form for now; the links wait for the page that shows merged PRs.
+        # A page that is only a username form isn't linked. The one that shows merged PRs says so on <main>.
         with tempfile.TemporaryDirectory() as tmp:
             site = minimal_site(Path(tmp), 'contributor/index.html::<main class="wrap">')
             self.assertFalse(site.has("contributor"))
-        self.assertFalse(chrome.Site(SITE).has("contributor"), "the committed scaffold isn't linked")
+        self.assertTrue(chrome.Site(SITE).has("contributor"), "the committed page shows merged PRs, so it is linked")
 
     def test_a_redirect_page_does_not_count_as_the_page(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -253,6 +253,41 @@ class NextTests(unittest.TestCase):
             tracking = [(row.dest, unless) for row, when, unless, _ in rows if when == "tracking"]
             # Merged beats tracking, so the tracking row steps aside when both are set.
             self.assertEqual(tracking, [("my-prs", "merged")])
+
+    def test_the_contributor_page_offers_a_next_step_and_a_card_only_with_merged_prs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = minimal_site(
+                Path(tmp), "first-pr/index.html#card#my-prs", "adopt/index.html", "welcoming/index.html"
+            )
+            self.assertEqual(
+                [(row.dest, when, unless) for row, when, unless, _ in chrome.next_rows("contributor", site)],
+                [
+                    ("next-step", "merged history", None),
+                    ("my-prs", "tracking", "merged history"),
+                    ("for-you", None, "merged history tracking"),
+                    ("card", "merged history", None),
+                    ("welcoming", None, "merged history"),
+                    ("adopt", None, None),
+                ],
+            )
+            block = "\n".join(chrome.next_html("contributor", "../", "contributor/", site))
+        # assets/contributor.js finds the card row by data-dest and points it at the latest merge on screen.
+        self.assertIn(
+            'data-dest="next-step" data-when="merged history"><a href="../for-you/?mode=next" data-user>', block
+        )
+        self.assertIn('<li data-dest="card" data-when="merged history"><a href="../first-pr/#card">', block)
+        self.assertIn('<span class="next-why" data-i18n="go.cardWhy">An image to download and post</span>', block)
+        self.assertIn('<li data-dest="adopt"><a href="../adopt/">', block)
+        self.assertIn('<span class="next-why" data-i18n="go.adoptWhy">Finish a fix someone else started</span>', block)
+        # No row leads to a page or a section this build doesn't have.
+        for extra, rows in (
+            (("programs/index.html",), ["next-step", "for-you", "docs", "programs"]),
+            (("beginner/gsoc/index.html",), ["next-step", "for-you", "docs", "gsoc-orgs"]),
+            ((), ["next-step", "for-you", "docs"]),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                site = minimal_site(Path(tmp), *extra)
+                self.assertEqual([row.dest for row, *_ in chrome.next_rows("contributor", site)], rows, extra)
 
     def test_beginner_rows_link_the_filtered_list(self):
         with tempfile.TemporaryDirectory() as tmp:
