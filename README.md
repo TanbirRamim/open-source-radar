@@ -404,6 +404,9 @@ Thank you to everyone who has made the radar better:
 - [@yowanda](https://github.com/yowanda): the Indonesian translation of the First PR page ([#1133](https://github.com/TanbirRamim/open-source-radar/pull/1133))
 - [@NaavyaV](https://github.com/NaavyaV): links to the stalled pull requests page from every footer, guide chapter 9 and the README ([#1136](https://github.com/TanbirRamim/open-source-radar/pull/1136))
 - [@prajeetanga4044-beep](https://github.com/prajeetanga4044-beep): the Hindi and Brazilian Portuguese translations of the For you page ([#1137](https://github.com/TanbirRamim/open-source-radar/pull/1137), [#1139](https://github.com/TanbirRamim/open-source-radar/pull/1139))
+- [@brianundi735-cloud](https://github.com/brianundi735-cloud): the Serbian translation of guide chapter 9 ([#1142](https://github.com/TanbirRamim/open-source-radar/pull/1142))
+- [@BhushanMalviya02](https://github.com/BhushanMalviya02): the Chinese translation of guide chapter 4 ([#1143](https://github.com/TanbirRamim/open-source-radar/pull/1143))
+- [@ArjunPakhan](https://github.com/ArjunPakhan): newly tracked issues start at Tracking, with the claim step on the issue cards ([#1144](https://github.com/TanbirRamim/open-source-radar/pull/1144))
 
 Your name goes here with your first merged pull request.
 

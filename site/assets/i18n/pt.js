@@ -518,7 +518,7 @@
   "forYou.orgNote": "{login} é uma organização, então estas sugestões são baseadas nas linguagens de seus repositórios públicos.",
   "forYou.historyLabel": "Sua trajetória no código aberto até agora:",
   "forYou.history": "{prs} em {projects} desde {since}.",
-  "forYou.historyCapped": "{prs} em projetos de outras pessoas. Os {shown} mais recentes estão em {projects}.",
+  "forYou.historyCapped": "{prs} fora da sua própria conta do GitHub. Os {shown} mais recentes estão em {projects}.",
   "forYou.prs": { one: "{count} PR mesclado", other: "{count} PRs mesclados" },
   "forYou.projects": { one: "{count} projeto", other: "{count} projetos" },
   "forYou.historyAll": "Ver no GitHub",
