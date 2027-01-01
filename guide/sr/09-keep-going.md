@@ -24,7 +24,7 @@ Prirodan napredak:
 
 ## Preuzimanje zaustavljenog pull request-a
 
-Ponekad pull request koji rešava stvaran problem utihne jer autoru ponestane vremena. Završavanje takvog rada može biti dobar sledeći doprinos, sve dok prvo pitaš. Ostavi ljubazan komentar na pull request-u sa pitanjem da li autor i dalje radi na njemu i daj mu oko nedelju dana da odgovori. Ako ne dobiješ odgovor, ili ti rado prepusti rad, reci održavaocima tamo da želiš da ga preuzmeš. Da pronađeš kandidate, pogledaj [Stalled pull requests to adopt](https://radar.tanbirramim.com/adopt/): otvorene pull request-ove koji rešavaju otvorene issue-e, ali su utihnuli.
+Ponekad pull request koji rešava stvaran problem utihne jer autoru ponestane vremena. Završavanje takvog rada može biti dobar sledeći doprinos, sve dok prvo pitaš. Ostavi ljubazan komentar na pull request-u sa pitanjem da li autor i dalje radi na njemu i daj mu oko nedelju dana da odgovori. Ako ne dobiješ odgovor, ili ti autor rado prepusti posao, reci održavaocima tog projekta da želiš da ga preuzmeš. Da pronađeš kandidate, pogledaj [Zaustavljeni pull request-ovi koje možeš da preuzmeš](https://radar.tanbirramim.com/adopt/) (na engleskom): otvorene pull request-ove koji rešavaju otvorene issue-e, ali su utihnuli.
 
 Kreni od autorove grane umesto da kopiraš njegove izmene, kako bi njegovi commit-i ostali u istoriji pod njegovim imenom. Sa GitHub CLI-jem, `gh pr checkout 123` (broj njegovog pull request-a) prebacuje te na tu granu. Ako spajaš (squash) commit-e, sačuvaj zasluge dodavanjem ovakvog reda na kraju poruke commit-a:
 
@@ -56,12 +56,12 @@ Radar održava [listu programa i njihovih rokova](https://radar.tanbirramim.com/
 
 ## Pokretanje sopstvenog projekta
 
-Kada sam objaviš nešto, sve ono što je projekte činilo prijatnim za tebe sada važi obrnuto: README sa koracima za podešavanje, `CONTRIBUTING.md`, licenca, oznake issue-a za početnike i brzi, ljubazni odgovori prvim ljudima koji se pojave.
+Kada objaviš nešto svoje, sve ono što je projekte činilo prijatnim za tebe sada važi obrnuto: README sa koracima za podešavanje, `CONTRIBUTING.md`, licenca, oznake issue-a za početnike i brzi, ljubazni odgovori prvim ljudima koji se pojave.
 
 ## Izbegni sagorevanje (burnout)
 
 - Doprinosi kada je to održivo za tebe. Open source nije posao osim ako te neko ne plaća za to.
-- U redu je da skineš sebe sa dodele issue-a koji ne možeš da završiš. Samo to napiši na issue-u.
+- U redu je da se odrekneš issue-a koji ne možeš da završiš. Samo to napiši na issue-u.
 - U redu je da praviš pauze.
 
 ## Lista za proveru
