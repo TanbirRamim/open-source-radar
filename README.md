@@ -403,6 +403,7 @@ Thank you to everyone who has made the radar better:
 - [@lwy785050-blip](https://github.com/lwy785050-blip): the Hebrew translation of chapter 7 of the guide ([#1124](https://github.com/TanbirRamim/open-source-radar/pull/1124))
 - [@yowanda](https://github.com/yowanda): the Indonesian translation of the First PR page ([#1133](https://github.com/TanbirRamim/open-source-radar/pull/1133))
 - [@NaavyaV](https://github.com/NaavyaV): links to the stalled pull requests page from every footer, guide chapter 9 and the README ([#1136](https://github.com/TanbirRamim/open-source-radar/pull/1136))
+- [@prajeetanga4044-beep](https://github.com/prajeetanga4044-beep): the Hindi translation of the For you page ([#1137](https://github.com/TanbirRamim/open-source-radar/pull/1137))
 
 Your name goes here with your first merged pull request.
 
