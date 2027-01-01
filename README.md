@@ -27,7 +27,7 @@ Every issue on Radar is open, has nobody assigned and no linked pull request, an
 | A few merged PRs in | [Next step](https://radar.tanbirramim.com/for-you/) in Match my GitHub: projects that already merged your work come first, then help wanted issues in your languages. Or finish a [stalled pull request](https://radar.tanbirramim.com/adopt/) whose author hasn't been back |
 | Applying to GSoC, Outreachy or LFX | [Programs and deadlines](https://radar.tanbirramim.com/programs/), with dates and a calendar feed |
 | More into docs, translation or design | [Documentation issues](https://radar.tanbirramim.com/issues/?signal=docs), [Radar's translation issues](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation) and [contributions that aren't code](guide/01-why-contribute.md#contributions-that-are-not-code) |
-| A maintainer | [Get your project's badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected). Not showing up? [Ask to be listed](https://github.com/TanbirRamim/open-source-radar/issues/new?template=add-project.yml) |
+| A maintainer | [Add your project](https://radar.tanbirramim.com/add/) with one line and a pull request, however few stars it has. [Get its badge](https://radar.tanbirramim.com/badge/), check its [welcomeness score](https://radar.tanbirramim.com/welcoming/) and read [how projects get listed](#how-issues-are-selected). Rather not open a pull request? [Ask to be listed](https://github.com/TanbirRamim/open-source-radar/issues/new?template=add-project.yml) |
 | A teacher or club organiser | [Run a first-PR session](docs/session-kit.md) for the 90-minute plan, [the guide](guide/README.md) to teach from and [your first PR](https://radar.tanbirramim.com/first-pr/) as the checklist. Share a filtered link like [Python, beginner labels](https://radar.tanbirramim.com/issues/?language=Python&level=beginner) |
 
 ## What's on Radar
@@ -120,6 +120,8 @@ The [data pipeline](scripts/radar.py) is a single Python script with no dependen
    - the most-starred projects (500+ stars) with an open `good first issue` or `help wanted` issue
    - projects with 200+ stars that opened an unassigned beginner issue in the last two days
    - one star range per run (200 to 499, then 500 to 1,999, then 2,000 to 9,999, then 10,000 and up), most recently updated first, so projects outside the top of each language get a turn
+
+   Projects in [added-projects.txt](added-projects.txt), which their owners [added themselves](https://radar.tanbirramim.com/add/), are checked on every full refresh whatever their stars. They need an open source license; all other rules are the same.
 2. **Remembers what it found.** A project that had listable issues (beginner or help wanted) is checked again for 14 days while it keeps pushing commits, even when no search turns it up again, so the list builds up instead of starting over each run. A project where nothing was available sits out for 3 days, unless it posts a new beginner issue. A run checks at most 2,600 projects to stay inside GitHub's API limits, and keeps 30% of that for new projects and re-checks, which take turns so none waits long. When more listed projects are due than fit, the ones a run leaves out stay on the list with the issues from their last scan, and they are first in line at the next run. A project leaves the list when a scan finds nothing to list, when every listed issue of it is taken, or after 7 days without a scan of its own.
 3. **Collects issues** carrying common newcomer labels (`good first issue`, `help wanted`, `beginner`, `easy`, `E-easy`, `up-for-grabs` and variants) through the GraphQL API.
 4. **Drops issues that are not available:** assigned, locked, opened by a bot, linked to an open or merged pull request, or not updated in 180 days. Then it reads the last ten comments of each issue that is left and drops it when:
@@ -421,6 +423,8 @@ Thank you to everyone who has made the radar better:
 Your name goes here with your first merged pull request.
 
 ## For maintainers
+
+Not listed yet? [Add your project](https://radar.tanbirramim.com/add/): the page checks what it still needs and gives you the line to add.
 
 Listed here? [Get a copy-paste badge](https://radar.tanbirramim.com/badge/) that sends newcomers straight to your beginner issues on Radar:
 

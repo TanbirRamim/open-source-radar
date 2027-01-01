@@ -1,0 +1,169 @@
+{
+  "about": "One list of cases for everybody who decides what Radar lists: the scan (scripts/radar.py), the check of a pull request (scripts/check_added.py) and the page (site/assets/add.js). Read by scripts/test_added.py and scripts/site_add.test.mjs.",
+  "today": "2027-01-02",
+  "rules": {"pushedDays": 60, "languages": ["Python", "C++"], "excluded": ["asked/out", "whole/*"], "teamFirst": ["team/first"]},
+  "ready": {
+    "nameWithOwner": "owner/small",
+    "description": "A small library",
+    "isArchived": false,
+    "isFork": false,
+    "hasIssuesEnabled": true,
+    "hasPullRequestsEnabled": true,
+    "pullRequestCreationPolicy": "ALL",
+    "pushedAt": "2026-12-30T08:00:00Z",
+    "primaryLanguage": {"name": "Python"},
+    "licenseInfo": {"spdxId": "MIT"}
+  },
+  "projects": [
+    {"name": "a small project that is fine", "repo": {}, "missing": [], "fine": ["license", "GitHub recognizes its open source license (MIT)."]},
+    {"name": "on the exclude list", "repo": {"nameWithOwner": "Asked/Out"}, "missing": ["excluded"], "sentence": "Radar leaves this project out on purpose. The reason is in the list:"},
+    {"name": "an owner on the exclude list", "repo": {"nameWithOwner": "whole/thing"}, "missing": ["excluded"]},
+    {"name": "archived", "repo": {"isArchived": true}, "missing": ["archived"]},
+    {"name": "a fork", "repo": {"isFork": true}, "missing": ["fork"]},
+    {"name": "no longer maintained", "repo": {"description": "[DEPRECATED] use the other one"}, "missing": ["legacy"]},
+    {"name": "no description", "repo": {"description": null}, "missing": []},
+    {"name": "issues off", "repo": {"hasIssuesEnabled": false}, "missing": ["issues_off"]},
+    {"name": "pull requests off", "repo": {"hasPullRequestsEnabled": false}, "missing": ["pulls_off"]},
+    {"name": "team only", "repo": {"pullRequestCreationPolicy": "COLLABORATORS_ONLY"}, "missing": ["pulls_team"]},
+    {"name": "team only, and its guide says how to join", "repo": {"nameWithOwner": "Team/First", "pullRequestCreationPolicy": "COLLABORATORS_ONLY"}, "missing": []},
+    {"name": "last push exactly 60 days ago", "repo": {"pushedAt": "2026-11-03T00:00:00Z"}, "missing": []},
+    {"name": "last push 61 days ago", "repo": {"pushedAt": "2026-11-02T23:59:59Z"}, "missing": ["pushed"], "sentence": "The last push was on 2 November 2026. Radar wants one in the last 60 days, so your next one fixes this."},
+    {"name": "never pushed", "repo": {"pushedAt": null}, "missing": ["pushed"]},
+    {"name": "no license", "repo": {"licenseInfo": null}, "missing": ["license"]},
+    {"name": "a license GitHub can't name", "repo": {"licenseInfo": {"spdxId": "NOASSERTION"}}, "missing": [], "fine": ["license_unknown", "GitHub can't name its license. That's fine, but make sure it is an open source one."]},
+    {"name": "a license without an id", "repo": {"licenseInfo": {"spdxId": null}}, "missing": [], "fine": ["license_unknown", "GitHub can't name its license. That's fine, but make sure it is an open source one."]},
+    {"name": "a language Radar doesn't cover", "repo": {"primaryLanguage": {"name": "TeX"}}, "missing": ["language"], "sentence": "GitHub says it is mostly TeX. Radar sorts projects by language and doesn't cover that one yet."},
+    {"name": "no language", "repo": {"primaryLanguage": null}, "missing": ["language_none"]},
+    {"name": "several things at once", "repo": {"isFork": true, "licenseInfo": null, "pushedAt": "2025-01-01T00:00:00Z"}, "missing": ["fork", "pushed", "license"]}
+  ],
+  "issues": [
+    {"title": "Fix the parser", "labels": ["good first issue"], "task": true},
+    {"title": "Fix the parser", "labels": ["Good First Issue", "status: in progress"], "task": false},
+    {"title": "Fix the parser", "labels": ["good first issue", "blocked"], "task": false},
+    {"title": "Fix the parser", "labels": ["good first issue", "not blocked"], "task": true},
+    {"title": "Fix the parser", "labels": ["good first issue", "wontfix"], "task": false},
+    {"title": "All the small things", "labels": ["good first issue", "epic"], "task": false},
+    {"title": "[Tracking issue] New parser", "labels": ["help wanted"], "task": false},
+    {"title": "[Question] How does it work?", "labels": ["help wanted"], "task": false},
+    {"title": "[Question] The docs are wrong", "labels": ["help wanted", "documentation"], "task": true},
+    {"title": "Looking for maintainers", "labels": ["help wanted"], "task": false},
+    {"title": "[BUG]", "labels": ["good first issue"], "task": false},
+    {"title": "Add your name", "labels": ["good first issue"], "comments": 40, "task": false},
+    {"title": "Add your name", "labels": ["good first issue"], "comments": 39, "task": true},
+    {"title": "Add your name", "labels": ["good first issue", "bug"], "comments": 90, "task": true}
+  ],
+  "linkedAbout": "Pull requests linked to an issue, oldest first, and whether the issue is still free. by: linked by hand. from: a pull request of another project. issue: a mention in an issue, which takes nothing. times: that many of them. page: the page's own answer where GitHub gives a browser too little to agree.",
+  "linked": [
+    {"name": "no pull request", "pulls": [], "free": true},
+    {"name": "an open one", "pulls": [{"state": "open"}], "free": false},
+    {"name": "a merged one", "pulls": [{"state": "merged"}], "free": false},
+    {"name": "closed without merging", "pulls": [{"state": "closed"}], "free": true},
+    {"name": "three that were closed", "pulls": [{"state": "closed", "times": 3}], "free": true},
+    {"name": "a closed one, then an open one", "pulls": [{"state": "closed"}, {"state": "open"}], "free": false},
+    {"name": "a merged one, then a closed one", "pulls": [{"state": "merged"}, {"state": "closed"}], "free": false},
+    {"name": "an open one in another project", "pulls": [{"state": "open", "from": "other/fork"}], "free": false},
+    {"name": "a closed one in another project", "pulls": [{"state": "closed", "from": "other/fork"}], "free": true},
+    {"name": "a mention in another issue", "pulls": [{"issue": true}], "free": true},
+    {"name": "an open one before twenty closed ones", "pulls": [{"state": "open"}, {"state": "closed", "times": 20}], "free": true},
+    {"name": "an open one before nineteen closed ones", "pulls": [{"state": "open"}, {"state": "closed", "times": 19}], "free": false},
+    {"name": "linked by hand, open", "pulls": [{"state": "open", "by": "hand"}], "free": false},
+    {"name": "linked by hand, closed", "pulls": [{"state": "closed", "by": "hand"}], "free": true, "page": false}
+  ],
+  "seenAbout": "Ten real projects with labeled issues whose pull requests were closed, as GitHub answered on 1 January 2027, most recently updated issue first. pulls: the states of the linked pull requests. page: as above. old: no activity inside the window. Comments are left out.",
+  "seen": [
+    {"repo": "ShayanAbbas1/dbdelve", "free": [176], "issues": [
+        {"number": 176, "labels": ["documentation", "good first issue"], "pulls": ["closed"]}
+    ]},
+    {"repo": "DioxusLabs/taffy", "free": [835], "issues": [
+        {"number": 835, "labels": ["documentation", "good first issue"], "pulls": ["closed"]},
+        {"number": 275, "labels": ["good first issue", "usability"], "pulls": ["open"], "old": true},
+        {"number": 241, "labels": ["good first issue"], "pulls": ["open"], "old": true},
+        {"number": 155, "labels": ["good first issue", "controversial"], "pulls": ["merged", "closed"], "old": true},
+        {"number": 421, "labels": ["good first issue", "build system"], "pulls": ["closed"], "old": true},
+        {"number": 475, "labels": ["good first issue", "testing"], "pulls": ["open"], "old": true},
+        {"number": 207, "labels": ["good first issue", "usability"], "pulls": ["merged"], "old": true}
+    ]},
+    {"repo": "LinwoodDev/Butterfly", "free": [253], "issues": [
+        {"number": 253, "labels": ["enhancement", "good first issue"], "pulls": ["closed"]},
+        {"number": 671, "labels": ["good first issue", "future", "feature-request"], "assigned": true},
+        {"number": 844, "labels": ["good first issue", "future", "feature-request"], "assigned": true},
+        {"number": 440, "labels": ["enhancement", "good first issue"], "assigned": true, "old": true},
+        {"number": 1025, "labels": ["good first issue", "feature-request"], "assigned": true, "old": true},
+        {"number": 244, "labels": ["enhancement", "help wanted"], "pulls": ["merged", "merged"], "assigned": true, "comments": 54, "old": true},
+        {"number": 484, "labels": ["enhancement", "good first issue"], "assigned": true, "old": true},
+        {"number": 791, "labels": ["enhancement", "good first issue"], "assigned": true, "old": true}
+    ]},
+    {"repo": "RIP-Comm/sossoldi", "free": [535], "issues": [
+        {"number": 535, "labels": ["enhancement", "good first issue", "frontend", "low priority"], "pulls": ["closed"]},
+        {"number": 526, "labels": ["bug", "good first issue", "backend"], "pulls": ["closed", "open"], "old": true}
+    ]},
+    {"repo": "CapriChooms/CapriCore", "free": [152], "issues": [
+        {"number": 152, "labels": ["bug", "help wanted", "fixed-in-test"], "pulls": ["closed"]}
+    ]},
+    {"repo": "LibreTranslate/LibreTranslate", "free": [828], "issues": [
+        {"number": 828, "labels": ["enhancement", "good first issue", "model improvement"], "pulls": ["closed"]},
+        {"number": 818, "labels": ["enhancement", "good first issue", "model improvement"], "old": true}
+    ]},
+    {"repo": "KallistiOS/KallistiOS", "free": [408], "page": [], "issues": [
+        {"number": 788, "labels": ["bug", "help wanted", "kernel", "drivers"], "pulls": ["open"], "assigned": true},
+        {"number": 408, "labels": ["help wanted", "documentation"], "pulls": [{"state": "closed", "by": "hand"}], "comments": 80},
+        {"number": 1238, "labels": ["help wanted", "build system"], "pulls": ["merged"], "old": true},
+        {"number": 1247, "labels": ["bug", "help wanted", "kernel", "stdlib"], "old": true},
+        {"number": 1289, "labels": ["bug", "help wanted", "filesystem"], "pulls": ["merged", "merged"], "old": true},
+        {"number": 797, "labels": ["enhancement", "help wanted", "question", "update", "utilities"], "pulls": ["merged", "open"], "old": true},
+        {"number": 78, "labels": ["enhancement", "help wanted"], "old": true},
+        {"number": 441, "labels": ["help wanted", "example"], "pulls": ["merged"], "old": true},
+        {"number": 865, "labels": ["enhancement", "help wanted", "RFC"], "pulls": ["merged", "open"], "old": true},
+        {"number": 767, "labels": ["enhancement", "help wanted", "update", "filesystem", "drivers"], "old": true},
+        {"number": 632, "labels": ["bug", "help wanted"], "old": true},
+        {"number": 119, "labels": ["enhancement", "help wanted"], "pulls": ["merged"], "assigned": true, "old": true},
+        {"number": 162, "labels": ["enhancement", "help wanted"], "old": true}
+    ]},
+    {"repo": "YoungFaithful/RheineWelt", "free": [200, 159, 55], "issues": [
+        {"number": 200, "labels": ["good first issue"]},
+        {"number": 168, "labels": ["good first issue"], "pulls": ["closed", "open", "open", "open"]},
+        {"number": 159, "labels": ["good first issue"], "pulls": ["closed"]},
+        {"number": 55, "labels": ["area: region 0211", "good first issue"]}
+    ]},
+    {"repo": "octopusreview/octopus", "free": [497, 451, 425], "issues": [
+        {"number": 422, "labels": ["good first issue", "roadmap", "area-ai"], "pulls": ["open"]},
+        {"number": 427, "labels": ["good first issue", "roadmap", "area-frontend"], "pulls": ["open"]},
+        {"number": 497, "labels": ["good first issue", "roadmap", "area-frontend"]},
+        {"number": 451, "labels": ["good first issue", "roadmap", "area-tests", "area-devex"], "pulls": ["closed"]},
+        {"number": 425, "labels": ["good first issue", "roadmap", "area-frontend"], "pulls": ["closed"]},
+        {"number": 483, "labels": ["help wanted", "roadmap", "area-tests", "area-ai", "epic"], "assigned": true},
+        {"number": 437, "labels": ["help wanted", "roadmap", "area-performance"], "assigned": true},
+        {"number": 502, "labels": ["help wanted", "area-tests"], "old": true},
+        {"number": 501, "labels": ["help wanted", "area-tests"], "pulls": ["merged", "merged", "merged"], "old": true},
+        {"number": 495, "labels": ["help wanted", "roadmap", "area-frontend"], "old": true},
+        {"number": 494, "labels": ["help wanted", "roadmap", "area-frontend", "area-devex"], "old": true},
+        {"number": 492, "labels": ["good first issue", "roadmap", "area-devex"], "old": true},
+        {"number": 491, "labels": ["good first issue", "roadmap", "area-devex"], "old": true},
+        {"number": 490, "labels": ["good first issue", "roadmap", "area-devex"], "old": true},
+        {"number": 489, "labels": ["good first issue", "roadmap", "area-devex"], "old": true},
+        {"number": 488, "labels": ["help wanted", "roadmap", "area-ai", "area-frontend"], "old": true},
+        {"number": 486, "labels": ["help wanted", "roadmap", "area-frontend"], "old": true},
+        {"number": 485, "labels": ["help wanted", "roadmap", "area-ai", "area-frontend"], "old": true},
+        {"number": 480, "labels": ["good first issue", "roadmap", "area-frontend"], "pulls": ["open"], "old": true},
+        {"number": 479, "labels": ["help wanted", "roadmap", "area-frontend"], "old": true},
+        {"number": 478, "labels": ["help wanted", "roadmap", "area-integrations"], "old": true},
+        {"number": 477, "labels": ["help wanted", "roadmap", "area-integrations", "epic"], "old": true},
+        {"number": 476, "labels": ["help wanted", "roadmap", "area-integrations"], "old": true},
+        {"number": 475, "labels": ["help wanted", "roadmap", "area-integrations"], "old": true},
+        {"number": 473, "labels": ["good first issue", "roadmap", "area-integrations"], "old": true},
+        {"number": 472, "labels": ["help wanted", "roadmap", "area-integrations", "area-performance"], "old": true},
+        {"number": 471, "labels": ["help wanted", "roadmap", "area-performance"], "old": true},
+        {"number": 469, "labels": ["help wanted", "roadmap", "area-tests", "area-frontend"], "old": true},
+        {"number": 467, "labels": ["good first issue", "roadmap", "area-frontend"], "old": true},
+        {"number": 466, "labels": ["good first issue", "roadmap", "area-frontend"], "old": true}
+    ]},
+    {"repo": "cuttlely/cuttlely", "free": [811, 691], "issues": [
+        {"number": 811, "labels": ["accessibility", "bug", "good first issue", "needs-triage", "bot-filed"], "pulls": ["closed"]},
+        {"number": 692, "labels": ["good first issue", "area:canvas", "bot-filed"], "pulls": ["open"]},
+        {"number": 691, "labels": ["good first issue", "area:canvas", "bot-filed"]},
+        {"number": 690, "labels": ["good first issue", "area:canvas", "bot-filed"], "pulls": ["open"]},
+        {"number": 203, "labels": ["bug", "help wanted", "dev-tooling"], "pulls": ["merged"]}
+    ]}
+  ],
+  "sorted": ["a/b", "A/c", "a-b/a", "B/a", "b/A-b", "b/a.b", "b/a_b", "b/ab", "ba/a"]
+}

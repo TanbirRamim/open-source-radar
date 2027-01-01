@@ -32,7 +32,7 @@ Both images are small static SVGs served from the Radar site, so they don't depe
 
 Search for it on the [website](https://radar.tanbirramim.com/) or in the [projects directory](../projects/README.md). A project shows up when it is active, has open issues with a beginner label (`good first issue`, `help wanted` and [common variants](../scripts/config.toml)), and those issues have no assignee and no linked pull request. See [how issues are selected](../README.md#how-issues-are-selected).
 
-Not listed but you think it should be? [Open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new). Listed and would rather not be? Ask the same way and it's removed on the next refresh, badge included.
+Not listed? [Add your project](https://radar.tanbirramim.com/add/) with one line and a pull request, however few stars it has. Listed and would rather not be? If you added it yourself, delete its line in [added-projects.txt](../added-projects.txt). Otherwise [open an issue](https://github.com/TanbirRamim/open-source-radar/issues/new/choose) and it's removed on the next refresh, badge included.
 
 ## Help newcomers succeed
 

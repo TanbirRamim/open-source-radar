@@ -54,6 +54,7 @@ from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
 
+import added
 import chrome
 import pages
 import scope
@@ -64,6 +65,8 @@ from pages import timeline as page_timeline
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "scripts" / "config.toml"
+# Projects their owners added themselves, one owner/repo per line (scripts/added.py).
+ADDED_PATH = ROOT / added.FILE_NAME
 DATA_DIR = ROOT / "data"
 REPOS_PATH = DATA_DIR / "repos.json"
 # Discovery memory: when each project was last checked and last had listable issues.
@@ -491,7 +494,202 @@ def check_new_repos(
     return passed
 
 
-KNOWN_FIELDS = {"language": str, "stars": int, "checked": str, "listed": str, "pushed": str, "open": int}
+def build_added_query(repos: list[str]) -> str:
+    """What added.judge() reads of each project in added-projects.txt, and the ages the pull request check shows."""
+    parts = []
+    for index, full_name in enumerate(repos):
+        owner, name = full_name.split("/", 1)
+        parts.append(
+            f"  r{index}: repository(owner: {gql_string(owner)}, name: {gql_string(name)}) {{\n"
+            "    nameWithOwner description stargazerCount isArchived isFork isPrivate createdAt pushedAt\n"
+            "    hasIssuesEnabled hasPullRequestsEnabled pullRequestCreationPolicy\n"
+            "    primaryLanguage { name } licenseInfo { spdxId }\n"
+            "    owner { __typename login ... on User { createdAt } ... on Organization { createdAt } }\n  }"
+        )
+    return "query {\n" + "\n".join(parts) + "\n  rateLimit { cost remaining resetAt }\n}"
+
+
+def look_up_added(github: GitHub, names: list[str]) -> tuple[dict[str, dict[str, Any] | None], set[str]]:
+    """What GitHub says about each name: its repository, or None when there is no public one. The second
+    value holds the names it gave no answer for (a failed request, a rate limit), which says nothing about them."""
+    found: dict[str, dict[str, Any] | None] = {}
+    unanswered: set[str] = set()
+    for batch in chunked(names, 50):
+        try:
+            response = github.graphql(build_added_query(batch))
+        except RuntimeError as error:
+            log(f"{added.FILE_NAME}: {len(batch)} projects not checked, the request failed: {error}")
+            unanswered.update(batch)
+            continue
+        data = response.get("data") or {}
+        gaps = dict.fromkeys(range(len(batch))) if rate_limited(response) else graphql_gaps(response, len(batch))
+        for index, name in enumerate(batch):
+            repo = data.get(f"r{index}")
+            if index in gaps or (not repo and not data):
+                unanswered.add(name)
+            else:
+                # The token may see private projects of its owner. Nobody else does, so for Radar there is none.
+                found[name] = repo if repo and not repo.get("isPrivate") else None
+    return found, unanswered
+
+
+def judge_added(repo: dict[str, Any], config: dict[str, Any], today: dt.date) -> list[tuple[str, bool, dict[str, str]]]:
+    """added.judge() with the three answers that take a rule from this file."""
+    name = repo["nameWithOwner"]
+    return added.judge(
+        repo,
+        config,
+        today,
+        excluded=is_excluded(name, config),
+        team_first=joins_team_first(name, config),
+        legacy=is_legacy_project(repo.get("description")),
+    )
+
+
+def listing_rules(config: dict[str, Any]) -> dict[str, Any]:
+    """The rules /add/ checks in the browser (assets/add.js), from the same places the pipeline reads them.
+
+    The patterns are Python's, in the part of the syntax JavaScript reads the same way. Only what the comments
+    of an issue say is missing here on purpose, and the page says so. Empty for a config without these sections
+    (a test of another page): /add/ then isn't rendered.
+    """
+    issues, discovery, exclude = config.get("issues", {}), config.get("discovery", {}), config.get("exclude", {})
+    if not {"labels", "updated_within_days"} <= issues.keys() or "pushed_within_days" not in discovery:
+        return {}
+    return {
+        "labels": list(dict.fromkeys(label.lower() for label in issues["labels"])),
+        "pushedDays": discovery["pushed_within_days"],
+        "issueDays": issues["updated_within_days"],
+        "perRepo": issues.get("per_repo", 30),
+        "languages": list(config["languages"]),
+        "excluded": [entry.strip().lower() for entry in exclude.get("repositories", [])],
+        "excludedIssues": [entry.strip().lower() for entry in exclude.get("issues", [])],
+        "teamFirst": [entry.strip().lower() for entry in config.get("policy", {}).get("team_first", [])],
+        "scanners": sorted(SCANNER_ACCOUNTS),
+        "longThread": STANDING_THREAD_COMMENTS,
+        "patterns": {
+            "legacy": LEGACY_DESCRIPTION.pattern,
+            "waiting": WAITING_LABEL.pattern,
+            "closed": f"^(?:{CLOSED_LABEL.pattern})$",
+            "trackerLabel": f"^(?:{TRACKER_LABEL.pattern})$",
+            "trackerTitle": TRACKER_TITLE.pattern,
+            "support": f"^(?:{SUPPORT_LABEL.pattern})$",
+            "work": WORK_LABEL.pattern,
+            "question": QUESTION_TITLE.pattern,
+            "ask": ASK_TITLE.pattern,
+            "form": FORM_TITLE.pattern,
+            "standing": STANDING_TITLE.pattern,
+            "negation": NEGATION.pattern,
+            "beginner": BEGINNER.pattern,
+        },
+        "sentences": added.SENTENCES,
+        "reasons": added.REASONS,
+        "links": listing_links(),
+    }
+
+
+def listing_links() -> dict[str, tuple[str, str]]:
+    """The link, as (text, address), that goes on behind a sentence of added.SENTENCES."""
+    lines = CONFIG_PATH.read_text(encoding="utf-8").splitlines()
+    line = next((f"#L{number}" for number, text in enumerate(lines, start=1) if text.strip() == "[exclude]"), "")
+    return {
+        "excluded": ("[exclude] in scripts/config.toml", f"{RADAR_REPO_URL}/blob/main/scripts/config.toml{line}"),
+        "language": ("Ask for the language in an issue", f"{RADAR_REPO_URL}/issues/new?template=idea.yml"),
+    }
+
+
+def added_projects(
+    github: GitHub, config: dict[str, Any], known: Mapping[str, Any], today: dt.date, run: int = 0
+) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """The projects of added-projects.txt that this run scans, and every one that may stay on the list.
+
+    Each line is looked up on every full refresh, whatever its stars, and passes when added.judge() has nothing
+    to object. A line that fits nothing is logged and left out; none of them ends a run. With more lines than
+    [added] max_projects they take turns (added.turn()). Two kinds of project may stay listed without a scan
+    now: one GitHub gave no answer for, and one that waits for its turn. Without an [added] section in
+    config.toml the file is not read.
+    """
+    if "added" not in config:
+        return {}, []
+    listing = added.read(ADDED_PATH)
+    if listing.wrong:
+        lines = ", ".join(str(number) for number, _ in listing.wrong[:20])
+        log(f"{added.FILE_NAME}: {len(listing.wrong)} lines are not owner/repo, skipped (line {lines})")
+    limit = added.max_projects(config)
+    names = added.turn(listing.names, limit, run)
+    found, unanswered = look_up_added(github, names)
+    by_lower = {name.lower(): name for name in known}
+    fits: dict[str, dict[str, Any]] = {}
+    asked = set(names)
+    standing = [by_lower.get(name.lower(), name) for name in listing.names if name not in asked]
+    skipped = 0
+    for name in names:
+        if name in unanswered:
+            before = by_lower.get(name.lower(), name)
+            entry = known.get(before) or {}
+            standing.append(before)
+            # It was fine at the last look, so the scan asks for it as usual.
+            if entry.get("added") and entry.get("language") in config["languages"] and not is_excluded(before, config):
+                fits[before] = {"language": entry["language"], "stars": entry.get("stars") or 0, "source": "added"}
+            continue
+        repo = found.get(name)
+        if not repo:
+            why = "no public project with this name"
+        elif repo["nameWithOwner"].lower() != name.lower():
+            why = f"it is called {repo['nameWithOwner']} now, so the line needs the new name"
+        else:
+            why = ", ".join(key for key, met, _ in judge_added(repo, config, today) if not met)
+        if why:
+            skipped += 1
+            log(f"{added.FILE_NAME}: {name} skipped: {why}")
+            continue
+        full_name = repo["nameWithOwner"]
+        standing.append(full_name)
+        fits[full_name] = {
+            "language": repo["primaryLanguage"]["name"],
+            "stars": repo.get("stargazerCount") or 0,
+            "source": "added",
+        }
+    if len(names) < len(listing.names):
+        waiting = len(listing.names) - len(names)
+        log(f"{added.FILE_NAME}: {waiting} projects over the limit of {limit} a run wait for their turn")
+    log(
+        f"added by their owners: {len(listing.names)} projects, {len(fits)} scanned, {skipped} skipped, "
+        f"{len(unanswered)} without an answer"
+    )
+    return fits, standing
+
+
+def needs_its_line(entry: Mapping[str, Any], settings: Mapping[str, Any]) -> bool:
+    """True for a project that is on Radar only because of its line in added-projects.txt: the searches don't
+    reach that far down. Once the line is gone, nothing that remembers listed projects may bring it back."""
+    return bool(entry.get("added")) and (entry.get("stars") or 0) < settings["floor_stars"]
+
+
+def taken_off(names: Iterable[str], config: dict[str, Any]) -> set[str]:
+    """Which of these projects are in [exclude], or were here only by their line in added-projects.txt and lost it.
+    For the pages whose data comes from a weekly scan: it may still hold such a project."""
+    known = {name.lower(): entry for name, entry in load_known(KNOWN_PATH).items()}
+    here = {name.lower() for name in added.read(ADDED_PATH).names} if "added" in config else set()
+    settings = discovery_settings(config)
+    return {
+        name
+        for name in names
+        if is_excluded(name, config)
+        or (name.lower() not in here and needs_its_line(known.get(name.lower()) or {}, settings))
+    }
+
+
+# "added": the day a project was last scanned because of its line in added-projects.txt.
+KNOWN_FIELDS = {
+    "language": str,
+    "stars": int,
+    "checked": str,
+    "listed": str,
+    "pushed": str,
+    "open": int,
+    "added": str,
+}
 
 
 def load_known(path: Path) -> dict[str, Any]:
@@ -550,6 +748,10 @@ def update_known(
         if isinstance(info.get("stars"), int):
             entry["stars"] = info["stars"]
         entry["checked"] = day
+        if info.get("source") == "added":
+            entry["added"] = day
+        else:
+            entry.pop("added", None)
         if current in listed:
             entry["listed"] = day
             entry["pushed"] = listed[current].get("pushed") or entry.get("pushed")
@@ -745,11 +947,26 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
     if settings["max_searches"] and searches >= settings["max_searches"]:
         log(f"search budget of {settings['max_searches']} requests used up; later searches were skipped")
 
+    known: dict[str, Any] = {}
+    listed_before = None
     if settings["keep_days"]:
         listed_before = read_json(ISSUES_PATH, None)
         known = update_known(load_known(KNOWN_PATH), read_json(REPOS_PATH, None), listed_before)
         known = forget_old(known, today)
-        repos, counts = select_repos(repos, known, config, settings, today, carried_projects(listed_before))
+    # Projects their owners added are scanned every time, before the others get what is left of max_repos. So
+    # they never wait for room, and a run stays as long as it is.
+    placed, standing = added_projects(github, config, known, today, run)
+    here = {name.lower() for name in placed}
+    repos = {name: info for name, info in repos.items() if name.lower() not in here}
+
+    if settings["keep_days"]:
+        others = {
+            name: entry
+            for name, entry in known.items()
+            if name.lower() not in here and not needs_its_line(entry, settings)
+        }
+        room = {**settings, "max_repos": settings["max_repos"] and max(1, settings["max_repos"] - len(placed))}
+        repos, counts = select_repos(repos, others, config, room, today, carried_projects(listed_before))
         write_json(KNOWN_PATH, {**known, RUN_KEY: run}, compact=True)
         log(
             "selected {total} repositories: {new-issue} with new issues, {listed} listed recently, {new} new, "
@@ -763,6 +980,7 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
                 f"{counts['waiting']} wait once more"
             )
 
+    repos = {**placed, **repos}
     if not repos:
         # Every search came back empty (rate limit or API hiccup), or everything found is resting:
         # keep the previous list instead of wiping it.
@@ -772,6 +990,8 @@ def discover(github: GitHub, config: dict[str, Any]) -> dict[str, Any]:
             return previous
         raise SystemExit("discovery found no repositories and there is no data/repos.json to fall back on.")
     payload = {"discovered_at": now.isoformat(timespec="seconds"), "repos": repos}
+    if "added" in config:
+        payload["added"] = standing
     write_json(REPOS_PATH, payload)
     log(f"discovered {len(repos)} repositories in {searches} searches")
     return payload
@@ -2170,8 +2390,13 @@ AI_BAN_TERMS = re.compile(
     r"\b(do not|don't)\s+(vibe[- ]?code|use (ai|llms?) to (write|generate))",
     re.IGNORECASE,
 )
+# "Vulnerability disclosure" and "responsibly disclose it" are about security, not about AI, unless the sentence
+# names AI as well: "responsibly disclose AI assistance" is a rule.
+SAME_SENTENCE = r"(?:[^.\n]|\n(?!\s*\n)){0,120}"
 AI_DISCLOSE_TERMS = re.compile(
-    r"\b(disclos\w*|assisted-by|co-authored-by:?\s*\w*\s*(ai|agent)|mention\w*[^.\n]{0,40}\b(ai|llm)|"
+    r"\b(?<!vulnerability\s)(?<!security\s)(?<!responsible\s)(?<!responsibly\s)(?<!coordinated\s)disclos\w*|"
+    rf"\bdisclos\w*{SAME_SENTENCE}{AI_TERMS.pattern}|{AI_TERMS.pattern}{SAME_SENTENCE}\bdisclos\w*|"
+    r"\b(assisted-by|co-authored-by:?\s*\w*\s*(ai|agent)|mention\w*[^.\n]{0,40}\b(ai|llm)|"
     r"identify themselves|must (state|indicate|note)[^.\n]{0,40}\b(ai|llm))",
     re.IGNORECASE,
 )
@@ -3568,7 +3793,11 @@ def issue_row(
 
 
 def carry_over(
-    shown: Mapping[str, Any] | None, scanned: Iterable[str], config: dict[str, Any], now: dt.datetime
+    shown: Mapping[str, Any] | None,
+    scanned: Iterable[str],
+    config: dict[str, Any],
+    now: dt.datetime,
+    standing: Iterable[str] = (),
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """The listed projects a scan did not get to, with their issues, so that they stay on the list.
 
@@ -3582,9 +3811,13 @@ def carry_over(
     taken is not carried. ``scanned`` names every project this scan got an answer for, as asked and as
     GitHub calls it now: one that answered and had nothing to list is not carried. Nor is a project that
     was excluded since, that has not pushed inside the discovery window, or whose last scan is older
-    than carry_days.
+    than carry_days. A project that is here only because its owner added it has to be in ``standing``, the
+    lines of added-projects.txt that still hold (added_projects()): an owner who deletes the line is off the
+    list with the next scan.
     """
-    days = discovery_settings(config)["carry_days"]
+    settings = discovery_settings(config)
+    days = settings["carry_days"]
+    still_added = {name.lower() for name in standing}
     if not days or not shown:
         return {}, []
     scanned = set(scanned)
@@ -3594,6 +3827,8 @@ def carry_over(
     carried: dict[str, Any] = {}
     for name, repo in shown["repositories"].items():
         if name in scanned or is_excluded(name, config) or (repo.get("pushed") or "") < pushed_since:
+            continue
+        if needs_its_line(repo, settings) and name.lower() not in still_added:
             continue
         scanned_at = repo.get("scanned_at") or shown["generated_at"]
         when = _aware_time(scanned_at)
@@ -3677,6 +3912,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False, carry:
                 "topics": topics,
                 "buckets": topic_buckets(topics, config),
                 **({"pr_access": "team"} if team_first else {}),
+                **({"added": True} if (tracked.get(name) or {}).get("source") == "added" else {}),
             }
         rate = data.get("rateLimit") or {}
         if batch_index % 20 == 0:
@@ -3717,7 +3953,9 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False, carry:
     shown = None
     if carry and previous.get("generated_at") and previous.get("repositories") and previous.get("issues"):
         shown = without_taken(previous, read_taken(previous["generated_at"], previous["issues"]))
-        kept, kept_issues = carry_over(shown, {*fetched, *fetched.values()}, config, finished)
+        kept, kept_issues = carry_over(
+            shown, {*fetched, *fetched.values()}, config, finished, repos_payload.get("added") or ()
+        )
         repositories.update(kept)
         issues.extend(kept_issues)
     # What the guard below holds this scan to: the issues of the projects it asked about. The ones it had
@@ -5164,6 +5402,7 @@ def render(config: dict[str, Any]) -> None:
             "generated_at": scanned_at,
             "checked_at": generated_at,
             "repos": sorted(repositories),
+            "added": added.read(ADDED_PATH).names if "added" in config else [],
             "pages": sorted(page_projects.folder(name) for name in project_page_names(repositories, issues)),
             "languages": {slug: language for language, slug in languages.items() if language in issue_languages},
             "topics": {slug: topic["title"] for slug, topic in config["topics"].items() if slug in issue_topics},
@@ -5239,6 +5478,7 @@ def render(config: dict[str, Any]) -> None:
             headline=headline,
             scope=picture,
             looks=looks,
+            listing_rules=listing_rules(config),
         )
     )
     render_digest(generated_at, digest_weeks)
@@ -7600,12 +7840,14 @@ def render_adopt_page(
     """
     entries, adopt_stamp, scan = _scan_data("adopt", "pull_requests")
     rows = adopt_rows(entries, repositories)
+    projects, wanted_stamp, _ = _scan_data("maintainer-wanted", "projects")
+    wanted = maintainer_rows(projects)
+    off = taken_off({row["repo"] for row in (*rows, *wanted)}, config or {})
+    rows, wanted = ([row for row in found if row["repo"] not in off] for found in (rows, wanted))
     counts = scan.get("left_out")
     left_out = {key: _line_count(counts.get(key)) for key in ADOPT_LEFT_OUT} if isinstance(counts, Mapping) else None
     if left_out and None in left_out.values():
         left_out = None
-    projects, wanted_stamp, _ = _scan_data("maintainer-wanted", "projects")
-    wanted = maintainer_rows(projects)
     site_data = ROOT / "site" / "data"
     published = {
         "generated_at": adopt_stamp,
@@ -8661,8 +8903,7 @@ def _programs_for_page(programs: list[dict[str, Any]]) -> str:
         "checked",
     )
     slim = [{key: program[key] for key in keep if key in program} for program in programs]
-    # "</" inside a string must not end the script element early.
-    return json.dumps(slim, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return page_common.script_json(slim)
 
 
 def _programs_timeline(programs: list[dict[str, Any]], today: dt.date) -> list[str]:
@@ -9346,7 +9587,8 @@ def render_llms_txt(
         + (" that shows the project's welcomeness score once it has one" if welcoming else "")
         + f". Projects are found automatically through GitHub search when they have at least {floor_stars} stars,"
         f" commits in the last {discovery['pushed_within_days']} days and issues labeled for newcomers or help"
-        " wanted; maintainers can ask to be left out.",
+        f" wanted. Maintainers of any project can [add it themselves]({SITE_URL}add/) with one line and a pull"
+        " request, and can ask to be left out.",
         "- Teachers and clubs: the guide and the first pull request checklist work as a session plan, and"
         f" filtered links such as {issues_url}?language=Python&level=beginner can be shared.",
     ]

@@ -2,6 +2,13 @@
 
 Notable changes to Open Source Radar. Data refreshes are not listed.
 
+## 2027-01-02
+
+- Project owners can add their project themselves, however few stars it has: one line in [added-projects.txt](added-projects.txt) and a pull request. [Add your project](https://radar.tanbirramim.com/add/) checks it first, says what is missing and gives the line. A check answers the pull request the same way, and every full refresh looks at every line again.
+- A guide that only mentions "vulnerability disclosure" or "responsibly disclose it" no longer counts as a project that wants AI use disclosed.
+- An issue title with `<!--<script` in it can no longer break the pages it is on.
+- A project that leaves Radar is off [Stalled pull requests](https://radar.tanbirramim.com/adopt/) with the next render, not only with the next weekly scan.
+
 ## 2027-01-01
 
 - The scan behind [Stalled pull requests](https://radar.tanbirramim.com/adopt/) runs on any full refresh once its data is 6 days old. It used to run only on Monday mornings, and the scheduled run usually started too late for that, so the page stayed empty.

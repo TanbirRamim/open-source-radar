@@ -197,6 +197,10 @@ All in `site/assets/style.css` unless noted.
   card never breaks). The card never shows a zero: with no merged outside pull request to time it shows
   help wanted issues or the last commit. Snippets get Copy buttons from `site.js` (`data-copy-from`).
   Keep these pages lean: there are hundreds of them.
+- **Add your project** (`scripts/pages/add.py`, `site/assets/css/add.css`, `site/assets/add.js`): /add/,
+  English only. A check in the browser, then the line for added-projects.txt. The rows are the ones of the
+  issue check on /badge/ (`.issue-check-*`), what is missing first. The sentences and the limits come from
+  `radar.listing_rules()`, so a change there reaches the page, the pull request check and the refresh.
 - **Stalled pull requests** (`render_adopt_page` in `scripts/radar.py`, `site/assets/css/adopt.css`,
   `site/assets/adopt.js`): /adopt/, English only. The list comes first: the filter shows without
   scrolling at 375x812, the filter and the first row at 1280x800. What to do before taking one over sits

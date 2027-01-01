@@ -114,7 +114,9 @@ def old_address_lines(rel: str, text: str) -> list[str]:
 # --------------------------------------------------------------------------- #
 
 FIXTURE_CONFIG: dict[str, Any] = {
-    "issues": {"max_per_page": 50},
+    # /add/ shows the rules for a project, so it is only rendered from a config that has them.
+    "discovery": {"min_stars": 500, "pushed_within_days": 60},
+    "issues": {"max_per_page": 50, "labels": ["good first issue"], "updated_within_days": 180},
     "languages": {"Python": "python", "C++": "cpp", "Jupyter Notebook": "jupyter", "Go": "go"},
     "topics": {
         "web": {"title": "Web development", "keywords": ["web"]},

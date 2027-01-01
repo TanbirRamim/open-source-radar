@@ -1,0 +1,49 @@
+name: Added projects
+
+# Answers a pull request that changes added-projects.txt: who asks, what each new project is and what it still
+# needs before Radar can list it. The answer is the job summary (scripts/check_added.py), which also says what
+# makes it fail.
+# It runs on "pull_request" with a read-only token and no secrets, because the pull requests come from strangers.
+# The script and its rules come from main. Of the pull request it reads the list and the names of the changed
+# files, and runs nothing. A fork can still change this file and with it the answer, so look at the list of
+# changed files before you merge: it has to be added-projects.txt alone.
+
+on:
+  pull_request:
+    paths:
+      - added-projects.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: added-projects-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check the added projects
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit and its parents. The first one is main.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check the list
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # A variable, never part of the command.
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          merge=$(git rev-parse HEAD)
+          git checkout --quiet --detach "$merge^1"
+          if [ ! -f scripts/check_added.py ]; then
+            echo "main has no check for this list yet."
+            exit 0
+          fi
+          python scripts/check_added.py --merge "$merge" --author "$AUTHOR"

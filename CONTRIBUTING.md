@@ -57,6 +57,18 @@ These are rebuilt by the scheduled workflow, and manual edits are overwritten:
 
 To change what they contain, change `scripts/config.toml` or `scripts/radar.py`. The header, "What next" and footer live in `scripts/chrome.py`: edit it, run `python scripts/radar.py chrome`, and commit the pages it updates. CI runs `python scripts/radar.py chrome --check`.
 
+## Adding your project
+
+You run an open source project with open beginner issues? Add it yourself, however small it is:
+
+1. Check it on [radar.tanbirramim.com/add](https://radar.tanbirramim.com/add/). The page says what is missing and how to fix it.
+2. [Open added-projects.txt in GitHub's editor](https://github.com/TanbirRamim/open-source-radar/edit/main/added-projects.txt) and press "Fork this repository" if GitHub asks. Put `owner/repo` on a line of its own, in alphabetical order. Then press "Commit changes...", "Propose changes" and "Create pull request", and the last one again on the page after it.
+3. A check says what the project still needs, in its summary under "Checks". That doesn't make it fail. A wrong line, a duplicate, a project that doesn't exist or is in `[exclude]`, and a change to any other file do. On a first pull request the check may wait until it is started by hand.
+
+The next full refresh after the merge lists the project's free issues. What was still missing can be put right later: Radar looks at every line again on every full refresh. To take your project off, delete the line, for at most three projects at once. If GitHub doesn't show that you belong to the project, for example because your membership in its organization is private, say in the pull request how you do. Ask the owner before you add somebody else's project.
+
+Rather not open a pull request? Use the [List your project](https://github.com/TanbirRamim/open-source-radar/issues/new?template=add-project.yml) form.
+
 ## Suggesting that a project be excluded
 
 Maintainers who would rather not have their project listed can open an issue, and it will be added to `[exclude]` in `scripts/config.toml`. It disappears from the lists on the next refresh.

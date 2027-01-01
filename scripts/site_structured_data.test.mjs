@@ -49,9 +49,12 @@ test("every JSON-LD block on every page is valid JSON with a schema.org context"
       let data;
       assert.doesNotThrow(() => { data = JSON.parse(raw); }, name);
       assert.equal(data["@context"], "https://schema.org", name);
-      // "</" would end the script element early.
-      assert.doesNotMatch(raw, /<\//, name);
       count += 1;
+    }
+    // No "<" in any JSON inside a script element: "</script" ends the element early, and after "<!--<script" a
+    // browser takes the next script for a part of this one.
+    for (const [, raw] of html.matchAll(/<script type="application\/(?:ld\+)?json"[^>]*>([\s\S]*?)<\/script>/g)) {
+      assert.ok(!raw.includes("<"), name);
     }
   }
   // Every page in search has one (the next test), so a shorter list needs no lower number here.

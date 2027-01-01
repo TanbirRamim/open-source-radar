@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Radar finds most projects on its own: public, not archived, commits in the last 60 days, and an open issue with a newcomer label. Projects under 200 stars aren't searched yet, so if yours is smaller or just doesn't show up, ask here. The full rules are in [how issues are selected](https://github.com/TanbirRamim/open-source-radar#how-issues-are-selected).
+        The quickest way is to add your project yourself, with one line and a pull request: [radar.tanbirramim.com/add](https://radar.tanbirramim.com/add/) checks what it still needs and gives you the line. Rather not open a pull request? Ask with this form instead. Your project can have any number of stars. It has to be public and not archived, with an open source license, commits in the last 60 days and an open issue with a newcomer label. The full rules are in [how issues are selected](https://github.com/TanbirRamim/open-source-radar#how-issues-are-selected).
 
   - type: input
     id: repository

@@ -38,6 +38,15 @@ max_repos = 2600
 reserve_percent = 30
 max_searches = 250
 
+# Projects their owners added themselves: added-projects.txt in the root of the repository, one owner/repo per
+# line (https://radar.tanbirramim.com/add/). Every one is checked on every full refresh without a minimum of
+# stars, and gets its place in max_repos before all others. On top of the rules for every project it needs a
+# license, also one GitHub can't name. Without this section the file is not read.
+[added]
+# A run looks up and scans at most this many. With more lines they take turns, and a project that waits keeps its
+# issues on the list meanwhile. They take room from max_repos, so this is at most a fifth of it.
+max_projects = 500
+
 [issues]
 # Issues updated longer ago than this are treated as stale and skipped.
 updated_within_days = 180

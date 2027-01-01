@@ -17,12 +17,12 @@ Generated pages are not committed (see .gitignore); the deploy renders them from
 
 from __future__ import annotations
 
-from . import about, common, community, events, home, learn, projects, report, resources, stories
+from . import about, add, common, community, events, home, learn, projects, report, resources, stories
 
 # Render order. Home goes last so it can link the sections that exist.
 # resources before learn: learn links resources/ only when that page exists, so a single render (pages.yml)
 # and the refresh's double render must agree.
-MODULES = (events, resources, learn, stories, community, about, projects, report, home)
+MODULES = (events, resources, learn, stories, community, about, add, projects, report, home)
 
 
 def render_all(ctx: common.Context) -> list[str]:

@@ -875,6 +875,37 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(radar.contributing_guide(policy["files"]), "CONTRIBUTING.md")
         self.assertEqual((policy["ai"], policy["cla"], policy["dco"]), ("restricted", True, True))
 
+    def test_disclosing_a_vulnerability_is_not_an_ai_rule(self):
+        for text in (
+            "| Secrets, attachments, vulnerability disclosure |",
+            "See SECURITY.md for responsible disclosure.",
+            "Coordinated disclosure, not a normal PR.",
+            "Our security disclosure process is in SECURITY.md.",
+            "Please\nresponsibly disclose it by email.",
+        ):
+            with self.subTest(text):
+                self.assertEqual(radar.detect_policy({"AGENTS.md": text})["ai"], "none")
+                both = f"{text}\n\nDisclose AI use in the pull request."
+                self.assertEqual(radar.detect_policy({"AGENTS.md": both})["ai"], "disclose")
+
+    def test_disclosing_ai_stays_a_rule_in_words_about_security(self):
+        for text in (
+            "Please responsibly disclose AI assistance in the PR description.",
+            "We ask for responsible disclosure of AI use in every pull request.",
+            "Responsible disclosure of LLM-generated code is required.",
+            "Please responsibly disclose\nany help from AI.",
+            "AI-generated code: coordinated disclosure is required.",
+        ):
+            with self.subTest(text):
+                self.assertEqual(radar.detect_policy({"AGENTS.md": text})["ai"], "disclose")
+        # Another sentence or paragraph about AI makes no rule out of a security address.
+        for text in (
+            "See SECURITY.md for responsible disclosure. AI tools are described elsewhere.",
+            "| AI gateway |\n\nResponsible disclosure: SECURITY.md",
+        ):
+            with self.subTest(text):
+                self.assertEqual(radar.detect_policy({"AGENTS.md": text})["ai"], "none")
+
     def test_no_files_means_no_requirements(self):
         self.assertEqual(
             radar.detect_policy({"CONTRIBUTING.md": ""}),
@@ -3956,6 +3987,26 @@ class AdoptPageTests(unittest.TestCase):
             page,
         )
 
+    def test_a_project_that_left_radar_goes_with_the_next_render(self):
+        self.write_adopt([self.pull("small/one", 1), self.pull("big/one", 2), self.pull("asked/out", 3)])
+        source = {"kind": "topic", "topic": "looking-for-maintainer"}
+        self.write_wanted([{"repo": name, "stars": 150, "source": source} for name in ("small/one", "big/one")])
+        known = {"small/one": {"stars": 5, "added": "2026-12-30"}, "big/one": {"stars": 900, "added": "2026-12-30"}}
+        config = {"discovery": {"floor_stars": 200}, "added": {}, "exclude": {"repositories": ["asked/*"]}}
+        lines = self.write_data("added-projects.txt", "small/one\n")
+        with (
+            patch.object(radar, "KNOWN_PATH", self.write_data("known_repos.json", known)),
+            patch.object(radar, "ADDED_PATH", lines),
+        ):
+            self.assertEqual(self.render({}, config=config)[0], 2)
+            lines.write_text("# nobody\n", encoding="utf-8")
+            count, page = self.render({}, config=config)
+        self.assertEqual(count, 1)
+        self.assertNotIn("small/one", page)
+        self.assertNotIn("asked/out", page)
+        self.assertEqual([row["repo"] for row in self.published("adopt.json")["pull_requests"]], ["big/one"])
+        self.assertEqual([row["repo"] for row in self.published("maintainer-wanted.json")["projects"]], ["big/one"])
+
     def test_without_a_capped_project_nothing_is_called_hidden(self):
         self.write_adopt([self.pull("a/one", 1), self.pull("a/one", 2)])
         count, page = self.render({"a/one": {"language": "Go"}})
@@ -6815,8 +6866,12 @@ class RenderSmokeTests(unittest.TestCase):
                 },
             }
 
+            config["added"] = {}
+            lines = root / "added-projects.txt"
+            lines.write_text("# top\nsmall/one\n", encoding="utf-8")
             try:
-                radar.render(config)
+                with patch.object(radar, "ADDED_PATH", lines):
+                    radar.render(config)
             finally:
                 radar.ROOT, radar.ISSUES_PATH, radar.SITE_DATA_PATH = original_paths
 
@@ -6827,6 +6882,8 @@ class RenderSmokeTests(unittest.TestCase):
             self.assertEqual(listed["generated_at"], site_data["generated_at"])
             self.assertEqual(listed["repos"], sorted(site_data["repositories"]))
             self.assertIn("owner/go-repo", listed["repos"])
+            # /add/ says of a project in the list that there is nothing to add, whether it is listed or not.
+            self.assertEqual(listed["added"], ["small/one"])
             # Only a project with a free beginner issue has a page under /p/, and a chip may link to nothing
             # else: owner/go-repo is listed, but its one issue is help wanted.
             self.assertEqual(listed["pages"], ["owner/repo"])
@@ -9652,7 +9709,7 @@ class LanguagePageTests(unittest.TestCase):
         self.assertLessEqual(len(radar.html.unescape(shown)), radar.BEGINNER_TITLE_MAX)
         self.assertIn(f'title="{radar.html.escape(" ".join(long.split()), quote=True)}"', long_row)
         self.assertNotIn("title=", short_row.split("</a>", 1)[0])
-        self.assertIn('"name":"Support <custom> renderers and more', page)
+        self.assertIn('"name":"Support \\u003ccustom> renderers and more', page)
 
     def test_age_words_reads_plainly(self):
         today = radar.dt.date(2026, 11, 30)

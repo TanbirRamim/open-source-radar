@@ -1,0 +1,32 @@
+/* /add/ (scripts/pages/add.py). The rows of the check are the ones on /badge/ (.issue-check-*) and the field
+   and the buttons are the shared ones, all in assets/style.css. This file holds the form and the line to copy. */
+.page-add .page-head { padding-block: var(--space-12) var(--space-8); }
+.add-form { display: grid; grid-template-columns: minmax(0, 28rem) auto; gap: var(--space-2) var(--space-3); align-items: end; justify-content: start; }
+.add-form label { font-weight: 600; }
+/* 44px to tap, like the button next to it. 16px type, so a phone does not zoom in. */
+.add-form .field input { min-height: 2.75rem; font-size: 1rem; }
+.add-form .btn { min-height: 2.75rem; }
+.add-form .btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+.add-hint { grid-column: 1 / -1; margin: 0; color: var(--ink-2); font-size: var(--step--1); overflow-wrap: anywhere; }
+/* Needs the script. Without it the page still has the rules and the link to the list. */
+html:not(.js) .add-form { display: none; }
+
+.add-result { max-width: 44rem; margin-top: var(--space-8); overflow-wrap: anywhere; }
+.add-result [hidden] { display: none; }
+.add-text { max-width: 40rem; margin: var(--space-3) 0 0; color: var(--ink-2); line-height: 1.6; }
+.add-result .issue-check-row { padding: var(--space-3) 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.add-result .issue-check-list { gap: 0; border-bottom: 1px solid var(--line); }
+.add-result .issue-check-body { display: block; line-height: 1.5; }
+.add-result .h4 { margin-top: var(--space-8); }
+.add-issues { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+
+.add-copy { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface); }
+.add-copy code { min-width: 0; font-size: 1rem; color: var(--ink); }
+
+.add-list { max-width: 40rem; margin: var(--space-4) 0 0; padding-left: 1.25rem; color: var(--ink-2); line-height: 1.6; }
+.add-list li + li { margin-top: var(--space-2); }
+.add-steps { grid-template-columns: minmax(0, 1fr); max-width: 40rem; margin-top: var(--space-4); }
+@media (max-width: 40rem) {
+  .page-add .page-head { padding-block: var(--space-6) var(--space-5); }
+  .add-form { grid-template-columns: minmax(0, 1fr); }
+}

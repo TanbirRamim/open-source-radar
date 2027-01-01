@@ -1,0 +1,6 @@
+# Open source projects added by the people who run them. To add yours, put owner/repo on a line of its own, in alphabetical order.
+# Radar then checks it on every full refresh and lists its free issues labeled "good first issue", "help wanted" or similar.
+# See what yours still needs: https://radar.tanbirramim.com/add/ . To take a project off again, delete its line.
+human-in-command/odea
+human-in-command/visum
+ThamaraiselvanS2005/prism

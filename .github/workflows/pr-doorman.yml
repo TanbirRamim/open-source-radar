@@ -3,6 +3,10 @@ name: pr-doorman
 on:
   pull_request_target:
     types: [opened, edited, reopened, synchronize]
+    # Whoever adds a project changes this one file and gets the answer of added-projects.yml. The checklist of
+    # the pull request template is about code, so nobody is asked to fill it in for that.
+    paths-ignore:
+      - added-projects.txt
 
 permissions:
   contents: read

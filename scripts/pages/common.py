@@ -48,6 +48,8 @@ class Context:
     # radar.last_looks(): for a project that is not on the list, the day Radar last looked at it and
     # whether it found nothing to list, by lowercased name.
     looks: dict[str, tuple[str, bool]] = field(default_factory=dict)
+    # radar.listing_rules(): what /add/ checks a project against in the browser.
+    listing_rules: dict[str, Any] = field(default_factory=dict)
     # When the scan behind the data finished, if the caller knows. Later than generated_at for a scan that
     # kept projects it did not get to, until the first recheck of it (radar.without_taken).
     scanned_at: str = ""
@@ -404,11 +406,16 @@ STARTED = dt.date(2026, 9, 13)
 FIRST_PR_TO_RADAR = f"{REPO_URL}/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22+no%3Aassignee"
 
 
+def script_json(data: Any) -> str:
+    """JSON for the inside of a <script> element, with every "<" escaped. Names and titles in it come from
+    strangers: "</script" would end the element, and "<!--<script" would make it swallow the next one."""
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
 def ld_json(*nodes: dict[str, Any]) -> str:
     """One JSON-LD script with every node in an @graph. Crawlers read pages one at a time, so each carries all."""
     data = {"@context": "https://schema.org", "@graph": list(nodes)}
-    text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return f'<script type="application/ld+json">{text}</script>'
+    return f'<script type="application/ld+json">{script_json(data)}</script>'
 
 
 def author_head(*nodes: dict[str, Any]) -> list[str]:

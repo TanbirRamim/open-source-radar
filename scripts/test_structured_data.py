@@ -275,6 +275,28 @@ class HandWrittenPageTests(unittest.TestCase):
         self.assertRegex(app, r'FILTER_KEYS = \["q",')
 
 
+class ScriptJsonTests(unittest.TestCase):
+    """Titles and names from strangers, as JSON inside a script element."""
+
+    EVIL = "<!--<script>alert(1)</script> & a < b"
+
+    def test_nothing_in_a_title_ends_or_opens_a_script(self):
+        text = common.script_json({"name": self.EVIL})
+        self.assertNotIn("<", text)
+        self.assertEqual(json.loads(text), {"name": self.EVIL})
+        self.assertEqual(common.ld_json({"name": self.EVIL}).count("<"), 2)
+        program = {"id": "x", "name": self.EVIL}
+        self.assertNotIn("<", radar._programs_for_page([program]))
+
+    def test_every_script_with_json_is_written_by_that_function(self):
+        for path in (ROOT / "scripts" / "radar.py", *(ROOT / "scripts" / "pages").glob("*.py")):
+            source = path.read_text(encoding="utf-8")
+            with self.subTest(path.name):
+                self.assertNotRegex(source, r"""replace\(["']</""")
+                for found in re.finditer(r'<script type="application/(?:ld\+)?json"', source):
+                    self.assertRegex(source[found.start() : found.end() + 120], "script_json|_for_page|rules_json")
+
+
 class TitleTests(unittest.TestCase):
     def test_beginner_titles_lead_with_the_search_phrase_and_fit_a_result(self):
         self.assertEqual(

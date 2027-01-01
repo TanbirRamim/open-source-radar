@@ -768,9 +768,7 @@ def render(ctx: common.Context) -> bool:
         f'      <p><a class="arrow-link" href="../../stats/">Beginner issue statistics{ICON_ARROW}</a></p>',
         "    </section>",
         '    <script type="application/json" id="rp-data">'
-        + json.dumps(
-            {"site": common.SITE_URL + SLUG + "/", "charts": charts}, ensure_ascii=False, separators=(",", ":")
-        ).replace("</", "<\\/")
+        + common.script_json({"site": common.SITE_URL + SLUG + "/", "charts": charts})
         + "</script>",
     ]
     description = (

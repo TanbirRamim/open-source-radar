@@ -241,6 +241,14 @@ DEST: dict[str, Dest] = {
         "A badge for your README and how listing works",
         requires="badge/index.html",
     ),
+    "add": Dest(
+        "add/",
+        "go.add",
+        "Add your project",
+        "go.addWhy",
+        "One line and a pull request, no minimum number of stars",
+        requires="add/index.html",
+    ),
     "preview": Dest(
         "issues/",
         "go.preview",
@@ -403,7 +411,11 @@ FOOTER_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "Around you",
         ("events", "programs", "stories", "resources", "community", "welcoming", "stats", "year-report", "contributor"),
     ),
-    ("footer.groupMaintain", "Maintainers", ("maintainers", "project-pages", "score", "how-picked", "leave-out")),
+    (
+        "footer.groupMaintain",
+        "Maintainers",
+        ("maintainers", "add", "project-pages", "score", "how-picked", "leave-out"),
+    ),
     (
         "footer.groupAbout",
         "About Radar",
@@ -521,8 +533,14 @@ NEXT: dict[str, object] = {
     ],
     "badge": [
         Row("preview", row_id="next-preview"),
-        Row("how-picked"),
+        Row("add", fallback=(Row("how-picked"),)),
         Row("score", fallback=(Row("stats"),), row_id="next-score"),
+        Row("funding", fallback=(Row("leave-out"),)),
+    ],
+    "add": [
+        Row("maintainers"),
+        Row("how-picked"),
+        Row("score", fallback=(Row("stats"),)),
         Row("funding", fallback=(Row("leave-out"),)),
     ],
     "programs": [
