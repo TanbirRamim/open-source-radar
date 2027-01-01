@@ -64,4 +64,4 @@ Ljubazan i konstruktivan odgovor na zatvoren pull request i dalje ostavlja dobar
 - [ ] Zadržao sam uzak opseg izmena u pull request-u.
 - [ ] Javio sam se ljubazno i najviše jednom nedeljno.
 
-Nazad: [Komunikacija sa održavaocima projekta](07-communication.md) · Dalje: [Nastavi dalje](../09-keep-going.md) (na engleskom)
+Nazad: [Komunikacija sa održavaocima projekta](07-communication.md) · Dalje: [Nastavi dalje](09-keep-going.md)
