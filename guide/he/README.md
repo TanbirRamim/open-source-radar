@@ -2,7 +2,7 @@
 
 מסלול מעשי מ"אני רוצה לתרום" ועד "ה-pull request שלי עבר merge".
 
-[English version](../README.md) · התרגום לעברית בתהליך. פרקים שעוד לא תורגמו מקשרים לגרסה האנגלית.
+התרגום לעברית בתהליך. פרקים שעוד לא תורגמו מקשרים לגרסה האנגלית · [English version](../README.md)
 
 | # | פרק |
 | --- | --- |
@@ -13,13 +13,13 @@
 | 5 | [ה-pull request הראשון שלכם, צעד אחר צעד](05-first-pull-request.md) |
 | 6 | [כללים שכדאי לבדוק לפני שמתחילים](06-rules-before-you-start.md) |
 | 7 | [תקשורת עם מתחזקים](07-communication.md) |
-| 8 | [Reviews, feedback and rejection](../08-reviews.md) (English) |
+| 8 | [סקירות (Reviews), פידבק ודחייה](08-reviews.md) |
 | 9 | [Keep going](../09-keep-going.md) (English) |
 | 10 | [Reading a codebase](../10-reading-a-codebase.md) (English) |
 
 עוד דברים שימושיים:
 
 - [שאלות נפוצות למתחילים (FAQ)](../faq.md) (English): איך עושים claim ל-issue, מה עושים כשאף אחד לא עונה, CLA ו-DCO, ופתרון merge conflicts.
-- [מילון מונחים](glossary.md): fork, upstream, rebase, squash, CI, DCO ועוד, כל מונח בשורה אחת.
+- [מילון מונחים](glossary.md): DCO, CI, squash, rebase, upstream, fork ועוד, כל מונח בשורה אחת.
 
 רוצים לעזור בתרגום? הנה [ה-issues הפתוחים](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+Hebrew).
