@@ -539,11 +539,16 @@
     const start = month(since);
     return start ? t("contributor.summary", { ...values, month: start }) : "";
   }
-  // Builds a short Markdown summary of the contributor's merged pull requests.
-  function cvMarkdown(user, groups) {
-    void user; // Kept in the signature for the contributor-page API.
 
+  // The projects as Markdown, for a README or a bio. In English whatever the page's language, like most
+  // places it gets pasted. When GitHub counts more pull requests than the page has read, a line says
+  // that these are the latest ones, so nobody takes "3 merged PRs" for all of them.
+  function cvMarkdown(user, groups, { shown = 0, total = 0 } = {}) {
+    const number = (value) => (Number(value) || 0).toLocaleString("en");
     const lines = ["# Open source contributions", ""];
+    if (total > shown && shown > 0) {
+      lines.push(`The latest ${number(shown)} of ${number(total)} merged PRs by ${user}, by project:`, "");
+    }
 
     for (const group of Array.isArray(groups) ? groups : []) {
       if (!group || typeof group.repo !== "string" || !group.repo) continue;
@@ -551,7 +556,7 @@
       const repo = group.repo;
       const markdownRepo = repo.replace(/([\[\]])/g, "\\$1");
       const count = Number(group.count) || 0;
-      const label = `${count} merged PR${count === 1 ? "" : "s"}`;
+      const label = `${number(count)} merged PR${count === 1 ? "" : "s"}`;
 
       lines.push(`- [${markdownRepo}](https://github.com/${repo}): ${label}.`);
     }
@@ -1220,56 +1225,52 @@
   });
   at("older")?.addEventListener("click", older);
   at("print")?.addEventListener("click", () => window.print());
-    let copyStatusTimer = null;
-    let lastCopiedButton = null;
-    let lastButtonText = "";
-
-    async function copyToClipboard(button, value) {
-      const status = at("copy-status");
-
-      try {
-        await navigator.clipboard.writeText(value);
-      } catch (error) {
-        status.textContent = "Copy failed. Please check clipboard permissions.";
-        return;
-      }
-
-      clearTimeout(copyStatusTimer);
-
-      if (lastCopiedButton) {
-        lastCopiedButton.textContent = lastButtonText;
-      }
-
-      lastCopiedButton = button;
-      lastButtonText = button.textContent;
-
-      button.textContent = "Copied";
-      status.textContent = "Copied";
-
-      copyStatusTimer = setTimeout(() => {
-        button.textContent = lastButtonText;
-        status.textContent = "";
-        lastCopiedButton = null;
-      }, 1500);
-    }
-
-    at("copy-markdown")?.addEventListener("click", () => {
-      const current = api.current();
-      if (!current) return;
-
-      copyToClipboard(
-        at("copy-markdown"),
-        cvMarkdown(current.login, current.projects)
-      );
-    });
-
-    at("copy-link")?.addEventListener("click", () => {
-      if (!api.current()) return;
-
-      copyToClipboard(at("copy-link"), window.location.href);
-    });
 
   const lookUp = (login) => `?u=${encodeURIComponent(login)}`;
+
+  // The Copy buttons say "Copied" for a moment, one at a time, and keep their width so Print and the
+  // other one don't move. The line next to them is for screen readers, until something goes wrong.
+  let copied = null;
+  let copyTimer = null;
+  function copyDone() {
+    clearTimeout(copyTimer);
+    if (!copied) return;
+    write(copied.button, t(copied.label));
+    copied.button.style.minWidth = "";
+    copied = null;
+  }
+  async function copy(button, label, done, text) {
+    const status = at("copy-status");
+    copyDone();
+    let ok = true;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (error) {
+      ok = false;
+    }
+    copyDone();
+    status?.classList.toggle("visually-hidden", ok);
+    write(status, t(ok ? done : "contributor.copyFailed"));
+    if (ok) {
+      const width = button.getBoundingClientRect?.().width;
+      if (width) button.style.minWidth = `${width}px`;
+      copied = { button, label };
+      write(button, t("query.copied"));
+    }
+    copyTimer = setTimeout(() => {
+      copyDone();
+      write(status, "");
+    }, ok ? 1500 : 6000);
+  }
+  at("copy-markdown")?.addEventListener("click", () => {
+    const now = api.current();
+    if (now) copy(at("copy-markdown"), "contributor.copyMarkdown", "query.copied", `${cvMarkdown(now.login, now.projects, now)}\n`);
+  });
+  at("copy-link")?.addEventListener("click", () => {
+    const now = api.current();
+    if (now) copy(at("copy-link"), "contributor.copyLink", "share.copied", new URL(lookUp(now.login), location.href).href);
+  });
+
   at("form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const parsed = parseUsername(input.value);

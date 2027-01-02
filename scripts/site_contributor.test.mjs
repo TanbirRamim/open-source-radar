@@ -783,6 +783,15 @@ test("cvMarkdown handles multiple projects and escapes brackets", () => {
   );
 });
 
+test("cvMarkdown says so when it only has the latest pull requests", () => {
+  const projects = [{ repo: "owner/project", count: 1000 }];
+  assert.equal(
+    cvMarkdown("octocat", projects, { shown: 1000, total: 3214 }),
+    "# Open source contributions\n\nThe latest 1,000 of 3,214 merged PRs by octocat, by project:\n\n- [owner/project](https://github.com/owner/project): 1,000 merged PRs."
+  );
+  assert.equal(cvMarkdown("octocat", projects, { shown: 1000, total: 1000 }), cvMarkdown("octocat", projects), "all of them: nothing to add");
+});
+
 test("projects sort by stars, by pull requests or by the latest merge, and ties never flicker", () => {
   const projects = [
     { repo: "a/few-stars", count: 5, last: "2026-01-01T00:00:00Z", stars: 10 },
@@ -1081,7 +1090,7 @@ class El {
 }
 
 const IDS = [
-  "cv", "avatar", "profile", "name", "url", "summary", "summary-paper", "actions", "print", "scope", "note", "missing", "missing-reload", "zero", "org", "facts", "results",
+  "cv", "avatar", "profile", "name", "url", "summary", "summary-paper", "actions", "print", "copy-markdown", "copy-link", "copy-status", "scope", "note", "missing", "missing-reload", "zero", "org", "facts", "results",
   "projects-title", "sort", "sort-stars", "sort-prs", "sort-latest", "projects", "more", "shown", "all", "rest", "older", "github",
   "months", "months-range", "bars", "months-rows", "months-partial", "kinds", "kind-list", "method", "read", "marks", "marks-back",
   "marks-role", "form", "username", "submit", "status",
@@ -1370,7 +1379,7 @@ const nextRow = (rows, dest) => {
   return [link.attrs.href, "data-user" in link.attrs, rows[dest].querySelector(".next-why").textContent];
 };
 
-async function open(search, answers, { listed = { repos: [], pages: [] }, listedFails = false, session = memoryStorage(), local = memoryStorage(), now = NOW, next = nextRows(), timers = null } = {}) {
+async function open(search, answers, { listed = { repos: [], pages: [] }, listedFails = false, session = memoryStorage(), local = memoryStorage(), now = NOW, next = nextRows(), timers = null, writeText = async () => {} } = {}) {
   const ids = elements();
   const root = new El("html");
   const states = [];
@@ -1400,7 +1409,7 @@ async function open(search, answers, { listed = { repos: [], pages: [] }, listed
     createElementNS: (namespace, tag) => Object.assign(new El(tag), { namespace }),
     querySelector: (selector) => next?.[/^\.next li\[data-dest="([\w-]+)"\]$/.exec(selector)?.[1]] || null,
   };
-  const location = { search, host: "radar.tanbirramim.com", pathname: "/contributor/", assigned: [], assign(url) { this.assigned.push(url); } };
+  const location = { search, href: `https://radar.tanbirramim.com/contributor/${search}`, host: "radar.tanbirramim.com", pathname: "/contributor/", assigned: [], assign(url) { this.assigned.push(url); } };
   const replaced = [];
   const window = {
     RadarI18n: { ...i18n, ready: Promise.resolve("en") }, sessionStorage: session, localStorage: local, printed: 0,
@@ -1411,7 +1420,7 @@ async function open(search, answers, { listed = { repos: [], pages: [] }, listed
   const timer = timers?.setTimeout || ((fn, ms) => setTimeout(fn, ms).unref());
   const ctx = {
     window, document, location, URLSearchParams, URL, fetch, setTimeout: timer, clearTimeout: timers?.clearTimeout || clearTimeout,
-    AbortController, TextDecoder, Date: Clock,
+    AbortController, TextDecoder, Date: Clock, navigator: { clipboard: { writeText } },
   };
   vm.runInNewContext(historySource, ctx);
   vm.runInNewContext(source, ctx);
@@ -1963,6 +1972,48 @@ test("the sort switch, show all and print act on the page without asking GitHub 
   ids.print.dispatch("click");
   assert.equal(visit.window.printed, 1);
   assert.equal(visit.calls.length, 2);
+});
+
+test("the Copy buttons copy what is on the page, and say so for a moment", async () => {
+  const written = [];
+  const visit = await open("?u=%40octocat&utm_source=mail", [results(2, 2), repos()], { writeText: async (text) => written.push(text) });
+  const { ids } = visit;
+  ids["copy-markdown"].textContent = "Copy Markdown";
+  ids["copy-link"].textContent = "Copy link";
+  ids["copy-markdown"].dispatch("click");
+  await settle();
+  const { projects } = visit.api.current();
+  assert.equal(written[0], `${cvMarkdown("octocat", projects)}\n`);
+  for (const project of projects) assert.ok(written[0].includes(`- [${project.repo}](https://github.com/${project.repo}): 1 merged PR.`), project.repo);
+  assert.equal(ids["copy-markdown"].textContent, "Copied");
+  assert.equal(ids["copy-status"].textContent, "Copied");
+
+  // The plain link to this page, whatever else the address held. Only one button says "Copied".
+  ids["copy-link"].dispatch("click");
+  await settle();
+  assert.equal(written[1], "https://radar.tanbirramim.com/contributor/?u=octocat");
+  assert.deepEqual([ids["copy-markdown"].textContent, ids["copy-link"].textContent], ["Copy Markdown", "Copied"]);
+  assert.equal(ids["copy-status"].textContent, "Link copied");
+  assert.equal(ids["copy-status"].classList.contains("visually-hidden"), true, "the button already says it");
+});
+
+test("a blocked clipboard is said on the page, and with nothing on it the Copy buttons do nothing", async () => {
+  let asked = 0;
+  const writeText = async () => { asked += 1; throw new Error("NotAllowedError"); };
+  const visit = await open("?u=octocat", [results(2, 2), repos()], { writeText });
+  visit.ids["copy-link"].textContent = "Copy link";
+  visit.ids["copy-link"].dispatch("click");
+  await settle();
+  assert.equal(asked, 1);
+  assert.equal(visit.ids["copy-link"].textContent, "Copy link");
+  assert.match(visit.ids["copy-status"].textContent, /^Couldn't copy\./);
+  assert.equal(visit.ids["copy-status"].classList.contains("visually-hidden"), false);
+
+  const form = await open("", [], { writeText });
+  form.ids["copy-markdown"].dispatch("click");
+  form.ids["copy-link"].dispatch("click");
+  await settle();
+  assert.equal(asked, 1);
 });
 
 // ---- The page itself ---------------------------------------------------------------------------
