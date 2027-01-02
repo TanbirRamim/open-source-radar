@@ -571,6 +571,7 @@
   "forYou.languages": "Linguagens levadas em conta",
   "forYou.languageRepos": { one: "{count} repositório", other: "{count} repositórios" },
   "forYou.languageStarred": "com estrela",
+  "forYou.countStars": "Contar os repositórios a que dei estrela",
   "forYou.topics": "Tópicos:",
   "forYou.copyLink": "Copiar link destas sugestões",
   "forYou.copied": "Link copiado",

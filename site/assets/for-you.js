@@ -36,17 +36,19 @@
     try {
       const saved = JSON.parse(storage?.getItem(REMEMBER_KEY) || "null");
       const login = parseUsername(saved?.login);
-      return login ? { login, skip: cleanLanguages(saved.skip) } : null;
+      return login ? { login, skip: cleanLanguages(saved.skip), includeStarred: saved.stars !== false } : null;
     } catch (error) {
       return null;
     }
   }
 
-  function saveRemembered(storage, login, skip = [], enabled = false) {
+  function saveRemembered(storage, login, skip = [], enabled = false, includeStarred = true) {
     const valid = parseUsername(login);
     if (!enabled || !valid) return;
     try {
-      storage?.setItem(REMEMBER_KEY, JSON.stringify({ login: valid, skip: cleanLanguages(skip) }));
+      const saved = { login: valid, skip: cleanLanguages(skip) };
+      if (!includeStarred) saved.stars = false;
+      storage?.setItem(REMEMBER_KEY, JSON.stringify(saved));
     } catch (error) { /* storage unavailable */ }
   }
 
@@ -55,15 +57,19 @@
   }
 
   // An explicit shared URL takes priority, including when its username is invalid. A link that only
-  // names the remembered login (no skip=) keeps the remembered skip list, so it isn't saved over.
+  // names the remembered login (no skip= or no stars=) keeps what was remembered for that part, so it
+  // isn't saved over.
   function initialLookup(params, remembered) {
     if (!params.has("u")) return remembered;
     const login = parseUsername(params.get("u"));
     if (!login) return null;
-    if (!params.has("skip") && remembered && remembered.login.toLowerCase() === login.toLowerCase()) {
-      return { login, skip: remembered.skip };
-    }
-    return { login, skip: cleanLanguages((params.get("skip") || "").split(",")) };
+    const saved = remembered?.login.toLowerCase() === login.toLowerCase() ? remembered : null;
+    return {
+      login,
+      skip: saved && !params.has("skip") ? saved.skip : cleanLanguages((params.get("skip") || "").split(",")),
+      // Starred repos count unless the link says stars=0.
+      includeStarred: params.has("stars") ? params.get("stars") !== "0" : saved?.includeStarred !== false,
+    };
   }
 
   // Just the fields the profile needs, so the sessionStorage cache stays a few KB per user.
@@ -483,9 +489,10 @@
     return { kind: "failed", status };
   }
 
-  // The link that reopens these picks: the username, any languages switched off, and the view when
-  // someone picked one by hand (the automatic choice needs no parameter).
-  function shareUrl(base, login, skip = [], mode = null, only = new Set()) {
+  // The link that reopens these picks: the username, any languages switched off, the view when
+  // someone picked one by hand (the automatic choice needs no parameter), and stars=0 when starred
+  // repos don't count.
+  function shareUrl(base, login, skip = [], mode = null, only = new Set(), includeStarred = true) {
     const url = new URL(base);
     url.search = "";
     url.hash = "";
@@ -493,6 +500,7 @@
     const languages = [...skip].sort();
     if (languages.length) url.searchParams.set("skip", languages.join(","));
     if (parseMode(mode)) url.searchParams.set("mode", mode);
+    if (!includeStarred) url.searchParams.set("stars", "0");
     if (only.size) url.searchParams.set("only", FILTERS.filter((name) => only.has(name)).join(","));
     return url.toString();
   }
@@ -943,7 +951,7 @@
 
   // ---- State and flow ------------------------------------------------------------------------
 
-  // { entry, profile, skip: Set, history, historyError, summary, stars, known: Map, auto, mode }.
+  // { entry, profile, includeStarred, skip: Set, history, historyError, summary, stars, known: Map, auto, mode }.
   // auto is the view the history points to; mode is one picked with the control, or null.
   let current = null;
   const viewMode = () => current.mode ?? current.auto;
@@ -995,7 +1003,7 @@
 
   // The automatic view needs no parameter, a view picked by hand travels as ?mode=.
   const currentLink = () => shareUrl(location.href, current.entry.login, current.skip,
-    current.mode && current.mode !== current.auto ? current.mode : null, current.only);
+    current.mode && current.mode !== current.auto ? current.mode : null, current.only, current.includeStarred);
 
   function writeUrl() {
     window.history.replaceState(null, "", currentLink());
@@ -1003,7 +1011,15 @@
     document.querySelector('link[rel="canonical"]')?.remove();
   }
 
-  async function run(login, { skip = [], mode = null, only = new Set(), focusResults = false, rememberResult = false } = {}) {
+  const profileOf = (entry, includeStarred) =>
+    buildProfile(entry.repos, includeStarred ? entry.starred : [], { login: entry.login });
+
+  // Keeps the remembered lookup in step with the language and star choices on the page.
+  function rememberChoices() {
+    if (current.remember) saveRemembered(storage, current.entry.login, current.skip, remember.checked, current.includeStarred);
+  }
+
+  async function run(login, { skip = [], mode = null, only = new Set(), includeStarred = true, focusResults = false, rememberResult = false } = {}) {
     clearResults();
     setBusy(true);
     showMessage(t("forYou.loading", { login }));
@@ -1019,13 +1035,15 @@
     const summary = history?.total > 0 ? radarHistory.summarize(history) : null;
     const stars = summary ? listedStars(summary.top) : {};
     setBusy(false);
-    const profile = buildProfile(entry.repos, entry.starred, { login: entry.login });
+    // With the starred repos in, whatever the checkbox says: the star check below and the language
+    // choices in the link need the full list.
+    const profile = profileOf(entry, true);
     // The visitor's own lookup: typed here, remembered on this device, or the login the tracker knows.
     const trackerLogin = window.RadarChrome?.storedLogin?.(storage);
     const ownLookup = rememberResult || trackerLogin?.toLowerCase() === String(entry.login).toLowerCase();
     noteStarred(profile, ownLookup, storage, window.RadarChrome);
     current = {
-      entry, profile, history, historyError, summary, stars,
+      entry, profile: includeStarred ? profile : profileOf(entry, false), includeStarred, history, historyError, summary, stars,
       known: summary ? radarHistory.byRepo(history) : new Map(),
       auto: decideMode(history, { isOrg: entry.isOrg }),
       mode: parseMode(mode), only,
@@ -1035,7 +1053,7 @@
       widened: new Set(),
     };
     writeUrl();
-    if (rememberResult) saveRemembered(storage, entry.login, current.skip, remember.checked);
+    rememberChoices();
     renderAll();
     if (focusResults) document.getElementById("for-you-summary")?.focus();
     if (summary) fillStars(current);
@@ -1273,7 +1291,7 @@
           if (box.checked) current.skip.delete(language.name);
           else current.skip.add(language.name);
           writeUrl();
-          if (current.remember) saveRemembered(storage, entry.login, current.skip, remember.checked);
+          rememberChoices();
           renderAll();
           profileBox.querySelector(`input[value="${CSS.escape(language.name)}"]`)?.focus();
         });
@@ -1284,6 +1302,24 @@
         fieldset.append(label);
       }
       profileBox.append(fieldset);
+    }
+    // No stars (or GitHub didn't answer for them): nothing to leave out, so no checkbox.
+    if (entry.starred.length) {
+      const label = el("label", "for-you-stars");
+      const box = el("input");
+      box.type = "checkbox";
+      box.id = "for-you-stars";
+      box.checked = current.includeStarred;
+      box.addEventListener("change", () => {
+        current.includeStarred = box.checked;
+        current.profile = profileOf(entry, box.checked);
+        writeUrl();
+        rememberChoices();
+        renderAll();
+        document.getElementById("for-you-stars")?.focus();
+      });
+      label.append(box, t("forYou.countStars"));
+      profileBox.append(label);
     }
     if (profile.topics.length) {
       const topics = el("p", "for-you-topics");
@@ -1405,7 +1441,7 @@
         }
         writeSet(HIDDEN_KEY, names);
         writeUrl();
-        if (current.remember) saveRemembered(storage, current.entry.login, current.skip, remember.checked);
+        rememberChoices();
         renderAll();
         document.getElementById("group-known")?.focus();
       });
@@ -1477,7 +1513,7 @@
     }
     const login = parseUsername(input.value);
     const same = Boolean(login) && current?.entry.login.toLowerCase() === login.toLowerCase();
-    saveRemembered(storage, login, same ? current.skip : [], true);
+    saveRemembered(storage, login, same ? current.skip : [], true, same ? current.includeStarred : true);
     if (same) current.remember = true;
   });
 
@@ -1498,6 +1534,8 @@
     input.value = initial.login;
     // A shared ?u= link for someone else never replaces the saved lookup; the same name keeps it in sync.
     const own = Boolean(remembered) && initial.login.toLowerCase() === remembered.login.toLowerCase();
-    run(initial.login, { skip: initial.skip, mode: params.get("mode"), only: parseOnly(params.get("only")), rememberResult: own });
+    run(initial.login, {
+      skip: initial.skip, includeStarred: initial.includeStarred, mode: params.get("mode"), only: parseOnly(params.get("only")), rememberResult: own,
+    });
   }
 })();

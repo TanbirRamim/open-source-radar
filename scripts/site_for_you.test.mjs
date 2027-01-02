@@ -302,6 +302,46 @@ test("the share link carries the username and any dropped languages, nothing els
   );
 });
 
+test("with starred repos left out, a language only the stars had is gone and the link says stars=0", () => {
+  const repos = [own("a", "Go", { topics: ["cli"] })];
+  const starred = [{ name: "Other/Thing", language: "Elixir", topics: ["phoenix"], fork: false, archived: false, pushed: null }];
+  const listed = data([["someone/elixir", repo("Elixir")], ["other/thing", repo("Rust")], ["someone/go", repo("Go")]]);
+  const names = (profile) => plain(rankIssues(listed, profile, { now: NOW, pick }).map((match) => match.issue.repo)).sort();
+  const everything = buildProfile(repos, starred, { now: NOW });
+  const ownOnly = buildProfile(repos, [], { now: NOW });
+  assert.deepEqual(plain(everything.languages.map((entry) => entry.name)), ["Go", "Elixir"]);
+  assert.deepEqual(plain(ownOnly.languages.map((entry) => entry.name)), ["Go"]);
+  assert.deepEqual(plain(ownOnly.topics), ["cli"]);
+  assert.deepEqual(names(everything), ["other/thing", "someone/elixir", "someone/go"]);
+  assert.deepEqual(names(ownOnly), ["someone/go"], "a project they starred isn't a pick for that alone either");
+
+  const base = "https://radar.tanbirramim.com/for-you/?u=old&stars=0#x";
+  assert.equal(shareUrl(base, "octocat"), "https://radar.tanbirramim.com/for-you/?u=octocat", "on is the default and adds nothing");
+  assert.equal(shareUrl(base, "octocat", ["Go"], "next", new Set(), false),
+    "https://radar.tanbirramim.com/for-you/?u=octocat&skip=Go&mode=next&stars=0");
+});
+
+test("a link with stars=0 starts without the starred repos, and a remembered lookup keeps the choice", () => {
+  const { initialLookup, loadRemembered, saveRemembered } = context.window.RadarForYou;
+  const counted = (query, remembered = null) => initialLookup(new URLSearchParams(query), remembered).includeStarred;
+  assert.equal(counted("u=octocat"), true);
+  assert.equal(counted("u=octocat&stars=0"), false);
+  assert.equal(counted("u=octocat&stars=1"), true);
+  // What shareUrl writes is what the page reads back.
+  assert.equal(counted(new URL(shareUrl("https://example.com/for-you/", "octocat", [], null, new Set(), false)).search), false);
+
+  const storage = memoryStorage();
+  saveRemembered(storage, "octocat", ["Shell"], true, false);
+  const remembered = loadRemembered(storage);
+  assert.deepEqual(plain(remembered), { login: "octocat", skip: ["Shell"], includeStarred: false });
+  assert.equal(initialLookup(new URLSearchParams(), remembered).includeStarred, false);
+  assert.equal(counted("u=OctoCat", remembered), false, "the bare link of the same account");
+  assert.equal(counted("u=octocat&stars=1", remembered), true, "the link decides when it says something");
+  assert.equal(counted("u=another", remembered), true, "somebody else's link starts with the stars in");
+  saveRemembered(storage, "octocat", ["Shell"], true);
+  assert.equal(storage.getItem("radar-for-you-user"), '{"login":"octocat","skip":["Shell"]}', "nothing extra is kept for the default");
+});
+
 test("the page only talks to GitHub and its own data file", () => {
   const source = read("../site/assets/for-you.js");
   const urls = [...source.matchAll(/https?:\/\/[^\s"'`)]+/g)].map((match) => match[0]);
@@ -330,7 +370,7 @@ test("remembering a lookup requires opt-in and unticking removes it", () => {
   saveRemembered(storage, "octocat", ["Shell"], false);
   assert.deepEqual(storage.writes, []);
   saveRemembered(storage, "@octocat", ["Shell", "C++", "Shell"], true);
-  assert.deepEqual(plain(loadRemembered(storage)), { login: "octocat", skip: ["C++", "Shell"] });
+  assert.deepEqual(plain(loadRemembered(storage)), { login: "octocat", skip: ["C++", "Shell"], includeStarred: true });
   assert.equal(storage.writes[0][0], "radar-for-you-user");
   forgetRemembered(storage);
   assert.equal(loadRemembered(storage), null);
@@ -348,7 +388,7 @@ test("remembered lookups tolerate blocked or malformed storage", () => {
   }
   assert.deepEqual(plain(loadRemembered(memoryStorage({
     "radar-for-you-user": '{"login":"@octocat","skip":[" Shell ","Shell",null,42,""]}',
-  }))), { login: "octocat", skip: ["Shell"] });
+  }))), { login: "octocat", skip: ["Shell"], includeStarred: true });
   assert.equal(loadRemembered(broken), null);
   assert.doesNotThrow(() => saveRemembered(broken, "octocat", [], true));
   assert.doesNotThrow(() => forgetRemembered(broken));
@@ -362,7 +402,7 @@ test("a URL username takes precedence over a remembered lookup", () => {
   const remembered = { login: "octocat", skip: ["Shell"] };
   assert.deepEqual(plain(initialLookup(new URLSearchParams(), remembered)), remembered);
   assert.deepEqual(plain(initialLookup(new URLSearchParams("u=another&skip=C%2B%2B%2C+Shell"), remembered)),
-    { login: "another", skip: ["C++", "Shell"] });
+    { login: "another", skip: ["C++", "Shell"], includeStarred: true });
   assert.equal(initialLookup(new URLSearchParams("u="), remembered), null);
   assert.equal(initialLookup(new URLSearchParams("u=%3Cbad%3E"), remembered), null);
   assert.equal(initialLookup(new URLSearchParams(), null), null);

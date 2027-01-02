@@ -418,6 +418,7 @@
       "forYou.languages": "Languages to match",
       "forYou.languageRepos": { one: "{count} repo", other: "{count} repos" },
       "forYou.languageStarred": "starred",
+      "forYou.countStars": "Count repos I starred",
       "forYou.topics": "Topics:",
       "forYou.copyLink": "Copy link to these picks",
       "forYou.copied": "Link copied",

@@ -1892,10 +1892,11 @@ html:not(.js) :is(.filters-shell, section.start, .query, #summary, .locale-picke
 .for-you-languages { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin: 0.9rem 0 0; padding: 0; border: 0; }
 .for-you-languages legend { padding: 0; margin-bottom: 0.3rem; font-size: 0.8125rem; font-weight: 500; color: var(--ink-soft); }
 .for-you-languages label { display: inline-flex; align-items: baseline; gap: 0.4rem; min-height: 1.75rem; cursor: pointer; }
-.for-you-languages input { margin: 0; accent-color: var(--teal); align-self: center; }
+.for-you-languages input, .for-you-stars input { margin: 0; accent-color: var(--teal); align-self: center; }
 .for-you-language { font-weight: 600; }
 .for-you-detail { font-size: 0.8125rem; color: var(--ink-soft); }
 .for-you-languages label:has(input:not(:checked)) .for-you-language { color: var(--ink-soft); text-decoration: line-through; }
+.for-you-stars { display: flex; width: fit-content; gap: 0.4rem; align-items: center; min-height: 1.75rem; margin: 0.35rem 0 0; font-size: var(--step--1); cursor: pointer; }
 .for-you-topics, .for-you-note { margin: 0.6rem 0 0; font-size: var(--step--1); color: var(--ink-soft); }
 .for-you-label { font-weight: 500; }
 .for-you-share { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0.9rem 0 0; font-size: var(--step--1); }
