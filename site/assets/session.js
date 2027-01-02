@@ -30,7 +30,7 @@
       const repo = data.repositories?.[issue.repo];
       if (!repo || (wanted.size && !wanted.has(String(repo.language || "").toLowerCase()))) continue;
       // A room full of PRs to a project that leaves outside PRs unmerged is the worst first session.
-      if (pick.mergeHealth?.(repo)?.kind === "stalls") continue;
+      if (pick.heldBackFromPicks?.(repo)) continue;
       // Nor can anyone in the room open a PR where only the project's own team may.
       if (pick.teamFirst?.(repo)) continue;
       const weight = Math.max(1, Math.min(20, pick.score(issue, repo, now)));

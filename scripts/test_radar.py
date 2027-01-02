@@ -1912,7 +1912,9 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(query.count("issueCount"), 2)
         self.assertEqual(query.count("pageInfo { hasNextPage endCursor }"), 2)
         self.assertIn(
-            "number createdAt mergedAt state authorAssociation author { __typename login } mergedBy { login }", query
+            "number createdAt mergedAt state authorAssociation isCrossRepository author { __typename login } "
+            "mergedBy { login }",
+            " ".join(query.split()),
         )
         self.assertNotIn("after:", query)
 
@@ -2010,11 +2012,13 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 "capped": False,
                 "created_in_window": 5,
                 "merged_in_window": 4,
+                "outside_openers": 4,
                 "outside_authors": 3,
                 "returning_authors": 1,
                 "open_in_window": 1,
                 "merge_rate": 0.8,
                 "median_time_to_merge_hours": 48.0,
+                "typical_merge_hours": 48.0,
             },
         )
 
@@ -2045,11 +2049,13 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 "capped": False,
                 "created_in_window": 2,
                 "merged_in_window": 2,
+                "outside_openers": 1,
                 "outside_authors": 1,
                 "returning_authors": 1,
                 "open_in_window": 0,
                 "merge_rate": 1.0,
                 "median_time_to_merge_hours": 24.0,
+                "typical_merge_hours": None,
             },
         )
 
@@ -2080,11 +2086,13 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 "capped": False,
                 "created_in_window": 2,
                 "merged_in_window": 1,
+                "outside_openers": 1,
                 "outside_authors": 1,
                 "returning_authors": 0,
                 "open_in_window": 1,
                 "merge_rate": 0.5,
                 "median_time_to_merge_hours": 24.0,
+                "typical_merge_hours": None,
             },
         )
 
@@ -2117,11 +2125,13 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 "capped": False,
                 "created_in_window": 0,
                 "merged_in_window": 0,
+                "outside_openers": 0,
                 "outside_authors": 0,
                 "returning_authors": 0,
                 "open_in_window": 0,
                 "merge_rate": None,
                 "median_time_to_merge_hours": None,
+                "typical_merge_hours": None,
             },
         )
 
@@ -2168,11 +2178,13 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 "capped": False,
                 "created_in_window": 1,
                 "merged_in_window": 1,
+                "outside_openers": 1,
                 "outside_authors": 1,
                 "returning_authors": 0,
                 "open_in_window": 0,
                 "merge_rate": 1.0,
                 "median_time_to_merge_hours": 24.0,
+                "typical_merge_hours": None,
             },
         )
 
@@ -2196,11 +2208,13 @@ class ExternalMergeStatsTests(unittest.TestCase):
                 "capped": False,
                 "created_in_window": 0,
                 "merged_in_window": 0,
+                "outside_openers": 0,
                 "outside_authors": 0,
                 "returning_authors": 0,
                 "open_in_window": 0,
                 "merge_rate": None,
                 "median_time_to_merge_hours": None,
+                "typical_merge_hours": None,
             },
         )
 
@@ -6752,6 +6766,7 @@ class SessionPayloadTests(unittest.TestCase):
                             "created_in_window": 9,
                             "median_time_to_merge_hours": 20.5,
                             "merged_in_window": 4,
+                            "outside_authors": 6,
                         },
                         "policy": {"ai": "restricted"},
                     },

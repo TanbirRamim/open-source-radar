@@ -322,8 +322,8 @@ class TitleTests(unittest.TestCase):
         }
         self.assertEqual(
             projects.meta_description("a/b", repo, 2),
-            "2 free beginner issues in a/b, a Rust project with 1,234 stars that merges outside pull requests in "
-            "about 2 days (median). Checked against GitHub through the day by Open Source Radar.",
+            "2 free beginner issues in a/b, a Rust project with 1,234 stars. When outside pull requests get "
+            "merged, it's usually in about 2 days. Checked against GitHub through the day by Open Source Radar.",
         )
         repo["description"] = "\U0001f680 Fast thing ✨"
         self.assertEqual(projects.meta_description("a/b", repo, 1), "1 free beginner issue in a/b: Fast thing")

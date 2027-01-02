@@ -45,6 +45,16 @@ test("deals reproducibly across input order and varies with the seed", () => {
   assert.ok(first.every((issue) => issue.level === "beginner" && issue.comments < 10));
 });
 
+test("never deals an issue of a project that lets nobody in, whether its figures are old or new", () => {
+  const data = fixture();
+  const names = Object.keys(data.repositories);
+  const none = { capped: false, merged_in_window: 0, created_in_window: 5, outside_authors: 0, median_time_to_merge_hours: null };
+  data.repositories[names[0]].external_prs = { ...none, rules: 2 };
+  data.repositories[names[1]].external_prs = { ...none, rules: 3, outside_openers: 4, typical_merge_hours: null };
+  const dealt = plain(dealIssues(data, { count: 60, seed: "x", now })).map((issue) => issue.repo);
+  assert.deepEqual([...new Set(dealt)].sort(), names.slice(2).sort());
+});
+
 test("filters languages and returns fewer when there are not enough projects", () => {
   const result = plain(dealIssues(fixture(), { languages: ["python"], count: 25, seed: "x", now }));
   assert.equal(result.length, 6);
@@ -606,12 +616,30 @@ test("the slim file keeps every field pick.js judges a project's merging by", ()
   const radar = read("scripts/radar.py");
   const quoted = (pattern) => [...radar.match(pattern)[1].matchAll(/"([a-z_]+)"/g)].map((match) => match[1]);
   const stats = quoted(/SESSION_REPO_PARTS = \{\s*"external_prs": \(([^)]*)\)/);
-  const used = new Set([...body("mergeHealth").matchAll(/\bstats\.([a-z_]+)/g)].map((match) => match[1]));
+  const judges = ["measured", "countsPeople", "mayCallRarelyMerged", "heldBackFromPicks", "mergeHealth"];
+  const used = new Set(judges.flatMap((name) => [...body(name).matchAll(/\bstats\.([a-z_]+)/g)].map((match) => match[1])));
   assert.ok(used.size >= 5, [...used].join());
   assert.deepEqual([...used].filter((field) => !stats.includes(field)), []);
   const own = [...body("teamFirst").matchAll(/\brepo\??\.([a-z_]+)/g)].map((match) => match[1]);
   assert.ok(own.length);
   assert.deepEqual(own.filter((field) => !quoted(/SESSION_REPO_FIELDS = \(([^)]*)\)/).includes(field)), []);
+});
+
+// The figures the next refresh writes (rules 3), from ten real projects with made-up names, so this
+// doesn't wait for data that has them.
+test("a project's merging looks the same from the slim file when the figures count people", () => {
+  const radar = read("scripts/radar.py").match(/SESSION_REPO_PARTS = \{\s*"external_prs": \(([^)]*)\)/)[1];
+  const fields = [...radar.matchAll(/"([a-z_]+)"/g)].map((match) => match[1]);
+  const kinds = new Set();
+  const cases = JSON.parse(read("scripts/merge_times_test_cases.json")).map(({ hours, before }) => ({ typical_merge_hours: hours, median_time_to_merge_hours: before, merged_in_window: 30, created_in_window: 60, outside_openers: 40, outside_authors: 20 }));
+  for (const stats of [...cases, { ...cases[0], merged_in_window: 0, outside_authors: 0 }, { ...cases[0], merged_in_window: 0, outside_authors: 0, outside_openers: 2 }, { ...cases[2], merged_in_window: 3, outside_authors: 2 }, { ...cases[2], merged_in_window: 3, outside_authors: 3 }, { ...cases[2], lands_elsewhere: true }]) {
+    const slim = Object.fromEntries(Object.entries(stats).filter(([field]) => fields.includes(field)));
+    const full = plain(context.RadarPick.mergeHealth({ external_prs: stats }));
+    assert.deepEqual(plain(context.RadarPick.mergeHealth({ external_prs: slim })), full, JSON.stringify(stats));
+    assert.equal(context.RadarPick.heldBackFromPicks({ external_prs: slim }), context.RadarPick.heldBackFromPicks({ external_prs: stats }), JSON.stringify(stats));
+    kinds.add(full?.kind ?? "nothing");
+  }
+  assert.deepEqual([...kinds].sort(), ["merges", "nothing", "stalls"]);
 });
 
 test("the slim file deals exactly what the full issue list would", () => {
@@ -629,7 +657,7 @@ test("the slim file deals exactly what the full issue list would", () => {
 
   // Every issue scores the same from the slim records as from the full ones, so a field that
   // pick.js starts reading can't go missing from the slim file without this failing.
-  const { score, mergeHealth } = context.RadarPick;
+  const { score, mergeHealth, heldBackFromPicks } = context.RadarPick;
   const now = Date.parse(full.generated_at);
   beginner.forEach((issue, index) => {
     const repo = full.repositories[issue.repo];
@@ -637,6 +665,7 @@ test("the slim file deals exactly what the full issue list would", () => {
     const slimRepo = slim.repositories[issue.repo];
     assert.equal(score(slimIssue, slimRepo, now), score(issue, repo, now), name(issue));
     assert.deepEqual(plain(mergeHealth(slimRepo)), plain(mergeHealth(repo)), issue.repo);
+    assert.equal(heldBackFromPicks(slimRepo), heldBackFromPicks(repo), issue.repo);
     assert.equal(slimRepo.language, repo.language, issue.repo);
     assert.equal(slimIssue.title, issue.title, name(issue));
     assert.equal(slimIssue.comments, issue.comments, name(issue));

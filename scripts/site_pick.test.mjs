@@ -7,11 +7,13 @@ import { i18nSource } from "./i18n_source.mjs";
 const source = readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8");
 const context = { window: {} };
 vm.runInNewContext(source, context);
-const { mergesFast, isWelcoming, smallProject, anyKeepsContributors, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, demoteStalled, risks, manyAttempts, teamFirst } = context.window.RadarPick;
+const { mergesFast, isWelcoming, smallProject, anyKeepsContributors, mergeSpeed, signals, score, bestBets, byScore, byWelcoming, hasWelcomeScores, mergeHealth, heldBackFromPicks, demoteStalled, risks, manyAttempts, teamFirst } = context.window.RadarPick;
 
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 10, capped: false };
-const stalled = { merged_in_window: 0, created_in_window: 9, median_time_to_merge_hours: null, capped: false };
+const stalled = { rules: 3, merged_in_window: 0, created_in_window: 30, outside_openers: 25, outside_authors: 0, median_time_to_merge_hours: null, typical_merge_hours: null, capped: false };
+// Counted under the rules before: it doesn't say how many people tried.
+const stalledBefore = { rules: 2, merged_in_window: 0, created_in_window: 9, outside_authors: 0, median_time_to_merge_hours: null, capped: false };
 
 function issue(overrides = {}) {
   return {
@@ -182,6 +184,12 @@ test("the signal filter offers merges-fast and every locale labels it", () => {
   assert.match(app, /signal === "merges-fast"\) return mergesFast\(repo\)/);
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.mergesFast": "/g)].length, locales);
+  // The filter and the card say the same, and no language says "usually merged" of everything that came in.
+  const said = (key) => [...i18n.matchAll(new RegExp(`"${key.replace(".", "\\.")}": "([^"]+)"`, "g"))].map((match) => match[1]);
+  assert.deepEqual(said("filters.mergesFast"), said("pick.mergeDays"));
+  assert.ok(said("pick.mergeDay").includes("When merged, usually within a day"));
+  assert.ok(said("pick.mergeDays").includes("When merged, usually within 3 days"));
+  assert.ok(html.includes(">When merged, usually within 3 days</option>"));
 });
 
 test("the small-projects filter keeps projects under 1,000 stars", () => {
@@ -222,6 +230,138 @@ test("the signal filter offers docs issues and every locale labels it", () => {
   assert.match(app, /signal === "docs"\) return isDocsIssue\(issue\)/);
   const locales = [...i18n.matchAll(/\n    ([a-z]{2}): \{|\.RadarLocales \|\| \{\}\)\.([a-z]{2}) = \{/g)].length;
   assert.equal([...i18n.matchAll(/"filters\.docs": "/g)].length, locales);
+});
+
+// The waits of ten real projects with made-up names (scripts/merge_times_test_cases.json), as the
+// pipeline would sum them up. test_merge_times.py checks that it does.
+const CASES = JSON.parse(readFileSync(new URL("./merge_times_test_cases.json", import.meta.url), "utf8")).map((one) => {
+  const outside = one.people.filter((person) => !person.inside).map((person) => person.waits);
+  const merged = outside.map((waits) => waits.filter((hours) => hours !== null)).filter((waits) => waits.length);
+  return { ...one, stats: {
+    rules: 3, capped: false, created_in_window: outside.flat().length, merged_in_window: merged.flat().length,
+    outside_openers: outside.length, outside_authors: merged.length, typical_merge_hours: one.hours,
+    returning_authors: merged.filter((waits) => waits.length >= 2).length, median_time_to_merge_hours: one.before,
+  } };
+});
+
+test("the chip and the fastest order go by the time that counts each person once", () => {
+  const chip = (stats) => keys(signals(issue({ created: "2026-01-01", comments: 3 }), repo({ external_prs: stats, stars: 5000 }), NOW))
+    .filter((key) => /^pick\.(merge|stalls)/.test(key)).join();
+  const chips = Object.fromEntries(CASES.map((one) => [one.project, chip(one.stats)]));
+  assert.deepEqual(chips, {
+    "heron/album": "", "heron/rail": "", "otter/mesh": "", "otter/voice": "", "otter/matrix": "", "wren/portal": "",
+    "wren/stage": "pick.mergeDays", "finch/keys": "", "finch/fleet": "pick.mergeDays", "finch/shell": "",
+  });
+  // With the numbers of before, nine of the ten said "within a day".
+  const before = (one) => ({ merged_in_window: 5, created_in_window: 9, median_time_to_merge_hours: one.before });
+  assert.equal(CASES.filter((one) => chip(before(one)) === "pick.mergeDay").length, 9);
+  const order = [...CASES].sort((a, b) => mergeSpeed(repo({ external_prs: a.stats })) - mergeSpeed(repo({ external_prs: b.stats })));
+  assert.deepEqual(order.slice(0, 5).map((one) => one.project), ["finch/fleet", "wren/stage", "finch/shell", "finch/keys", "otter/voice"]);
+  assert.equal(mergesFast(repo({ external_prs: CASES[0].stats })), false);
+});
+
+test("fewer than three people are no reason for a merge time or for a warning", () => {
+  const few = { rules: 3, merged_in_window: 21, created_in_window: 22, outside_openers: 2, outside_authors: 2, median_time_to_merge_hours: 0.1, typical_merge_hours: null };
+  const none = { ...few, merged_in_window: 0, outside_authors: 0, median_time_to_merge_hours: null };
+  assert.equal(mergeHealth(repo({ external_prs: few })), null);
+  assert.equal(mergeHealth(repo({ external_prs: none })), null);
+  // Nobody of 19 got in: one change landed by hand would make that 1 in 19.
+  assert.equal(mergeHealth(repo({ external_prs: { ...none, outside_openers: 19 } })), null);
+  assert.equal(mergeHealth(repo({ external_prs: { ...none, created_in_window: 19, outside_openers: 20 } })), null);
+  assert.equal(mergeHealth(repo({ external_prs: { ...none, outside_openers: 20 } })).kind, "stalls");
+  assert.equal(mergeHealth(repo({ external_prs: { ...none, outside_openers: 20, capped: true } })), null);
+  // Some merged, but from too few people: that is no stalled project.
+  assert.equal(mergeHealth(repo({ external_prs: { ...few, outside_openers: 9 } })), null);
+  // The start picks and "Best match" treat such a project like one with no numbers.
+  assert.equal(score(issue(), repo({ external_prs: few }), NOW), score(issue(), repo({ external_prs: undefined }), NOW));
+  assert.equal(demoteStalled([issue(), issue({ repo: "a/two" })], { "a/one": repo({ external_prs: few }), "a/two": repo() })[0].repo, "a/one");
+});
+
+test("rarely merged needs few of the pull requests and few of the people", () => {
+  const kind = (merged, created, openers, more = {}) => mergeHealth(repo({ external_prs: { rules: 3, capped: false, merged_in_window: merged, created_in_window: created, outside_openers: openers, outside_authors: merged, median_time_to_merge_hours: merged ? 5 : null, typical_merge_hours: null, ...more } }))?.kind;
+  assert.equal(kind(1, 419, 300), "stalls");
+  // With one more merged from one more person it has to be true as well.
+  assert.equal(kind(1, 40, 40), "stalls");
+  assert.equal(kind(2, 60, 60), "stalls");
+  for (const [merged, created, openers] of [[2, 40, 40], [1, 39, 40], [1, 40, 39], [1, 50, 19], [1, 50, 2], [0, 2, 2]]) assert.equal(kind(merged, created, openers), undefined);
+  // 6 of 128 people, and a seventh whose change the team landed by hand.
+  assert.equal(kind(8, 182, 128, { outside_authors: 6, typical_merge_hours: 231.6 }), "merges");
+  assert.equal(kind(1, 419, 300, { capped: true }), undefined);
+  // The same limit when three or more got in, however fast: 4 of 206 is not "usually".
+  assert.equal(kind(4, 206, 115, { typical_merge_hours: 58 }), "stalls");
+  assert.equal(kind(4, 100, 100, { typical_merge_hours: 58 }), "stalls");
+  assert.equal(kind(4, 99, 99, { typical_merge_hours: 58 }), "merges");
+  // Few of the pull requests, but more than one in twenty of the people: a team that lands most by hand looks like this.
+  assert.equal(kind(4, 96, 32, { typical_merge_hours: 162.7 }), "merges");
+  assert.equal(kind(1, 50, 40, { outside_authors: undefined }), undefined);
+  // Few of the people, but one of them landed a lot.
+  assert.equal(kind(3, 60, 58, { outside_authors: 1 }), undefined);
+  assert.equal(kind(1, 419, 300, { lands_elsewhere: true }), undefined);
+  const one = repo({ external_prs: { rules: 3, capped: false, merged_in_window: 1, created_in_window: 50, outside_openers: 41, outside_authors: 1, median_time_to_merge_hours: 2, typical_merge_hours: null } });
+  assert.ok(keys(signals(issue(), one, NOW)).includes("pick.stalls"));
+  assert.equal(mergesFast(one), false);
+  assert.equal(mergeSpeed(one), Infinity);
+  assert.equal(demoteStalled([issue(), issue({ repo: "a/two" })], { "a/one": one, "a/two": repo() })[0].repo, "a/two");
+  // The pages use the same share.
+  const share = readFileSync(new URL("./pages/common.py", import.meta.url), "utf8").match(/^RARE_SHARE = ([\d.]+)$/m)[1];
+  assert.ok(readFileSync(new URL("../site/assets/pick.js", import.meta.url), "utf8").includes(`count + 1 <= all * ${share};`));
+});
+
+test("older figures keep their time, and no card calls a project rarely merged because of them", () => {
+  assert.equal(mergeHealth(repo({ external_prs: { ...fast, rules: 2 } })).hours, 10);
+  for (const created_in_window of [3, 9, 400]) {
+    const before = repo({ external_prs: { ...stalledBefore, created_in_window } });
+    assert.equal(mergeHealth(before), null);
+    assert.ok(!keys(signals(issue(), before, NOW)).includes("pick.stalls"));
+  }
+});
+
+test("holding a project back from the picks needs less proof than the words on its card", () => {
+  const people = (merged, created, authors, openers, more = {}) => ({ ...stalled, merged_in_window: merged, created_in_window: created, outside_authors: authors, outside_openers: openers, ...more });
+  const older = (merged, created) => ({ ...stalledBefore, merged_in_window: merged, created_in_window: created });
+  const cases = [
+    // [figures, the card says "rarely merged", held back from the picks]
+    [older(0, 3), false, true],
+    [older(0, 400), false, true],
+    [older(0, 2), false, false],
+    [older(1, 400), false, false],
+    [people(0, 3, 0, 3), false, true],
+    [people(0, 3, 0, 2), false, false],
+    [people(0, 20, 0, 20), true, true],
+    [people(8, 182, 6, 128, { typical_merge_hours: 231.6 }), false, true],
+    [people(4, 96, 4, 32, { typical_merge_hours: 162.7 }), false, false],
+    [people(5, 60, 1, 56), false, false],
+    [people(0, 100, 0, 50, { capped: true }), false, false],
+    [people(0, 100, 0, 50, { lands_elsewhere: true }), false, false],
+    [{ ...older(0, 100), lands_elsewhere: true }, false, false],
+  ];
+  for (const [external_prs, says, held] of cases) {
+    const project = repo({ external_prs }), about = JSON.stringify(external_prs);
+    assert.equal(keys(signals(issue(), project, NOW)).includes("pick.stalls"), says, about);
+    assert.equal(heldBackFromPicks(project), held, about);
+  }
+  // The few that got in may have been quick. That is no bonus for a project that is held back.
+  const quick = repo({ external_prs: people(8, 182, 6, 128, { typical_merge_hours: 5 }) });
+  assert.equal(score(issue(), quick, NOW), score(issue(), repo({ external_prs: undefined }), NOW) - 4);
+  assert.equal(heldBackFromPicks(repo({ external_prs: people(0, 100, 0, 50), pr_access: "team" })), false);
+  assert.equal(heldBackFromPicks(repo({ external_prs: null })), false);
+});
+
+test("with old and new figures in one file the picks hold both kinds back", () => {
+  const repos = {
+    "a/old": repo({ external_prs: stalledBefore }), "b/new-few": repo({ external_prs: { ...stalled, created_in_window: 4, outside_openers: 4 } }),
+    "c/new": repo({ external_prs: stalled }), "d/fine": repo({ external_prs: { ...fast, rules: 2 } }), "e/fine": repo({ external_prs: { ...fast, rules: 3, outside_openers: 6, outside_authors: 5, typical_merge_hours: 10 } }),
+  };
+  const issues = Object.keys(repos).map((name) => issue({ repo: name, url: `https://github.com/${name}/issues/1` }));
+  const says = issues.filter((one) => keys(signals(one, repos[one.repo], NOW)).includes("pick.stalls")).map((one) => one.repo);
+  assert.deepEqual(says, ["c/new"]);
+  assert.deepEqual([...demoteStalled(issues, repos)].map((one) => one.repo), ["d/fine", "e/fine", "a/old", "b/new-few", "c/new"]);
+  // All three lose the same points, whether their card says something or not.
+  const points = Object.fromEntries(issues.map((one) => [one.repo, score(one, repos[one.repo], NOW)]));
+  assert.equal(points["a/old"], points["c/new"]);
+  assert.equal(points["b/new-few"], points["c/new"]);
+  assert.equal(points["c/new"], score(issue(), repo({ external_prs: undefined }), NOW) - 4);
+  assert.equal(points["d/fine"], points["e/fine"]);
 });
 
 test("mergeSpeed returns the median merge hours, or Infinity when we can't tell", () => {

@@ -39,15 +39,17 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
       "added": true,                             // optional: its owner added it, in added-projects.txt (see below)
       "scanned_at": "2026-09-12T13:40:02+00:00", // only when the last scan did not get to this project: its own last scan
       "external_prs": {
-        "rules": 2,                              // which counting rules produced these numbers (OUTSIDE_PR_RULES)
+        "rules": 3,                              // which counting rules produced these numbers (OUTSIDE_PR_RULES)
         "capped": false,                        // true if the window holds more pull requests than Radar read
         "created_in_window": 12,                  // non-team human PRs created in the configured window
         "merged_in_window": 3,                   // those PRs currently merged
-        "outside_authors": 2,                    // distinct outside authors with a merged PR in the window
+        "outside_openers": 7,                    // distinct outside authors who opened one
+        "outside_authors": 3,                    // distinct outside authors with a merged PR in the window
         "returning_authors": 1,                  // those with two or more merged PRs
         "open_in_window": 4,                     // those PRs still open
         "merge_rate": 0.25,                      // merged_in_window / created_in_window
-        "median_time_to_merge_hours": 36.5
+        "median_time_to_merge_hours": 36.5,      // median over those PRs, for the welcomeness score
+        "typical_merge_hours": 61.0              // what the site shows: each person counts once, null below 3 people
         // only when capped:      "read": 100, "total": 1234
         // only when it applies:  "lands_elsewhere": {"closed": 88, "merged": 0}
       },
@@ -211,12 +213,45 @@ doesn't change it.
 
 `repositories[repo].external_prs` is a recent non-maintainer contribution signal. The pipeline
 searches each displayed repository for PRs created in the configured window, newest first,
-and reads them 100 to a page. It includes GitHub users who are not an `OWNER`, `MEMBER`, or
-`COLLABORATOR`, and excludes bots. It also leaves out service accounts that GitHub lists as users (`weblate`, logins ending in `bot`) and anyone who merged one of their own PRs in the sample: only people with write access can, and GitHub reports a maintainer with a private org membership as a plain contributor. `merged_in_window` counts PRs created in the window that have
+and reads them 100 to a page. It includes GitHub users who are not on the project's team, and excludes
+bots and service accounts that GitHub lists as users (`weblate`, logins ending in `bot`).
+
+GitHub reports a maintainer with a private membership as a plain contributor, so Radar also goes by what
+people did. The team ([`scripts/team.py`](../scripts/team.py)) is everybody who
+
+- GitHub shows as `OWNER`, `MEMBER` or `COLLABORATOR`,
+- merged a PR among those read, because only people with write access can, or
+- opened one of them from a branch inside the project instead of a fork.
+
+Once is enough, for all of that person's PRs in the project. A branch inside the project does not prove
+write access: anybody can open a PR from a branch that is already there. Radar errs on the side of
+calling somebody team, because the other mistake usually makes a project look more open than it is. Somebody on
+the team who did none of this in the window still counts as outside.
+
+`merged_in_window` counts PRs created in the window that have
 since merged; it does not include PRs created earlier and merged during this window. `merge_rate` is the share of those PRs
-that are currently merged. `median_time_to_merge_hours` is the median time between
-opening and merging them. `outside_authors` counts distinct outside authors with a merged PR in the window,
-and `returning_authors` counts those with at least two merged PRs. Only the two counts are stored, never logins.
+that are currently merged. `outside_openers` counts the distinct outside authors, `outside_authors` those with a
+merged PR, and `returning_authors` those with at least two. Only the counts are stored, never logins.
+
+There are two merge times. Every page, every card and the "Fastest to merge" order use `typical_merge_hours`:
+the median over people, each with the median of their own merged PRs, so one busy person can't set it. It is
+`null` with fewer than 3 people, and then the site shows no merge time for the project.
+`median_time_to_merge_hours` is the median over PRs. Only the welcomeness score uses it, next to `merge_rate`.
+Both run from opening to merging and leave out PRs that were not merged, so a page that states a time says
+that it is about the merged ones. In `/stats/stats.json` and the monthly archive, the field called
+`median_time_to_merge_hours` holds the time the page shows, so since January 2027 that is
+`typical_merge_hours`.
+
+If at most 5% of the PRs were merged (`merged_in_window` of `created_in_window`) and at most 5% of the people
+who tried got one in (`outside_authors` of `outside_openers`), the card says "Outside PRs rarely merged lately"
+instead of a time, and the project page gives the counts. Both must still be true with one more merged PR from
+one more person, because these counts miss a change that the team landed by hand. So it takes at least 20 PRs
+from 20 people. That goes for every project, however fast the few were merged.
+
+Not recommending a project needs less proof than a warning about it. So it is held back without a word when at
+least 3 people tried and at most 5% of the PRs and of the people got in: `/for-you/` and `/session/` leave it
+out, and the start picks and the issue list put it behind others.
+
 A window of up to 500 PRs is read in full (five pages). `capped` is `true` when the window holds more
 PRs than were read: a project with more than 500, which keeps its first page of 100, or one whose
 later page failed. The count is of all PRs, before team members and bots are filtered out. For a capped
@@ -224,7 +259,7 @@ project `read` is how many PRs were read and `total` how many the window holds, 
 describes only the PRs read. They are a floor ("at least 12 merged"), so no merge rate, median or
 "none merged" should be stated from them, and Radar's pages state none (the 2026 report, frozen when
 that year ended, is older than this rule). Use
-`merged_in_window` as "at least" and ignore `merge_rate` and `median_time_to_merge_hours`. Two lists do
+`merged_in_window` as "at least" and ignore `merge_rate` and both merge times. Two lists do
 use the rate of a capped project, only to pick candidates and never to print it: `/adopt/`
 and the weekly digest, which skips projects that merged less than 30% of the PRs read. Data from
 before January 2027 read one page of 100 ordered by recent updates, has no `read` or `total`, and is
@@ -234,9 +269,30 @@ at least 3 outside PRs, none of them merged, 20 or more PRs closed unmerged by a
 as many merged. It holds the two counts (`closed`, `merged`) among the PRs read. Projects that review
 on Gerrit, mirror an internal repository or land changes with a bot look like this, so their zero
 merges say nothing, and Radar shows "not measured" for them instead of "none merged".
+
+Smaller projects do this too: somebody from the team commits the change by hand, opens it again from a branch
+inside the project so that CI can run, or collects several in a PR of their own. GitHub shows the original PR
+as closed or still open, and these figures can't tell that from a change that didn't get in. Such projects are
+listed by name in `lands_elsewhere` in [`scripts/config.toml`](../scripts/config.toml), each with a PR that
+shows it, and get `"lands_elsewhere": true`. One rule decides: a contribution landed if the team took the change
+over, with credit or by saying so on the PR or in the commit, whoever pressed which button. A version the team
+wrote on its own doesn't count. A project is listed when the button shows none of what landed, or when several
+changes landed another way and the button shows at most half of it all. Projects that take changes only on Gerrit
+are listed too. The refresh warns when a listed project merges a fifth or more of its outside PRs with the button.
+
+Known limit: a project that merges some with the button and lands others another way shows only the first kind.
+Its merge rate, its welcomeness score and the counts on its page are too low, and its time is that of the
+merged ones. spring-projects/spring-ai is one: 18 of 359 were merged, and at least 11 more went in as a
+commit. The limit on people and the one more that is added keep such a project from being called "rarely merged".
+
 `external_prs` is `null` when the search for that repository failed in the last run. `rules` says
-which counting rules produced the numbers: 2 leaves out bots and people who merge their own PRs. Data
-without it was counted under older rules.
+which counting rules produced the numbers: 2 leaves out bots and people who merge their own PRs, 3 leaves
+out the whole team as described above and adds `outside_openers` and `typical_merge_hours`. Data without it
+was counted under older rules. A project keeps its figures until Radar counts it again, so for a while a file
+can hold both: read `rules` for each project. Until then the site shows the merge times and scores of rules 2,
+and `/welcoming/` and `/stats/` explain only what is true for both. Rules 2 don't say how many people tried, so
+no card or page says "rarely merged" or "none merged" from them. Such a project is held back from 3 PRs with none
+merged.
 
 `repositories[repo].welcome` is the welcomeness score, computed by `welcomeness()` in
 [`scripts/radar.py`](../scripts/radar.py) from the fields above. Each part is whole points out of the
@@ -245,12 +301,12 @@ weights in `WELCOME_WEIGHTS`: merge rate (40), merge speed (20, full at a median
 `maintainer_replied` (15), a commit on the default branch (`committed`) in the last 30 days (15) and a
 contributing guide (`guide`, 10). It is `null` when `external_prs` is missing, capped or marked
 `lands_elsewhere`, when only the project's team can open pull requests (`pr_access`), when it has fewer
-than 10 PRs in the window, was counted under older `rules`, has none merged
+than 10 PRs in the window, was counted under `rules` older than 2, has none merged
 (a project that merges no outside PRs isn't welcoming, whatever else it does), or when every merged one
 came from fewer than 3 people (`outside_authors`): one or two people with many merged PRs are regulars,
 not a sign of how a newcomer is treated. Otherwise no score means not enough data, never a low score.
 CLA, DCO and AI rules don't change it. The site recomputes it at deploy, so older datasets without the
-field get one too, except for numbers counted under older `rules`, which wait for the next refresh.
+field get one too, except for numbers counted under `rules` older than 2, which wait for the next refresh.
 
 ## Extra fields in the website copy
 
@@ -278,7 +334,7 @@ The render also draws the Radar scope, one dot per free beginner issue, as [`sco
 </picture>
 ```
 
-The deploy also writes [`welcoming/projects.json`](https://radar.tanbirramim.com/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, why it has no score (`reason`: `few`, `few_authors`, `capped`, `lands_elsewhere`, `team`, `none_merged`, `pending` or `no_data`), its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`; empty while `pending`, and `hours` is `null` unless the 90 days were read in full), `authors` (outside people with a merged PR, only when the reason is `few_authors`), its open `beginner` and `help_wanted` counts and its rules. The top level has `min_prs` and `min_authors`, the two minimums a score needs. The `/welcoming/` and `/badge/` pages read it.
+The deploy also writes [`welcoming/projects.json`](https://radar.tanbirramim.com/welcoming/projects.json): one entry per listed project, keyed by lowercase `owner/name`, with its score and parts, why it has no score (`reason`: `few`, `few_authors`, `capped`, `lands_elsewhere`, `team`, `none_merged`, `pending` or `no_data`), its rank in its language (`rank` of `ranked`), the outside PR numbers behind it (`prs`, `merged`, `hours`, `capped`; empty while `pending`; `merged` is `null` when nothing was merged and fewer than 3 people are known to have tried; `hours` is `typical_merge_hours`, and `null` unless the 90 days were read in full), `authors` (outside people with a merged PR, only when the reason is `few_authors`), its open `beginner` and `help_wanted` counts and its rules. The top level has `min_prs` and `min_authors`, the two minimums a score needs. The `/welcoming/` and `/badge/` pages read it.
 
 Each listed project also gets a README badge at `badges/<owner>/<name>.svg` (lowercase; a name that starts with a dot gets a `~` in front, since Pages leaves out dot files) showing its score, or "listed" when it has none. `data/badges.json` remembers every project that ever had one, so a project that leaves the list, or is renamed, keeps a badge that says "not listed now" instead of a broken image. Projects that ask to be left out lose theirs.
 

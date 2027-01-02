@@ -9,23 +9,55 @@
     return Math.max(0, Math.floor((now - new Date(isoDate + "T00:00:00Z").getTime()) / DAY));
   }
 
-  // How the project treats pull requests from people outside the team. null when we can't tell:
-  // too few PRs to judge, more pull requests in the window than Radar read (the numbers are partial),
-  // a project that closes pull requests without GitHub's merge button, so merges can't be seen, or
-  // one where only the team can open pull requests.
-  function mergeHealth(repo) {
+  // A project's outside pull request figures, or null when they say nothing about merging: more pull
+  // requests in the window than Radar read (the numbers are partial), a project that closes pull requests
+  // without GitHub's merge button, so merges can't be seen, or one where only the team can open them.
+  function measured(repo) {
     const stats = repo.external_prs;
-    if (!stats || stats.capped || stats.lands_elsewhere || teamFirst(repo)) return null;
-    const merged = stats.merged_in_window || 0;
-    const created = stats.created_in_window || 0;
-    if (merged >= 2 && typeof stats.median_time_to_merge_hours === "number") {
-      return { kind: "merges", hours: stats.median_time_to_merge_hours };
-    }
-    if (merged === 0 && created >= 3) return { kind: "stalls" };
-    return null;
+    return !stats || stats.capped || stats.lands_elsewhere || teamFirst(repo) ? null : stats;
   }
 
-  // The same bar as the "usually merged within 3 days" chip, so the filter and the chip agree.
+  // Figures counted under rules 3 know how many people tried. Older ones stay until Radar counts the
+  // project again, and can't tell three people from one who opened three.
+  function countsPeople(stats) {
+    return stats.typical_merge_hours !== undefined;
+  }
+
+  // For the words "Outside PRs rarely merged lately", which say something about a project in public: at most
+  // 5% of the PRs merged and at most 5% of the people with one that was, and both still true with one more.
+  // RARE_SHARE in scripts/pages/common.py is the same. Older figures are no proof.
+  function mayCallRarelyMerged(repo) {
+    const stats = measured(repo);
+    if (!stats || !countsPeople(stats)) return false;
+    const few = (count, all) => count + 1 <= all * 0.05;
+    return few(stats.merged_in_window || 0, stats.created_in_window || 0) && few(stats.outside_authors, stats.outside_openers);
+  }
+
+  // Not recommending a project needs less proof than a warning about it: 3 people who tried and at most 5%
+  // who got in, or in older figures 3 PRs and none merged. /for-you/ and /session/ leave such a project out,
+  // the start picks and the issue list put it behind others, and nobody says a word about it.
+  function heldBackFromPicks(repo) {
+    const stats = measured(repo);
+    if (!stats) return false;
+    const merged = stats.merged_in_window || 0;
+    const created = stats.created_in_window || 0;
+    if (!countsPeople(stats)) return merged === 0 && created >= 3;
+    const tried = stats.outside_openers;
+    return tried >= 3 && merged <= created * 0.05 && stats.outside_authors <= tried * 0.05;
+  }
+
+  // What a card may say about merging: "stalls" for the words above, "merges" with the time, or null when we
+  // can't tell. The time counts each person once. It is null with fewer than 3 people behind it, and then
+  // the cards say nothing. Older figures go by the median over pull requests.
+  function mergeHealth(repo) {
+    if (mayCallRarelyMerged(repo)) return { kind: "stalls" };
+    const stats = measured(repo);
+    if (!stats) return null;
+    const hours = countsPeople(stats) ? stats.typical_merge_hours : stats.merged_in_window >= 2 && stats.median_time_to_merge_hours;
+    return typeof hours === "number" ? { kind: "merges", hours } : null;
+  }
+
+  // The same bar as the "When merged, usually within 3 days" chip, so the filter and the chip agree.
   function mergesFast(repo) {
     const health = mergeHealth(repo);
     return health?.kind === "merges" && health.hours <= 72;
@@ -118,8 +150,8 @@
     if (issue.maintainer_replied === true) total += 2;
     if (issue.closed_pr) total -= 2;
     const health = mergeHealth(repo);
-    if (health?.kind === "merges") total += health.hours <= 72 ? 3 : 1;
-    if (health?.kind === "stalls") total -= 4;
+    if (heldBackFromPicks(repo)) total -= 4;
+    else if (health?.kind === "merges") total += health.hours <= 72 ? 3 : 1;
     if (repo.contributing) total += 1;
     if (repo.policy?.ai === "restricted") total -= 1;
     return total;
@@ -251,14 +283,14 @@
     const stalled = [];
     for (const issue of issues) {
       const repo = repositories[issue.repo];
-      (repo && mergeHealth(repo)?.kind === "stalls" ? stalled : keep).push(issue);
+      (repo && heldBackFromPicks(repo) ? stalled : keep).push(issue);
     }
     return keep.concat(stalled);
   }
 
   const api = {
     mergesFast, isWelcoming, smallProject, keepsContributors, anyKeepsContributors, mergeSpeed, isDocsIssue, signals, score, bestBets, byScore, byWelcoming,
-    hasWelcomeScores, welcomeScore, welcomeTone, welcomeParts, WELCOME_WEIGHTS, mergeHealth, demoteStalled, risks, manyAttempts, teamFirst,
+    hasWelcomeScores, welcomeScore, welcomeTone, welcomeParts, WELCOME_WEIGHTS, mergeHealth, heldBackFromPicks, demoteStalled, risks, manyAttempts, teamFirst,
   };
   if (typeof window !== "undefined") window.RadarPick = api;
   if (typeof globalThis !== "undefined") globalThis.RadarPick = api;

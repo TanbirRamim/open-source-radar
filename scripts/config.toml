@@ -137,6 +137,42 @@ team_first = [
 [external_contributions]
 # Window for PRs created by people outside the repository team.
 window_days = 90
+# In these projects changes from outside land without GitHub's merge button: by hand, in a pull request of the
+# team, on Gerrit, or in another repository. GitHub shows the original as closed or still open, so "none merged"
+# or "4 of 96 merged" would be false, and Radar says "not measured" instead. A change landed when the team took it
+# over, with credit or by saying so on the pull request or in the commit. A version the team wrote on its own
+# doesn't count. A project belongs here when the button shows none of what landed, or when several changes landed
+# another way and the button shows at most half of it all. One per line, each with a pull request that shows it.
+# The refresh warns when one of them merges a fifth or more with the button: then check it and take it off.
+lands_elsewhere = [
+  "AAswordman/Operit",  # https://github.com/AAswordman/Operit/pull/1420 went in with the team's own #1459
+  "AppFlowy-IO/AppFlowy",  # https://github.com/AppFlowy-IO/AppFlowy/pull/9092 taken into the team's other repository
+  "aws/aws-sdk-cpp",  # https://github.com/aws/aws-sdk-cpp/pull/4005 went in with the team's own #4011
+  "cdcseacave/openMVS",  # https://github.com/cdcseacave/openMVS/pull/1323 went in with the maintainer's own #1324
+  "cloudflare/pingora",  # https://github.com/cloudflare/pingora/pull/1148 landed on main as fc9b10e897
+  "CollaboraOnline/online",  # https://github.com/CollaboraOnline/online/pull/16335 source code is taken only on Gerrit
+  "ErugoOSS/Erugo",  # https://github.com/ErugoOSS/Erugo/pull/294 landed on main as 9d57196495
+  "esp8266/Arduino",  # https://github.com/esp8266/Arduino/pull/9332 the same lines went in with the team's own #9341
+  "farcasterxyz/snapchain",  # https://github.com/farcasterxyz/snapchain/pull/1109 opened again by the team as #1112
+  "farm-fe/farm",  # https://github.com/farm-fe/farm/pull/2343 went in with the team's own #2359
+  "grizzlypeak3d/DJV",  # https://github.com/grizzlypeak3d/DJV/pull/919 went in on main as direct edits
+  "lutzroeder/netron",  # https://github.com/lutzroeder/netron/pull/1614 landed on main as 1742749762
+  "mguessan/davmail",  # https://github.com/mguessan/davmail/pull/604 landed on master as 5944b99dcc
+  "mkasberg/ghostty-ubuntu",  # https://github.com/mkasberg/ghostty-ubuntu/pull/256 landed on main as 821af35a39
+  "modelcontextprotocol/typescript-sdk",  # https://github.com/modelcontextprotocol/typescript-sdk/pull/3217 see #3354
+  "mvdan/sh",  # https://github.com/mvdan/sh/pull/1487 closed as fixed on master by 3811784440, with the same title
+  "oclif/oclif",  # https://github.com/oclif/oclif/pull/2105 went in with the team's own #2128
+  "ocornut/imgui",  # https://github.com/ocornut/imgui/pull/9653 merged by hand as ada3255548
+  "OpenVPN/openvpn",  # https://github.com/OpenVPN/openvpn/pull/1130 reviewed on Gerrit, landed as 5e520ccb3d
+  "ossc-db/pg_hint_plan",  # https://github.com/ossc-db/pg_hint_plan/pull/259 landed on master as dc9993506f
+  "prusa3d/Prusa-Firmware-Buddy",  # https://github.com/prusa3d/Prusa-Firmware-Buddy/pull/5645 picked into development
+  "spdk/spdk",  # https://github.com/spdk/spdk/pull/3954 changes are taken only on Gerrit
+  "surrealdb/surrealdb",  # https://github.com/surrealdb/surrealdb/pull/7620 merged in the development repository
+  "teableio/teable",  # https://github.com/teableio/teable/pull/3739 in with a sync from the internal repository
+  "trezor/trezor-firmware",  # https://github.com/trezor/trezor-firmware/pull/8423 went in with the team's copy, #8603
+  "tusen-ai/naive-ui",  # https://github.com/tusen-ai/naive-ui/pull/8243 all of it went in with the team's own #8245
+  "usmannasir/cyberpanel",  # https://github.com/usmannasir/cyberpanel/pull/1966 adapted by the team for v3.0.8
+]
 
 # Languages the radar tracks (GitHub linguist names) and the page slug for each.
 [languages]

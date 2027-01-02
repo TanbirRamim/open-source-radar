@@ -145,7 +145,7 @@ test("the status line explains each lookup result", () => {
   // Changes land outside GitHub's merge button: say so, and that it is no verdict.
   const elsewhere = statusText(lookup(index, "lands/elsewhere"), t, minPrs(index), minAuthors(index));
   assert.match(elsewhere, /^Radar lists lands\/elsewhere but can't score it/);
-  assert.match(elsewhere, /get closed, not merged with GitHub's button/);
+  assert.match(elsewhere, /can land there without GitHub's merge button/);
   assert.doesNotMatch(elsewhere, /none|\d/i);
   // Pull requests from the team only: not "it had 0, it needs 10", which no newcomer can change.
   const team = statusText(lookup(index, "team/only"), t, minPrs(index), minAuthors(index));

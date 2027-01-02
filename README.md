@@ -149,8 +149,8 @@ Thresholds, the newcomer labels, excluded projects and the "Join the team first"
 
 Each listed project can carry a 0–100 welcomeness score that shows how it treats pull requests from people outside the team. It's on the issue cards and on the [welcoming projects page](https://radar.tanbirramim.com/welcoming/), which ranks projects by language and has a README badge for maintainers. The score is built from five parts over a **90-day window**:
 
-- **40 points:** merge rate: the share of pull requests outside contributors opened in the last 90 days that have been merged. Outside means anyone but the project's owners, members and collaborators, people who merge their own pull requests, and bots
-- **20 points:** median time to merge those pull requests (full points at 3 days or less, zero at 30 days or more, linear in between), multiplied by the merge rate, so a project that merges few outside pull requests can't earn them with one quick merge
+- **40 points:** merge rate: the share of pull requests outside contributors opened in the last 90 days that have been merged. Outside means anyone but bots and the project's team: its owners, members and collaborators, and everybody who in those 90 days merged a pull request there or opened one from a branch inside the project
+- **20 points:** median time to merge those pull requests (full points at 3 days or less, zero at 30 days or more, linear in between), multiplied by the merge rate, so a project that merges few outside pull requests can't earn them with one quick merge. The merge time shown next to a project counts each person once instead and needs at least 3 people
 - **15 points:** share of the project's listed issues with a maintainer reply
 - **15 points:** a commit on the default branch in the last 30 days (pushes to other branches don't count)
 - **10 points:** a contributing guide, in the repository or the default one its owner set up on GitHub

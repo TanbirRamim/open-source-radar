@@ -26,6 +26,8 @@ const own = (name, language, overrides = {}) => ({
 });
 const fast = { merged_in_window: 5, created_in_window: 6, median_time_to_merge_hours: 40, capped: false };
 const stalled = { merged_in_window: 0, created_in_window: 9, median_time_to_merge_hours: null, capped: false };
+// Nobody of four people got in: too thin for a word about it on a card, but nothing to recommend.
+const noneYet = { ...stalled, rules: 3, outside_openers: 4, outside_authors: 0, typical_merge_hours: null };
 const repo = (language, overrides = {}) => ({
   language, topics: [], stars: 500, url: "https://github.com/x/y", external_prs: fast, contributing: "CONTRIBUTING.md",
   policy: {}, ...overrides,
@@ -108,6 +110,7 @@ test("ranks by language first, then topics, and skips the user's own and stalled
     ["x/go-one-topic", repo("Go", { topics: ["terminal"] })],
     ["x/java", repo("Java")],
     ["x/stalled", repo("TypeScript", { external_prs: stalled })],
+    ["x/none-yet", repo("TypeScript", { external_prs: noneYet })],
     ["me/own", repo("TypeScript")],
   ]);
   const picks = rankIssues(radarData, profile, { now: NOW, pick });
@@ -614,7 +617,9 @@ test("why lines for projects you know say how many PRs and when", () => {
   assert.equal(say(whyParts(card(3, "2026-10-05T08:00:00Z"), null, { month })), "3 of your PRs were merged here, last in October");
   assert.equal(say(whyParts(card(1, "2025-03-02T08:00:00Z"), null, { month })), "Your PR was merged here in March 2025");
   assert.equal(say(whyParts(card(2, "2026-12-01T00:00:00Z"), mergeHealth, { month })),
-    "2 of your PRs were merged here, last in December · Outside PRs merged in about 2 days");
+    "2 of your PRs were merged here, last in December · When merged, usually in about 2 days");
+  assert.equal(t("forYou.whyMergeDays", { count: "1", n: 1 }), "When merged, usually in about 1 day");
+  assert.equal(t("forYou.whyMergeDay"), "When merged, usually within a day");
   assert.equal(sinceLabel("2024-06-01T00:00:00Z", { now: NOW }), "2024");
   assert.equal(sinceLabel("2026-03-14T00:00:00Z", { now: NOW }), "March");
   assert.equal(t("forYou.history", { prs: t("forYou.prs", { count: "23", n: 23 }), projects: t("forYou.projects", { count: "9", n: 9 }), since: "2024" }),

@@ -270,7 +270,7 @@
     if (issue.comments >= 20 || hidden.has(issue.repo) || isMetaIssue(issue.title)) return null;
     if (login && issue.repo.toLowerCase().startsWith(`${login}/`)) return null;
     const repo = data.repositories?.[issue.repo];
-    if (!repo || (pick && (pick.teamFirst(repo) || pick.mergeHealth(repo)?.kind === "stalls"))) return null;
+    if (!repo || (pick && (pick.teamFirst(repo) || pick.heldBackFromPicks(repo)))) return null;
     return repo;
   }
 

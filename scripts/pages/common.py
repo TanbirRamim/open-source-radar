@@ -108,6 +108,63 @@ def merge_figures(repo: Mapping[str, Any] | None) -> Mapping[str, Any]:
     return {} if unmeasured else stats
 
 
+# People outside the team a statement about merging needs behind it. One or two are regulars, not a pattern.
+MIN_PEOPLE = 3
+# "Rarely merged": at most this share of what people outside the team opened was merged, and at most this share
+# of those people got one in, each with one more added. The counts miss a change that a team landed by hand, and
+# one of those must not make the words false. So they need at least 20 pull requests from 20 people.
+# mayCallRarelyMerged() in pick.js has the same rule.
+RARE_SHARE = 0.05
+
+
+def merge_time(repo: Mapping[str, Any] | None) -> float | None:
+    """Hours a merged pull request from outside the team typically took, or None.
+
+    It says nothing about those that were not merged, so a page that states it has to say "merged" with
+    it. Every page and card takes the time from here. Each person counts once, and it takes MIN_PEOPLE of
+    them (``typical_merge_hours``). Data from before OUTSIDE_PR_RULES 3 has the median over pull
+    requests only, and keeps showing that one until the next refresh counts everything again.
+    """
+    stats = merge_figures(repo)
+    if "typical_merge_hours" in stats:
+        return stats["typical_merge_hours"]
+    return stats.get("median_time_to_merge_hours")
+
+
+def counted_by(repositories: Mapping[str, Any]) -> str:
+    """How the outside pull request figures in this data were counted, for a page that explains them.
+
+    "person": every project under OUTSIDE_PR_RULES 3 or later. "pull": none of them. "both": some, because a
+    project keeps its figures until Radar counts it again. Then a page may only say what is true for both.
+    """
+    figures = [stats for repo in repositories.values() if (stats := (repo or {}).get("external_prs"))]
+    new = sum("typical_merge_hours" in stats for stats in figures)
+    return "pull" if not new else "person" if new == len(figures) else "both"
+
+
+def none_merged(repo: Mapping[str, Any] | None) -> bool:
+    """True when a page may say that no pull request from outside was merged in the 90 days.
+
+    That needs MIN_PEOPLE who tried, too: a pull request or two that nobody merged says nothing. Figures from
+    before OUTSIDE_PR_RULES 3 don't know how many tried, so no page says it until the project is counted again.
+    """
+    stats = merge_figures(repo)
+    if stats.get("merged_in_window") or not stats.get("created_in_window"):
+        return False
+    return (stats.get("outside_openers") or 0) >= MIN_PEOPLE
+
+
+def rarely_merged(repo: Mapping[str, Any] | None) -> bool:
+    """True when RARE_SHARE or less of the pull requests and of the people got in, even with one more of each."""
+    stats = merge_figures(repo)
+    merged, people, tried = (stats.get(key) or 0 for key in ("merged_in_window", "outside_authors", "outside_openers"))
+    return (
+        min(merged, people) > 0  # Nothing merged has words of its own: none_merged().
+        and merged + 1 <= RARE_SHARE * stats["created_in_window"]
+        and people + 1 <= RARE_SHARE * tried
+    )
+
+
 def merge_gap_words(repo: Mapping[str, Any] | None) -> str:
     """Why a project has no merge figures, in words a maintainer would call fair, or "" when it has them."""
     if (repo or {}).get("pr_access") == "team":
@@ -117,12 +174,12 @@ def merge_gap_words(repo: Mapping[str, Any] | None) -> str:
     # Data from before Radar stored how much it read: one page of 100.
     read = stats.get("read") or 100
     elsewhere = stats.get("lands_elsewhere")
+    if elsewhere is True:
+        # From the list in config.toml.
+        return "Changes from outside can land here without GitHub's merge button, so Radar can't measure merges here."
     if elsewhere:
-        counts = (
-            f": {num(elsewhere['closed'])} closed and {num(elsewhere['merged'])} merged "
-            + (f"among the {num(read)} Radar read" if capped else "in the last 90 days")
-            if isinstance(elsewhere, Mapping)
-            else ""
+        counts = f": {num(elsewhere['closed'])} closed and {num(elsewhere['merged'])} merged " + (
+            f"among the {num(read)} Radar read" if capped else "in the last 90 days"
         )
         return (
             f"Pull requests here get closed, not merged with GitHub's button{counts}. Projects that review "

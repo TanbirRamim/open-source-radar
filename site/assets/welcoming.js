@@ -57,9 +57,9 @@
     const facts = [];
     const speed = mergeWords(project.hours);
     // Figures only from a full read of the 90 days, and only where merges happen on GitHub.
-    if (typeof project.prs === "number" && !project.capped && !["lands_elsewhere", "team"].includes(project.reason)) {
-      if (speed) facts.push(`Merges outside PRs ${speed}`);
-      facts.push(`Merged ${project.merged ?? 0} of the ${project.prs} opened in 90 days`);
+    if (typeof project.prs === "number" && typeof project.merged === "number" && !project.capped && !["lands_elsewhere", "team"].includes(project.reason)) {
+      facts.push(`Merged ${project.merged} of the ${project.prs} opened in 90 days`);
+      if (speed) facts.push(`When merged, usually ${speed}`);
     }
     if (typeof project.score === "number") {
       const where = project.rank && project.language
@@ -84,9 +84,8 @@
       case "lands_elsewhere":
         return {
           state: "elsewhere", facts,
-          note: "Its pull requests get closed, not merged with GitHub's button. Projects that review changes " +
-            "somewhere else work this way, so Radar can't measure merges there. No score here means no data, " +
-            "not a bad project.",
+          note: "Changes from outside can land there without GitHub's merge button, so Radar can't measure " +
+            "merges. No score here means no data, not a bad project.",
         };
       case "few_authors": {
         const authors = typeof project.authors === "number" ? project.authors : 0;
@@ -112,7 +111,7 @@
       case "pending":
         return {
           state: "pending", facts,
-          note: "Radar is counting its outside pull requests again, so its score shows up after the next refresh.",
+          note: "No score right now. Radar counts its outside pull requests again at one of the next scans.",
         };
       default:
         return { state: "unknown", facts, note: "Radar couldn't read its pull requests on the last refresh, so there's no score right now." };

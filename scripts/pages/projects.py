@@ -191,9 +191,7 @@ def card_svg(
     on the list when Radar can't tell. ``checked`` is the day of that look, or None when there is no
     record of one. Static SVG, no script, a <title> and role="img", light and dark.
     """
-    stats = common.merge_figures(repo)
-    merged = stats.get("merged_in_window") or 0
-    hours = stats.get("median_time_to_merge_hours") if merged else None
+    hours = common.merge_time(repo)
     welcome = (repo or {}).get("welcome")
     label = esc(fit(name, 17, CARD_W - 40, bold=True))
     date = common.day(checked, year=True) if checked else ""
@@ -214,7 +212,7 @@ def card_svg(
         summary = plural(beginner, "open beginner issue")
         if hours is not None:
             summary += f", outside pull requests merged in a median of {merge_short(hours)}"
-        elif stats:
+        elif common.none_merged(repo):
             # Only from a full read of the 90 days: a partial one can't say "none".
             summary += ", no outside pull requests merged in 90 days"
         if welcome:
@@ -320,9 +318,10 @@ def _facts(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, up:
     stats = repo.get("external_prs") or {}
     merged = stats.get("merged_in_window") or 0
     opened = stats.get("created_in_window") or 0
-    hours = stats.get("median_time_to_merge_hours") if merged else None
+    hours = common.merge_time(repo)
     authors = stats.get("outside_authors")
-    by = f", by {plural(authors, 'person', 'people')}" if isinstance(authors, int) and authors else ""
+    by = f", from {plural(authors, 'person', 'people')}" if isinstance(authors, int) and authors else ""
+    once = " Each person counts once." if "typical_merge_hours" in stats else ""
     gap = common.merge_gap_words(repo)
     rows = [
         (
@@ -334,19 +333,20 @@ def _facts(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, up:
     if gap:
         # Partial or unmeasurable: say what Radar knows, never a rate, a median or "none merged".
         rows.append(("Median merge time", "Not measured", gap))
-    elif opened:
-        rows.append(
-            (
-                "Median merge time",
-                merge_short(hours) if hours is not None else "None merged yet",
-                f"For pull requests from outside the team: {num(merged)} of the {num(opened)} opened in 90 days "
-                f"{'was' if merged == 1 else 'were'} merged{by}."
-                if hours is not None
-                else f"None of the {num(opened)} pull requests from outside the team in 90 days was merged.",
-            )
+    elif hours is not None:
+        note = (
+            f"For pull requests from outside the team: {num(merged)} of the {num(opened)} opened in 90 days "
+            f"{'was' if merged == 1 else 'were'} merged{by}.{once}"
         )
-    else:
+        rows.append(("Median merge time", merge_short(hours), note))
+    elif common.none_merged(repo):
+        note = f"None of the {num(opened)} pull requests from outside the team in 90 days was merged."
+        rows.append(("Median merge time", "None in 90 days", note))
+    elif common.rarely_merged(repo):
+        rows.append(("Merged in 90 days", f"{num(merged)} of {num(opened)}", "Pull requests from outside the team."))
+    elif not opened:
         rows.append(("Median merge time", "Not enough pull requests", "None from outside the team in 90 days."))
+    # Otherwise too few people are behind it to say anything, so the page doesn't.
     welcome = repo.get("welcome")
     if welcome:
         link = f"{up}welcoming/?{urllib.parse.urlencode({'repo': name})}" if ranked else ""
@@ -358,7 +358,7 @@ def _facts(name: str, repo: dict[str, Any], beginner: int, help_wanted: int, up:
     out = ['      <dl class="pj-facts">']
     for label, value, note in rows:
         note_html = f'<span class="pj-fact-note">{note if "<a " in note else esc(note)}</span>' if note else ""
-        # A figure is a fact from the data, in mono; words in its place ("None merged yet") read as words.
+        # A figure is a fact from the data, in mono; words in its place ("None in 90 days") read as words.
         empty = " is-empty" if not any(ch.isdigit() for ch in value) else ""
         out.append(
             f'        <div class="pj-fact"><dt>{esc(label)}</dt><dd><span class="pj-fact-value{empty}">{esc(value)}'
@@ -431,12 +431,17 @@ def summary_sentence(name: str, repo: dict[str, Any], beginner: int, help_wanted
     sentence += " that nobody had claimed."
     stats = common.merge_figures(repo)
     merged, opened = stats.get("merged_in_window") or 0, stats.get("created_in_window") or 0
-    hours = stats.get("median_time_to_merge_hours") if merged else None
+    hours = common.merge_time(repo)
     if hours is not None and opened:
         were = "was" if merged == 1 else "were"
         sentence += (
             f" Of the {num(opened)} pull requests people outside the team opened in the last 90 days, "
-            f"{num(merged)} {were} merged, with a median merge time of {merge_short(hours)}."
+            f"{num(merged)} {were} merged. For those, the typical wait was {merge_short(hours)}."
+        )
+    elif common.rarely_merged(repo):
+        sentence += (
+            f" Of the {num(opened)} pull requests people outside the team opened in the last 90 days, "
+            f"{num(merged)} {'was' if merged == 1 else 'were'} merged."
         )
     return sentence
 
@@ -456,10 +461,9 @@ def meta_description(name: str, repo: dict[str, Any], beginner: int) -> str:
         text += (
             ", a" + (f" {language}" if language else "") + " project" + (f" with {num(stars)} stars" if stars else "")
         )
-    stats = common.merge_figures(repo)
-    hours = stats.get("median_time_to_merge_hours") if stats.get("merged_in_window") else None
+    hours = common.merge_time(repo)
     if hours is not None:
-        text += f" that merges outside pull requests {merge_words(hours)} (median)"
+        text += f". When outside pull requests get merged, it's usually {merge_words(hours)}"
     return text + ". Checked against GitHub through the day by Open Source Radar."
 
 
@@ -553,9 +557,7 @@ def project_page(
         )
     summary = summary_sentence(name, repo, beginner, help_wanted, ctx.today)
     # The card carries a merge time only when Radar measured one (see card_svg).
-    figures = common.merge_figures(repo)
-    timed = figures.get("merged_in_window") and figures.get("median_time_to_merge_hours") is not None
-    speed = " and how fast you merge outside pull requests" if timed else ""
+    speed = " and how fast you merge outside pull requests" if common.merge_time(repo) is not None else ""
     meta_bits = [b for b in (language, f"{num(repo['stars'])} stars" if repo.get("stars") else "") if b]
     head = [
         '    <header class="page-head wrap pj-head">',

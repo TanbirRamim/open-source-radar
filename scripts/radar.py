@@ -58,6 +58,7 @@ import added
 import chrome
 import pages
 import scope
+import team
 from pages import common as page_common
 from pages import projects as page_projects
 from pages import report as page_report
@@ -101,6 +102,13 @@ POLICY_FILES = [
 
 def log(message: str) -> None:
     print(f"[radar] {message}", file=sys.stderr, flush=True)
+
+
+def warn(message: str) -> None:
+    """A log line that GitHub Actions also shows at the top of the run."""
+    log(message)
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::warning::{message}", flush=True)
 
 
 def now_utc() -> dt.datetime:
@@ -1224,7 +1232,8 @@ def build_external_merge_query(repos: list[str], since: dt.date, *, cursors: Map
     pageInfo {{ hasNextPage endCursor }}
     nodes {{
       ... on PullRequest {{
-        number createdAt mergedAt state authorAssociation author {{ __typename login }} mergedBy {{ login }}
+        number createdAt mergedAt state authorAssociation isCrossRepository author {{ __typename login }}
+        mergedBy {{ login }}
       }}
     }}
   }}"""
@@ -2522,7 +2531,7 @@ def difficulty(labels: list[str]) -> str:
     return "help-wanted"
 
 
-TEAM_AUTHOR_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
+TEAM_AUTHOR_ASSOCIATIONS = team.ASSOCIATIONS
 
 
 # Plain user accounts that open PRs for a service, not a person (Hosted Weblate's translation PRs).
@@ -2535,10 +2544,14 @@ def is_automated_login(login: str) -> bool:
     return login.endswith("bot") or login.endswith("[bot]") or login in AUTOMATED_USER_LOGINS
 
 
-# Which rules counted a project's outside PRs. 2 leaves out bots and people who merge their own PRs.
-# Bump it when the counting changes: numbers counted under older rules get no welcomeness score until
-# the next refresh counts them again, so a deploy never mixes the two.
-OUTSIDE_PR_RULES = 2
+# Which rules counted a project's outside PRs. 2 leaves out bots and people who merge their own PRs. 3
+# leaves out everybody who showed write access (scripts/team.py) and adds typical_merge_hours and
+# outside_openers. Bump it when the counting changes.
+OUTSIDE_PR_RULES = 3
+# Rules a welcomeness score may be built on. The scores stay on the site between a deploy and the time a
+# project is counted again, so a file can hold both. Numbers counted under any other rules get no score
+# until then.
+SCORED_PR_RULES = {2, OUTSIDE_PR_RULES}
 
 
 # Pages of 100 pull requests Radar reads per project: a window of up to 500 is read in full.
@@ -2552,36 +2565,36 @@ LANDS_ELSEWHERE_MIN_CLOSED = 20
 LANDS_ELSEWHERE_MAX_MERGED = 0.05
 
 
-def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> dict[str, Any]:
+def external_merge_stats(
+    search: dict[str, Any] | None, since: dt.datetime, *, lands_elsewhere: bool = False
+) -> dict[str, Any]:
     """Summarise merge outcomes for recent PRs from human authors outside the repository team.
 
-    authorAssociation hides private org membership (a maintainer shows up as CONTRIBUTOR), so an author
-    who merged one of their own PRs counts as team: only people with write access can do that. Service
-    accounts like weblate are left out too. Both would make a project look far more open than it is.
+    scripts/team.py says who belongs to the team. Service accounts like weblate are left out too. Both
+    would make a project look far more open than it is.
+
+    ``typical_merge_hours`` is what the site shows: the median over people, each with the median of
+    their own merged PRs, so one busy person can't set it. It is None with fewer than MIN_PEOPLE people.
+    ``median_time_to_merge_hours`` is the median over PRs, for the welcomeness score.
 
     ``capped`` is true when the window holds more pull requests than were read. The counts are then a
     floor ("at least 12 merged") and nothing more: no rate, median or "none merged" may be stated from
     them. ``read`` and ``total`` say how many were read and how many the window holds.
-    ``lands_elsewhere`` marks a project that closes pull requests without GitHub's merge button.
+    ``lands_elsewhere`` marks a project that closes pull requests without GitHub's merge button. The
+    argument says so for a project in the config's list, where these figures alone can't show it.
     """
     nodes = (search or {}).get("nodes") or []
     # GitHub says whether it has more than was read. An answer without page info is one page of 100.
     page = (search or {}).get("pageInfo")
     capped = bool(page.get("hasNextPage")) if page else len(nodes) >= 100
     total = (search or {}).get("issueCount")
-    writers = {
-        (pull.get("author") or {}).get("login")
-        for pull in nodes
-        if pull
-        and pull.get("mergedAt")
-        and (pull.get("mergedBy") or {}).get("login")
-        and (pull.get("mergedBy") or {}).get("login") == (pull.get("author") or {}).get("login")
-    }
+    inside = team.insiders(nodes)
     external_created = 0
     external_open = 0
     external_merged = []
     external_merge_hours = []
-    outside_merged_authors: dict[str, int] = {}
+    openers: set[str] = set()
+    hours_by_author: dict[str, list[float]] = {}
     for pull in nodes:
         if not pull or not pull.get("createdAt"):
             continue
@@ -2590,12 +2603,12 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
         created_at = iso_to_datetime(pull["createdAt"])
         if created_at < since:
             continue
-        if pull.get("authorAssociation") in TEAM_AUTHOR_ASSOCIATIONS:
-            continue
-        login = pull["author"].get("login") or ""
-        if login and (login in writers or is_automated_login(login)):
+        login = team.login(pull["author"])
+        if team.is_team(pull, inside) or (login and is_automated_login(login)):
             continue
         external_created += 1
+        if login:
+            openers.add(login)
         if pull.get("state") == "OPEN":
             external_open += 1
         if not pull.get("mergedAt"):
@@ -2604,18 +2617,23 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
         external_merged.append(merged_at)
         external_merge_hours.append((merged_at - created_at).total_seconds() / 3600)
         if login:
-            outside_merged_authors[login] = outside_merged_authors.get(login, 0) + 1
+            hours_by_author.setdefault(login, []).append(external_merge_hours[-1])
+    each_person = [statistics.median(hours) for hours in hours_by_author.values()]
     stats = {
         "rules": OUTSIDE_PR_RULES,
         "capped": capped,
         "created_in_window": external_created,
         "merged_in_window": len(external_merged),
-        "outside_authors": len(outside_merged_authors),
-        "returning_authors": sum(1 for count in outside_merged_authors.values() if count >= 2),
+        "outside_openers": len(openers),
+        "outside_authors": len(hours_by_author),
+        "returning_authors": sum(1 for hours in hours_by_author.values() if len(hours) >= 2),
         "open_in_window": external_open,
         "merge_rate": round(len(external_merged) / external_created, 4) if external_created else None,
         "median_time_to_merge_hours": round(statistics.median(external_merge_hours), 1)
         if external_merge_hours
+        else None,
+        "typical_merge_hours": round(statistics.median(each_person), 1)
+        if len(each_person) >= page_common.MIN_PEOPLE
         else None,
     }
     if capped:
@@ -2632,6 +2650,8 @@ def external_merge_stats(search: dict[str, Any] | None, since: dt.datetime) -> d
         and merged <= LANDS_ELSEWHERE_MAX_MERGED * closed
     ):
         stats["lands_elsewhere"] = {"closed": closed, "merged": merged}
+    elif lands_elsewhere:
+        stats["lands_elsewhere"] = True
     return stats
 
 
@@ -2657,7 +2677,7 @@ def _outside_pr_pages(github: GitHub, names: list[str], since: dt.date, cursors:
 
 
 def fetch_external_merge_stats(
-    github: GitHub, repositories: list[str], since: dt.datetime
+    github: GitHub, repositories: list[str], since: dt.datetime, lands_elsewhere: Iterable[str] = ()
 ) -> tuple[dict[str, dict[str, Any]], float, float, int]:
     """Fetch activity only for repositories that survived the issue scan.
 
@@ -2703,10 +2723,32 @@ def fetch_external_merge_stats(
         pending = following
         if not pending:
             break
+    listed = {name.strip().lower() for name in lands_elsewhere}
     stats = {
-        name: external_merge_stats(search, since) if search is not None else None for name, search in searches.items()
+        name: external_merge_stats(search, since, lands_elsewhere=name.lower() in listed)
+        if search is not None
+        else None
+        for name, search in searches.items()
     }
+    for name, figures in stats.items():
+        if figures and figures.get("lands_elsewhere") is True and merges_with_the_button(figures):
+            warn(
+                f"{name} is on the lands_elsewhere list, but merged {figures['merged_in_window']} of "
+                f"{figures['created_in_window']} outside pull requests with GitHub's button. Check whether it still "
+                "belongs there (scripts/config.toml)."
+            )
     return stats, time.perf_counter() - started, api_seconds, batches
+
+
+# A listed project that merges this share of its outside pull requests with the button needs a fresh look.
+# Some on the list always merged a few, up to one in fifteen, and a warning at every refresh would be noise.
+BUTTON_SHARE = 0.2
+
+
+def merges_with_the_button(stats: Mapping[str, Any]) -> bool:
+    """True when a project on the ``lands_elsewhere`` list may not belong there anymore."""
+    merged = stats.get("merged_in_window") or 0
+    return merged > 0 and merged >= BUTTON_SHARE * (stats.get("created_in_window") or 0)
 
 
 # Stalled external PRs (#1085): open PRs from outside contributors that fix an open issue, wait for their
@@ -3413,12 +3455,13 @@ def _welcome_points(weight: int, fraction: float) -> int:
 def welcome_gap(repo: dict[str, Any]) -> str | None:
     """Why a project has no welcomeness score, or None when it can have one.
 
-    "no_data": the outside-PR search failed. "pending": the numbers were counted before the current
-    OUTSIDE_PR_RULES (data from an older refresh), so they may still include bots and maintainers;
-    the next refresh counts them again. "team": only the project's own team can open pull requests,
-    so there are none from outside to measure. "lands_elsewhere": the project closes pull requests without
-    GitHub's merge button, so what it merges can't be seen. "capped": the window holds more pull
-    requests than Radar read, so a merge rate would be a guess. "few": under STATS_MIN_EXTERNAL_PRS
+    "no_data": the outside-PR search failed. "pending": the numbers were counted under rules that are
+    not in SCORED_PR_RULES (data from an older refresh), so they may still include bots and maintainers,
+    or none of 10 or more got merged and nobody counted how many people tried. Radar counts them again. "team":
+    only the project's own team can open pull requests, so there are none from outside to measure.
+    "lands_elsewhere": the project closes pull requests without GitHub's merge button, so what it merges
+    can't be seen. "capped": the window holds more pull requests than Radar read, so a merge rate would
+    be a guess. "few": under STATS_MIN_EXTERNAL_PRS
     outside PRs. "none_merged": none of them got merged, and a project that merges no outside PRs
     isn't welcoming, whatever else it does. "few_authors": every merged one came from fewer than
     WELCOME_MIN_AUTHORS people, which shows a regular without write access, not a welcome for
@@ -3427,7 +3470,7 @@ def welcome_gap(repo: dict[str, Any]) -> str | None:
     stats = repo.get("external_prs")
     if not stats:
         return "no_data"
-    if stats.get("rules") != OUTSIDE_PR_RULES:
+    if stats.get("rules") not in SCORED_PR_RULES:
         return "pending"
     if repo.get("pr_access") == "team":
         return "team"
@@ -3438,7 +3481,7 @@ def welcome_gap(repo: dict[str, Any]) -> str | None:
     if (stats.get("created_in_window") or 0) < STATS_MIN_EXTERNAL_PRS:
         return "few"
     if not stats.get("merged_in_window"):
-        return "none_merged"
+        return "none_merged" if "outside_openers" in stats else "pending"
     authors = stats.get("outside_authors")
     if isinstance(authors, int) and authors < WELCOME_MIN_AUTHORS:
         return "few_authors"
@@ -3936,7 +3979,10 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False, carry:
     ]
     policy_elapsed, policy_api_seconds, policy_batches = fetch_policies(github, policy_targets, policies)
     external_stats, external_elapsed, external_api_seconds, external_batches = fetch_external_merge_stats(
-        github, sorted(repositories), external_since
+        github,
+        sorted(repositories),
+        external_since,
+        config.get("external_contributions", {}).get("lands_elsewhere", []),
     )
     for full_name, repo in repositories.items():
         policy = policies.get(full_name, {})
@@ -5196,8 +5242,8 @@ def render_language_feeds(
     )
 
 
-# What /session/ reads when it deals issues: dealIssues() in site/assets/session.js, and score() and
-# mergeHealth() in site/assets/pick.js. A field they start reading has to be added here as well;
+# What /session/ reads when it deals issues: dealIssues() in site/assets/session.js, and score(),
+# mergeHealth() and heldBackFromPicks() in site/assets/pick.js. A field they start reading has to be added here as well;
 # scripts/site_session.test.mjs fails when an issue scores differently from this file than from issues.json.
 SESSION_ISSUE_FIELDS = ("repo", "number", "title", "level", "comments", "created", "maintainer_replied", "closed_pr")
 SESSION_REPO_FIELDS = ("language", "contributing", "pr_access")
@@ -5208,6 +5254,9 @@ SESSION_REPO_PARTS = {
         "merged_in_window",
         "created_in_window",
         "median_time_to_merge_hours",
+        "outside_authors",
+        "outside_openers",
+        "typical_merge_hours",
     ),
     "policy": ("ai",),
 }
@@ -6550,7 +6599,7 @@ def stats_returning_projects(repositories: dict[str, Any]) -> list[dict[str, Any
                 "external_prs": ext["created_in_window"],
                 "returning_authors": ext["returning_authors"],
                 "outside_authors": ext["outside_authors"],
-                "median_time_to_merge_hours": ext.get("median_time_to_merge_hours"),
+                "median_time_to_merge_hours": page_common.merge_time(repo),
             }
         )
     rows.sort(
@@ -6700,9 +6749,10 @@ def render_stats_page(
         ext = page_common.merge_figures(repositories[name])
         if (ext.get("created_in_window") or 0) < STATS_MIN_EXTERNAL_PRS or ext.get("merge_rate") is None:
             continue
-        if ext.get("median_time_to_merge_hours") is None:
+        hours = page_common.merge_time(repositories[name])
+        if hours is None:
             continue
-        welcoming.append((name, count, ext))
+        welcoming.append((name, count, {**ext, "median_time_to_merge_hours": hours}))
     welcoming.sort(key=lambda row: (-row[2]["merge_rate"], row[2]["median_time_to_merge_hours"], row[0].lower()))
     welcoming = welcoming[:STATS_TABLE_LIMIT]
     replied = sum(bool(i.get("maintainer_replied")) for i in beginner)
@@ -6810,7 +6860,13 @@ def render_stats_page(
         page += [
             section_heading("welcoming-projects", "Projects that merge outside contributors"),
             f"    <p>Projects with free beginner issues and at least {STATS_MIN_EXTERNAL_PRS} PRs from people "
-            "outside the team in the last 90 days, sorted by how many of those got merged.</p>",
+            "outside the team in the last 90 days, sorted by how many of those got merged."
+            + {
+                "person": f" The time counts each person once, and it takes at least {page_common.MIN_PEOPLE} people.",
+                "both": " The time is the typical wait until one of them got merged.",
+                "pull": "",
+            }[page_common.counted_by(repositories)]
+            + "</p>",
         ]
         if any(repo.get("welcome") for repo in repositories.values()):
             page.append(
@@ -7199,8 +7255,9 @@ def welcoming_index(repositories: dict[str, Any], issues: list[dict[str, Any]], 
         repo = repositories[name]
         welcome = repo.get("welcome")
         reason = None if welcome else welcome_gap(repo) or "no_data"
-        # Numbers counted under older rules may include bots and maintainers, so they aren't shown.
+        # Numbers counted under older rules may include bots and maintainers, or too few people, so they aren't shown.
         stats = {} if reason == "pending" else repo.get("external_prs") or {}
+        merged = stats.get("merged_in_window")
         policy = repo.get("policy") or {}
         record = {
             "name": name,
@@ -7211,9 +7268,10 @@ def welcoming_index(repositories: dict[str, Any], issues: list[dict[str, Any]], 
             "rank": ranks.get(name),
             "ranked": seen.get(repo.get("language") or "Other", 0),
             "prs": stats.get("created_in_window") if stats else None,
-            "merged": stats.get("merged_in_window"),
-            # A median only from a full read of the 90 days.
-            "hours": page_common.merge_figures(repo).get("median_time_to_merge_hours") if stats else None,
+            # "Merged 0 of the 3" would be said of too few people. The project page says nothing there, either.
+            "merged": merged if merged or page_common.none_merged(repo) else None,
+            # Only from a full read of the 90 days, and with enough people behind it.
+            "hours": page_common.merge_time(repo) if stats else None,
             "capped": bool(stats.get("capped")),
             **({"authors": stats.get("outside_authors")} if reason == "few_authors" else {}),
             "beginner": counts.get(name, {}).get("beginner", 0),
@@ -7241,9 +7299,10 @@ def _welcoming_row(rank: int, name: str, repo: dict[str, Any], counts: dict[str,
     radar_view = "../?" + urllib.parse.urlencode({"repo": name})
     merged = stats.get("merged_in_window") or 0
     facts = []
-    speed = merge_time_words(stats.get("median_time_to_merge_hours"))
-    facts.append(f"Merges outside PRs {speed}" if speed else "No outside PRs merged in 90 days")
+    speed = merge_time_words(page_common.merge_time(repo))
     facts.append(f"Merged {merged} of the {stats.get('created_in_window') or 0} opened in 90 days")
+    if speed:
+        facts.append(f"When merged, usually {speed}")
     issues_link = (
         f'<a href="{html.escape(radar_view, quote=True)}">'
         f"{_issues_words(counts.get('beginner', 0), counts.get('help-wanted', 0))}</a>"
@@ -7304,7 +7363,7 @@ def render_welcoming_page(
     """Write site/welcoming/index.html and projects.json: the projects that merge outside PRs, per language.
 
     ``languages`` maps configured language names to slugs, used for section anchors. Returns how many
-    projects are ranked. With none (data from before the current OUTSIDE_PR_RULES, say), the page
+    projects are ranked. With none (data from before SCORED_PR_RULES, say), the page
     still explains the score and says when the ranking shows up, so links to it keep working.
     """
     ranking = welcoming_ranking(repositories)
@@ -7332,12 +7391,12 @@ def render_welcoming_page(
         "ranked by the share that gets merged, how fast, and whether maintainers reply."
     )
     # "Which projects merge newcomers' pull requests fast?": the answer from the same numbers, first.
-    hours = [(repositories[name].get("external_prs") or {}).get("median_time_to_merge_hours") for name in ranking]
+    hours = [page_common.merge_time(repositories[name]) for name in ranking]
     within_day = sum(1 for h in hours if h is not None and h <= 24)
     within_week = sum(1 for h in hours if h is not None and h <= 24 * 7)
     answer = (
-        f"In {within_week:,} of these {len(ranking):,} projects, the typical (median) merged pull request from "
-        f"someone outside the team was merged within a week, and in {within_day:,} within a day."
+        f"In {within_week:,} of these {len(ranking):,} projects, a pull request from outside the team that got "
+        f"merged typically took a week or less, and in {within_day:,} a day or less."
         if ranking
         else ""
     )
@@ -7353,6 +7412,26 @@ def render_welcoming_page(
         *SITE_NODES,
     )
     weights = WELCOME_WEIGHTS
+    # Who is outside, and what the time next to a project is, in words that fit how this data was counted.
+    outside, two_times = {
+        "person": (
+            "Outside means anyone but bots and the project's team: its owners, members and collaborators, and "
+            "everybody who in those 90 days merged a pull request there or opened one from a branch inside the "
+            "project.",
+            " These points count every merged pull request. The time shown next to a project counts each person once, "
+            "so one busy person can't set it.",
+        ),
+        "both": (
+            "Outside means anyone but bots and the project's team: at least its owners, members and collaborators, "
+            "and people who merge their own pull requests.",
+            " The time shown next to a project is the typical wait until a pull request from outside got merged.",
+        ),
+        "pull": (
+            "Outside means anyone but the project's owners, members and collaborators, people who merge their own "
+            "pull requests, and bots.",
+            "",
+        ),
+    }[page_common.counted_by(repositories)]
     options = [f'          <option value="">All languages ({len(ranking)})</option>'] + [
         f'          <option value="{html.escape(language, quote=True)}">{html.escape(language)} ({len(names)})</option>'
         for language, names in sorted(by_language.items(), key=lambda item: item[0].lower())
@@ -7465,12 +7544,10 @@ def render_welcoming_page(
         "      <p>Every listed project gets up to 100 points from five things Radar checks on each refresh:</p>",
         "      <ul>",
         f"        <li><strong>{weights['merge_rate']} points</strong> for the merge rate: the share of pull "
-        "requests outside contributors opened in the last 90 days that have been merged. Outside means anyone "
-        "but the project's owners, members and collaborators, people who merge their own pull requests, and "
-        "bots.</li>",
+        f"requests outside contributors opened in the last 90 days that have been merged. {outside}</li>",
         f"        <li><strong>{weights['merge_speed']} points</strong> for how fast those got merged: full points "
         f"for a median of {WELCOME_FAST_DAYS} days or less, none at {WELCOME_SLOW_DAYS} days or more, multiplied by "
-        "the merge rate. Merging 1 of 30 within a day doesn't earn them all.</li>",
+        f"the merge rate. Merging 1 of 30 within a day doesn't earn them all.{two_times}</li>",
         f"        <li><strong>{weights['replies']} points</strong> for the share of the project's listed issues "
         "where a maintainer replied.</li>",
         f"        <li><strong>{weights['recent_commit']} points</strong> if the default branch got a commit in the "

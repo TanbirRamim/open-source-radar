@@ -61,7 +61,7 @@ test("a scored project says where it ranks and how it merges", () => {
     state: "scored",
     score: 89,
     where: "1st of 22 scored Rust projects",
-    facts: ["Merges outside PRs in about 4 days", "Merged 18 of the 24 opened in 90 days"],
+    facts: ["Merged 18 of the 24 opened in 90 days", "When merged, usually in about 4 days"],
   });
 });
 
@@ -78,12 +78,16 @@ test("an unscored project says why, and never shows a made-up score", () => {
   assert.equal(none.state, "none");
   assert.match(none.note, /^None of the 38 pull requests outside contributors opened there in the last 90 days got merged/);
   assert.deepEqual([...none.facts], ["Merged 0 of the 38 opened in 90 days"]);
+  // Three pull requests and none merged is too thin to say about a project: the file leaves the number out.
+  const thin = describe({ name: "a/b", score: null, reason: "few", prs: 3, merged: null, hours: null, capped: false }, 10);
+  assert.deepEqual([...thin.facts], []);
+  assert.equal(thin.note, "Outside contributors opened 3 pull requests there in the last 90 days. A score needs at least 10, so for now it has none.");
   const busy = describe({ name: "a/b", score: null, reason: "capped", prs: 100, merged: 70, hours: 5, capped: true }, 10);
   assert.equal(busy.state, "capped");
   assert.deepEqual([...busy.facts], [], "partial numbers from a capped search are not shown");
   const pending = describe({ name: "a/b", score: null, reason: "pending", prs: null, merged: null, hours: null }, 10);
   assert.equal(pending.state, "pending");
-  assert.match(pending.note, /after the next refresh/);
+  assert.equal(pending.note, "No score right now. Radar counts its outside pull requests again at one of the next scans.");
   assert.deepEqual([...pending.facts], []);
   const unknown = describe({ name: "a/b", score: null, reason: "no_data", prs: null, merged: null, hours: null, capped: false }, 10);
   assert.equal(unknown.state, "unknown");
@@ -105,7 +109,7 @@ test("a busy project, one that lands changes elsewhere and one with too few peop
   const gerrit = describe({ name: "a/b", score: null, reason: "lands_elsewhere", prs: 99, merged: 0, hours: null, capped: true }, 10, 3);
   assert.equal(gerrit.state, "elsewhere");
   assert.deepEqual([...gerrit.facts], []);
-  assert.match(gerrit.note, /^Its pull requests get closed, not merged with GitHub's button\./);
+  assert.match(gerrit.note, /^Changes from outside can land there without GitHub's merge button, /);
   assert.match(gerrit.note, /No score here means no data, not a bad project\.$/);
   // The same when its 90 days were read in full: "Merged 0 of the 30" would be a verdict on nothing.
   const whole = describe({ name: "a/b", score: null, reason: "lands_elsewhere", prs: 30, merged: 0, hours: null, capped: false }, 10, 3);
@@ -119,7 +123,7 @@ test("a busy project, one that lands changes elsewhere and one with too few peop
   const regular = describe({ name: "a/b", score: null, reason: "few_authors", prs: 22, merged: 21, hours: 0.1, authors: 1, capped: false }, 10, 3);
   assert.equal(regular.state, "few-authors");
   assert.equal(regular.score, undefined);
-  assert.deepEqual([...regular.facts], ["Merges outside PRs in under an hour", "Merged 21 of the 22 opened in 90 days"]);
+  assert.deepEqual([...regular.facts], ["Merged 21 of the 22 opened in 90 days", "When merged, usually in under an hour"]);
   assert.equal(regular.note, "Its merged pull requests from outside the team came from 1 person in the last 90 days. A score needs at least 3, so for now it has none.");
   const two = describe({ name: "a/b", score: null, reason: "few_authors", prs: 16, merged: 15, hours: 90.7, authors: 2, capped: false }, 10, 4);
   assert.match(two.note, /came from 2 people in the last 90 days\. A score needs at least 4,/);

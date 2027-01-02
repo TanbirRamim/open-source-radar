@@ -22,6 +22,7 @@ def stats(created=20, merged=20, hours=24.0, capped=False, rules=radar.OUTSIDE_P
         "created_in_window": created,
         "merged_in_window": merged,
         "open_in_window": 0,
+        "outside_openers": created,
         "merge_rate": round(merged / created, 4) if created else None,
         "median_time_to_merge_hours": hours if merged else None,
     }
@@ -372,7 +373,7 @@ class WelcomingPageTests(unittest.TestCase):
         row = page.split('data-repo="fast/one"', 1)[1].split("</li>\n", 1)[0]
         score = repositories["fast/one"]["welcome"]["score"]
         self.assertIn(f'<span class="board-number">{score}</span>', row)
-        self.assertIn("Merges outside PRs in about 2 days", row)
+        self.assertIn("When merged, usually in about 2 days", row)
         self.assertIn("Merged 20 of the 24 opened in 90 days", row)
         self.assertIn('<a href="../?repo=fast%2Fone">1 beginner issue, 1 help wanted</a>', row)
         self.assertIn('href="https://github.com/fast/one/blob/HEAD/AI_POLICY.md">AI restricted</a>', row)

@@ -25,17 +25,19 @@ TODAY = dt.date(2027, 1, 1)
 
 
 def stats(**overrides):
-    """A project read in full: 79 opened, 21 merged by 15 people, median 80.1 h (PrismLauncher)."""
+    """A project read in full: 79 opened, 21 merged from 15 people, median 80.1 h (PrismLauncher)."""
     base = {
         "rules": radar.OUTSIDE_PR_RULES,
         "capped": False,
         "created_in_window": 79,
         "merged_in_window": 21,
+        "outside_openers": 40,
         "outside_authors": 15,
         "returning_authors": 2,
         "open_in_window": 16,
         "merge_rate": 0.2658,
         "median_time_to_merge_hours": 80.1,
+        "typical_merge_hours": 80.1,
     }
     base.update(overrides)
     return base
@@ -53,6 +55,7 @@ BUSY_NONE = stats(
     open_in_window=27,
     merge_rate=0.0,
     median_time_to_merge_hours=None,
+    typical_merge_hours=None,
 )
 # pygments/pygments: 513 in 90 days, 40 merged among the newest 100 with a median of 2.6 h.
 BUSY_SOME = stats(
@@ -66,6 +69,7 @@ BUSY_SOME = stats(
     open_in_window=54,
     merge_rate=0.4,
     median_time_to_merge_hours=2.6,
+    typical_merge_hours=4.1,
 )
 # golang/go: changes land through Gerrit and a bot closes the pull request.
 GERRIT = stats(
@@ -79,6 +83,7 @@ GERRIT = stats(
     open_in_window=75,
     merge_rate=0.0,
     median_time_to_merge_hours=None,
+    typical_merge_hours=None,
     lands_elsewhere={"closed": 24, "merged": 0},
 )
 # sawhorse3d/sawhorse: all 77 outside pull requests of the 90 days were read. 76 were closed by a commit
@@ -91,17 +96,20 @@ MIRROR = stats(
     open_in_window=1,
     merge_rate=0.0,
     median_time_to_merge_hours=None,
+    typical_merge_hours=None,
     lands_elsewhere={"closed": 76, "merged": 0},
 )
 # jenkins-x/jx: 21 of 22 merged in a median of 0.1 h, every one of them from the same account.
 ONE_REGULAR = stats(
     created_in_window=22,
     merged_in_window=21,
+    outside_openers=2,
     outside_authors=1,
     returning_authors=1,
     open_in_window=0,
     merge_rate=0.9545,
     median_time_to_merge_hours=0.1,
+    typical_merge_hours=None,
 )
 # Data from before Radar stored how much it read: a first page of 100 and nothing else.
 OLD_CAPPED = {key: value for key, value in BUSY_NONE.items() if key not in ("read", "total")}
@@ -152,7 +160,7 @@ UNMEASURED = {
 # Words a page uses to state a merge rate, a merge time or the lack of merges.
 MERGE_CLAIM = re.compile(
     r"none merged|None of the|no outside pull requests merged|were merged|was merged|merged in a median|"
-    r"median merge time of|that merges outside pull requests|Not enough pull requests",
+    r"typical wait was|get merged, it's usually|Not enough pull requests",
     re.IGNORECASE,
 )
 
@@ -236,7 +244,7 @@ class CardTests(unittest.TestCase):
         self.assertIn(">help wanted issues<", svg)
 
     def test_none_merged_is_said_only_from_a_full_read(self):
-        none = stats(created_in_window=38, merged_in_window=0, merge_rate=0.0, median_time_to_merge_hours=None)
+        none = stats(created_in_window=38, merged_in_window=0, merge_rate=0.0, typical_merge_hours=None)
         self.assertIn(
             "no outside pull requests merged in 90 days", self.title(projects.card_svg("a/b", repo(none), 1, TODAY))
         )
@@ -264,23 +272,44 @@ class ProjectPageTests(unittest.TestCase):
         facts = self.facts(page)
         self.assertIn('<dt>Median merge time</dt><dd><span class="pj-fact-value">3 days</span>', facts)
         self.assertIn(
-            "For pull requests from outside the team: 21 of the 79 opened in 90 days were merged, by 15 people.", facts
+            "For pull requests from outside the team: 21 of the 79 opened in 90 days were merged, from 15 people.",
+            facts,
         )
         self.assertIn(
-            "Of the 79 pull requests people outside the team opened in the last 90 days, 21 were merged, with a "
-            "median merge time of 3 days.",
+            "Of the 79 pull requests people outside the team opened in the last 90 days, 21 were merged. "
+            "For those, the typical wait was 3 days.",
             page,
         )
         self.assertIn("It shows your free beginner issues and how fast you merge outside pull requests, and", page)
 
-    def test_one_person_is_one_person(self):
-        facts = self.facts(self.page(ONE_REGULAR))
-        self.assertIn("21 of the 22 opened in 90 days were merged, by 1 person.", facts)
-        # microsoft/markitdown on 1 January 2027: one merged out of 419.
-        one = stats(created_in_window=419, merged_in_window=1, outside_authors=1, median_time_to_merge_hours=11.7)
+    def test_one_person_is_no_pattern(self):
+        page = self.page(ONE_REGULAR)
+        self.assertNotIn("merge time", self.facts(page))
+        self.assertNotIn("Merged in 90 days", self.facts(page))
+        self.assertNotRegex(page, MERGE_CLAIM)
+        self.assertNotIn("how fast you merge", page)
+
+    def test_one_merged_out_of_hundreds_is_said_without_a_time(self):
+        # One merged out of 419, in a project that got pull requests from 300 people.
+        one = stats(
+            created_in_window=419,
+            merged_in_window=1,
+            outside_openers=300,
+            outside_authors=1,
+            typical_merge_hours=None,
+        )
         page = self.page(one)
-        self.assertIn("1 of the 419 opened in 90 days was merged, by 1 person.", self.facts(page))
-        self.assertIn("in the last 90 days, 1 was merged, with a median merge time of 12 h.", page)
+        self.assertIn(
+            '<dt>Merged in 90 days</dt><dd><span class="pj-fact-value">1 of 419</span>'
+            '<span class="pj-fact-note">Pull requests from outside the team.</span>',
+            self.facts(page),
+        )
+        self.assertIn(
+            "Of the 419 pull requests people outside the team opened in the last 90 days, 1 was merged.", page
+        )
+        self.assertNotIn("merge time", self.facts(page))
+        self.assertNotIn("typical wait", page)
+        self.assertNotIn("how fast you merge", page)
         # Older data has no author count, and then none is claimed.
         older = {key: value for key, value in stats().items() if key != "outside_authors"}
         self.assertIn("21 of the 79 opened in 90 days were merged.", self.facts(self.page(older)))
@@ -304,7 +333,7 @@ class ProjectPageTests(unittest.TestCase):
     def test_the_description_for_search_engines_follows_the_same_rule(self):
         bare = {"description": ""}
         self.assertIn(
-            "that merges outside pull requests in about 3 days (median)",
+            "When outside pull requests get merged, it's usually in about 3 days.",
             projects.meta_description("a/b", repo(stats(), **bare), 2),
         )
         for name, figures in UNMEASURED.items():
@@ -318,9 +347,9 @@ class ProjectPageTests(unittest.TestCase):
                 self.assertTrue(sentence.endswith("that nobody had claimed."), sentence)
 
     def test_none_merged_from_a_full_read_still_says_so(self):
-        none = stats(created_in_window=38, merged_in_window=0, merge_rate=0.0, median_time_to_merge_hours=None)
+        none = stats(created_in_window=38, merged_in_window=0, merge_rate=0.0, typical_merge_hours=None)
         facts = self.facts(self.page(none))
-        self.assertIn("None merged yet", facts)
+        self.assertIn("None in 90 days", facts)
         self.assertIn("None of the 38 pull requests from outside the team in 90 days was merged.", facts)
 
     def test_a_team_first_project_says_so_before_the_issues_are_picked(self):
@@ -337,7 +366,7 @@ class ProjectPageTests(unittest.TestCase):
         self.assertLess(page.index(note), page.index("Say you are on it"))
 
     def test_a_team_first_project_is_not_said_to_merge_nothing(self):
-        nobody = stats(created_in_window=0, merged_in_window=0, merge_rate=None, median_time_to_merge_hours=None)
+        nobody = stats(created_in_window=0, merged_in_window=0, merge_rate=None, typical_merge_hours=None)
         page = self.page(nobody, name="hackforla/website", pr_access="team")
         facts = self.facts(page)
         self.assertIn('<dt>Median merge time</dt><dd><span class="pj-fact-value is-empty">Not measured</span>', facts)
@@ -348,8 +377,9 @@ class ProjectPageTests(unittest.TestCase):
         self.assertNotRegex(page, MERGE_CLAIM)
         card = projects.card_svg("hackforla/website", repo(nobody, pr_access="team"), 24, TODAY)
         self.assertNotRegex(card, MERGE_CLAIM)
-        # The same figures on a project anyone can send to are stated as before.
-        self.assertRegex(projects.card_svg("a/b", repo(nobody), 24, TODAY), MERGE_CLAIM)
+        # The same figures on a project anyone can send to: nobody tried, and the page says just that.
+        self.assertNotRegex(projects.card_svg("a/b", repo(nobody), 24, TODAY), MERGE_CLAIM)
+        self.assertIn("None from outside the team in 90 days.", self.facts(self.page(nobody)))
 
     def test_an_open_project_has_no_such_note(self):
         page = self.page(stats())
@@ -393,6 +423,7 @@ class WelcomeScoreTests(unittest.TestCase):
             open_in_window=0,
             merge_rate=None,
             median_time_to_merge_hours=None,
+            typical_merge_hours=None,
         )
         team = repo(nobody, pr_access="team")
         self.assertEqual(radar.welcome_gap(team), "team")

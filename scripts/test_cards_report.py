@@ -139,7 +139,11 @@ class CardTest(unittest.TestCase):
         self.assertNotIn("<script", svg)
 
     def test_card_without_merges_shows_no_zero(self):
-        repo = {"external_prs": {"merged_in_window": 0}, "committed": "2026-12-17", "pushed": "2026-12-18"}
+        repo = {
+            "external_prs": {"created_in_window": 8, "merged_in_window": 0, "outside_openers": 6},
+            "committed": "2026-12-17",
+            "pushed": "2026-12-18",
+        }
         svg = projects.card_svg("a/b", repo, 1, self.CHECKED)
         self.assertNotIn("outside PRs merged", svg)
         self.assertNotIn(">0<", svg)
@@ -149,6 +153,9 @@ class CardTest(unittest.TestCase):
         self.assertNotIn("welcoming", svg)
         # The screen reader text still says what is missing.
         self.assertIn("no outside pull requests merged in 90 days", svg)
+        # Older figures don't say how many people tried, so the card doesn't either.
+        older = {**repo, "external_prs": {"rules": 2, "created_in_window": 8, "merged_in_window": 0}}
+        self.assertNotIn("outside", projects.card_svg("a/b", older, 1, self.CHECKED))
         with_help = projects.card_svg("a/b", repo, 1, self.CHECKED, help_wanted=3)
         self.assertIn(">help wanted issues<", with_help)
         self.assertNotIn("last commit", with_help)
