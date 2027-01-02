@@ -63,8 +63,12 @@
     if (!params.has("skip") && remembered && remembered.login.toLowerCase() === login.toLowerCase()) {
       return { login, skip: remembered.skip };
     }
-    return { login, skip: cleanLanguages((params.get("skip") || "").split(",")) };
-  }
+    return {
+  login,
+  skip: cleanLanguages((params.get("skip") || "").split(",")),
+  includeStarred: params.get("stars") === "1"
+};
+  
 
   // Just the fields the profile needs, so the sessionStorage cache stays a few KB per user.
   function slimRepo(repo) {
@@ -485,7 +489,7 @@
 
   // The link that reopens these picks: the username, any languages switched off, and the view when
   // someone picked one by hand (the automatic choice needs no parameter).
-  function shareUrl(base, login, skip = [], mode = null, only = new Set()) {
+  function shareUrl(base, login, skip = [], mode = null, only = new Set(), includeStarred = true) {
     const url = new URL(base);
     url.search = "";
     url.hash = "";
@@ -493,6 +497,7 @@
     const languages = [...skip].sort();
     if (languages.length) url.searchParams.set("skip", languages.join(","));
     if (parseMode(mode)) url.searchParams.set("mode", mode);
+    if (!includeStarred) url.searchParams.set("stars", "0");
     if (only.size) url.searchParams.set("only", FILTERS.filter((name) => only.has(name)).join(","));
     return url.toString();
   }
@@ -995,7 +1000,7 @@
 
   // The automatic view needs no parameter, a view picked by hand travels as ?mode=.
   const currentLink = () => shareUrl(location.href, current.entry.login, current.skip,
-    current.mode && current.mode !== current.auto ? current.mode : null, current.only);
+    current.mode && current.mode !== current.auto ? current.mode : null, current.only, current.includeStarred);
 
   function writeUrl() {
     window.history.replaceState(null, "", currentLink());
@@ -1019,7 +1024,7 @@
     const summary = history?.total > 0 ? radarHistory.summarize(history) : null;
     const stars = summary ? listedStars(summary.top) : {};
     setBusy(false);
-    const profile = buildProfile(entry.repos, entry.starred, { login: entry.login });
+    const profile = buildProfile(entry.repos, current.includeStarred ? entry.starred : [], { login: entry.login });
     // The visitor's own lookup: typed here, remembered on this device, or the login the tracker knows.
     const trackerLogin = window.RadarChrome?.storedLogin?.(storage);
     const ownLookup = rememberResult || trackerLogin?.toLowerCase() === String(entry.login).toLowerCase();
@@ -1031,6 +1036,7 @@
       mode: parseMode(mode), only,
       skip: new Set(skip.filter((name) => profile.languages.some((l) => l.name === name))),
       remember: rememberResult,
+      includeStarred: true,
       // Groups whose help wanted issues are showing, so a filter or language change keeps them open.
       widened: new Set(),
     };
