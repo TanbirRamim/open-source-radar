@@ -20,8 +20,8 @@ Translations, and how much of each is done (the rest falls back to English):
 | [Português (Portuguese)](pt-BR/README.md) | 12 of 12 pages (100%) | nothing |
 | [Tiếng Việt (Vietnamese)](vi/README.md) | 12 of 12 pages (100%) | nothing |
 | [Polski (Polish)](pl/README.md) | 10 of 12 pages (83%) | 10, FAQ |
-| [Srpski (Serbian)](sr/README.md) | 9 of 12 pages (75%) | 10, glossary, FAQ |
 | [עברית (Hebrew)](he/README.md) | 9 of 12 pages (75%) | 9, 10, FAQ |
+| [Srpski (Serbian)](sr/README.md) | 9 of 12 pages (75%) | 10, glossary, FAQ |
 | [Українська (Ukrainian)](uk/README.md) | 5 of 12 pages (42%) | 6, 7, 8, 9, 10, glossary, FAQ |
 | [中文 (Chinese)](zh/README.md) | 4 of 12 pages (33%) | 5, 6, 7, 8, 9, 10, glossary, FAQ |
 | [ไทย (Thai)](th/README.md) | 1 of 12 pages (8%) | 2, 3, 4, 5, 6, 7, 8, 9, 10, glossary, FAQ |
@@ -50,8 +50,8 @@ Also useful:
 ## The short version
 
 1. Pick a project you use or care about, that merged pull requests from outsiders in the last month.
-2. Pick an issue labeled for newcomers that nobody is assigned to and that has no linked pull request.
-3. Read the contributing guide. Follow it exactly.
+2. Find an issue labeled for newcomers that nobody is assigned to and that has no linked pull request.
+3. Read its contributing guide. Follow it exactly.
 4. Reproduce the problem before you change anything.
 5. Make the smallest change that fixes it, with a test.
 6. Run the project's own tests, formatter and linter locally.
