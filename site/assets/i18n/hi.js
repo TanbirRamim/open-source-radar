@@ -392,6 +392,7 @@
   "forYou.languages": "मिलान करने वाली भाषाएँ",
   "forYou.languageRepos": { one: "{count} repo", other: "{count} repos" },
   "forYou.languageStarred": "starred",
+  "forYou.countStars": "मेरे star किए हुए repos भी गिनें",
   "forYou.topics": "विषय:",
   "forYou.copyLink": "इन सुझावों का लिंक कॉपी करें",
   "forYou.copied": "लिंक कॉपी हो गया",
