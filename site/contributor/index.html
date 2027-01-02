@@ -160,8 +160,9 @@
         <p class="contributor-summary is-paper" id="contributor-summary-paper"></p>
         <div class="contributor-actions" id="contributor-actions" hidden>
           <button class="btn btn-quiet btn-sm" type="button" id="contributor-print" data-i18n="contributor.print">Print or save as PDF</button>
-          <!-- Copy link and Copy as Markdown (#968) go here, next to Print. RadarContributor.current() gives
-               them what is on the page: the login, the summary, and each project with its pull requests. -->
+          <button class="btn btn-quiet btn-sm" type="button" id="contributor-copy-markdown" data-i18n="contributor.copyMarkdown">Copy Markdown</button>
+          <button class="btn btn-quiet btn-sm" type="button" id="contributor-copy-link" data-i18n="contributor.copyLink">Copy link</button>
+          <span class="contributor-copy-status visually-hidden" id="contributor-copy-status" role="status" aria-live="polite"></span>
         </div>
       </header>
       <p class="contributor-note" id="contributor-scope" hidden></p>

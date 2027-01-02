@@ -540,6 +540,30 @@
     return start ? t("contributor.summary", { ...values, month: start }) : "";
   }
 
+  // The projects as Markdown, for a README or a bio. In English whatever the page's language, like most
+  // places it gets pasted. When GitHub counts more pull requests than the page has read, a line says
+  // that these are the latest ones, so nobody takes "3 merged PRs" for all of them.
+  function cvMarkdown(user, groups, { shown = 0, total = 0 } = {}) {
+    const number = (value) => (Number(value) || 0).toLocaleString("en");
+    const lines = ["# Open source contributions", ""];
+    if (total > shown && shown > 0) {
+      lines.push(`The latest ${number(shown)} of ${number(total)} merged PRs by ${user}, by project:`, "");
+    }
+
+    for (const group of Array.isArray(groups) ? groups : []) {
+      if (!group || typeof group.repo !== "string" || !group.repo) continue;
+
+      const repo = group.repo;
+      const markdownRepo = repo.replace(/([\[\]])/g, "\\$1");
+      const count = Number(group.count) || 0;
+      const label = `${number(count)} merged PR${count === 1 ? "" : "s"}`;
+
+      lines.push(`- [${markdownRepo}](https://github.com/${repo}): ${label}.`);
+    }
+
+    return lines.join("\n").trimEnd();
+  }
+
   const SORTS = ["stars", "prs", "latest"];
 
   // The projects in the order the reader asked for. "stars" puts the best known projects first and the
@@ -983,7 +1007,7 @@
 
   const api = {
     validUsername, parseUsername, searchUrl, firstUrl, firstMerge, patientFetch, classify, slimItem, loadMerged, groupByRepo, radarRepos, radarPages,
-    onRadar, radarHref, summaryText, sortProjects, monthsOf, kindsOf, factsOf, cvModel, formatRange, resetTime, errorText,
+    onRadar, radarHref, summaryText, cvMarkdown, sortProjects, monthsOf, kindsOf, factsOf, cvModel, formatRange, resetTime, errorText,
     accountType, noteText, rememberedLogin, render, LookupError, CACHE_PREFIX, CACHE_MS, PER_PAGE, MAX_PAGES, MAX_REQUESTS, QUIET_MS, EXTRA_QUIET_MS,
     WHOLE_MS, EXTRA_WHOLE_MS,
     // What is on the page now, as cvModel() made it (login, summary, projects with their pull
@@ -1203,6 +1227,50 @@
   at("print")?.addEventListener("click", () => window.print());
 
   const lookUp = (login) => `?u=${encodeURIComponent(login)}`;
+
+  // The Copy buttons say "Copied" for a moment, one at a time, and keep their width so Print and the
+  // other one don't move. The line next to them is for screen readers, until something goes wrong.
+  let copied = null;
+  let copyTimer = null;
+  function copyDone() {
+    clearTimeout(copyTimer);
+    if (!copied) return;
+    write(copied.button, t(copied.label));
+    copied.button.style.minWidth = "";
+    copied = null;
+  }
+  async function copy(button, label, done, text) {
+    const status = at("copy-status");
+    copyDone();
+    let ok = true;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (error) {
+      ok = false;
+    }
+    copyDone();
+    status?.classList.toggle("visually-hidden", ok);
+    write(status, t(ok ? done : "contributor.copyFailed"));
+    if (ok) {
+      const width = button.getBoundingClientRect?.().width;
+      if (width) button.style.minWidth = `${width}px`;
+      copied = { button, label };
+      write(button, t("query.copied"));
+    }
+    copyTimer = setTimeout(() => {
+      copyDone();
+      write(status, "");
+    }, ok ? 1500 : 6000);
+  }
+  at("copy-markdown")?.addEventListener("click", () => {
+    const now = api.current();
+    if (now) copy(at("copy-markdown"), "contributor.copyMarkdown", "query.copied", `${cvMarkdown(now.login, now.projects, now)}\n`);
+  });
+  at("copy-link")?.addEventListener("click", () => {
+    const now = api.current();
+    if (now) copy(at("copy-link"), "contributor.copyLink", "share.copied", new URL(lookUp(now.login), location.href).href);
+  });
+
   at("form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const parsed = parseUsername(input.value);

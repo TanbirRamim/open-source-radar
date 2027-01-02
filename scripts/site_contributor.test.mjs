@@ -37,7 +37,7 @@ vm.runInNewContext(historySource, context);
 vm.runInNewContext(source, context);
 const {
   validUsername, parseUsername, searchUrl, firstUrl, firstMerge, classify, slimItem, loadMerged, groupByRepo, radarRepos, radarPages,
-  onRadar, radarHref, summaryText, sortProjects, monthsOf, kindsOf, factsOf, cvModel, formatRange, resetTime, errorText,
+  onRadar, radarHref, summaryText, cvMarkdown, sortProjects, monthsOf, kindsOf, factsOf, cvModel, formatRange, resetTime, errorText,
   accountType, noteText, rememberedLogin, CACHE_PREFIX, CACHE_MS, MAX_PAGES, MAX_REQUESTS, QUIET_MS, EXTRA_QUIET_MS, WHOLE_MS, EXTRA_WHOLE_MS,
 } = context.window.RadarContributor;
 const radarHistory = context.window.RadarHistory;
@@ -756,6 +756,42 @@ test("the summary leads with GitHub's count when the list doesn't hold them all"
   assert.equal(summaryText(items, 3), "100 merged PRs in 45 projects since December 2026", "a count below the list is ignored");
 });
 
+test("cvMarkdown handles zero projects", () => {
+  assert.equal(
+    cvMarkdown("SUP-18", []),
+    "# Open source contributions"
+  );
+});
+
+test("cvMarkdown handles one project", () => {
+  assert.equal(
+    cvMarkdown("SUP-18", [
+      { repo: "owner/project", count: 1 },
+    ]),
+    "# Open source contributions\n\n- [owner/project](https://github.com/owner/project): 1 merged PR."
+  );
+});
+
+test("cvMarkdown handles multiple projects and escapes brackets", () => {
+  assert.equal(
+    cvMarkdown("SUP-18", [
+      { repo: "owner/project-one", count: 3 },
+      { repo: "owner/project-two", count: 5 },
+      { repo: "owner/project[three]", count: 2 },
+    ]),
+    "# Open source contributions\n\n- [owner/project-one](https://github.com/owner/project-one): 3 merged PRs.\n- [owner/project-two](https://github.com/owner/project-two): 5 merged PRs.\n- [owner/project\\[three\\]](https://github.com/owner/project[three]): 2 merged PRs."
+  );
+});
+
+test("cvMarkdown says so when it only has the latest pull requests", () => {
+  const projects = [{ repo: "owner/project", count: 1000 }];
+  assert.equal(
+    cvMarkdown("octocat", projects, { shown: 1000, total: 3214 }),
+    "# Open source contributions\n\nThe latest 1,000 of 3,214 merged PRs by octocat, by project:\n\n- [owner/project](https://github.com/owner/project): 1,000 merged PRs."
+  );
+  assert.equal(cvMarkdown("octocat", projects, { shown: 1000, total: 1000 }), cvMarkdown("octocat", projects), "all of them: nothing to add");
+});
+
 test("projects sort by stars, by pull requests or by the latest merge, and ties never flicker", () => {
   const projects = [
     { repo: "a/few-stars", count: 5, last: "2026-01-01T00:00:00Z", stars: 10 },
@@ -1054,7 +1090,7 @@ class El {
 }
 
 const IDS = [
-  "cv", "avatar", "profile", "name", "url", "summary", "summary-paper", "actions", "print", "scope", "note", "missing", "missing-reload", "zero", "org", "facts", "results",
+  "cv", "avatar", "profile", "name", "url", "summary", "summary-paper", "actions", "print", "copy-markdown", "copy-link", "copy-status", "scope", "note", "missing", "missing-reload", "zero", "org", "facts", "results",
   "projects-title", "sort", "sort-stars", "sort-prs", "sort-latest", "projects", "more", "shown", "all", "rest", "older", "github",
   "months", "months-range", "bars", "months-rows", "months-partial", "kinds", "kind-list", "method", "read", "marks", "marks-back",
   "marks-role", "form", "username", "submit", "status",
@@ -1343,7 +1379,7 @@ const nextRow = (rows, dest) => {
   return [link.attrs.href, "data-user" in link.attrs, rows[dest].querySelector(".next-why").textContent];
 };
 
-async function open(search, answers, { listed = { repos: [], pages: [] }, listedFails = false, session = memoryStorage(), local = memoryStorage(), now = NOW, next = nextRows(), timers = null } = {}) {
+async function open(search, answers, { listed = { repos: [], pages: [] }, listedFails = false, session = memoryStorage(), local = memoryStorage(), now = NOW, next = nextRows(), timers = null, writeText = async () => {} } = {}) {
   const ids = elements();
   const root = new El("html");
   const states = [];
@@ -1373,7 +1409,7 @@ async function open(search, answers, { listed = { repos: [], pages: [] }, listed
     createElementNS: (namespace, tag) => Object.assign(new El(tag), { namespace }),
     querySelector: (selector) => next?.[/^\.next li\[data-dest="([\w-]+)"\]$/.exec(selector)?.[1]] || null,
   };
-  const location = { search, host: "radar.tanbirramim.com", pathname: "/contributor/", assigned: [], assign(url) { this.assigned.push(url); } };
+  const location = { search, href: `https://radar.tanbirramim.com/contributor/${search}`, host: "radar.tanbirramim.com", pathname: "/contributor/", assigned: [], assign(url) { this.assigned.push(url); } };
   const replaced = [];
   const window = {
     RadarI18n: { ...i18n, ready: Promise.resolve("en") }, sessionStorage: session, localStorage: local, printed: 0,
@@ -1384,7 +1420,7 @@ async function open(search, answers, { listed = { repos: [], pages: [] }, listed
   const timer = timers?.setTimeout || ((fn, ms) => setTimeout(fn, ms).unref());
   const ctx = {
     window, document, location, URLSearchParams, URL, fetch, setTimeout: timer, clearTimeout: timers?.clearTimeout || clearTimeout,
-    AbortController, TextDecoder, Date: Clock,
+    AbortController, TextDecoder, Date: Clock, navigator: { clipboard: { writeText } },
   };
   vm.runInNewContext(historySource, ctx);
   vm.runInNewContext(source, ctx);
@@ -1938,6 +1974,48 @@ test("the sort switch, show all and print act on the page without asking GitHub 
   assert.equal(visit.calls.length, 2);
 });
 
+test("the Copy buttons copy what is on the page, and say so for a moment", async () => {
+  const written = [];
+  const visit = await open("?u=%40octocat&utm_source=mail", [results(2, 2), repos()], { writeText: async (text) => written.push(text) });
+  const { ids } = visit;
+  ids["copy-markdown"].textContent = "Copy Markdown";
+  ids["copy-link"].textContent = "Copy link";
+  ids["copy-markdown"].dispatch("click");
+  await settle();
+  const { projects } = visit.api.current();
+  assert.equal(written[0], `${cvMarkdown("octocat", projects)}\n`);
+  for (const project of projects) assert.ok(written[0].includes(`- [${project.repo}](https://github.com/${project.repo}): 1 merged PR.`), project.repo);
+  assert.equal(ids["copy-markdown"].textContent, "Copied");
+  assert.equal(ids["copy-status"].textContent, "Copied");
+
+  // The plain link to this page, whatever else the address held. Only one button says "Copied".
+  ids["copy-link"].dispatch("click");
+  await settle();
+  assert.equal(written[1], "https://radar.tanbirramim.com/contributor/?u=octocat");
+  assert.deepEqual([ids["copy-markdown"].textContent, ids["copy-link"].textContent], ["Copy Markdown", "Copied"]);
+  assert.equal(ids["copy-status"].textContent, "Link copied");
+  assert.equal(ids["copy-status"].classList.contains("visually-hidden"), true, "the button already says it");
+});
+
+test("a blocked clipboard is said on the page, and with nothing on it the Copy buttons do nothing", async () => {
+  let asked = 0;
+  const writeText = async () => { asked += 1; throw new Error("NotAllowedError"); };
+  const visit = await open("?u=octocat", [results(2, 2), repos()], { writeText });
+  visit.ids["copy-link"].textContent = "Copy link";
+  visit.ids["copy-link"].dispatch("click");
+  await settle();
+  assert.equal(asked, 1);
+  assert.equal(visit.ids["copy-link"].textContent, "Copy link");
+  assert.match(visit.ids["copy-status"].textContent, /^Couldn't copy\./);
+  assert.equal(visit.ids["copy-status"].classList.contains("visually-hidden"), false);
+
+  const form = await open("", [], { writeText });
+  form.ids["copy-markdown"].dispatch("click");
+  form.ids["copy-link"].dispatch("click");
+  await settle();
+  assert.equal(asked, 1);
+});
+
 // ---- The page itself ---------------------------------------------------------------------------
 
 const article = html.match(/<article class="contributor-cv"[\s\S]*?<\/article>/)[0];
@@ -1946,7 +2024,8 @@ test("the page loads history.js before its own script and keeps one live line fo
   assert.ok(html.indexOf('src="../assets/history.js"') > 0 && html.indexOf('src="../assets/history.js"') < html.indexOf('src="../assets/contributor.js"'));
   assert.match(html, /<link rel="stylesheet" href="\.\.\/assets\/css\/contributor\.css">/);
   assert.match(article, /<p class="contributor-summary" id="contributor-summary" role="status" aria-live="polite"><\/p>/);
-  assert.equal([...article.matchAll(/aria-live=/g)].length, 1);
+  // The summary and copy feedback each have their own live region.
+  assert.equal([...article.matchAll(/aria-live=/g)].length, 2);
   // The form's own message is the other one, under the field it is about.
   assert.match(html, /aria-describedby="contributor-status"/);
   assert.match(html, /<p class="contributor-status" id="contributor-status" role="status" aria-live="polite"><\/p>/);
@@ -1992,12 +2071,14 @@ test("the sort switch is three buttons in a labelled group", () => {
   assert.deepEqual([...sort.matchAll(/<button class="chip" type="button" id="contributor-sort-(\w+)" aria-pressed="false"/g)].map((match) => match[1]), ["stars", "prs", "latest"]);
 });
 
-test("the page leaves a place for the Copy buttons and doesn't build them", () => {
+test("the contributor page includes both copy buttons", () => {
   const actions = article.match(/<div class="contributor-actions"[\s\S]*?<\/div>/)[0];
+
   assert.match(actions, /id="contributor-print"/);
-  assert.match(actions, /<!--[^>]*#968[^>]*RadarContributor\.current\(\)[^>]*-->/);
-  assert.equal([...actions.matchAll(/<button/g)].length, 1, "Print is the only button here");
-  assert.doesNotMatch(source, /clipboard/i);
+  assert.match(actions, /id="contributor-copy-markdown"/);
+  assert.match(actions, /id="contributor-copy-link"/);
+  assert.match(actions, /aria-live="polite"/);
+  assert.match(source, /navigator\.clipboard\.writeText/);
 });
 
 // Runs the script in the page's head the way a browser does, before anything is drawn.
