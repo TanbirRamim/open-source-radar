@@ -1010,7 +1010,10 @@ a.level:hover { color: var(--ink); text-decoration: underline; }
   .issue-title { font-size: var(--step-0); line-height: 1.4; }
   .issue-meta { gap: 0.125rem 0.75rem; }
   .issue-actions { gap: var(--space-2); }
-  .row-menu { left: auto; right: 0; }
+  /* As wide as the card: "More" can wrap to either side, and a menu hung on it would leave the screen. */
+  .row-more { position: static; }
+  .issue-actions { position: relative; }
+  .row-menu { left: 0; right: 0; }
   .issue-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; text-align: left; }
   /* Stacked on desktop, but inline here "4 comments Maintainer replied" runs together;
      the same "·" as the why line splits them. Decorative, so screen readers skip it. */

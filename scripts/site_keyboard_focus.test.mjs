@@ -91,6 +91,16 @@ test("a row's More menu closes when focus moves past it", () => {
   assert.ok(!menu.open);
 });
 
+test("on a phone a row's More menu is as wide as its card, wherever the button wraps to", () => {
+  for (const width of [320, 390, 640]) {
+    const screen = { width, height: 800 };
+    assert.equal(value(style, [".row-more"], "position", screen), "static", `the button doesn't hold the menu at ${width}`);
+    assert.equal(value(style, [".issue-actions"], "position", screen), "relative", `its row does at ${width}`);
+    assert.deepEqual([value(style, [".row-menu"], "left", screen), value(style, [".row-menu"], "right", screen)], ["0", "0"]);
+  }
+  assert.equal(value(style, [".row-more"], "position", { width: 1280, height: 800 }), "relative");
+});
+
 test("Stop tracking leaves the keyboard on the row's More button", () => {
   for (const file of ["app.js", "for-you.js"]) {
     const stop = sheet(file).match(/\n      trackStop\.addEventListener\("click", (\(\) => \{[\s\S]*?\n      \})\);/)?.[1];
