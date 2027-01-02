@@ -563,8 +563,8 @@
 
   const storage = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const session = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
-  const savedLookup = loadRemembered(storage);
-  remember.checked = Boolean(savedLookup);
+  const remembered = loadRemembered(storage);
+  remember.checked = Boolean(remembered);
   const readSet = (key) => {
     try {
       const list = JSON.parse(storage?.getItem(key) || "[]");
