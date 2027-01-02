@@ -419,6 +419,7 @@ Thank you to everyone who has made the radar better:
 - [@BhushanMalviya02](https://github.com/BhushanMalviya02): the Chinese translation of guide chapter 4 ([#1143](https://github.com/TanbirRamim/open-source-radar/pull/1143))
 - [@ArjunPakhan](https://github.com/ArjunPakhan): newly tracked issues start at Tracking, with the claim step on the issue cards ([#1144](https://github.com/TanbirRamim/open-source-radar/pull/1144))
 - [@bytcraftdev](https://github.com/bytcraftdev): tests for the last commit date of a project ([#1146](https://github.com/TanbirRamim/open-source-radar/pull/1146))
+- [@soulfulshivu](https://github.com/soulfulshivu): the Hebrew translation of guide chapter 8 ([#1154](https://github.com/TanbirRamim/open-source-radar/pull/1154))
 
 Your name goes here with your first merged pull request.
 

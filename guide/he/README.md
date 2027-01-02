@@ -2,7 +2,7 @@
 
 מסלול מעשי מ"אני רוצה לתרום" ועד "ה-pull request שלי עבר merge".
 
-התרגום לעברית בתהליך. פרקים שעוד לא תורגמו מקשרים לגרסה האנגלית · [English version](../README.md)
+[English version](../README.md) · התרגום לעברית בתהליך. פרקים שעוד לא תורגמו מקשרים לגרסה האנגלית.
 
 | # | פרק |
 | --- | --- |
@@ -20,6 +20,6 @@
 עוד דברים שימושיים:
 
 - [שאלות נפוצות למתחילים (FAQ)](../faq.md) (English): איך עושים claim ל-issue, מה עושים כשאף אחד לא עונה, CLA ו-DCO, ופתרון merge conflicts.
-- [מילון מונחים](glossary.md): DCO, CI, squash, rebase, upstream, fork ועוד, כל מונח בשורה אחת.
+- [מילון מונחים](glossary.md): fork, upstream, rebase, squash, CI, DCO ועוד, כל מונח בשורה אחת.
 
 רוצים לעזור בתרגום? הנה [ה-issues הפתוחים](https://github.com/TanbirRamim/open-source-radar/issues?q=is%3Aissue+is%3Aopen+Hebrew).

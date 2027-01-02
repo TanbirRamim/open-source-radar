@@ -50,10 +50,11 @@ Also useful:
 ## The short version
 
 1. Pick a project you use or care about, that merged pull requests from outsiders in the last month.
-2. Find an issue labeled for newcomers that nobody is assigned to and that has no linked pull request.
-3. Read its contributing guide. Follow it exactly.
+2. Pick an issue labeled for newcomers that nobody is assigned to and that has no linked pull request.
+3. Read the contributing guide. Follow it exactly.
 4. Reproduce the problem before you change anything.
 5. Make the smallest change that fixes it, with a test.
 6. Run the project's own tests, formatter and linter locally.
 7. Open a pull request that says what was wrong, what you changed and how you checked it.
 8. Respond to review politely and quickly. Repeat.
+
