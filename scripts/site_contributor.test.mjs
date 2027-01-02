@@ -37,7 +37,7 @@ vm.runInNewContext(historySource, context);
 vm.runInNewContext(source, context);
 const {
   validUsername, parseUsername, searchUrl, firstUrl, firstMerge, classify, slimItem, loadMerged, groupByRepo, radarRepos, radarPages,
-  onRadar, radarHref, summaryText, sortProjects, monthsOf, kindsOf, factsOf, cvModel, formatRange, resetTime, errorText,
+  onRadar, radarHref, summaryText, cvMarkdown, sortProjects, monthsOf, kindsOf, factsOf, cvModel, formatRange, resetTime, errorText,
   accountType, noteText, rememberedLogin, CACHE_PREFIX, CACHE_MS, MAX_PAGES, MAX_REQUESTS, QUIET_MS, EXTRA_QUIET_MS, WHOLE_MS, EXTRA_WHOLE_MS,
 } = context.window.RadarContributor;
 const radarHistory = context.window.RadarHistory;
@@ -754,6 +754,33 @@ test("the summary leads with GitHub's count when the list doesn't hold them all"
   assert.equal(summaryText(items, 100, null, { own: true }), summaryText(items, 100));
   assert.equal(summaryText(items, 100), "100 merged PRs in 45 projects since December 2026", "all of them: the month of the first");
   assert.equal(summaryText(items, 3), "100 merged PRs in 45 projects since December 2026", "a count below the list is ignored");
+});
+
+test("cvMarkdown handles zero projects", () => {
+  assert.equal(
+    cvMarkdown("SUP-18", []),
+    "# Open source contributions"
+  );
+});
+
+test("cvMarkdown handles one project", () => {
+  assert.equal(
+    cvMarkdown("SUP-18", [
+      { repo: "owner/project", count: 1 },
+    ]),
+    "# Open source contributions\n\n- [owner/project](https://github.com/owner/project): 1 merged PR."
+  );
+});
+
+test("cvMarkdown handles multiple projects and escapes brackets", () => {
+  assert.equal(
+    cvMarkdown("SUP-18", [
+      { repo: "owner/project-one", count: 3 },
+      { repo: "owner/project-two", count: 5 },
+      { repo: "owner/project[three]", count: 2 },
+    ]),
+    "# Open source contributions\n\n- [owner/project-one](https://github.com/owner/project-one): 3 merged PRs.\n- [owner/project-two](https://github.com/owner/project-two): 5 merged PRs.\n- [owner/project\\[three\\]](https://github.com/owner/project[three]): 2 merged PRs."
+  );
 });
 
 test("projects sort by stars, by pull requests or by the latest merge, and ties never flicker", () => {
@@ -1946,7 +1973,8 @@ test("the page loads history.js before its own script and keeps one live line fo
   assert.ok(html.indexOf('src="../assets/history.js"') > 0 && html.indexOf('src="../assets/history.js"') < html.indexOf('src="../assets/contributor.js"'));
   assert.match(html, /<link rel="stylesheet" href="\.\.\/assets\/css\/contributor\.css">/);
   assert.match(article, /<p class="contributor-summary" id="contributor-summary" role="status" aria-live="polite"><\/p>/);
-  assert.equal([...article.matchAll(/aria-live=/g)].length, 1);
+  // The summary and copy feedback each have their own live region.
+  assert.equal([...article.matchAll(/aria-live=/g)].length, 2);
   // The form's own message is the other one, under the field it is about.
   assert.match(html, /aria-describedby="contributor-status"/);
   assert.match(html, /<p class="contributor-status" id="contributor-status" role="status" aria-live="polite"><\/p>/);
@@ -1992,12 +2020,14 @@ test("the sort switch is three buttons in a labelled group", () => {
   assert.deepEqual([...sort.matchAll(/<button class="chip" type="button" id="contributor-sort-(\w+)" aria-pressed="false"/g)].map((match) => match[1]), ["stars", "prs", "latest"]);
 });
 
-test("the page leaves a place for the Copy buttons and doesn't build them", () => {
+test("the contributor page includes both copy buttons", () => {
   const actions = article.match(/<div class="contributor-actions"[\s\S]*?<\/div>/)[0];
+
   assert.match(actions, /id="contributor-print"/);
-  assert.match(actions, /<!--[^>]*#968[^>]*RadarContributor\.current\(\)[^>]*-->/);
-  assert.equal([...actions.matchAll(/<button/g)].length, 1, "Print is the only button here");
-  assert.doesNotMatch(source, /clipboard/i);
+  assert.match(actions, /id="contributor-copy-markdown"/);
+  assert.match(actions, /id="contributor-copy-link"/);
+  assert.match(actions, /aria-live="polite"/);
+  assert.match(source, /navigator\.clipboard\.writeText/);
 });
 
 // Runs the script in the page's head the way a browser does, before anything is drawn.

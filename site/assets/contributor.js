@@ -539,6 +539,25 @@
     const start = month(since);
     return start ? t("contributor.summary", { ...values, month: start }) : "";
   }
+  // Builds a short Markdown summary of the contributor's merged pull requests.
+  function cvMarkdown(user, groups) {
+    void user; // Kept in the signature for the contributor-page API.
+
+    const lines = ["# Open source contributions", ""];
+
+    for (const group of Array.isArray(groups) ? groups : []) {
+      if (!group || typeof group.repo !== "string" || !group.repo) continue;
+
+      const repo = group.repo;
+      const markdownRepo = repo.replace(/([\[\]])/g, "\\$1");
+      const count = Number(group.count) || 0;
+      const label = `${count} merged PR${count === 1 ? "" : "s"}`;
+
+      lines.push(`- [${markdownRepo}](https://github.com/${repo}): ${label}.`);
+    }
+
+    return lines.join("\n").trimEnd();
+  }
 
   const SORTS = ["stars", "prs", "latest"];
 
@@ -983,7 +1002,7 @@
 
   const api = {
     validUsername, parseUsername, searchUrl, firstUrl, firstMerge, patientFetch, classify, slimItem, loadMerged, groupByRepo, radarRepos, radarPages,
-    onRadar, radarHref, summaryText, sortProjects, monthsOf, kindsOf, factsOf, cvModel, formatRange, resetTime, errorText,
+    onRadar, radarHref, summaryText, cvMarkdown, sortProjects, monthsOf, kindsOf, factsOf, cvModel, formatRange, resetTime, errorText,
     accountType, noteText, rememberedLogin, render, LookupError, CACHE_PREFIX, CACHE_MS, PER_PAGE, MAX_PAGES, MAX_REQUESTS, QUIET_MS, EXTRA_QUIET_MS,
     WHOLE_MS, EXTRA_WHOLE_MS,
     // What is on the page now, as cvModel() made it (login, summary, projects with their pull
@@ -1201,6 +1220,54 @@
   });
   at("older")?.addEventListener("click", older);
   at("print")?.addEventListener("click", () => window.print());
+    let copyStatusTimer = null;
+    let lastCopiedButton = null;
+    let lastButtonText = "";
+
+    async function copyToClipboard(button, value) {
+      const status = at("copy-status");
+
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch (error) {
+        status.textContent = "Copy failed. Please check clipboard permissions.";
+        return;
+      }
+
+      clearTimeout(copyStatusTimer);
+
+      if (lastCopiedButton) {
+        lastCopiedButton.textContent = lastButtonText;
+      }
+
+      lastCopiedButton = button;
+      lastButtonText = button.textContent;
+
+      button.textContent = "Copied";
+      status.textContent = "Copied";
+
+      copyStatusTimer = setTimeout(() => {
+        button.textContent = lastButtonText;
+        status.textContent = "";
+        lastCopiedButton = null;
+      }, 1500);
+    }
+
+    at("copy-markdown")?.addEventListener("click", () => {
+      const current = api.current();
+      if (!current) return;
+
+      copyToClipboard(
+        at("copy-markdown"),
+        cvMarkdown(current.login, current.projects)
+      );
+    });
+
+    at("copy-link")?.addEventListener("click", () => {
+      if (!api.current()) return;
+
+      copyToClipboard(at("copy-link"), window.location.href);
+    });
 
   const lookUp = (login) => `?u=${encodeURIComponent(login)}`;
   at("form")?.addEventListener("submit", (event) => {
