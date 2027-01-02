@@ -13,7 +13,7 @@
 | 5 | [ה-pull request הראשון שלכם, צעד אחר צעד](05-first-pull-request.md) |
 | 6 | [כללים שכדאי לבדוק לפני שמתחילים](06-rules-before-you-start.md) |
 | 7 | [תקשורת עם מתחזקים](07-communication.md) |
-| 8 | [Reviews, feedback and rejection](../08-reviews.md) (English) |
+| 8 | [סקירות (Reviews), פידבק ודחייה](08-reviews.md) |
 | 9 | [Keep going](../09-keep-going.md) (English) |
 | 10 | [Reading a codebase](../10-reading-a-codebase.md) (English) |
 
